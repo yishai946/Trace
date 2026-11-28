@@ -32,9 +32,10 @@ async function askMissing(given: Record<string, string>): Promise<Record<string,
   const answers = { ...given };
   for (const key of Object.keys(Args.shape)) {
     if (key in answers) continue;
-    stdout.write(key === 'password' ? 'password (hidden, 12+ characters): ' : `${key}: `);
+    // readline must own the label: it redraws the line and would erase one written around it.
+    const answer = rl.question(key === 'password' ? 'password (hidden, 12+ characters): ' : `${key}: `);
     hidden = key === 'password';
-    answers[key] = await rl.question('');
+    answers[key] = await answer;
     if (hidden) stdout.write('\n');
     hidden = false;
   }
