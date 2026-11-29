@@ -43,10 +43,10 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 
 ## מנהל ראשון
 
-אין הרשמה ציבורית ואין seed בפרודקשן. מריצים מקומית מול בסיס הנתונים של Railway (עם `DATABASE_URL` שהכתובת שלו ציבורית, TCP proxy של `postgis`):
+אין הרשמה ציבורית ואין seed בפרודקשן. מריצים מקומית מול בסיס הנתונים של Railway (עם `DATABASE_URL` שהכתובת שלו ציבורית, TCP proxy של `postgis`). הפקודה שואלת אימייל, שם וסיסמה (הסיסמה לא מוצגת ולא נשמרת בהיסטוריה):
 
 ```powershell
-pnpm --filter @trace/api auth:create-commander --email you@example.com --name "שם" --password "<לפחות 12 תווים>"
+pnpm --filter @trace/api auth:create-commander
 ```
 
 ## מגבלות ידועות
