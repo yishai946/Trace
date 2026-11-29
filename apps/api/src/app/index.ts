@@ -17,6 +17,7 @@ import { registerErrorHandlers } from '../errors';
 import { serverLogOptions, type LogStream } from '../logging';
 import { commanderRoutes } from '../modules/commanders';
 import { healthRoutes } from '../modules/health/routes';
+import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
@@ -137,6 +138,7 @@ export async function buildApp({
   await app.register(
     async (api) => {
       await api.register(healthRoutes, { version: VERSION });
+      await api.register(mapRoutes);
       await api.register(authRoutes, { auth });
       await api.register(async (signedIn) => {
         requireSignIn(signedIn, { auth, db });
