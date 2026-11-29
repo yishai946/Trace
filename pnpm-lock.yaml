@@ -62,6 +62,9 @@ importers:
       '@trace/geo':
         specifier: workspace:*
         version: link:../../packages/geo
+      '@trace/map':
+        specifier: workspace:*
+        version: link:../../packages/map
       '@trace/monitoring':
         specifier: workspace:*
         version: link:../../packages/monitoring
