@@ -2,24 +2,22 @@ import type { Bounds } from '@trace/geo';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadMapPack, removeMapPacks } from './index';
 
-const mocks = vi.hoisted(() => ({ library: null as unknown, provider: {} as unknown }));
+const mocks = vi.hoisted(() => ({
+  library: null as unknown,
+  key: undefined as string | undefined,
+  api: undefined as string | undefined,
+}));
 vi.mock('../../map/provider', () => ({
   loadMapLibre: () => mocks.library,
-  get mapProvider() {
-    return mocks.provider;
-  },
-  mapTerrain: { hillshade: false, contours: false, terrain3d: false },
-}));
-const files = vi.hoisted(() => ({ written: [] as string[] }));
-vi.mock('expo-file-system', () => ({
-  Paths: { document: 'file:///documents/' },
-  File: class {
-    uri = 'file:///documents/trace-offline-map-style.json';
-    create = vi.fn();
-    write = (content: string) => files.written.push(content);
+  get mapTilerKey() {
+    return mocks.key;
   },
 }));
-vi.mock('@trace/map', () => ({ buildMapStyle: () => ({ version: 8 }), emptyMissionMapData: {} }));
+vi.mock('../../api', () => ({
+  get apiBaseUrl() {
+    return mocks.api;
+  },
+}));
 
 type Progress = (pack: unknown, status: { state: string }) => void;
 type Failure = (pack: unknown, error: { message: string }) => void;
@@ -63,7 +61,8 @@ function fakeManager(packs: FakePack[] = []) {
 
 describe('downloadMapPack', () => {
   beforeEach(() => {
-    mocks.provider = {};
+    mocks.key = 'k e/y';
+    mocks.api = 'http://api.test:3001/';
   });
   afterEach(() => {
     mocks.library = null;
@@ -72,7 +71,14 @@ describe('downloadMapPack', () => {
   it('does nothing where there is no native map or no tile key', async () => {
     await expect(downloadMapPack({ missionId: A, bounds })).resolves.toBeUndefined();
     const { manager } = fakeManager();
-    mocks.provider = null;
+    mocks.key = undefined;
+    await downloadMapPack({ missionId: A, bounds });
+    expect(manager.createPack).not.toHaveBeenCalled();
+  });
+
+  it('does nothing without the API address, which the style is served from', async () => {
+    const { manager } = fakeManager();
+    mocks.api = undefined;
     await downloadMapPack({ missionId: A, bounds });
     expect(manager.createPack).not.toHaveBeenCalled();
   });
@@ -86,8 +92,8 @@ describe('downloadMapPack', () => {
     await done;
     const [options] = manager.createPack.mock.calls[0] ?? [];
     expect(options).toMatchObject({ metadata: { missionId: A }, minZoom: 10, maxZoom: 16 });
-    expect(options).toMatchObject({ mapStyle: 'file:///documents/trace-offline-map-style.json' });
-    expect(files.written).toEqual([JSON.stringify({ version: 8 })]);
+    // MapLibre Native's downloader loads the style over HTTP only: a file:// address stalls it on Android.
+    expect(options).toMatchObject({ mapStyle: 'http://api.test:3001/api/map/style.json?key=k%20e%2Fy' });
     expect((options as { bounds: Bounds }).bounds).toEqual(
       [34.99, 31.69, 35.11, 31.81].map((n) => expect.closeTo(n, 5)),
     );
@@ -141,7 +147,8 @@ describe('downloadMapPack', () => {
 
 describe('downloadMapPack when the mission area changes', () => {
   beforeEach(() => {
-    mocks.provider = {};
+    mocks.key = 'k e/y';
+    mocks.api = 'http://api.test:3001/';
   });
   afterEach(() => {
     mocks.library = null;

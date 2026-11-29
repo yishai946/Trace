@@ -1,7 +1,6 @@
 import type { Bounds } from '@trace/geo';
-import { buildMapStyle, emptyMissionMapData, type MapProvider } from '@trace/map';
-import { File, Paths } from 'expo-file-system';
-import { loadMapLibre, mapProvider, mapTerrain } from '../../map/provider';
+import { apiBaseUrl } from '../../api';
+import { loadMapLibre, mapTilerKey } from '../../map/provider';
 
 /** Zoom levels saved for the mission area: from the whole area down to single paths (decision: tile count stays small). */
 export const MAP_PACK_MIN_ZOOM = 10;
@@ -18,16 +17,12 @@ export interface MapPackOptions {
 }
 
 /**
- * The offline pack takes the address of a style, not the style itself, and ours is built in code. It is written to a
- * file the pack reads (also when it resumes after a restart). The pack is the same whichever theme the style was built
- * for: day and night use the same tiles, glyphs and sprites.
+ * The offline pack takes the address of a style, and MapLibre Native loads it through its network file source only:
+ * a `file://` address is rejected on Android ("Unable to parse resourceUrl") and the download stalls. So the API
+ * serves the style (built from the app's own tile key); a resumed pack reads the same address again.
  */
-function writeStyleFile(provider: MapProvider): string {
-  const style = buildMapStyle({ themeId: 'night', provider, terrain: mapTerrain, data: emptyMissionMapData });
-  const file = new File(Paths.document, 'trace-offline-map-style.json');
-  file.create({ overwrite: true });
-  file.write(JSON.stringify(style));
-  return file.uri;
+function styleUrl(baseUrl: string, tileKey: string): string {
+  return `${baseUrl.replace(/\/$/, '')}/api/map/style.json?key=${encodeURIComponent(tileKey)}`;
 }
 
 type OfflineManagerApi = NonNullable<ReturnType<typeof loadMapLibre>>['OfflineManager'];
@@ -105,7 +100,7 @@ function followPack({ manager, pack, signal }: Follow): Promise<void> {
  */
 export async function downloadMapPack({ missionId, bounds, signal }: MapPackOptions): Promise<void> {
   const mapLibre = loadMapLibre();
-  if (!mapLibre || !mapProvider) return;
+  if (!mapLibre || !mapTilerKey || !apiBaseUrl) return;
   const { OfflineManager: manager } = mapLibre;
   signal?.throwIfAborted();
 
@@ -113,8 +108,7 @@ export async function downloadMapPack({ missionId, bounds, signal }: MapPackOpti
   // Stopped while the packs were listed: nothing may be created or resumed after the caller cleaned up.
   signal?.throwIfAborted();
   const existing = packs.find((pack) => covers(pack, bounds));
-  // Written for a resumed pack too: it reads the file again after a restart.
-  const mapStyle = writeStyleFile(mapProvider);
+  const mapStyle = styleUrl(apiBaseUrl, mapTilerKey);
   const [west, south, east, north] = bounds;
   const area: Bounds = [west - MARGIN, south - MARGIN, east + MARGIN, north + MARGIN];
   await followPack({

@@ -1,10 +1,10 @@
-import { maptilerProvider, type MapProvider } from '@trace/map';
+import { maptilerProvider, reliefTerrain, type MapProvider } from '@trace/map';
 import type * as MapLibre from '@maplibre/maplibre-react-native';
 
 export type MapLibreModule = typeof MapLibre;
 
 /** MapTiler client key (public, restricted to the app in MapTiler's settings). Set in `apps/field/.env.local`. */
-const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_API_KEY?.trim();
+export const mapTilerKey = process.env.EXPO_PUBLIC_MAPTILER_API_KEY?.trim();
 
 /** The map's tile source; null when the key is not set. */
 export const mapProvider: MapProvider | null = mapTilerKey ? maptilerProvider(mapTilerKey) : null;
@@ -22,5 +22,4 @@ export function loadMapLibre(): MapLibreModule | null {
   }
 }
 
-// MapLibre Native has no client-side contour generation and 3D is an open decision (TECH_STACK.md): relief only.
-export const mapTerrain = { hillshade: true, contours: false, terrain3d: false };
+export const mapTerrain = reliefTerrain;
