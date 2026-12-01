@@ -13,7 +13,8 @@
     "db:migrate": "tsx src/scripts/migrate.ts",
     "db:seed": "tsx src/scripts/seed.ts",
     "db:reset": "tsx src/scripts/reset.ts",
-    "auth:create-commander": "tsx src/scripts/create-commander.ts"
+    "auth:create-commander": "tsx src/scripts/create-commander.ts",
+    "simulate": "tsx src/scripts/simulate/index.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",
@@ -21,6 +22,7 @@
     "@fastify/swagger": "^9.9.2",
     "@fastify/swagger-ui": "^6.1.2",
     "@sentry/node": "^11.12.0",
+    "@trace/api-client": "workspace:*",
     "@trace/domain": "workspace:*",
     "@trace/geo": "workspace:*",
     "@trace/monitoring": "workspace:*",
