@@ -35,7 +35,10 @@ async function readCode(db: Db, phone: string): Promise<string> {
     .orderBy(desc(verifications.createdAt))
     .limit(1);
   const code = row?.value.split(':')[0];
-  if (!code) throw new Error(`No sign-in code was saved for ${phone}`);
+  if (!code)
+    throw new Error(
+      `No sign-in code was saved for ${phone}: is the API running against this local database (same .env)?`,
+    );
   return code;
 }
 

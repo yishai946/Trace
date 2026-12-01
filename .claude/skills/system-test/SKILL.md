@@ -35,8 +35,9 @@ Argument: a round, `main` | `usecases` | `edges` | `visual` | `all` (default `ma
 pnpm simulate --join <join code> [--count 4] [--ticks 60] [--interval 5] [--scenario walk]
 ```
 
+- The simulator checks only its own database and the API URL: start the API from this checkout so both use the same local `.env`; sign-in writes a code to the API's database before the simulator can see where that is.
 - The join code is on the mission in Command. Run it in the background and assign the searchers to polygons in Command; they start searching and walk inside them, and answer messages.
-- The first searcher plays the scenario, the others walk: `walk`, `outside`, `gps-lost`, `silent` (lost contact), `offline` (points sent late, at the end), `low-battery`, `sos`, `report`, `sighting`, `finish` (finish search and activity). The event happens on the searcher's third sample after being assigned (`low-battery` drains from the first).
+- The first searcher plays the scenario, the others walk: `walk`, `outside`, `gps-lost`, `silent` (lost contact), `offline` (points sent late, at the end), `low-battery`, `sos`, `report`, `sighting`, `finish` (finish search and activity). The event happens on the searcher's third sample after being assigned (`low-battery` drains 25% a sample from the first, so it is under 20% on the third).
 - Phones are `+9725099900NN`, so a rerun is the same searchers. A refusal (409) is printed, not fatal: check it is the right one.
 - Many searchers: `--count 20`. The GPS loss and lost contact alerts need `GPS_LOST_ESCALATION_SECONDS` and `LOST_CONTACT_AFTER_SECONDS` set on the API; their values are TBD in the spec, so pick short test values and say which.
 - What the simulator cannot send (another searcher's token, malformed bodies), call with your own script in the run folder.

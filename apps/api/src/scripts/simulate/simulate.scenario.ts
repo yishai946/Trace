@@ -44,7 +44,7 @@ export const newState = (): State => ({
 /** Takes the next point of the walk, as the phone's GPS would. */
 function sample(state: State, polygon: PolygonGeometry, plays: Scenario): TrackPointInput {
   state.samples += 1;
-  state.battery = Math.max(1, state.battery - (plays === 'low-battery' ? 15 : 1));
+  state.battery = Math.max(1, state.battery - (plays === 'low-battery' ? 25 : 1));
   state.position =
     plays === 'outside' && state.samples >= EVENT_SAMPLE
       ? stepOutside(state.samples - EVENT_SAMPLE, polygon)
