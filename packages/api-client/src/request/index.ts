@@ -6,13 +6,13 @@ import { withTimeout } from '../timeout';
 export interface RequestOptions<S extends z.ZodType> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   headers?: Record<string, string>;
-  body?: BodyInit;
+  body?: RequestInit['body'];
   /** Validates the response. Omit for responses without a body. */
   schema?: S;
   signal?: AbortSignal;
   /** Gives up after this long and counts as a network failure. Without it the request is limited by `signal` only. */
   timeoutMs?: number;
-  credentials?: RequestCredentials;
+  credentials?: RequestInit['credentials'];
 }
 
 function parseRetryAfter(value: string | null): number | undefined {
