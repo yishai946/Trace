@@ -21,7 +21,9 @@ describe('accessibilityRole in the Field app', () => {
     const invalid = readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
       .flatMap((file) =>
-        [...readFileSync(`${src}${file}`, 'utf8').matchAll(/accessibilityRole=(?:"|\{[^}]*?')([\w-]+)/g)]
+        // Every quoted value of the attribute, so both branches of a `{a ? 'x' : 'y'}` are checked.
+        [...readFileSync(`${src}${file}`, 'utf8').matchAll(/accessibilityRole=("[^"]*"|\{[^}]*\})/g)]
+          .flatMap((attribute) => [...(attribute[1] ?? '').matchAll(/["']([\w-]+)["']/g)])
           .map((match) => match[1] ?? '')
           .filter((role) => !ANDROID_ROLES.has(role))
           .map((role) => `${file}: ${role}`),
