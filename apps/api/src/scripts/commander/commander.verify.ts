@@ -43,12 +43,13 @@ export function verifyLocation(participant: Participant, routePoints: number): V
 /** The newest critical message, or else the newest message, was read (acknowledged, when critical) by the searcher, or by everyone without a callsign. */
 export function verifyAck(messages: Message[], callsign?: number): Verdict {
   // The newest critical message when there is one: pause and resume send their own messages after it.
-  const newest = [...messages].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const newest = messages
+    .filter((m) => m.recipients.some(fromCallsign(callsign)))
+    .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
   const latest = newest.find((m) => m.urgency === 'critical') ?? newest[0];
-  if (!latest) return fail('no message was sent');
+  if (!latest) return fail(`no message was sent${callsign === undefined ? '' : ` to ${callsign}`}`);
   const wanted = latest.urgency === 'critical' ? ['acknowledged'] : ['read', 'acknowledged'];
   const recipients = latest.recipients.filter(fromCallsign(callsign));
-  if (recipients.length === 0) return fail('the message has no such recipient');
   const waiting = recipients.filter((r) => !wanted.includes(r.status)).map((r) => `${r.callsign}:${r.status}`);
   return waiting.length === 0
     ? pass(`${latest.urgency} message ${wanted[0]}`)

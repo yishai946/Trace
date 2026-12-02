@@ -37,6 +37,14 @@ describe('verify', () => {
     const later = { ...message('normal', 'sent'), sentAt: '2026-01-02T00:00:00Z' };
     expect(verifyAck([message('critical', 'acknowledged'), later], 4).ok).toBe(true);
   });
+  it('skips a critical message sent to another searcher', () => {
+    const other = {
+      ...message('critical', 'sent'),
+      recipients: [{ callsign: 5, status: 'sent' }],
+      sentAt: '2026-01-02T00:00:00Z',
+    } as Message;
+    expect(verifyAck([message('critical', 'acknowledged'), other], 4).ok).toBe(true);
+  });
   it('matches the searcher by status or task status', () => {
     const p = { callsign: 4, status: 'assigned', taskStatus: 'searching' } as Participant;
     expect(verifySearcher(p, 'searching').ok).toBe(true);
