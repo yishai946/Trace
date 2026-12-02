@@ -1,3 +1,4 @@
+import { OTP_LENGTH } from '@trace/schemas';
 import { z } from 'zod';
 import { defaultLogLevel, LOG_LEVELS } from '../logging';
 
@@ -47,6 +48,12 @@ const EnvInput = z.object({
    * searcher is lost (UC-S04, decision 44). TBD in the spec, so there is no default: unset means no alert.
    */
   LOST_CONTACT_AFTER_SECONDS: optional(z.coerce.number().int().positive()),
+  /**
+   * Test environments only: phone numbers (E.164, comma separated) that sign in with TEST_OTP_CODE and are never sent
+   * an SMS. Both or none.
+   */
+  TEST_PHONES: optional(z.string().regex(/^\+[1-9]\d{7,14}(,\+[1-9]\d{7,14})*$/, 'E.164 numbers separated by commas')),
+  TEST_OTP_CODE: optional(z.string().regex(new RegExp(String.raw`^\d{${OTP_LENGTH}}$`), `${OTP_LENGTH} digits`)),
   /** Error tracking is off without a DSN. */
   SENTRY_DSN: optional(z.url()),
   /** Defaults to NODE_ENV. */
@@ -93,8 +100,10 @@ function requireAllOrNone(
 const Env = EnvInput.superRefine((env, ctx) => {
   requireAllOrNone(env, LOKI_VARIABLES, ctx);
   requireAllOrNone(env, BUCKET_VARIABLES, ctx);
+  requireAllOrNone(env, ['TEST_PHONES', 'TEST_OTP_CODE'], ctx);
 }).transform((env) => ({
   ...env,
+  TEST_PHONES: env.TEST_PHONES?.split(',') ?? [],
   LOG_LEVEL: env.LOG_LEVEL ?? defaultLogLevel(env.NODE_ENV),
   SENTRY_ENVIRONMENT: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
 }));

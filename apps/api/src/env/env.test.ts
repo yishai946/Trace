@@ -81,3 +81,19 @@ describe('out-of-polygon tolerance environment', () => {
     expect(() => loadEnv({ OUT_OF_POLYGON_TOLERANCE_METERS: '-1' })).toThrow(/OUT_OF_POLYGON_TOLERANCE_METERS/);
   });
 });
+
+describe('test phones environment', () => {
+  const phones = { TEST_PHONES: '+972500000001,+972500000002', TEST_OTP_CODE: '424242' };
+
+  it('is empty by default and reads a list', () => {
+    expect(loadEnv({}).TEST_PHONES).toEqual([]);
+    expect(loadEnv(phones).TEST_PHONES).toEqual(['+972500000001', '+972500000002']);
+  });
+
+  it('needs the phones and the code together, in the right shape', () => {
+    expect(() => loadEnv({ TEST_PHONES: '+972500000001' })).toThrow(/TEST_OTP_CODE/);
+    expect(() => loadEnv({ TEST_OTP_CODE: '424242' })).toThrow(/TEST_PHONES/);
+    expect(() => loadEnv({ ...phones, TEST_OTP_CODE: '42' })).toThrow(/TEST_OTP_CODE/);
+    expect(() => loadEnv({ ...phones, TEST_PHONES: '0500000001' })).toThrow(/TEST_PHONES/);
+  });
+});
