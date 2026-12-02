@@ -19,6 +19,14 @@ That repository holds the secrets the run needs (the Claude token, the commander
 results are encrypted; `collect.sh` needs the private key made when the repo was set up. The briefs the agents follow
 are `briefs/command.md` and `briefs/field.md` there.
 
+Options and what a run does besides testing:
+
+- `-f brief=briefs/ui-field.md` runs a UI/UX hunt on Command and Field instead of the scenario.
+- `-f record_video=true` records every screen; `collect.sh` also writes `all-screens.mp4`, side by side (needs ffmpeg).
+  Each tester runs its own mission, so the video shows what happened at the same time, not one shared operation.
+- At the end the run deletes the missions the QA commander opened since it started (secret `QA_DATABASE_URL`, the
+  deployment's database), and its summary page shows how much of the Claude plan it used, in percent.
+
 ## Manual checks
 
 What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
