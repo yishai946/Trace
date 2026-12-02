@@ -17,7 +17,8 @@ commander's side is a script, `pnpm commander`, and what Field sent is checked b
    ```
 
 4. **The app.** Run "Field Android APK" (Release) in GitHub Actions: it embeds `EXPO_PUBLIC_API_URL`, the deployment.
-   Install the APK on an emulator (`adb install TraceField.apk`).
+   Install the APK on an emulator: start it with `emulator -avd <name> -gpu host` (the map needs the host GPU), then
+   `adb install TraceField.apk`.
 
 ## The commander script
 
@@ -44,17 +45,19 @@ GPS, battery and network belong to the emulator, so the tester does not fake the
 
 ## The scenario: from sign-in to the end of the mission
 
-| #   | The tester does in Field                        | Command                                            | Expected                                        |
-| --- | ----------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| 1   | -                                               | `pnpm commander start`                             | Join code                                       |
-| 2   | Signs in with `+972500000001` and code `483920` | -                                                  | A profile screen                                |
-| 3   | Fills in a name, joins with the code            | `verify searcher 1 available`                      | PASS                                            |
-| 4   | Waits                                           | `assign 1 A`                                       | Field shows the polygon, task Ready             |
-| 5   | Starts the search (GPS set inside A)            | `verify searcher 1 searching`, `verify location 1` | PASS both                                       |
-| 6   | Reads and acknowledges the critical message     | `message critical בדיקה 1`, `verify ack 1`         | PASS                                            |
-| 7   | Sends a report with a photo                     | `verify report 1`                                  | PASS                                            |
-| 8   | Sends a sighting                                | `verify sighting 1`                                | PASS                                            |
-| 9   | Presses SOS                                     | `verify sos 1`                                     | PASS                                            |
-| 10  | Sees the pause                                  | `pause`, then `resume`                             | Field shows paused, then Ready                  |
-| 11  | Moved to B                                      | `assign 1 B`                                       | Field shows polygon B                           |
-| 12  | Sees the end of the mission                     | `end`                                              | Field shows an ended mission; finishes activity |
+| #   | The tester does in Field                        | Command                                            | Expected                            |
+| --- | ----------------------------------------------- | -------------------------------------------------- | ----------------------------------- |
+| 1   | -                                               | `pnpm commander start`                             | Join code                           |
+| 2   | Signs in with `+972500000001` and the test code | -                                                  | A profile screen                    |
+| 3   | Fills in a name, joins with the code            | `verify searcher 1 available`                      | PASS                                |
+| 4   | Waits                                           | `assign 1 A`                                       | Field shows the polygon, task Ready |
+| 5   | Starts the search (GPS set inside A)            | `verify searcher 1 searching`, `verify location 1` | PASS both                           |
+| 6   | Reads and acknowledges the critical message     | `message critical בדיקה 1`, `verify ack 1`         | PASS                                |
+| 7   | Sends a report with a photo                     | `verify report 1`                                  | PASS                                |
+| 8   | Sends a sighting                                | `verify sighting 1`                                | PASS                                |
+| 9   | Presses SOS                                     | `verify sos 1`                                     | PASS                                |
+| 10  | Sees the pause                                  | `pause`, then `resume`                             | Field shows paused, then Ready      |
+| 11  | Moved to B                                      | `assign 1 B`                                       | Field shows polygon B               |
+| 12  | Sees the new boundary                           | `reshape`                                          | Field shows the larger polygon      |
+| 13  | Sees the activity ended                         | `remove 1`                                         | Field shows the activity ended      |
+| 14  | Joins again, then sees the end of the mission   | `end`                                              | Field shows an ended mission        |
