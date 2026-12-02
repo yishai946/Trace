@@ -15,7 +15,8 @@ gh workflow run agent-testers.yml -R yishai946/trace-field-testers
 bash scripts/collect.sh <run id>     # in a clone of that repo: decrypts the reports into runs/<id>/SUMMARY.md
 ```
 
-The results are encrypted; `collect.sh` needs the private key made when the repo was set up. The briefs the agents follow
+That repository holds the secrets the run needs (the Claude token, the commander, the test code, the map key). The
+results are encrypted; `collect.sh` needs the private key made when the repo was set up. The briefs the agents follow
 are `briefs/command.md` and `briefs/field.md` there.
 
 ## Manual checks
@@ -23,10 +24,11 @@ are `briefs/command.md` and `briefs/field.md` there.
 What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
 
 - **Real iPhone** (the "Field iOS unsigned IPA" build): photo in a report; QR join; offline report, sighting and SOS sent
-  when the network returns; push for assignment, critical message and SOS with the app closed; background tracking with
-  the screen off; low battery shown in Command; calling the commander; the `/j/<code>` join link.
-- **Real Android phone**: photo and QR with a real camera; push with the app closed; background tracking under the
-  vendor's battery saver; calling the commander; the join link.
+  when the network returns; background tracking with the screen off; low battery shown in Command; calling the
+  commander; the `/j/<code>` link opens the landing page, and its button opens the app.
+- **Real Android phone**: photo and QR with a real camera; background tracking under the vendor's battery saver;
+  calling the commander; the join link opens the app.
+- Push to a closed app is not tested: there is none (decision #126, [TECH_STACK.md](TECH_STACK.md#push)).
 - **Command**: scanning the join QR from the screen with a phone.
 
 ## Setup
