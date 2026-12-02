@@ -18,7 +18,8 @@
     "db:migrate": "pnpm --filter @trace/api db:migrate",
     "db:seed": "pnpm --filter @trace/api db:seed",
     "db:reset": "pnpm --filter @trace/api db:reset",
-    "simulate": "pnpm --filter @trace/api simulate"
+    "simulate": "pnpm --filter @trace/api simulate",
+    "commander": "pnpm --filter @trace/api commander"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
