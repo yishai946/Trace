@@ -31,9 +31,10 @@ Options and what a run does besides testing:
 
 What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
 
-- **Real iPhone** (the "Field iOS unsigned IPA" build): photo in a report; QR join; offline report, sighting and SOS sent
-  when the network returns; background tracking with the screen off; low battery shown in Command; calling the
-  commander; the `/j/<code>` link opens the landing page, and its button opens the app.
+- **Real iPhone** (the "Field iOS unsigned IPA" build, once it gets the API address and the map key, #389): photo in a
+  report; QR join; a report and a sighting made offline are sent when the network returns; SOS offline says at once that
+  it was not delivered and offers to call, and is not queued; background tracking with the screen off; low battery shown
+  in Command; calling the commander; the `/j/<code>` link opens the landing page, and its button opens the app.
 - **Real Android phone**: photo and QR with a real camera; background tracking under the vendor's battery saver;
   calling the commander; the join link opens the app.
 - Push to a closed app is not tested: there is none (decision #126, [TECH_STACK.md](TECH_STACK.md#push)).
