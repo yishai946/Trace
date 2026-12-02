@@ -3,6 +3,32 @@
 The deployment is a test environment. A tester (a person, or an agent on an emulator) plays the searcher in Field; the
 commander's side is a script, `pnpm commander`, and what Field sent is checked by the script, not by the tester.
 
+## The full run in the cloud
+
+[trace-field-testers](https://github.com/yishai946/trace-field-testers) (from `pierridotite/mobile-agent-testers`) runs
+everything in one GitHub Actions run, against the deployment: it builds the APK and the iOS Simulator app from `dev`,
+tests Command in a desktop browser with simulated searchers, and tests Field with agents on two Android emulators and
+one iOS simulator.
+
+```
+gh workflow run agent-testers.yml -R yishai946/trace-field-testers
+bash scripts/collect.sh <run id>     # in a clone of that repo: decrypts the reports into runs/<id>/SUMMARY.md
+```
+
+The results are encrypted; `collect.sh` needs the private key made when the repo was set up. The briefs the agents follow
+are `briefs/command.md` and `briefs/field.md` there.
+
+## Manual checks
+
+What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
+
+- **Real iPhone** (the "Field iOS unsigned IPA" build): photo in a report; QR join; offline report, sighting and SOS sent
+  when the network returns; push for assignment, critical message and SOS with the app closed; background tracking with
+  the screen off; low battery shown in Command; calling the commander; the `/j/<code>` join link.
+- **Real Android phone**: photo and QR with a real camera; push with the app closed; background tracking under the
+  vendor's battery saver; calling the commander; the join link.
+- **Command**: scanning the join QR from the screen with a phone.
+
 ## Setup
 
 1. **Test phones.** The deployment signs these phones in with a fixed code (`TEST_PHONES`, `TEST_OTP_CODE` on Railway,
