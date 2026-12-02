@@ -6,8 +6,10 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const TIMEOUT_MS = 20_000;
 
-/** Signs in as a commander by email and returns a client for what Command sends. Errors name the call. */
-/** `origin` is the Command address the API trusts (WEB_ORIGIN): Better Auth refuses a sign-in without it. */
+/**
+ * Signs in as a commander by email and returns a client for what Command sends. Errors name the call. `origin` is the Command address the API trusts (WEB_ORIGIN): Better Auth refuses a
+ * sign-in without it.
+ */
 export async function signInCommander(api: string, origin: string, email: string, password: string) {
   // The signed token Bearer auth needs is in this header; the body holds the bare one.
   const signIn = await fetch(`${api}/api/auth/sign-in/email`, {

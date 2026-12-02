@@ -20,6 +20,8 @@ import {
 } from './commander.verify';
 
 export interface State {
+  /** The API the mission lives on: another API cannot use its ids. */
+  api: string;
   missionId: string;
   joinCode: string;
   polygons: { A: string; B: string };
@@ -46,7 +48,7 @@ const base = (state: State) => `/missions/${state.missionId}`;
 
 export const isPolygon = (name: string): name is 'A' | 'B' => name === 'A' || name === 'B';
 
-export async function start(client: CommanderClient): Promise<State> {
+export async function start(client: CommanderClient, api: string): Promise<State> {
   const mission = await client.createMission({
     name: `בדיקת Field ${here().slice(0, 16)}`,
     missingPerson: {},
@@ -55,7 +57,7 @@ export async function start(client: CommanderClient): Promise<State> {
   });
   const a = await client.createPolygon(mission.id, { name: 'A', geometry: AREAS.A });
   const b = await client.createPolygon(mission.id, { name: 'B', geometry: AREAS.B });
-  return { missionId: mission.id, joinCode: mission.joinCode, polygons: { A: a.id, B: b.id } };
+  return { api, missionId: mission.id, joinCode: mission.joinCode, polygons: { A: a.id, B: b.id } };
 }
 
 async function participantOf(client: CommanderClient, state: State, callsign: number): Promise<Participant> {

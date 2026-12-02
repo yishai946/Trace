@@ -1,6 +1,6 @@
-import type { Message, Participant, Report, Sos } from '@trace/schemas';
+import type { Message, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { verifyAck, verifyLocation, verifyReport, verifySearcher, verifySos } from './commander.verify';
+import { verifyAck, verifyLocation, verifyReport, verifySearcher, verifySighting, verifySos } from './commander.verify';
 
 const sos = (callsign: number, status: string) => ({ status, sender: { callsign } }) as Sos;
 const message = (urgency: string, status: string) =>
@@ -27,6 +27,15 @@ describe('verify', () => {
     expect(verifyLocation(p(null), 3).ok).toBe(false);
     expect(verifyLocation(p({}), 0).ok).toBe(false);
     expect(verifyLocation(p({}), 3).ok).toBe(true);
+  });
+  it('counts a sighting from a searcher, not from the commander', () => {
+    const sighting = (role: string) => ({ reportedBy: { role, callsign: role === 'searcher' ? 4 : null } }) as Sighting;
+    expect(verifySighting([sighting('searcher')], 4).ok).toBe(true);
+    expect(verifySighting([sighting('commander')]).ok).toBe(false);
+  });
+  it('judges the critical message even when a later one was sent', () => {
+    const later = { ...message('normal', 'sent'), sentAt: '2026-01-02T00:00:00Z' };
+    expect(verifyAck([message('critical', 'acknowledged'), later], 4).ok).toBe(true);
   });
   it('matches the searcher by status or task status', () => {
     const p = { callsign: 4, status: 'assigned', taskStatus: 'searching' } as Participant;

@@ -21,7 +21,7 @@ const STATE_FILE = path.resolve(process.cwd(), '../../qa-runs/commander.json');
 const USAGE = 'Usage: pnpm commander <start|assign|reshape|message|pause|resume|end|stop|remove|status|verify> [args]';
 
 const [command, ...args] = process.argv.slice(2);
-const api = process.env.TRACE_API ?? 'http://localhost:3001';
+const api = process.env.TRACE_API || 'http://localhost:3001';
 const { COMMANDER_EMAIL: email, COMMANDER_PASSWORD: password } = process.env;
 if (!command || !email || !password) {
   console.error(
@@ -29,7 +29,7 @@ if (!command || !email || !password) {
   );
   process.exit(1);
 }
-if (process.env.TRACE_API === undefined) assertLocal(api, 'TRACE_API');
+if (!process.env.TRACE_API) assertLocal(api, 'TRACE_API');
 
 const number = (text: string | undefined, what: string) => {
   const n = Number(text);
@@ -44,17 +44,23 @@ const loadState = async (): Promise<step.State> => {
     throw new Error('No mission yet: run "pnpm commander start" first');
   }
 };
+const stateOf = async () => {
+  const state = await loadState();
+  if (state.api !== api)
+    throw new Error(`The saved mission is on ${state.api}, not ${api}: run "pnpm commander start"`);
+  return state;
+};
 
 try {
   const client = await signInCommander(api, process.env.TRACE_ORIGIN ?? 'http://localhost:5173', email, password);
   if (command === 'start') {
-    const state = await step.start(client);
+    const state = await step.start(client, api);
     await mkdir(path.dirname(STATE_FILE), { recursive: true });
     await writeFile(STATE_FILE, JSON.stringify(state));
     const { lat, lng } = step.CENTER_OF_A;
     console.info(`Mission ${state.missionId}\nJOIN CODE: ${state.joinCode}\nMock GPS inside polygon A: ${lat},${lng}`);
   } else {
-    const state = await loadState();
+    const state = await stateOf();
     if (command === 'verify') {
       const [what = '', callsign, expected] = args;
       const verdict = await step.verify(client, state, what, optionalNumber(callsign, 'callsign'), expected);
