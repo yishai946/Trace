@@ -1,0 +1,63 @@
+# Field testing against the deployment
+
+The deployment is a test environment. A tester (a person, or an agent on an emulator) plays the searcher in Field; the
+commander's side is a script, `pnpm commander`, and what Field sent is checked by the script, not by the tester.
+
+## Setup
+
+1. **Test phones.** The deployment signs these phones in with a fixed code (`TEST_PHONES`, `TEST_OTP_CODE` on Railway,
+   [DEPLOYMENT.md](DEPLOYMENT.md)): `+972500000001`..`10` for Field testers, `+972509990001`..`20` for the simulator.
+2. **A commander on the deployment.** Once: `DATABASE_URL=<the deployment's database> pnpm --filter @trace/api auth:create-commander`.
+3. **Environment of the script** (never committed):
+
+   ```
+   TRACE_API=https://api-production-fabb12e4.up.railway.app   # set only for a remote API
+   TRACE_ORIGIN=<Command's public address>                    # the API's WEB_ORIGIN
+   COMMANDER_EMAIL=...  COMMANDER_PASSWORD=...
+   ```
+
+4. **The app.** Run "Field Android APK" (Release) in GitHub Actions: it embeds `EXPO_PUBLIC_API_URL`, the deployment.
+   Install the APK on an emulator: start it with `emulator -avd <name> -gpu host` (the map needs the host GPU), then
+   `adb install TraceField.apk`.
+
+## The commander script
+
+`pnpm commander <step>`; each step is what the commander does in Command.
+
+| Step                                                      | Does                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| `start`                                                   | New mission, polygons A and B; prints the join code   |
+| `assign <callsign> <A\|B>`                                | Assign a searcher, or move them                       |
+| `reshape`                                                 | Change polygon A's boundary                           |
+| `message <normal\|important\|critical> <text> [callsign]` | Message to the mission, or to one searcher            |
+| `pause`, `resume`, `end`, `stop`, `remove <callsign>`     | Mission and searcher actions                          |
+| `verify <sos\|report\|sighting\|location\|ack\|searcher>` | Prints `PASS` or `FAIL <reason>`, exit code 1 on FAIL |
+
+`verify` takes an optional callsign; `verify searcher <callsign> <status>` takes a status (`assigned`, `ready`,
+`searching`, `paused`, `finished`, `ended`). The mission is kept in `qa-runs/commander.json`.
+
+The simulator fills a mission with other searchers: `pnpm simulate --join <code> --api <TRACE_API> --code <TEST_OTP_CODE>`.
+
+## Phone, not agent
+
+GPS, battery and network belong to the emulator, so the tester does not fake them: `adb emu geo fix 35.128 31.776`
+(longitude first; `start` prints the middle of polygon A), `adb emu power capacity 15`, `adb shell svc data disable`.
+
+## The scenario: from sign-in to the end of the mission
+
+| #   | The tester does in Field                        | Command                                            | Expected                            |
+| --- | ----------------------------------------------- | -------------------------------------------------- | ----------------------------------- |
+| 1   | -                                               | `pnpm commander start`                             | Join code                           |
+| 2   | Signs in with `+972500000001` and the test code | -                                                  | A profile screen                    |
+| 3   | Fills in a name, joins with the code            | `verify searcher 1 available`                      | PASS                                |
+| 4   | Waits                                           | `assign 1 A`                                       | Field shows the polygon, task Ready |
+| 5   | Starts the search (GPS set inside A)            | `verify searcher 1 searching`, `verify location 1` | PASS both                           |
+| 6   | Reads and acknowledges the critical message     | `message critical בדיקה 1`, `verify ack 1`         | PASS                                |
+| 7   | Sends a report with a photo                     | `verify report 1`                                  | PASS                                |
+| 8   | Sends a sighting                                | `verify sighting 1`                                | PASS                                |
+| 9   | Presses SOS                                     | `verify sos 1`                                     | PASS                                |
+| 10  | Sees the pause                                  | `pause`, then `resume`                             | Field shows paused, then Ready      |
+| 11  | Moved to B                                      | `assign 1 B`                                       | Field shows polygon B               |
+| 12  | Sees the new boundary                           | `reshape`                                          | Field shows the larger polygon      |
+| 13  | Sees the activity ended                         | `remove 1`                                         | Field shows the activity ended      |
+| 14  | Joins again, then sees the end of the mission   | `end`                                              | Field shows an ended mission        |

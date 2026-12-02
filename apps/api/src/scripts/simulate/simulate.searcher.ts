@@ -43,7 +43,7 @@ async function readCode(db: Db, phone: string): Promise<string> {
 }
 
 /** Signs in by phone the way Field does and returns a client that sends what Field sends. */
-export async function signIn(db: Db, api: string, phone: string, name: string) {
+export async function signIn(code: Db | string, api: string, phone: string, name: string) {
   let token = '';
   /** One API call; `schema` validates the answer, without it the answer is ignored. Errors name the searcher. */
   const send = async <S extends z.ZodType>(method: Method, path: string, body?: unknown, schema?: S) => {
@@ -73,7 +73,7 @@ export async function signIn(db: Db, api: string, phone: string, name: string) {
   await call('POST', '/auth/phone-number/send-otp', { phoneNumber: phone });
   const session = await read('POST', '/auth/phone-number/verify', PhoneSignIn, {
     phoneNumber: phone,
-    code: await readCode(db, phone),
+    code: typeof code === 'string' ? code : await readCode(code, phone),
   });
   token = session.token;
   await call('PUT', '/searchers/me', { name });

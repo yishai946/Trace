@@ -14,7 +14,8 @@
     "db:seed": "tsx src/scripts/seed.ts",
     "db:reset": "tsx src/scripts/reset.ts",
     "auth:create-commander": "tsx src/scripts/create-commander.ts",
-    "simulate": "tsx src/scripts/simulate/index.ts"
+    "simulate": "tsx src/scripts/simulate/index.ts",
+    "commander": "tsx src/scripts/commander/index.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",

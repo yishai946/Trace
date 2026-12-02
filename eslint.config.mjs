@@ -70,6 +70,7 @@ export default defineConfig(
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
+      'qa-runs/**',
       '**/generated/**',
       '**/playwright-report/**',
       '**/test-results/**',
