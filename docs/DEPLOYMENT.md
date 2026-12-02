@@ -18,6 +18,7 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 - Healthcheck: `/api/health`
 - משתנים: `NODE_ENV=production`, `DATABASE_URL` (הפניה ל-`postgis`), `AUTH_SECRET` (אקראי, 32 תווים ומעלה), `API_URL` (הכתובת הציבורית של ה-API), `WEB_ORIGIN` (הכתובת הציבורית של Command: CORS ו-Better Auth).
 - תמונות (נעדר ודיווחים): ב-Railway Bucket פרטי, והן מוגשות רק דרך ה-API. יוצרים Bucket בפרויקט ומגדירים בשירות `Trace` ארבעה משתנים כהפניות למשתני ה-Bucket: `BUCKET_ENDPOINT` (כתובת ה-S3, למשל `https://t3.storageapi.dev`), `BUCKET_NAME`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` (`BUCKET_REGION` ברירת מחדל `auto`). בפרודקשן הם חובה: בלעדיהם השרת לא עולה. Cloudflare R2 או כל S3 אחר עובדים עם אותם משתנים.
+- מספרי בדיקה (סביבת בדיקות בלבד): עד שיש ספק SMS אי אפשר להתחבר ב-Field בפריסה. `TEST_PHONES` (מספרי E.164 מופרדים בפסיק) ו-`TEST_OTP_CODE` (6 ספרות) מגדירים מספרים שמתחברים בקוד הקבוע ולא מקבלים SMS. שניהם או אף אחד. כשהם מוגדרים, כל מי שמכיר מספר מהרשימה ואת הקוד נכנס כמחפש, ולכן לא מגדירים אותם כשיש משתמשים אמיתיים.
 
 ## `command`
 
