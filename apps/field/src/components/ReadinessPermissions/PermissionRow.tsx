@@ -21,7 +21,7 @@ export function PermissionRow({ label, caption, required, state, askLater, onGra
   const { color } = useTheme().theme;
   const granted = state === 'granted';
   return (
-    <View accessibilityRole="listitem" style={[styles.row, { borderTopColor: color.borderSubtle }]}>
+    <View role="listitem" style={[styles.row, { borderTopColor: color.borderSubtle }]}>
       <View
         style={[
           styles.box,
