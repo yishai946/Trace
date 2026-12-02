@@ -84,6 +84,12 @@ export async function buildApp({
       // Only the last digits, so the log holds no phone number; enough to tell two test phones apart.
       app.log.info({ phoneEnding: phoneNumber.slice(-4), code }, 'Sign-in code (development only, not sent by SMS)');
     });
+  if (env.TEST_PHONES.length > 0) {
+    app.log.warn(
+      { phones: env.TEST_PHONES.length },
+      'Test phones are on: they sign in with a fixed code (TEST_PHONES)',
+    );
+  }
   const auth = createAuth({
     env,
     db,
