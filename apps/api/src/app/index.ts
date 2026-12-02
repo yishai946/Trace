@@ -39,6 +39,7 @@ import type { ServiceDeps } from '../modules/serviceDeps';
 import { createRealtime } from '../realtime';
 import { createPhotoStorage, type PhotoStorage } from '../storage';
 import { VERSION } from '../version';
+import { fixTestPhoneCode } from '../auth/testPhones';
 
 interface AppOptions {
   env: Env;
@@ -75,18 +76,23 @@ export async function buildApp({
     ...serverLogOptions(env, logStream),
     trustProxy: env.TRUST_PROXY,
   }).withTypeProvider<ZodTypeProvider>();
+  const deliverOtp: OtpSender =
+    sendOtp ??
+    (async ({ phoneNumber, code }) => {
+      // The SMS provider is still an open decision (TECH_STACK.md), so production cannot send codes yet.
+      if (env.NODE_ENV === 'production') throw new Error('No SMS provider is configured to send sign-in codes');
+      // Only the last digits, so the log holds no phone number; enough to tell two test phones apart.
+      app.log.info({ phoneEnding: phoneNumber.slice(-4), code }, 'Sign-in code (development only, not sent by SMS)');
+    });
   const auth = createAuth({
     env,
     db,
     log: app.log,
-    sendOtp:
-      sendOtp ??
-      (async ({ phoneNumber, code }) => {
-        // The SMS provider is still an open decision (TECH_STACK.md), so production cannot send codes yet.
-        if (env.NODE_ENV === 'production') throw new Error('No SMS provider is configured to send sign-in codes');
-        // Only the last digits, so the log holds no phone number; enough to tell two test phones apart.
-        app.log.info({ phoneEnding: phoneNumber.slice(-4), code }, 'Sign-in code (development only, not sent by SMS)');
-      }),
+    sendOtp: async (message) => {
+      // A test phone gets the fixed code and no SMS (TEST_PHONES), in every environment.
+      if (await fixTestPhoneCode(db, env, message.phoneNumber)) return;
+      await deliverOtp(message);
+    },
   });
 
   app.setValidatorCompiler(validatorCompiler);
