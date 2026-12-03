@@ -24,12 +24,21 @@ interface Input {
 /** The report form (UC-F09): what was entered, the position fix, and keeping the report on the phone and sending it. */
 export function useReportDraft({ missionId, onDone }: Input) {
   const fix = useCurrentFix();
-  const [type, setType] = useState<ReportType | null>(null);
-  const [text, setText] = useState('');
+  const [type, setTypeState] = useState<ReportType | null>(null);
+  const [text, setTextState] = useState('');
   const [photo, setPhoto] = useState<ReportPhotoValue | null>(null);
   const [errors, setErrors] = useState<{ type?: string; text?: string }>({});
   const [phase, setPhase] = useState<ReportPhase>('editing');
   const [saveError, setSaveError] = useState<string | null>(null);
+  // An error goes away as soon as its field is fixed.
+  const setType = (next: ReportType) => {
+    setTypeState(next);
+    setErrors((e) => ({ ...e, type: undefined }));
+  };
+  const setText = (next: string) => {
+    setTextState(next);
+    if (next.trim()) setErrors((e) => ({ ...e, text: undefined }));
+  };
   // State updates are not instant, so a second press in the same moment is stopped here.
   const sending = useRef(false);
 
