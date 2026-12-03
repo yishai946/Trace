@@ -1,6 +1,6 @@
 import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
-import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import type { Feature, FeatureCollection, Geometry, MultiPolygon } from 'geojson';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -27,7 +27,16 @@ export interface MapUnit {
 
 export interface MapTrack {
   unitId: string;
+  /** The status of the searcher's polygon: the route is drawn in that polygon's color. */
+  status: PolygonStatus;
   positions: LngLat[];
+}
+
+/** The ground searched so far in one polygon (UC-S02), drawn under the polygon's outline. */
+export interface MapCoverage {
+  polygonId: string;
+  status: PolygonStatus;
+  geometry: Polygon | MultiPolygon;
 }
 
 export interface MapPoint {
@@ -62,6 +71,7 @@ export interface MissionMapData {
   polygons: MapPolygon[];
   units: MapUnit[];
   tracks: MapTrack[];
+  coverage: MapCoverage[];
   lkp: MapPoint | null;
   lkpHistory: MapPoint[];
   sightings: MapSighting[];
@@ -74,6 +84,7 @@ export const emptyMissionMapData: MissionMapData = {
   polygons: [],
   units: [],
   tracks: [],
+  coverage: [],
   lkp: null,
   lkpHistory: [],
   sightings: [],
@@ -85,6 +96,7 @@ export const emptyMissionMapData: MissionMapData = {
 export const SOURCE = {
   polygons: 'trace-polygons',
   tracks: 'trace-tracks',
+  coverage: 'trace-coverage',
   units: 'trace-units',
   lkp: 'trace-lkp',
   lkpHistory: 'trace-lkp-history',
@@ -131,13 +143,20 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
         },
       })),
     ),
+    [SOURCE.coverage]: collection(
+      data.coverage.map((c) => ({
+        type: 'Feature',
+        geometry: c.geometry,
+        properties: { polygonId: c.polygonId, status: c.status },
+      })),
+    ),
     [SOURCE.tracks]: collection(
       data.tracks
         .filter((t) => t.positions.length > 1)
         .map((t) => ({
           type: 'Feature',
           geometry: { type: 'LineString', coordinates: t.positions },
-          properties: { unitId: t.unitId },
+          properties: { unitId: t.unitId, status: t.status },
         })),
     ),
     [SOURCE.units]: collection(

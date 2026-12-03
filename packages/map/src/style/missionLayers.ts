@@ -21,6 +21,12 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       },
     },
     {
+      id: 'mission-coverage',
+      type: 'fill',
+      source: SOURCE.coverage,
+      paint: { 'fill-color': ['match', status, 'completed', c.inkMuted, c.accent], 'fill-opacity': 0.32 },
+    },
+    {
       id: 'mission-polygon-line',
       type: 'line',
       source: SOURCE.polygons,
@@ -35,7 +41,11 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       type: 'line',
       source: SOURCE.tracks,
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': c.accent, 'line-width': 1.3, 'line-opacity': 0.45 },
+      paint: {
+        'line-color': ['match', status, 'completed', c.inkMuted, c.accent],
+        'line-width': 1.6,
+        'line-opacity': 0.8,
+      },
     },
     {
       id: 'mission-lkp-history',

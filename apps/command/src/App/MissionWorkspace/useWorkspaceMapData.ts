@@ -1,7 +1,10 @@
 import { boundsOf, type LngLat } from '@trace/geo';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
-import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { missionKeys, useAssignments, useParticipantTracks } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
+import { trackOverlay } from '../../mission/trackOverlay';
 
 interface WorkspaceMapInput {
   mission: Mission;
@@ -43,6 +46,21 @@ export function useWorkspaceMapData({
     return { center: mission.rallyPoint.coordinates, zoom: 14, bounds };
   });
 
+  // Every assigned searcher's route and the ground searched so far, live: `participant.tracked` extends the routes.
+  const assigned = useMemo(() => participants.filter((p) => p.polygonId !== null).map((p) => p.id), [participants]);
+  const points = useParticipantTracks(mission.id, assigned);
+  // The assignment history says which polygon each point belongs to; it is read again whenever someone is moved.
+  const queryClient = useQueryClient();
+  const assignmentKey = participants.map((p) => `${p.id}:${p.polygonId ?? ''}`).join(',');
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: missionKeys.assignments(mission.id) });
+  }, [queryClient, mission.id, assignmentKey]);
+  const { data: assignments } = useAssignments(mission.id, true);
+  const overlay = useMemo(
+    () => trackOverlay({ polygons, assignments: assignments ?? [], points }),
+    [polygons, assignments, points],
+  );
+
   const saved = useMemo(
     () =>
       toMapData({
@@ -56,8 +74,21 @@ export function useWorkspaceMapData({
         selectedPolygonId,
         editingPolygonId,
         route,
+        ...overlay,
       }),
-    [mission, polygons, participants, sightings, lkps, reports, sos, selectedPolygonId, editingPolygonId, route],
+    [
+      mission,
+      polygons,
+      participants,
+      sightings,
+      lkps,
+      reports,
+      sos,
+      selectedPolygonId,
+      editingPolygonId,
+      route,
+      overlay,
+    ],
   );
   const data = useMemo(
     () =>
