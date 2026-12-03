@@ -14,8 +14,6 @@ import { useNewMissionForm } from './useNewMissionForm';
 import { MissionNameTitle } from './MissionNameTitle';
 import { PointPicker } from './PointPicker';
 
-/** Where the map opens for a new mission: Jerusalem, until the commander places a point. */
-
 /** Where the map opens before a point is placed: Jerusalem. */
 const DEFAULT_CENTER: LngLat = [35.2137, 31.7683];
 
@@ -72,6 +70,42 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
 
         <div className={styles.scroll}>
           <MissingPersonFields form={form} errors={errors} photo={photo} onPhoto={setPhoto} onChange={update} />
+          <div className={styles.points} aria-label="LKP ונקודת כינוס" role="group">
+            <PointPicker
+              provider={provider}
+              title="LKP, נקודה אחרונה שבה נראה"
+              pointName="LKP"
+              point={form.lkp}
+              status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
+              mode={modes.lkp}
+              onModeChange={(mode) => setMode('lkp', mode)}
+              onChange={(point) => setPoint('lkp', point)}
+              onPlaceFound={(place) => setFocus({ center: place.center })}
+              error={errors.lkp}
+            >
+              {form.lkp && (
+                <DateTimeField
+                  label="תאריך ושעה שבהם נראה"
+                  value={form.lkpObservedAt}
+                  onChange={(lkpObservedAt) => update({ lkpObservedAt })}
+                  isInvalid={!!errors.lkpObservedAt}
+                  errorMessage={errors.lkpObservedAt}
+                />
+              )}
+            </PointPicker>
+            <PointPicker
+              provider={provider}
+              title="נקודת כינוס"
+              pointName="נקודת כינוס"
+              point={form.rally}
+              status={form.rally ? { label: 'הוגדרה', tone: 'ok' } : { label: 'חובה, לא הוגדרה', tone: 'warn' }}
+              mode={modes.rally}
+              onModeChange={(mode) => setMode('rally', mode)}
+              onChange={(point) => setPoint('rally', point)}
+              onPlaceFound={(place) => setFocus({ center: place.center })}
+              error={errors.rally}
+            />
+          </div>
         </div>
 
         <div className={styles.footer}>
@@ -99,43 +133,6 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
           <p className={styles.caption}>המסע נפתח מיד כפעיל, ונוצר קוד הצטרפות.</p>
         </div>
       </Form>
-
-      <div className={styles.points} aria-label="LKP ונקודת כינוס" role="group">
-        <PointPicker
-          provider={provider}
-          title="LKP, נקודה אחרונה שבה נראה"
-          pointName="LKP"
-          point={form.lkp}
-          status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
-          mode={modes.lkp}
-          onModeChange={(mode) => setMode('lkp', mode)}
-          onChange={(point) => setPoint('lkp', point)}
-          onPlaceFound={(place) => setFocus({ center: place.center })}
-          error={errors.lkp}
-        >
-          {form.lkp && (
-            <DateTimeField
-              label="תאריך ושעה שבהם נראה"
-              value={form.lkpObservedAt}
-              onChange={(lkpObservedAt) => update({ lkpObservedAt })}
-              isInvalid={!!errors.lkpObservedAt}
-              errorMessage={errors.lkpObservedAt}
-            />
-          )}
-        </PointPicker>
-        <PointPicker
-          provider={provider}
-          title="נקודת כינוס"
-          pointName="נקודת כינוס"
-          point={form.rally}
-          status={form.rally ? { label: 'הוגדרה', tone: 'ok' } : { label: 'חובה, לא הוגדרה', tone: 'warn' }}
-          mode={modes.rally}
-          onModeChange={(mode) => setMode('rally', mode)}
-          onChange={(point) => setPoint('rally', point)}
-          onPlaceFound={(place) => setFocus({ center: place.center })}
-          error={errors.rally}
-        />
-      </div>
     </>
   );
 }
