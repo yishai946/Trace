@@ -98,7 +98,8 @@
 }
 
 .scrolling {
-  bottom: var(--space-6);
+  /* A tall panel scrolls inside its own height and leaves the bottom strip (attribution, toolbar) free. */
+  bottom: calc(var(--space-6) * 2 + var(--header-h));
 }
 
 .rallyPanel {

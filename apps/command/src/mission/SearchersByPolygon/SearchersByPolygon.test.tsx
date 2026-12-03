@@ -35,6 +35,13 @@ describe('SearchersByPolygon', () => {
     expect(within(panel).getByText('2')).toBeTruthy();
   });
 
+  it('marks a searcher who waits for an assignment with a visible tag in their row', () => {
+    renderPanel({ participants: [{ ...waiting, status: 'available', offline: false, gpsUnavailableSince: null }] });
+    const row = screen.getByRole('button', { name: new RegExp(waiting.name) });
+    expect(within(row).getByText(/ממתין לשיבוץ/)).toBeTruthy();
+    expect(row.getAttribute('data-tone')).toBe('waiting');
+  });
+
   it('shows a searcher who finished the search under the same polygon (UC-F08)', () => {
     renderPanel({ participants: [{ ...assigned, taskStatus: 'finished' }] });
     const group = within(screen.getByRole('region', { name: 'מחפשים' })).getAllByRole('list')[0] as HTMLElement;

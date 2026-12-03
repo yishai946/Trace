@@ -39,8 +39,9 @@ export function sosLayers(c: ThemeColors, boldFont: string[]): LayerSpecificatio
         'text-field': ['get', 'label'],
         'text-font': boldFont,
         'text-size': labelSize,
-        'text-anchor': 'bottom',
-        'text-offset': [0, -1.8],
+        // Below the symbol: a report flag at the same position sits above it.
+        'text-anchor': 'top',
+        'text-offset': [0, 1.8],
         'text-allow-overlap': true,
       },
       paint: { 'text-color': c.onDanger, 'text-halo-color': c.danger, 'text-halo-width': 3 },

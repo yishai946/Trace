@@ -91,6 +91,16 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(ids.indexOf('mission-sos')).toBeGreaterThan(ids.indexOf('mission-units'));
   });
 
+  it('keeps point labels on their own side so they do not overlap at one position', () => {
+    const layout = (id: string) => (style.layers.find((l) => l.id === id) as SymbolLayerSpecification).layout;
+    // Reports and an SOS can share a position: the report flag sits above, the SOS label below.
+    expect(layout('mission-reports')?.['text-anchor']).toBe('bottom');
+    expect(layout('mission-sos-label')?.['text-anchor']).toBe('top');
+    // The LKP and the unit callsigns read to the left of their symbol; a sighting at the same point reads to the right.
+    expect(layout('mission-lkp')?.['text-anchor']).toBe('right');
+    expect(layout('mission-sightings')?.['text-anchor']).toBe('left');
+  });
+
   it('includes terrain, contours and every mission overlay', () => {
     expect(style.terrain).toBeDefined();
     const sources = Object.keys(style.sources);
