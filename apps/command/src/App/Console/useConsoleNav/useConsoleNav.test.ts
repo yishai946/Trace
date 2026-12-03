@@ -35,4 +35,21 @@ describe('useConsoleNav panels', () => {
     expect(result.current.view).toBe('map');
     expect(result.current.panel).toBe('control');
   });
+
+  it('opens a polygon selected on the map, replacing a searcher panel', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.setView('polygons'));
+    act(() => result.current.setSelectedSearcherId('s1'));
+    act(() => result.current.openPolygon('p1'));
+    expect(result.current.view).toBe('map');
+    expect(result.current.selectedPolygonId).toBe('p1');
+    expect(result.current.selectedSearcherId).toBeNull();
+  });
+
+  it('forgets the selected polygon when another mission opens', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.openPolygon('p1'));
+    act(() => result.current.openMission('m2'));
+    expect(result.current.selectedPolygonId).toBeNull();
+  });
 });

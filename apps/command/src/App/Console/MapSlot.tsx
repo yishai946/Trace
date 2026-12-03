@@ -54,6 +54,8 @@ export function MapSlot({
       onOpenReport={nav.openReport}
       selectedSearcherId={nav.selectedSearcherId}
       onSelectSearcher={nav.setSelectedSearcherId}
+      selectedPolygonId={nav.selectedPolygonId}
+      onSelectPolygon={nav.setSelectedPolygonId}
       alerts={
         alertOnMap && (
           <FloatingAlerts

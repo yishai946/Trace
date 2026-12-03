@@ -36,6 +36,9 @@ interface MissionWorkspaceProps {
   onOpenReport: (id: string) => void;
   /** The searcher whose panel is open (UC-C10), or null; a click on a searcher symbol selects one. */
   selectedSearcherId: string | null;
+  /** The polygon whose Inspector is open, and how to select another or none. */
+  selectedPolygonId: string | null;
+  onSelectPolygon: (polygonId: string | null) => void;
   onSelectSearcher: (id: string | null) => void;
   /** The alerts floating over the map; the phone shows its own under the top bar. */
   alerts: ReactNode;
@@ -71,6 +74,8 @@ export function MissionWorkspace({
   onOpenReport,
   selectedSearcherId,
   onSelectSearcher,
+  selectedPolygonId,
+  onSelectPolygon,
   alerts,
   summary,
   sightingsLoading,
@@ -84,7 +89,13 @@ export function MissionWorkspace({
   onControlClose,
   onPlaceFound,
 }: MissionWorkspaceProps) {
-  const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants });
+  const polygon = usePolygonEdit({
+    missionId: mission.id,
+    polygons,
+    participants,
+    selectedId: selectedPolygonId,
+    onSelect: onSelectPolygon,
+  });
   const sighting = useSightingPanel(mission.id);
   const rally = useRallyPointEdit(mission, online);
   const control = useEndLocated(mission, online);

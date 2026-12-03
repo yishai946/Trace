@@ -19,12 +19,14 @@ interface PolygonEditInput {
   missionId: string;
   polygons: MissionPolygon[];
   participants: Participant[];
+  /** The selected polygon lives in the console's navigation, so the search areas page can select one. */
+  selectedId: string | null;
+  onSelect: (polygonId: string | null) => void;
 }
 
 /** The polygon the commander selected on the map, and drawing, renaming, deleting and moving its boundary. */
-export function usePolygonEdit({ missionId, polygons, participants }: PolygonEditInput) {
+export function usePolygonEdit({ missionId, polygons, participants, selectedId, onSelect }: PolygonEditInput) {
   const mutations = usePolygonMutations(missionId);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [edit, setEdit] = useState<BoundaryEdit | null>(null);
   const [error, setError] = useState<string | null>(null);
   const selected = polygons.find((p) => p.id === selectedId) ?? null;
@@ -47,7 +49,7 @@ export function usePolygonEdit({ missionId, polygons, participants }: PolygonEdi
   }, [edit, participants]);
 
   const select = (polygonId: string | null) => {
-    setSelectedId(polygonId);
+    onSelect(polygonId);
     setError(null);
   };
 
@@ -96,7 +98,7 @@ export function usePolygonEdit({ missionId, polygons, participants }: PolygonEdi
       setError(null);
       mutations.create.mutate(
         { geometry: geometry.data },
-        { onSuccess: (created) => setSelectedId(created.id), onError: fail },
+        { onSuccess: (created) => onSelect(created.id), onError: fail },
       );
     },
     rename: (name: string) => {

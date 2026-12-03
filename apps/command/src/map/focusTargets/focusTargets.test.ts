@@ -1,6 +1,6 @@
 import { emptyMissionMapData, type MapPolygon, type MissionMapData } from '@trace/map';
 import { describe, expect, it } from 'vitest';
-import { pointFocus, polygonFocus, searchAreaFocus } from '.';
+import { geometryFocus, pointFocus, polygonFocus, searchAreaFocus } from '.';
 
 const square = (id: string, west: number, south: number, size: number): MapPolygon => ({
   id,
@@ -58,6 +58,15 @@ describe('polygonFocus', () => {
 
   it('is null for a polygon that is gone', () => {
     expect(polygonFocus(data({ polygons: [] }), 'a')).toBeNull();
+  });
+});
+
+describe('geometryFocus', () => {
+  it('fits a boundary and centers on it', () => {
+    const focus = geometryFocus(square('a', 35, 31, 0.1).geometry);
+    expect(focus.bounds).toEqual([35, 31, 35.1, 31.1]);
+    expect(focus.center[0]).toBeCloseTo(35.05);
+    expect(focus.center[1]).toBeCloseTo(31.05);
   });
 });
 

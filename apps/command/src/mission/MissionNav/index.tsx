@@ -1,7 +1,7 @@
 import { Link } from 'react-aria-components';
 import styles from './MissionNav.module.css';
 
-export type MissionView = 'map' | 'searchers' | 'reports' | 'messages' | 'sos' | 'timeline';
+export type MissionView = 'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos' | 'timeline';
 
 interface MissionNavProps {
   missionName: string;
@@ -19,6 +19,7 @@ const icons: Record<MissionView, React.ReactNode> = {
       <path d="M9 3v18" />
     </>
   ),
+  polygons: <path d="M5 6l7-3 8 5-2 10-11 2-3-8z" />,
   searchers: (
     <>
       <circle cx="9" cy="8" r="3" />
@@ -52,6 +53,7 @@ const countNoun: Partial<Record<MissionView, string>> = { sos: 'פעילות' };
 
 const items: { view: MissionView; label: string }[] = [
   { view: 'map', label: 'לוח מבצעי' },
+  { view: 'polygons', label: 'אזורי חיפוש' },
   { view: 'searchers', label: 'מחפשים' },
   { view: 'reports', label: 'דיווחים' },
   { view: 'messages', label: 'הודעות' },
