@@ -1,17 +1,14 @@
-/* Two floating panels over the map, below the app bar: details at the start, the LKP and rally point at the end. */
-.details,
-.points {
+/* One floating panel over the map, below the app bar: the details, the LKP and the rally point. */
+/* One floating panel over the map, below the app bar: the details, the LKP and the rally point. */
+.details {
   position: absolute;
-  top: calc(var(--space-6) * 2 + var(--header-h));
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
-}
-
-.details {
+  top: calc(var(--space-6) * 2 + var(--header-h));
   bottom: var(--space-6);
   inset-inline-start: var(--space-6);
   width: var(--panel-start-w);
@@ -19,10 +16,9 @@
 }
 
 .points {
-  inset-inline-end: var(--space-6);
-  width: var(--panel-end-w);
-  max-height: calc(100% - var(--space-6) * 3 - var(--header-h));
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
 }
 
 .head {
@@ -131,7 +127,7 @@
 
 .nameAge {
   display: grid;
-  grid-template-columns: 1fr calc(var(--control-h) * 2);
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-5);
 }
 
@@ -144,6 +140,12 @@
 .grow {
   flex: 1;
   min-width: 0;
+}
+
+/* The description fills the height of the photo box next to it. */
+.photoRow > .grow textarea {
+  flex: 1;
+  resize: none;
 }
 
 .footer {
@@ -190,10 +192,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-6);
 }
 
 .pointSection + .pointSection {
+  padding-top: var(--space-7);
   border-top: 1px solid var(--border-subtle);
 }
 

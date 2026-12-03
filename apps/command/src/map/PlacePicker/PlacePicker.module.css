@@ -32,6 +32,7 @@
 }
 
 .tabPanel {
+  padding-top: var(--space-4);
   outline: none;
 }
 
