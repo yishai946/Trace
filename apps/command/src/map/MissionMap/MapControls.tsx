@@ -10,6 +10,7 @@ interface MapControlsProps {
   tool: MapTool;
   onToolChange: (tool: MapTool) => void;
   drawingDisabled: boolean;
+  measureDisabled: boolean;
   /** Starts or ends adding a sighting. Without it that tool is disabled. */
   onSighting: (() => void) | undefined;
   sightingActive: boolean | undefined;
@@ -30,6 +31,7 @@ export function MapControls({
   tool,
   onToolChange,
   drawingDisabled,
+  measureDisabled,
   onSighting,
   sightingActive,
   terrain,
@@ -48,6 +50,7 @@ export function MapControls({
           tool={tool}
           onToolChange={onToolChange}
           drawingDisabled={drawingDisabled}
+          measureDisabled={measureDisabled}
           onSighting={
             onSighting &&
             (() => {

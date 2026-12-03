@@ -3,9 +3,16 @@ import type { LngLat, Bounds } from '@trace/geo';
 import { toMissionSources, type MapView, type MissionMapData, type TerrainOptions } from '@trace/map';
 import { GeoJSONSource, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, type RefObject } from 'react';
-import type { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
+import type {
+  TerraDraw,
+  TerraDrawCircleMode,
+  TerraDrawLineStringMode,
+  TerraDrawPolygonMode,
+  TerraDrawRectangleMode,
+  TerraDrawSelectMode,
+} from 'terra-draw';
 import { DRAW_PREFIX } from './createDraw';
-import { drawStyles, selectStyles } from './drawStyles';
+import { drawStyles, measureStyles, selectStyles } from './drawStyles';
 
 /** Screen pixels kept free around a place when zooming to it: camera behavior, not a design value. */
 export const FIT_BOUNDS_PADDING_PX = 80;
@@ -48,6 +55,11 @@ export function useMapSync({ mapRef, drawRef, ready, themeId, terrain, view, dat
       }),
     });
     drawRef.current?.updateModeOptions<typeof TerraDrawPolygonMode>('polygon', { styles: drawStyles(themeId) });
+    drawRef.current?.updateModeOptions<typeof TerraDrawRectangleMode>('rectangle', { styles: drawStyles(themeId) });
+    drawRef.current?.updateModeOptions<typeof TerraDrawCircleMode>('circle', { styles: drawStyles(themeId) });
+    drawRef.current?.updateModeOptions<typeof TerraDrawLineStringMode>('linestring', {
+      styles: measureStyles(themeId),
+    });
     drawRef.current?.updateModeOptions<typeof TerraDrawSelectMode>('select', { styles: selectStyles(themeId) });
     map.easeTo({ pitch: terrain.terrain3d ? 55 : 0, duration: 600 });
     // `style` reads the latest props through a ref, so it is not a dependency.

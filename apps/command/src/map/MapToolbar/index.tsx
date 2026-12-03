@@ -3,13 +3,16 @@ import { Separator, Toolbar } from 'react-aria-components';
 import styles from './MapToolbar.module.css';
 import { ToolButton } from '../ToolButton';
 
-export type MapTool = 'select' | 'polygon';
+/** Select, free-form polygon, ready shapes (rectangle, circle) and the distance tool. */
+export type MapTool = 'select' | 'polygon' | 'rectangle' | 'circle' | 'measure';
 
 interface MapToolbarProps {
   tool: MapTool;
   onToolChange: (tool: MapTool) => void;
   /** Drawing is off while a boundary is being reshaped, or when the mission cannot take new polygons. */
   drawingDisabled?: boolean;
+  /** Measuring shares the draw layer with boundary editing and point placing, so it is off during them. */
+  measureDisabled?: boolean;
   /** Starts or ends adding a sighting (UC-C04). Without it the tool is disabled: offline, or an ended mission. */
   onSighting?: () => void;
   /** A sighting is being added: the tool shows as pressed. */
@@ -36,6 +39,7 @@ export function MapToolbar({
   tool,
   onToolChange,
   drawingDisabled,
+  measureDisabled,
   onSighting,
   sightingActive,
   terrain,
@@ -55,6 +59,30 @@ export function MapToolbar({
         onChange={(on) => onToolChange(on ? 'polygon' : 'select')}
       >
         {icon('M5 6l7-3 8 5-2 10-11 2-3-8z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="מלבן"
+        isSelected={tool === 'rectangle'}
+        isDisabled={drawingDisabled}
+        onChange={(on) => onToolChange(on ? 'rectangle' : 'select')}
+      >
+        {icon('M4 6h16v12H4z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="עיגול"
+        isSelected={tool === 'circle'}
+        isDisabled={drawingDisabled}
+        onChange={(on) => onToolChange(on ? 'circle' : 'select')}
+      >
+        {icon('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="מדידת מרחק"
+        isSelected={tool === 'measure'}
+        isDisabled={measureDisabled}
+        onChange={(on) => onToolChange(on ? 'measure' : 'select')}
+      >
+        {icon('M3 15l12-12 6 6-12 12zM8 10l2 2M11 7l2 2M5 13l2 2')}
       </ToolButton>
       <ToolButton
         aria-label="הוסף תצפית"
