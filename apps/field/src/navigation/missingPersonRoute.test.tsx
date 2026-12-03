@@ -1,6 +1,6 @@
 import type { Mission } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MissingPersonScreen from '../app/missing-person';
 import { missionKeys } from '../mission/queries';
@@ -21,6 +21,29 @@ const json = (status: number, body: unknown) =>
 beforeEach(() => useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true, missionId }));
 afterEach(() => vi.unstubAllGlobals());
 
+const mission: Mission = {
+  id: missionId,
+  name: 'מסע 0412',
+  status: 'active',
+  joinCode: 'K7-4Q2',
+  commander: { name: 'ישי', phoneNumber: null },
+  missingPerson: {
+    name: 'נועם אברהם',
+    age: 74,
+    disappearedAt: null,
+    description: 'מעיל חום',
+    additionalInfo: null,
+    photoUrl: null,
+  },
+  rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
+  lkp: null,
+  located: null,
+  stopped: null,
+  createdAt: '2026-11-06T10:00:00.000Z',
+  updatedAt: '2026-11-06T10:00:00.000Z',
+};
+const point = { type: 'Point' as const, coordinates: [35.14, 31.77] as [number, number] };
+
 describe('the missing person route', () => {
   it('goes back to the map when the searcher is in no mission', () => {
     useSession.setState({ missionId: null });
@@ -37,27 +60,6 @@ describe('the missing person route', () => {
   });
 
   it('shows details the commander changed meanwhile, without a refresh (UC-C03)', async () => {
-    const mission: Mission = {
-      id: missionId,
-      name: 'מסע 0412',
-      status: 'active',
-      joinCode: 'K7-4Q2',
-      commander: { name: 'ישי', phoneNumber: null },
-      missingPerson: {
-        name: 'נועם אברהם',
-        age: 74,
-        disappearedAt: null,
-        description: 'מעיל חום',
-        additionalInfo: null,
-        photoUrl: null,
-      },
-      rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
-      lkp: null,
-      located: null,
-      stopped: null,
-      createdAt: '2026-11-06T10:00:00.000Z',
-      updatedAt: '2026-11-06T10:00:00.000Z',
-    };
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     // The cache was filled by joining the mission, so it is fresh and nothing is fetched.
@@ -78,5 +80,45 @@ describe('the missing person route', () => {
     );
     expect(await screen.findByText(description)).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('shows a new LKP the commander accepted while the details are open (UC-C04)', async () => {
+    const base = { ...mission, lkp: { position: point, observedAt: '2026-11-06T09:00:00.000Z' } };
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(missionKeys.mission(missionId), base);
+    vi.stubGlobal('fetch', vi.fn());
+    render(<MissingPersonScreen />, {
+      wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+    });
+    const before = screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent;
+
+    act(() =>
+      applyEvent(client, {
+        type: 'lkp.changed',
+        missionId,
+        lkp: { position: point, observedAt: '2026-11-06T09:45:00.000Z' },
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent).not.toBe(before));
+  });
+
+  it('keeps the new LKP when the details were being fetched while it changed (UC-C04)', async () => {
+    const stale = { ...mission, lkp: { position: point, observedAt: '2026-11-06T09:00:00.000Z' } };
+    const fresh = { position: point, observedAt: '2026-11-06T09:45:00.000Z' };
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>((resolve) => (answer = resolve))));
+    // Opening the screen refetches the mission; the cached copy shows meanwhile.
+    const client = new QueryClient();
+    client.setQueryData(missionKeys.mission(missionId), stale);
+    render(<MissingPersonScreen />, {
+      wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+    });
+    const before = screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent;
+
+    act(() => applyEvent(client, { type: 'lkp.changed', missionId, lkp: fresh }));
+    await act(async () => answer(json(200, stale)));
+
+    expect(client.getQueryData<Mission>(missionKeys.mission(missionId))?.lkp).toEqual(fresh);
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent).not.toBe(before));
   });
 });
