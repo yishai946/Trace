@@ -8,6 +8,11 @@ describe('toE164', () => {
     expect(toE164('972541234567')).toBe('+972541234567');
   });
 
+  it('accepts an Israeli mobile number typed without the leading 0', () => {
+    expect(toE164('501234567')).toBe('+972501234567');
+    expect(toE164('52-340 1187')).toBe('+972523401187');
+  });
+
   it('keeps an international number', () => {
     expect(toE164('+972541234567')).toBe('+972541234567');
     expect(toE164('+14155550123')).toBe('+14155550123');

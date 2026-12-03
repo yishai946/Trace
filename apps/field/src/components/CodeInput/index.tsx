@@ -1,6 +1,6 @@
 import { radius, size, spacing, stroke, typography } from '@trace/design';
 import { OTP_LENGTH } from '@trace/schemas';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../../theme';
 
@@ -31,6 +31,15 @@ export function CodeInput({
 }: CodeInputProps) {
   const { color } = useTheme().theme;
   const [focused, setFocused] = useState(false);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const wasEditable = useRef(editable);
+
+  // A phone drops the keyboard when the field is disabled while the code is checked: after a wrong code the field takes
+  // the focus back, empty, so the next code is typed at once.
+  useEffect(() => {
+    if (editable && !wasEditable.current && value.length === 0) input.current?.focus();
+    wasEditable.current = editable;
+  }, [editable, value]);
 
   const change = (text: string) => {
     const digits = text.replace(/\D/g, '').slice(0, OTP_LENGTH);
@@ -70,6 +79,7 @@ export function CodeInput({
           })}
         </View>
         <TextInput
+          ref={input}
           accessibilityLabel={label}
           aria-invalid={invalid}
           value={value}
