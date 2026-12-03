@@ -167,6 +167,13 @@ describe('LkpPanel', () => {
   });
 
   describe('add form', () => {
+    it('says the sighting becomes the last-seen point when added from the "+" menu', () => {
+      renderPanel({ adding: { position: null, asLkp: true } });
+      expect(screen.getByRole('form', { name: 'נקודה אחרונה שנראה חדשה' })).toBeTruthy();
+      expect(screen.getByText(/התצפית תהפוך לנקודה האחרונה שנראה/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'שמור כנקודה אחרונה שנראה' })).toBeTruthy();
+    });
+
     it('asks for a spot on the map, and shows it once chosen', () => {
       renderPanel({ adding: { position: null } });
       expect(screen.getByText('לחצו על המפה למיקום התצפית.')).toBeTruthy();

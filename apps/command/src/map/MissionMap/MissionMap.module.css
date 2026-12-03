@@ -19,6 +19,14 @@
   transform: translateX(-50%);
 }
 
+/* At the bottom, on the physical right, which is the inline start in Command's RTL. */
+.add {
+  position: absolute;
+  /* Above MapLibre's attribution strip, which sits in this corner. */
+  bottom: calc(var(--space-6) + var(--control-h));
+  inset-inline-start: var(--space-6);
+}
+
 .layers {
   position: absolute;
   bottom: var(--space-6);
@@ -187,6 +195,13 @@
 
   .coords {
     display: none;
+  }
+
+  /* Above the collapsed bottom sheet, at the inline end (the layers picker has the inline start). */
+  .add {
+    inset-inline-start: auto;
+    inset-inline-end: var(--space-6);
+    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2 + var(--control-h));
   }
 
   /* Above the collapsed bottom sheet at the inline start. */

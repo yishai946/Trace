@@ -2,17 +2,23 @@ import { formatItm, formatLatLng, toItm, type LngLat } from '@trace/geo';
 import type { ThemeId } from '@trace/design';
 import type { MapView, TerrainOptions } from '@trace/map';
 import { MapLayersControl } from '../MapLayersControl';
+import { AddMenu } from '../AddMenu';
 import { MapToolbar, type MapTool } from '../MapToolbar';
 import { NavControls, type NavControlsProps } from './NavControls';
 import styles from './MissionMap.module.css';
+
+export interface AddActions {
+  onSighting?: () => void;
+  onRallyPoint?: () => void;
+  onLastSeen?: () => void;
+}
 
 interface MapControlsProps {
   tool: MapTool;
   onToolChange: (tool: MapTool) => void;
   drawingDisabled: boolean;
-  /** Starts or ends adding a sighting. Without it that tool is disabled. */
-  onSighting: (() => void) | undefined;
-  sightingActive: boolean | undefined;
+  /** What the "+" menu can add; an action without a handler is disabled. */
+  add: AddActions;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
   view: MapView;
@@ -30,8 +36,7 @@ export function MapControls({
   tool,
   onToolChange,
   drawingDisabled,
-  onSighting,
-  sightingActive,
+  add,
   terrain,
   onTerrainChange,
   view,
@@ -48,16 +53,34 @@ export function MapControls({
           tool={tool}
           onToolChange={onToolChange}
           drawingDisabled={drawingDisabled}
-          onSighting={
-            onSighting &&
-            (() => {
-              onToolChange('select');
-              onSighting();
-            })
-          }
-          sightingActive={sightingActive}
           terrain={terrain}
           onTerrainChange={onTerrainChange}
+        />
+      </div>
+
+      <div className={styles.add}>
+        <AddMenu
+          onSighting={
+            add.onSighting &&
+            (() => {
+              onToolChange('select');
+              add.onSighting?.();
+            })
+          }
+          onRallyPoint={
+            add.onRallyPoint &&
+            (() => {
+              onToolChange('select');
+              add.onRallyPoint?.();
+            })
+          }
+          onLastSeen={
+            add.onLastSeen &&
+            (() => {
+              onToolChange('select');
+              add.onLastSeen?.();
+            })
+          }
         />
       </div>
 
