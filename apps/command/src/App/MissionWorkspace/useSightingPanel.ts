@@ -60,19 +60,23 @@ export function useSightingPanel(missionId: string) {
     cancelAdd: () => setAdding(null),
     place: (position: LngLat) => setAdding((current) => ({ asLkp: false, ...current, position })),
     clearError: () => setError(null),
-    submit: (body: CreateSightingBody) =>
+    submit: (body: CreateSightingBody) => {
+      const asLkp = adding?.asLkp ?? false;
+      let accept: string | null = null;
       mutations.create(body, {
         onSuccess: (created) => {
-          const asLkp = adding?.asLkp ?? false;
           setAdding(null);
           setSelectedId(created.id);
           setError(asLkp && !created.lkpCandidate ? NOT_NEWER : null);
-          if (asLkp && created.lkpCandidate) {
-            mutations.decide({ sightingId: created.id, decision: 'accepted' }, { onError: fail });
-          }
+          if (asLkp && created.lkpCandidate) accept = created.id;
         },
         onError: fail,
-      }),
+        // Only once the create has settled may the next request start (see `once`), so the decision waits for here.
+        onSettled: () => {
+          if (accept) mutations.decide({ sightingId: accept, decision: 'accepted' }, { onError: fail });
+        },
+      });
+    },
     decide: (sightingId: string, decision: LkpDecision) =>
       mutations.decide({ sightingId, decision }, { onSuccess: () => setError(null), onError: fail }),
   };

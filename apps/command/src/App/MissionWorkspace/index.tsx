@@ -134,7 +134,7 @@ export function MissionWorkspace({
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}
         onPolygonSelect={selectPolygon}
         onPointSelect={selectPoint}
-        add={addActions(access.canToggleSighting, !!rally.blocked, startAddSighting, onRallyOpen)}
+        add={addActions({ access, rally, sighting, startAddSighting, onRallyOpen, onRallyClose })}
         editing={polygon.editing}
         onEditChange={polygon.changeBoundary}
       />

@@ -98,7 +98,7 @@ export function RallyPointPanel({
               {formatCoordinate(pending[1])}, {formatCoordinate(pending[0])}
             </p>
             <div className={styles.confirmActions}>
-              <Button variant="primary" size="sm" isDisabled={busy} onPress={onConfirm}>
+              <Button variant="primary" size="sm" autoFocus isDisabled={busy} onPress={onConfirm}>
                 החלף נקודת כינוס
               </Button>
               <Button size="sm" isDisabled={busy} onPress={onCancelChange}>

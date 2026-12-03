@@ -17,7 +17,10 @@ const body = {
 
 /** The create mutation succeeds with a sighting that is, or is not, newer than the current last-seen point. */
 const saveWith = (lkpCandidate: boolean) =>
-  create.mockImplementation((_body, { onSuccess }) => onSuccess({ id: 's1', lkpCandidate }));
+  create.mockImplementation((_body, { onSuccess, onSettled }) => {
+    onSuccess({ id: 's1', lkpCandidate });
+    onSettled();
+  });
 
 beforeEach(() => {
   create.mockReset();
