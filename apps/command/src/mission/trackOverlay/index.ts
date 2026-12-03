@@ -1,10 +1,11 @@
 import { coverageArea, type CoverageRoute } from '@trace/geo';
 import type { MapCoverage, MapTrack } from '@trace/map';
-import type { MissionPolygon, Participant, TrackPoint } from '@trace/schemas';
+import type { AssignmentRecord, MissionPolygon, TrackPoint } from '@trace/schemas';
 
 interface TrackOverlayInput {
   polygons: MissionPolygon[];
-  participants: Participant[];
+  /** The mission's assignments: a point counts for the polygon its searcher was assigned to when it was recorded. */
+  assignments: readonly AssignmentRecord[];
   /** Each searcher's stored points by participant id, oldest first. */
   points: ReadonlyMap<string, readonly TrackPoint[]>;
 }
@@ -18,20 +19,32 @@ const toCoverageRoute = (points: readonly TrackPoint[]): CoverageRoute => ({
   })),
 });
 
+/** The points recorded during one assignment: from its start, up to (not including) its end (decisions 39 and 72). */
+function pointsOf(all: readonly TrackPoint[], assignment: AssignmentRecord): TrackPoint[] {
+  const from = Date.parse(assignment.assignedAt);
+  const to = assignment.endedAt ? Date.parse(assignment.endedAt) : Infinity;
+  return all.filter((p) => {
+    const at = Date.parse(p.recordedAt);
+    return at >= from && at < to;
+  });
+}
+
 /**
- * What the map draws from the searchers' routes (UC-C10, UC-S02): each route in the status color of the polygon the
- * searcher is assigned to, and the ground searched so far in every polygon that has a counted route. A point carries
- * no polygon, so a route counts for the polygon its searcher is assigned to now; the cut to the polygon keeps it honest.
+ * What the map draws from the searchers' routes (UC-C10, UC-S02): each stretch of a route in the status color of the
+ * polygon the searcher was assigned to then, and the ground searched so far in every polygon that has a counted
+ * route. Like the API's coverage, a point counts only for the assignment it was recorded in.
  */
-export function trackOverlay({ polygons, participants, points }: TrackOverlayInput) {
+export function trackOverlay({ polygons, assignments, points }: TrackOverlayInput) {
   const tracks: MapTrack[] = [];
   const coverage: MapCoverage[] = [];
   for (const polygon of polygons) {
     const routes: CoverageRoute[] = [];
-    for (const p of participants) {
-      const own = points.get(p.id);
-      if (p.polygonId !== polygon.id || !own || own.length === 0) continue;
-      tracks.push({ unitId: p.id, status: polygon.status, positions: own.map((t) => t.position) });
+    for (const a of assignments) {
+      const all = points.get(a.participantId);
+      if (a.polygonId !== polygon.id || !all) continue;
+      const own = pointsOf(all, a);
+      if (own.length === 0) continue;
+      tracks.push({ unitId: a.participantId, status: polygon.status, positions: own.map((t) => t.position) });
       routes.push(toCoverageRoute(own));
     }
     const geometry = coverageArea(polygon.geometry, routes);
