@@ -49,10 +49,7 @@ export function toMapData({
       .map((p) => ({
         id: p.id,
         name: p.name,
-        status: polygonDisplayStatus(
-          p.status,
-          participants.filter((x) => isActiveInPolygon(x, p.id)).length,
-        ),
+        status: polygonDisplayStatus(p.status, participants.filter((x) => isActiveInPolygon(x, p.id)).length),
         coverage: p.coverage,
         geometry: p.geometry,
         selected: p.id === selectedPolygonId,

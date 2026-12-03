@@ -71,18 +71,6 @@
   }
 }
 
-.tooltip {
-  padding-block: var(--space-2);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-  box-shadow: var(--shadow-panel);
-  color: var(--ink);
-  font: var(--text-meta);
-  white-space: nowrap;
-}
-
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
 @media (width <= 768px) {
   .tool {

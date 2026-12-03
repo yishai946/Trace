@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, type ButtonProps, type Placement } from 'react-aria-components';
 import styles from './ToolButton.module.css';
-import { Tip } from './Tip';
+import { Tip } from '../../components/Tip';
 
 export interface ActionButtonProps extends Omit<ButtonProps, 'children' | 'className'> {
   /** Icon-only buttons need a label for screen readers; it is also the hover label. */

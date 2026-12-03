@@ -1,0 +1,29 @@
+/* The polygon icon, tinted by the polygon's display status (matches the map: accent, success, dashed warning). */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  font: var(--text-title);
+  font-weight: 700;
+}
+
+.mark[data-status='completed'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.mark[data-status='unassigned'] {
+  border-style: dashed;
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.mark svg {
+  width: 16px;
+  height: 16px;
+}

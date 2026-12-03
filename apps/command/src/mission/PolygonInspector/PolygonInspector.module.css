@@ -23,30 +23,6 @@
   gap: var(--space-5);
 }
 
-.mark {
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--control-h-sm);
-  height: var(--control-h-sm);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  color: var(--accent);
-  font: var(--text-title);
-  font-weight: 700;
-}
-
-.mark[data-status='completed'] {
-  border-color: var(--ink-muted);
-  color: var(--ink-muted);
-}
-
-.mark[data-status='unassigned'] {
-  border-style: dashed;
-  border-color: var(--ink-secondary);
-  color: var(--ink-secondary);
-}
-
 .titles {
   flex: 1;
   min-width: 0;
@@ -145,14 +121,27 @@
   font: var(--text-meta);
 }
 
-.mark svg {
-  width: 16px;
-  height: 16px;
-}
-
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
 @media (width <= 768px) {
   .input {
     height: var(--touch-target);
   }
+}
+
+/* Trace Console icon actions: a row of icon buttons, tinted by what they do. */
+.iconRow {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.complete {
+  color: var(--success);
+}
+
+.edit {
+  color: var(--ink);
+}
+
+.delete {
+  color: var(--danger);
 }
