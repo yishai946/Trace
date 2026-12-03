@@ -1,6 +1,7 @@
 import { radius, spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { ComponentProps } from 'react';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
@@ -13,6 +14,10 @@ import { AssignedTask } from '../AssignedTask';
 import { Button } from '../Button';
 import { OfflineDownload } from '../OfflineDownload';
 import { PendingReports } from '../PendingReports';
+import { SheetToggle } from './SheetToggle';
+
+/** The most of the screen the sheet may take, so the map stays visible above it. */
+const MAX_SHEET_SHARE = 0.45;
 
 type Task = ComponentProps<typeof AssignedTask>;
 
@@ -37,6 +42,8 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
   const startSearch = useStartSearch();
   const searchPause = useSearchPause();
   const searchFinish = useSearchFinish();
+  const [collapsed, setCollapsed] = useState(false);
+  const { height } = useWindowDimensions();
   return (
     <View
       testID="map-sheet"
@@ -45,27 +52,35 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <OfflineDownload />
-      {assigned ? (
-        <AssignedTask
-          participation={assigned}
-          polygons={polygons}
-          notice={notice}
-          onDismissNotice={dismissNotice}
-          onStartSearch={startSearch.start}
-          starting={startSearch.starting}
-          startError={startSearch.error}
-          missionPaused={missionPaused}
-          onPause={searchPause.pause}
-          onResume={searchPause.resume}
-          pausing={searchPause.pending}
-          pauseError={searchPause.error}
-          onFinish={searchFinish.finish}
-          finishing={searchFinish.pending}
-          finishError={searchFinish.error}
-        />
-      ) : null}
-      <PendingReports missionId={missionId} />
+      <SheetToggle collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
+      {/* What does not fit scrolls; the two main actions below stay in reach. */}
+      <ScrollView
+        testID="map-sheet-body"
+        style={[styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }]}
+        contentContainerStyle={styles.bodyContent}
+      >
+        <OfflineDownload />
+        {assigned ? (
+          <AssignedTask
+            participation={assigned}
+            polygons={polygons}
+            notice={notice}
+            onDismissNotice={dismissNotice}
+            onStartSearch={startSearch.start}
+            starting={startSearch.starting}
+            startError={startSearch.error}
+            missionPaused={missionPaused}
+            onPause={searchPause.pause}
+            onResume={searchPause.resume}
+            pausing={searchPause.pending}
+            pauseError={searchPause.error}
+            onFinish={searchFinish.finish}
+            finishing={searchFinish.pending}
+            finishError={searchFinish.error}
+          />
+        ) : null}
+        <PendingReports missionId={missionId} />
+      </ScrollView>
       <View style={styles.actions}>
         <View style={styles.action}>
           <Button
@@ -83,7 +98,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
         </View>
       </View>
       {/* The missing person's details stay one tap away for the whole mission (UC-F04, decision 33). */}
-      {hasMission ? (
+      {hasMission && !collapsed ? (
         <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
       ) : null}
     </View>
@@ -91,6 +106,9 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
 }
 
 const styles = StyleSheet.create({
+  body: { flexGrow: 0 },
+  bodyContent: { gap: spacing.space4 },
+  hidden: { display: 'none' },
   actions: { flexDirection: 'row', gap: spacing.space4 },
   action: { flex: 1 },
   sheet: {

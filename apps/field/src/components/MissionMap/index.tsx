@@ -7,7 +7,9 @@ import { SvgXml } from 'react-native-svg';
 import type { MissionArea } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/provider';
+import { MapControls } from './MapControls';
 import { reportLabel } from './reportLabel';
+import { useCameraControls } from './useCameraControls';
 
 const mapLibre = loadMapLibre();
 const provider = mapProvider;
@@ -22,6 +24,8 @@ export interface MissionMapProps {
   onPressReport?: (id: string) => void;
   /** The report shown open, drawn with a ring. */
   selectedReportId?: string | null;
+  /** Show the buttons that centre the map on the searcher or return it to the area. */
+  controls?: boolean;
   /** The map's name for screen readers. */
   accessibilityLabel?: string;
 }
@@ -37,9 +41,11 @@ export function MissionMap({
   onPressMap,
   onPressReport,
   selectedReportId = null,
+  controls = false,
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId, theme } = useTheme();
+  const { camera, locateError, showArea, centerOnMe } = useCameraControls(area.bounds);
   const mapStyle = useMemo(
     () => (provider ? buildMapStyle({ themeId, provider, terrain, data: area.data }) : null),
     [themeId, area.data],
@@ -115,20 +121,25 @@ export function MissionMap({
     );
   };
   return (
-    <Map
-      style={styles.fill}
-      mapStyle={mapStyle}
-      accessibilityLabel={accessibilityLabel}
-      logo={false}
-      compass={false}
-      onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
-    >
-      <Camera bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding} duration={0} />
-      {area.data.rally ? symbol('rally', 'כינוס', area.data.rally) : null}
-      {area.data.lkp ? symbol('lkp', `LKP ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position) : null}
-      {area.data.reports.map(reportSymbol)}
-      {marker ? symbol('sighting', marker.label, marker.position) : null}
-    </Map>
+    <View style={styles.fill}>
+      <Map
+        style={styles.fill}
+        mapStyle={mapStyle}
+        accessibilityLabel={accessibilityLabel}
+        logo={false}
+        compass={false}
+        onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
+      >
+        <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding} duration={0} />
+        {area.data.rally ? symbol('rally', 'כינוס', area.data.rally) : null}
+        {area.data.lkp ? symbol('lkp', `LKP ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position) : null}
+        {area.data.reports.map(reportSymbol)}
+        {marker ? symbol('sighting', marker.label, marker.position) : null}
+      </Map>
+      {controls ? (
+        <MapControls onCenterOnMe={() => void centerOnMe()} onShowArea={showArea} locateError={locateError} />
+      ) : null}
+    </View>
   );
 }
 
