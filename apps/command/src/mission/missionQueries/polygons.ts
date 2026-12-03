@@ -31,7 +31,13 @@ export function usePolygonMutations(missionId: string) {
     update: useMutation({
       mutationFn: ({ polygonId, ...body }: UpdatePolygonBody & { polygonId: string }) =>
         apiRequest(`${base}/${polygonId}`, { method: 'PATCH', body, schema: MissionPolygon }),
-      onSuccess,
+      // The saved polygon replaces its row at once, so a new name shows without waiting for the refetch.
+      onSuccess: (saved) => {
+        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) =>
+          list?.map((p) => (p.id === saved.id ? saved : p)),
+        );
+        return onSuccess();
+      },
     }),
     setStatus: useMutation({
       mutationFn: ({ polygonId, ...body }: SetPolygonStatusBody & { polygonId: string }) =>
