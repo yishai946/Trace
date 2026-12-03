@@ -62,6 +62,22 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(order.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
+    const c = themes[themeId].color;
+    const layer = (id: string) => style.layers.find((l) => l.id === id);
+    expect(layer('mission-polygon-line')?.paint).toMatchObject({
+      'line-color': ['match', ['get', 'status'], 'active', c.accent, 'completed', c.success, c.warning],
+      'line-dasharray': ['match', ['get', 'status'], 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
+    });
+    expect(layer('mission-polygon-fill')?.paint).toMatchObject({
+      'fill-color': ['match', ['get', 'status'], 'active', c.accent, 'completed', c.success, c.warning],
+      'fill-opacity': ['match', ['get', 'status'], 'active', 0.18, 'completed', 0.12, 0],
+    });
+    expect(layer('mission-coverage')?.paint).toMatchObject({
+      'fill-color': ['match', ['get', 'status'], 'completed', c.success, c.accent],
+    });
+  });
+
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {
     const c = themes[themeId].color;
     const layer = style.layers.find((l) => l.id === 'mission-reports') as SymbolLayerSpecification | undefined;

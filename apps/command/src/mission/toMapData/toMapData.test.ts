@@ -128,4 +128,18 @@ describe('toMapData', () => {
     const coverage = [{ polygonId: polygonA.id, status: 'active' as const, geometry: polygonA.geometry }];
     expect(toMapData({ ...base, coverage }).coverage).toEqual(coverage);
   });
+
+  it('draws a polygon by its display status: no searcher is unassigned even when stored active', () => {
+    const [dana] = participants;
+    const stale = { ...polygonA, status: 'active' as const };
+    const idle = participants.map((p) => ({ ...p, status: 'available' as const, polygonId: null }));
+    const none = toMapData({ ...base, polygons: [stale], participants: idle });
+    expect(none.polygons[0]?.status).toBe('unassigned');
+    const assigned = participants.map((p) =>
+      p.id === dana?.id ? { ...p, status: 'assigned' as const, polygonId: polygonA.id } : p,
+    );
+    expect(toMapData({ ...base, polygons: [stale], participants: assigned }).polygons[0]?.status).toBe('active');
+    const done = toMapData({ ...base, polygons: [{ ...stale, status: 'completed' }], participants: assigned });
+    expect(done.polygons[0]?.status).toBe('completed');
+  });
 });

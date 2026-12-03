@@ -1,3 +1,4 @@
+import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import { emptyMissionMapData, type MapCoverage, type MapTrack, type MapUnit, type MissionMapData } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
@@ -48,7 +49,10 @@ export function toMapData({
       .map((p) => ({
         id: p.id,
         name: p.name,
-        status: p.status,
+        status: polygonDisplayStatus(
+          p.status,
+          participants.filter((x) => isActiveInPolygon(x, p.id)).length,
+        ),
         coverage: p.coverage,
         geometry: p.geometry,
         selected: p.id === selectedPolygonId,
