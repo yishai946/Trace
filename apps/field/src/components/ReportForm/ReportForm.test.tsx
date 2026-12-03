@@ -155,6 +155,18 @@ describe('ReportForm', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('drops each message as soon as its field is filled', async () => {
+    setup();
+    await ready();
+
+    fireEvent.click(send());
+    expect(await screen.findByText('בחר קטגוריה.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'כללי' }));
+    expect(screen.queryByText('בחר קטגוריה.')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('פירוט'), { target: { value: 'ראיתי משהו' } });
+    expect(screen.queryByText('כתוב מה ראית.')).not.toBeInTheDocument();
+  });
+
   it('sends the report online and finishes without a warning', async () => {
     const fetch = stubServer();
     const { onDone } = setup();
