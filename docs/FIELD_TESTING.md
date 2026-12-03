@@ -27,6 +27,20 @@ Options and what a run does besides testing:
 - At the end the run deletes the missions the QA commander opened since it started (secret `QA_DATABASE_URL`, the
   deployment's database), and its summary page shows how much of the Claude plan it used, in percent.
 
+## Filing findings
+
+Before any finding becomes an issue, whoever files it (a person or an agent) checks that it is not already there. Search
+open **and closed** issues, in the body and not only the title, by screen, component and the words a user would see:
+`gh issue list --state all --search "<words> in:title,body"`. Read the close candidates.
+
+| The finding             | Do                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| Is in an **open** issue | No new issue. A new detail goes into that issue                                                |
+| Was in a **closed** one | Check the fix is in the tested build; if it is and the bug is back, a regression issue linking |
+| Is new                  | One issue per topic, as in the `system-test` skill                                             |
+
+The report of the round lists every finding with its decision and the issue number.
+
 ## Manual checks
 
 What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
