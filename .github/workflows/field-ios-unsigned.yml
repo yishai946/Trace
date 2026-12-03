@@ -36,6 +36,12 @@ jobs:
 
       - name: Build without signing
         working-directory: apps/field/ios
+        env:
+          # Inlined into the JS bundle (same repository variables as field-android-apk.yml), so none of these is a secret.
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_MAPTILER_API_KEY: ${{ vars.EXPO_PUBLIC_MAPTILER_API_KEY }}
+          EXPO_PUBLIC_OUT_OF_POLYGON_TOLERANCE_METERS: ${{ vars.EXPO_PUBLIC_OUT_OF_POLYGON_TOLERANCE_METERS }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
         run: |
           WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
           SCHEME="${WORKSPACE%.xcworkspace}"
