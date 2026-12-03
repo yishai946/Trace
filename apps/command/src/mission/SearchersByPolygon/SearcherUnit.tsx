@@ -23,10 +23,18 @@ function stateText(p: Participant, sos: boolean, outside?: OutsideSearcher) {
   return p.status === 'available' ? 'ממתין לשיבוץ' : statusLabel(p);
 }
 
+/** The row's accent: SOS, then no connection, then outside or no GPS, then waiting for an assignment. */
+function toneOf(p: Participant, sos: boolean, outside?: OutsideSearcher) {
+  if (sos) return 'sos';
+  if (p.offline) return 'offline';
+  if (p.gpsUnavailableSince || outside) return 'outside';
+  return p.status === 'available' ? 'waiting' : undefined;
+}
+
 /** One searcher in the Cd04 panel (Trace Console `tc-unit`): callsign, name, state with the last update, battery. */
 export function SearcherUnit({ searcher: p, sos, outside, onOpen }: SearcherUnitProps) {
   const updatedAt = p.lastUpdateAt ?? p.positionAt;
-  const tone = sos ? 'sos' : p.offline ? 'offline' : p.gpsUnavailableSince || outside ? 'outside' : p.status === 'available' ? 'waiting' : undefined;
+  const tone = toneOf(p, sos, outside);
   return (
     <button type="button" className={styles.unit} data-tone={tone} onClick={() => onOpen(p.id)}>
       <CallsignChip
