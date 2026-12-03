@@ -3,6 +3,57 @@
 The deployment is a test environment. A tester (a person, or an agent on an emulator) plays the searcher in Field; the
 commander's side is a script, `pnpm commander`, and what Field sent is checked by the script, not by the tester.
 
+## The full run in the cloud
+
+[trace-field-testers](https://github.com/yishai946/trace-field-testers) (from `pierridotite/mobile-agent-testers`) runs
+everything in one GitHub Actions run, against the deployment: it builds the APK and the iOS Simulator app from `dev`,
+tests Command in a desktop browser with simulated searchers, and tests Field with agents on two Android emulators and
+one iOS simulator.
+
+```
+gh workflow run agent-testers.yml -R yishai946/trace-field-testers
+bash scripts/collect.sh <run id>     # in a clone of that repo: decrypts the reports into runs/<id>/SUMMARY.md
+```
+
+That repository holds the secrets the run needs (the Claude token, the commander, the test code, the map key). The
+results are encrypted; `collect.sh` needs the private key made when the repo was set up. The briefs the agents follow
+are `briefs/command.md` and `briefs/field.md` there.
+
+Options and what a run does besides testing:
+
+- `-f brief=briefs/ui-field.md` runs a UI/UX hunt on Command and Field instead of the scenario.
+- `-f record_video=true` records every screen; `collect.sh` also writes `all-screens.mp4`, side by side (needs ffmpeg).
+  Each tester runs its own mission, so the video shows what happened at the same time, not one shared operation.
+- At the end the run deletes the missions the QA commander opened since it started (secret `QA_DATABASE_URL`, the
+  deployment's database), and its summary page shows how much of the Claude plan it used, in percent.
+
+## Filing findings
+
+Before any finding becomes an issue, whoever files it (a person or an agent) checks that it is not already there. Search
+open **and closed** issues, in the body and not only the title, by screen, component and the words a user would see:
+`gh issue list --state all --search "<words> in:title,body"`. Read the close candidates.
+
+| The finding             | Do                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| Is in an **open** issue | No new issue. A new detail goes into that issue                                                |
+| Was in a **closed** one | Check the fix is in the tested build; if it is and the bug is back, a regression issue linking |
+| Is new                  | One issue per topic, as in the `system-test` skill                                             |
+
+The report of the round lists every finding with its decision and the issue number.
+
+## Manual checks
+
+What emulators and simulators cannot cover. The commander's side is `pnpm commander`.
+
+- **Real iPhone** (the "Field iOS unsigned IPA" build, once it gets the API address and the map key, #389): photo in a
+  report; QR join; a report and a sighting made offline are sent when the network returns; SOS offline says at once that
+  it was not delivered and offers to call, and is not queued; background tracking with the screen off; low battery shown
+  in Command; calling the commander; the `/j/<code>` link opens the landing page, and its button opens the app.
+- **Real Android phone**: photo and QR with a real camera; background tracking under the vendor's battery saver;
+  calling the commander; the join link opens the app.
+- Push to a closed app is not tested: there is none (decision #126, [TECH_STACK.md](TECH_STACK.md#push)).
+- **Command**: scanning the join QR from the screen with a phone.
+
 ## Setup
 
 1. **Test phones.** The deployment signs these phones in with a fixed code (`TEST_PHONES`, `TEST_OTP_CODE` on Railway,
