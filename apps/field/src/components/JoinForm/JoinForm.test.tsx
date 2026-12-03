@@ -1,7 +1,7 @@
 import { themes } from '@trace/design';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JoinForm, toJoinCode } from '.';
+import { JoinForm, toJoinCode, toTypedCode } from '.';
 import { usePreferences } from '../../state/preferences';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
@@ -81,6 +81,14 @@ afterEach(() => {
   usePreferences.setState(usePreferences.getInitialState());
 });
 
+describe('toTypedCode', () => {
+  it('keeps what is typed, without adding the dash under the caret', () => {
+    expect(toTypedCode('hmrwu')).toBe('HMRWU');
+    expect(toTypedCode('k7-4q2')).toBe('K7-4Q2');
+    expect(toTypedCode('k7-4q2xyz')).toBe('K7-4Q2');
+  });
+});
+
 describe('toJoinCode', () => {
   it('shapes typed characters into a join code', () => {
     expect(toJoinCode('k7')).toBe('K7');
@@ -149,6 +157,13 @@ describe('JoinForm', () => {
     expect(screen.getByRole('button', { name: 'הפעל מצלמה' })).toBeInTheDocument();
     typeCode('K7-4Q2');
     expect(await screen.findByText('מסע 0412')).toBeInTheDocument();
+  });
+
+  it('says why the confirm button is disabled until a mission is found', () => {
+    stubApi();
+    renderForm();
+    expect(screen.getByText(/הזן קוד הצטרפות תקין/)).toBeInTheDocument();
+    expect(confirm()).toBeDisabled();
   });
 
   it('says so when no mission has the code', async () => {

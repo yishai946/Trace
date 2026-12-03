@@ -12,6 +12,7 @@ import { pendingTokens } from '../../theme/pending';
 import { Badge, type BadgeTone } from '../Badge';
 import { Button } from '../Button';
 import { FieldError } from '../FieldError';
+import { JoinHint } from './JoinHint';
 import { QrScanner } from '../QrScanner';
 import { Screen } from '../Screen';
 
@@ -21,6 +22,20 @@ export function toJoinCode(text: string): string {
   if (fromLink) return fromLink;
   const chars = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return chars.length > 2 ? `${chars.slice(0, 2)}-${chars.slice(2, 5)}` : chars;
+}
+
+/**
+ * The text field's value while typing: letters and digits as typed, upper-cased, without inserting the dash. Rewriting
+ * the value under the caret moves it on some keyboards ("HMRWU" became "HM-UWR"); the dash is added only for the
+ * code that is looked up. A pasted join link gives its code.
+ */
+export function toTypedCode(text: string): string {
+  const fromLink = text.includes('/') ? joinCodeFromLink(text) : null;
+  if (fromLink) return fromLink;
+  return text
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 6);
 }
 
 const NETWORK = 'אין חיבור לשרת. בדוק את החיבור ונסה שוב.';
@@ -73,17 +88,18 @@ function shownError(
 export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFormProps) {
   const { color } = useTheme().theme;
   const [code, setCode] = useState(() => useSession.getState().pendingJoinCode ?? '');
-  const complete = isJoinCode(code) ? code : null;
+  const formatted = toJoinCode(code);
+  const complete = isJoinCode(formatted) ? formatted : null;
   const preview = useJoinPreview(complete);
   const join = useJoinMission();
 
   const change = (text: string) => {
     join.reset();
-    setCode(toJoinCode(text));
+    setCode(toTypedCode(text));
   };
   const scanned = (text: string) => {
     const found = joinCodeFromLink(text);
-    if (found && found !== code) change(found);
+    if (found && found !== formatted) change(found);
   };
   const mission = complete ? preview.data : undefined;
   const error = shownError(join, preview, complete);
@@ -93,14 +109,17 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
       title="הצטרפות למסע"
       action={<Button label="המסעות שלי" variant="ghost" onPress={onOpenMyMissions} />}
       footer={
-        <Button
-          label="אשר והצטרף"
-          variant="primary"
-          size="lg"
-          block
-          disabled={!mission || join.isPending}
-          onPress={() => complete && join.mutate(complete, { onSuccess: onJoined })}
-        />
+        <>
+          <JoinHint show={!mission && !join.isPending} checking={!!complete && preview.isPending} />
+          <Button
+            label="אשר והצטרף"
+            variant="primary"
+            size="lg"
+            block
+            disabled={!mission || join.isPending}
+            onPress={() => complete && join.mutate(complete, { onSuccess: onJoined })}
+          />
+        </>
       }
     >
       {scanning ? <QrScanner onScan={scanned} /> : null}
