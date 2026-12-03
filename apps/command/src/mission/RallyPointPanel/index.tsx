@@ -15,6 +15,12 @@ interface RallyPointPanelProps {
   /** The commander chose a new point. Ignored while a change is being saved. */
   onChange: (point: LngLat) => void;
   onPlaceFound: (place: Place) => void;
+  /** The point the commander chose, waiting for their confirmation; null when none. */
+  pending?: LngLat | null;
+  /** The commander confirmed replacing the rally point with `pending`. */
+  onConfirm?: () => void;
+  /** The commander dropped the chosen point. */
+  onCancelChange?: () => void;
   /** A change is being saved. */
   busy: boolean;
   /** Why the last change failed. */
@@ -38,6 +44,9 @@ export function RallyPointPanel({
   mode,
   onModeChange,
   onChange,
+  pending = null,
+  onConfirm,
+  onCancelChange,
   onPlaceFound,
   busy,
   error,
@@ -81,6 +90,22 @@ export function RallyPointPanel({
             />
             <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
           </>
+        )}
+        {pending && !blocked && (
+          <div className={styles.confirm} role="alertdialog" aria-label="אישור החלפת נקודת כינוס">
+            <p className={styles.confirmText}>להחליף את נקודת הכינוס? הנקודה החדשה תישלח לכל המחפשים.</p>
+            <p className={styles.coords} dir="ltr">
+              {formatCoordinate(pending[1])}, {formatCoordinate(pending[0])}
+            </p>
+            <div className={styles.confirmActions}>
+              <Button variant="primary" size="sm" isDisabled={busy} onPress={onConfirm}>
+                החלף נקודת כינוס
+              </Button>
+              <Button size="sm" isDisabled={busy} onPress={onCancelChange}>
+                בטל
+              </Button>
+            </div>
+          </div>
         )}
         {busy && <p className={styles.hint}>מעדכן…</p>}
         {error && (

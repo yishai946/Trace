@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Place } from '../../map/geocoding';
 import { COORDS_ERROR } from '../../map/PlacePicker';
@@ -115,5 +115,39 @@ describe('RallyPointPanel', () => {
     const { onClose } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe('confirming a new point', () => {
+    const chosen: LngLat = [35.2, 31.8];
+
+    it('asks before replacing the point, naming who gets it, with the chosen coordinates', () => {
+      setup({ pending: chosen, onConfirm: vi.fn(), onCancelChange: vi.fn() });
+      const confirm = screen.getByRole('alertdialog', { name: 'אישור החלפת נקודת כינוס' });
+      expect(confirm).toHaveTextContent('הנקודה החדשה תישלח לכל המחפשים');
+      expect(screen.getByText('31.8, 35.2')).toHaveAttribute('dir', 'ltr');
+    });
+
+    it('confirms or drops the chosen point', () => {
+      const onConfirm = vi.fn();
+      const onCancelChange = vi.fn();
+      setup({ pending: chosen, onConfirm, onCancelChange });
+      fireEvent.click(screen.getByRole('button', { name: 'החלף נקודת כינוס' }));
+      expect(onConfirm).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole('button', { name: 'בטל' }));
+      expect(onCancelChange).toHaveBeenCalledOnce();
+    });
+
+    it('does not ask when nothing is chosen, or when changes are blocked', () => {
+      setup();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      cleanup();
+      setup({ blocked: 'offline', pending: chosen });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('cannot be confirmed twice while it is being saved', () => {
+      setup({ pending: chosen, busy: true });
+      expect(screen.getByRole('button', { name: 'החלף נקודת כינוס' })).toBeDisabled();
+    });
   });
 });

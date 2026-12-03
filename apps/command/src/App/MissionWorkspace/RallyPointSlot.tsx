@@ -23,6 +23,9 @@ export function RallyPointSlot({ mission, provider, rally, onPlaceFound, onClose
         mode={rally.mode}
         onModeChange={rally.setMode}
         onChange={rally.change}
+        pending={rally.pending}
+        onConfirm={rally.confirm}
+        onCancelChange={rally.cancel}
         onPlaceFound={(place) => onPlaceFound({ center: place.center, bounds: place.bounds })}
         busy={rally.busy}
         error={rally.error}
