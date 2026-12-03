@@ -17,11 +17,12 @@ import type { MapTool } from '../MapToolbar';
 import { bindMapEvents } from './mapEvents';
 import { MapControls } from './MapControls';
 import { MapNotices } from './MapNotices';
-import { FIT_BOUNDS_PADDING_PX, useMapSync } from './useMapSync';
+import { useMapSync } from './useMapSync';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
 import { useDrawMode } from './useDrawMode';
 import { createDraw } from './createDraw';
+import { mapOptions } from './mapOptions';
 import styles from './MissionMap.module.css';
 import { getWebTerrainSources, satelliteSampleTile } from '../provider';
 
@@ -102,7 +103,13 @@ export function MissionMap({
   const [cursor, setCursor] = useState<LngLat | null>(null);
   useLayoutEffect(() => {
     dataRef.current = data;
-    onDrawnRef.current = onPolygonDrawn;
+    // A closed polygon ends the drawing tool.
+    onDrawnRef.current =
+      onPolygonDrawn &&
+      ((polygon) => {
+        onPolygonDrawn(polygon);
+        setTool('select');
+      });
     onSelectRef.current = onPolygonSelect;
     onEditChangeRef.current = onEditChange;
     onMapClickRef.current = onMapClick;
@@ -111,10 +118,8 @@ export function MissionMap({
     onSatelliteErrorRef.current = mapView.onSatelliteError;
   });
 
-  const style = () => {
-    const web = getWebTerrainSources(provider);
-    return buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...web });
-  };
+  const style = () =>
+    buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...getWebTerrainSources(provider) });
 
   // Create the map once.
   useEffect(() => {
@@ -123,17 +128,7 @@ export function MissionMap({
 
     void preloadMapIcons().then(() => {
       if (cancelled || !containerRef.current) return;
-      const created = new MapLibreMap({
-        container: containerRef.current,
-        style: style(),
-        center: initialView.center,
-        zoom: initialView.zoom,
-        ...(initialView.bounds
-          ? { bounds: initialView.bounds, fitBoundsOptions: { padding: FIT_BOUNDS_PADDING_PX, maxZoom: 15 } }
-          : {}),
-        maxPitch: 70,
-        attributionControl: { compact: true },
-      });
+      const created = new MapLibreMap(mapOptions(containerRef.current, style(), initialView));
       map = created;
       mapRef.current = created;
       registerMapIcons(created);
@@ -172,7 +167,16 @@ export function MissionMap({
   const { nav, locationFailed } = useNavControls(mapRef, data, ready);
 
   const placing = !!onMapClick;
-  useDrawMode({ drawRef, mapRef, editFeatureRef, ready, editing, tool, placing });
+  useDrawMode({
+    drawRef,
+    mapRef,
+    editFeatureRef,
+    ready,
+    editing,
+    tool,
+    placing,
+    onExitDrawing: () => setTool('select'),
+  });
 
   return (
     <div className={styles.root}>

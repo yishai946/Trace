@@ -1,9 +1,9 @@
 import type { MissionPolygon, Participant, PolygonStatus } from '@trace/schemas';
 import { useState } from 'react';
-import { Input, Label, TextField } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import styles from './PolygonInspector.module.css';
+import { NameField } from './NameField';
 import { PolygonMark } from './PolygonMark';
 import { StatusActions } from './StatusActions';
 
@@ -44,16 +44,8 @@ export function PolygonInspector({
   onDelete,
   onSetStatus,
 }: PolygonInspectorProps) {
-  const [name, setName] = useState(polygon.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const hasActiveSearchers = polygon.activeSearchers > 0;
-
-  // A polygon always has a name: a blank field goes back to the current one.
-  const saveName = () => {
-    const trimmed = name.trim();
-    if (!trimmed) setName(polygon.name);
-    else if (trimmed !== polygon.name) onRename(trimmed);
-  };
 
   return (
     <section className={styles.panel} aria-label={polygon.name}>
@@ -71,18 +63,7 @@ export function PolygonInspector({
       </div>
 
       <div className={styles.section}>
-        <TextField
-          className={styles.field}
-          value={name}
-          onChange={setName}
-          onBlur={saveName}
-          onKeyDown={(e) => e.key === 'Enter' && saveName()}
-          isDisabled={!canEdit || busy}
-          maxLength={60}
-        >
-          <Label className={styles.label}>שם הפוליגון</Label>
-          <Input className={styles.input} placeholder="ללא שם" />
-        </TextField>
+        <NameField name={polygon.name} disabled={!canEdit || busy} onRename={onRename} />
       </div>
 
       <div className={styles.section}>
@@ -112,6 +93,7 @@ export function PolygonInspector({
           <StatusActions
             status={polygon.status}
             polygonName={polygon.name}
+            coverage={polygon.coverage}
             activeSearchers={assigned.filter(hasOpenTask).length}
             finishedSearchers={assigned.filter((p) => p.taskStatus === 'finished').length}
             busy={busy}

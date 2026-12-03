@@ -3,6 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, type RefObject } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import type { MapTool } from '../MapToolbar';
+import { escapeDrawing } from './drawEscape';
 
 interface DrawModeInput {
   drawRef: RefObject<TerraDraw | null>;
@@ -15,10 +16,21 @@ interface DrawModeInput {
   tool: MapTool;
   /** A click on the map places a point: the cursor is a crosshair. */
   placing: boolean;
+  /** Ends the drawing tool. */
+  onExitDrawing: () => void;
 }
 
 /** What Terra Draw does for the current tool: drawing, reshaping a boundary, or nothing; and the cursor to match. */
-export function useDrawMode({ drawRef, mapRef, editFeatureRef, ready, editing, tool, placing }: DrawModeInput) {
+export function useDrawMode({
+  drawRef,
+  mapRef,
+  editFeatureRef,
+  ready,
+  editing,
+  tool,
+  placing,
+  onExitDrawing,
+}: DrawModeInput) {
   // Boundary editing: the polygon moves into Terra Draw with draggable vertices while `editing` is set.
   const editingId = editing?.polygonId ?? null;
   useEffect(() => {
@@ -52,4 +64,16 @@ export function useDrawMode({ drawRef, mapRef, editFeatureRef, ready, editing, t
     if (!canvas || !ready || tool !== 'select' || editingId) return;
     canvas.style.cursor = placing ? 'crosshair' : '';
   }, [mapRef, ready, placing, tool, editingId]);
+
+  // Escape while drawing removes the last point; with none left it ends the tool.
+  useEffect(() => {
+    if (!ready || editingId || tool !== 'polygon') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const draw = drawRef.current;
+      if (e.key !== 'Escape' || !draw) return;
+      escapeDrawing(draw, onExitDrawing);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [drawRef, ready, tool, editingId, onExitDrawing]);
 }

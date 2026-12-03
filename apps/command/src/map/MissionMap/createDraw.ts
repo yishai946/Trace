@@ -2,7 +2,13 @@ import type { ThemeId } from '@trace/design';
 import type { Polygon } from '@trace/geo';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { RefObject } from 'react';
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, ValidateNotSelfIntersecting } from 'terra-draw';
+import {
+  TerraDraw,
+  TerraDrawModeUndoRedo,
+  TerraDrawPolygonMode,
+  TerraDrawSelectMode,
+  ValidateNotSelfIntersecting,
+} from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import { drawStyles, selectStyles } from './drawStyles';
 
@@ -20,9 +26,12 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
   const { editFeatureRef, onEditChangeRef, onDrawnRef } = refs;
   const draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map: map, prefixId: DRAW_PREFIX }),
+    // Escape removes the last point (see escapeDrawing); Terra Draw's own Escape would drop the whole drawing.
+    undoRedo: { modeLevel: new TerraDrawModeUndoRedo() },
     modes: [
       new TerraDrawPolygonMode({
         styles: drawStyles(themeId),
+        keyEvents: { cancel: null, finish: 'Enter' },
         validation: (feature, { updateType }) =>
           updateType === 'finish' || updateType === 'commit' ? ValidateNotSelfIntersecting(feature) : { valid: true },
       }),

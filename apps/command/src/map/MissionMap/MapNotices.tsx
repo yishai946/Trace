@@ -25,7 +25,9 @@ export function MapNotices({ tool, editing, satelliteFailed, locationFailed }: M
         </p>
       )}
       {tool === 'polygon' && !editing && (
-        <p className={styles.hint}>לחץ על המפה להוספת נקודות. לחץ על הנקודה הראשונה לסגירה.</p>
+        <p className={styles.hint}>
+          לחץ על המפה להוספת נקודות. לחץ על הנקודה הראשונה או על Enter לסגירה. Escape מבטל את הנקודה האחרונה.
+        </p>
       )}
     </>
   );

@@ -53,6 +53,21 @@ describe('PolygonInspector', () => {
     expect(h.onRename).toHaveBeenCalledWith('חורשה');
   });
 
+  it('confirms the saved name once the polygon carries it, and follows a name changed elsewhere', () => {
+    const h = handlers();
+    const props = { assigned: [], canEdit: true, busy: false, error: null, ...h };
+    const { rerender } = render(<PolygonInspector polygon={polygonB} {...props} />);
+    expect(screen.queryByText('נשמר')).toBeNull();
+    const input = screen.getByLabelText('שם הפוליגון');
+    fireEvent.change(input, { target: { value: 'חורשה' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    rerender(<PolygonInspector polygon={{ ...polygonB, name: 'חורשה' }} {...props} />);
+    expect(screen.getByRole('status').textContent).toBe('נשמר');
+    rerender(<PolygonInspector polygon={{ ...polygonB, name: 'גבעה' }} {...props} />);
+    expect((screen.getByLabelText('שם הפוליגון') as HTMLInputElement).value).toBe('גבעה');
+    expect(screen.queryByText('נשמר')).toBeNull();
+  });
+
   it('keeps the current name when the field is left blank', () => {
     const h = handlers();
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
@@ -83,6 +98,25 @@ describe('PolygonInspector', () => {
       const h = handlers();
       render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
       fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם' }));
+      expect(h.onSetStatus).toHaveBeenCalledWith('completed', false);
+    });
+
+    it('warns before completing a polygon with 0% coverage, and completes only after confirming', () => {
+      const h = handlers();
+      render(
+        <PolygonInspector
+          polygon={{ ...polygonB, coverage: 0 }}
+          assigned={[]}
+          canEdit
+          busy={false}
+          error={null}
+          {...h}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם' }));
+      expect(h.onSetStatus).not.toHaveBeenCalled();
+      expect(screen.getByText(/הכיסוי הוא 0%/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם בכל זאת' }));
       expect(h.onSetStatus).toHaveBeenCalledWith('completed', false);
     });
 
