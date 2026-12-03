@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+export const ERROR_CODES = [
+  'VALIDATION_ERROR',
+  'UNAUTHENTICATED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'MISSION_NOT_ACTIVE',
+  'MISSION_ENDED',
+  'MISSION_FULL',
+  'PARTICIPATION_ENDED',
+  'POLYGON_NOT_FOUND',
+  /** Start Search needs an assignment (UC-F06). */
+  'NOT_ASSIGNED',
+  /** Start Search needs a task at Ready: it is already searching, paused or finished (UC-F06). */
+  'TASK_NOT_READY',
+  /** Pause needs a task at Searching (UC-F07). */
+  'TASK_NOT_SEARCHING',
+  /** Resume needs a task at Paused (UC-F07). */
+  'TASK_NOT_PAUSED',
+  /** Finish Search needs a task at Searching or Paused (UC-F08). */
+  'TASK_NOT_ACTIVE',
+  'INVALID_GEOMETRY',
+  'POLYGON_HAS_ACTIVE_SEARCHERS',
+  'POLYGON_SEARCHERS_ACTIVE',
+  'INVALID_STATUS_CHANGE',
+  'SEARCHERS_OUTSIDE_POLYGON',
+  /** A boundary change that leaves an Offline searcher outside is blocked until they are back (decision 86). */
+  'SEARCHER_OFFLINE',
+  'UNSUPPORTED_PHOTO',
+  'PHOTO_TOO_LARGE',
+  'SIGHTING_NOT_LKP_CANDIDATE',
+  /** The report id belongs to a report of another searcher or mission. */
+  'REPORT_ID_TAKEN',
+  /** The id belongs to a sighting of another reporter or mission. */
+  'SIGHTING_ID_TAKEN',
+  /** No active searcher matches the message's target. */
+  'NO_RECIPIENTS',
+  /** Only a critical message can be acknowledged (decision 27). */
+  'MESSAGE_NOT_CRITICAL',
+  /** The phone number already belongs to another account. */
+  'PHONE_IN_USE',
+  'INTERNAL_ERROR',
+] as const;
+
+export const ErrorCode = z.enum(ERROR_CODES).meta({ id: 'ErrorCode' });
+
+/** The one error shape every endpoint returns. `details` depends on `code`. */
+export const ApiError = z
+  .object({
+    error: z.object({
+      code: ErrorCode,
+      message: z.string(),
+      details: z.unknown().optional(),
+    }),
+  })
+  .meta({ id: 'ApiError' });
+
+export type ErrorCode = z.infer<typeof ErrorCode>;
+export type ApiError = z.infer<typeof ApiError>;

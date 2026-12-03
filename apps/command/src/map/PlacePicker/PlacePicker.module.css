@@ -1,0 +1,70 @@
+.seg {
+  display: flex;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.segTab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: var(--segment-h);
+  border-radius: var(--radius-md);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.segTab[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.segTab[data-selected] {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.segTab[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.tabPanel {
+  outline: none;
+}
+
+.tabPanel[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.fieldError {
+  margin: 0;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--text-meta);
+}
+
+/* Phone: the mode tabs are touch targets of 44px or more. */
+@media (width <= 768px) {
+  .segTab {
+    min-height: var(--touch-target);
+  }
+}

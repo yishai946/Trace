@@ -1,0 +1,246 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-7);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.meta {
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.grow {
+  flex: 1;
+}
+
+.compose {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: var(--message-panel-w);
+}
+
+.label {
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--text-meta);
+}
+
+.status {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.formBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-7);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* A choice in a form is a radio group with the segmented-tabs look, as in the sighting form. */
+.seg {
+  display: flex;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.segOption {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: var(--segment-h);
+  border-radius: var(--radius-md);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.segOption[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.segOption[data-selected] {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.segOption[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  outline: none;
+}
+
+.check[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.check[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.box {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--checkbox);
+  height: var(--checkbox);
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius-sm);
+}
+
+.radio .box {
+  border-radius: var(--radius-xl);
+}
+
+.box svg {
+  width: var(--check-icon);
+  height: var(--check-icon);
+  visibility: hidden;
+}
+
+.check[data-selected] .box {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--surface);
+}
+
+.check[data-selected] .box svg {
+  visibility: visible;
+}
+
+.block {
+  width: 100%;
+}
+
+.block svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+/* Phone (Cm11): no panel frame, the page pads it; touch targets 44px or more. */
+.phone {
+  display: flex;
+  flex-direction: column;
+}
+
+.phone .formBody {
+  gap: var(--space-6);
+  padding: 0;
+}
+
+.phone .segOption {
+  height: var(--touch-target);
+}
+
+.phone .check,
+.phone .polygonCheck {
+  min-height: var(--control-h-lg);
+}
+
+/* The template chips (wireframe Cd11 tcx-chipbtn, 26px). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--chip-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--chip-h) / 2);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.chip[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.chip[data-selected] {
+  border-color: var(--border-strong);
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chip[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+/* On the phone (wireframe Cm11 tcx-chipbtn--lg) the chips are 44px and scroll sideways. */
+.phone .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.phone .chip {
+  flex: 0 0 auto;
+  height: var(--touch-target);
+  padding-inline: var(--space-7);
+  border-radius: calc(var(--touch-target) / 2);
+}

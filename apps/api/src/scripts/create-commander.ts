@@ -1,0 +1,60 @@
+import { stdin, stdout } from 'node:process';
+import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
+import { z } from 'zod';
+import { createAuth, createCommander } from '../auth';
+import { createDb } from '../db';
+import { loadEnv } from '../env';
+
+// Creates a commander account (UC-C01 precondition): there is no public sign-up.
+// pnpm --filter @trace/api auth:create-commander
+// Asks for whatever was not passed as --email, --name or --password.
+
+const Args = z.object({
+  email: z.email(),
+  name: z.string().trim().min(1),
+  password: z.string().min(12, 'Use a password of at least 12 characters'),
+});
+
+const flags = Object.fromEntries(
+  process.argv.slice(2).flatMap((arg, i, all) => (arg.startsWith('--') ? [[arg.slice(2), all[i + 1] ?? '']] : [])),
+);
+
+async function askMissing(given: Record<string, string>): Promise<Record<string, string>> {
+  let hidden = false;
+  const output = new Writable({
+    write(chunk, _encoding, done) {
+      if (!hidden) stdout.write(chunk);
+      done();
+    },
+  });
+  const rl = createInterface({ input: stdin, output, terminal: true });
+  const answers = { ...given };
+  for (const key of Object.keys(Args.shape)) {
+    if (key in answers) continue;
+    // readline must own the label: it redraws the line and would erase one written around it.
+    const answer = rl.question(key === 'password' ? 'password (hidden, 12+ characters): ' : `${key}: `);
+    hidden = key === 'password';
+    answers[key] = await answer;
+    if (hidden) stdout.write('\n');
+    hidden = false;
+  }
+  rl.close();
+  return answers;
+}
+
+const args = Args.safeParse(stdin.isTTY ? await askMissing(flags) : flags);
+if (!args.success) {
+  console.error(`Invalid arguments:\n${z.prettifyError(args.error)}`);
+  process.exit(1);
+}
+
+const env = loadEnv();
+const { db, close } = createDb(env.DATABASE_URL);
+try {
+  const auth = createAuth({ env, db, sendOtp: async () => {} });
+  await createCommander(auth, args.data);
+  console.info(`Created commander ${args.data.email} in the database at ${new URL(env.DATABASE_URL).host}.`);
+} finally {
+  await close();
+}

@@ -1,0 +1,92 @@
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.tool[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.tool[data-pressed] {
+  transform: translateY(1px);
+}
+
+.tool[data-selected] {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+}
+
+.tool[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.tool[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The larger map controls, such as the navigation column. */
+.large {
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.large svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tool[data-pending] {
+  cursor: progress;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: var(--stroke-strong) solid var(--border-strong);
+  border-block-start-color: var(--ink);
+  border-radius: var(--radius-xl);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tooltip {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  box-shadow: var(--shadow-panel);
+  color: var(--ink);
+  font: var(--text-meta);
+  white-space: nowrap;
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .tool {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}

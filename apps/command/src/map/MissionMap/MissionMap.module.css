@@ -1,0 +1,217 @@
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* MapLibre's controls (z-index 2) stay inside the map and never cover panels above it. */
+  isolation: isolate;
+  background-color: var(--map-ground);
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.toolbar {
+  position: absolute;
+  bottom: var(--space-6);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.layers {
+  position: absolute;
+  bottom: var(--space-6);
+  inset-inline-end: var(--space-6);
+}
+
+.nav {
+  position: absolute;
+  bottom: calc(var(--space-6) * 2 + var(--map-thumb));
+  inset-inline-end: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+/*
+ * Beside the zoom buttons, not over them. `direction: ltr` (for the numbers) flips logical insets on this element, so
+ * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
+ * The offset is the zoom box: one button wide plus its padding and border.
+ */
+/* The commander's own position (useCommanderMarker): a blue dot with a white ring and a soft halo. */
+.me {
+  width: 16px;
+  height: 16px;
+  border: var(--stroke-strong) solid var(--surface);
+  border-radius: var(--radius-xl);
+  background-color: var(--accent);
+  box-shadow: var(--shadow-panel);
+  pointer-events: none;
+}
+
+.me::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: var(--radius-xl);
+  background-color: var(--accent);
+  opacity: 0.2;
+}
+
+.compass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--touch-target);
+}
+
+.needle,
+.turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.needle {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xl);
+}
+
+.needle svg {
+  width: 28px;
+  height: 28px;
+  transition: transform 0.1s linear;
+}
+
+.north {
+  fill: var(--danger);
+}
+
+.turn {
+  width: 10px;
+  height: 24px;
+}
+
+.turn svg {
+  width: 7px;
+  height: 11px;
+}
+
+.needle[data-hovered],
+.turn[data-hovered] {
+  color: var(--ink);
+}
+
+.needle[data-focus-visible],
+.turn[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.coords {
+  position: absolute;
+  bottom: var(--space-6);
+  left: calc(var(--space-6) * 2 + var(--map-thumb));
+  display: flex;
+  gap: var(--space-5);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+
+.itm {
+  color: var(--ink-muted);
+}
+
+.hint {
+  position: absolute;
+  bottom: calc(var(--space-6) + var(--header-h));
+  left: 50%;
+  margin: 0;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-5);
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+  white-space: nowrap;
+}
+
+/* MapLibre's attribution control, in Trace Console colors. */
+.root :global(.maplibregl-ctrl-attrib) {
+  background-color: var(--surface);
+  color: var(--ink-muted);
+}
+
+.root :global(.maplibregl-ctrl-attrib a) {
+  color: var(--ink-muted);
+}
+
+/* Phone (usePhoneLayout, 768px): the toolbar is a column at the inline end under the app bar; zoom and coordinates go. */
+@media (width <= 768px) {
+  /* --map-overlay-top is set by the phone mission screen while a critical alert sits under the bar. */
+  .toolbar {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: auto;
+    left: auto;
+    inset-inline-end: var(--space-6);
+    transform: none;
+
+    /* Never reach under the expanded bottom sheet (min(sheet height, 45%)); scroll instead. */
+    max-height: calc(
+      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
+        var(--space-6) * 2
+    );
+    overflow-y: auto;
+  }
+
+  .coords {
+    display: none;
+  }
+
+  /* Above the collapsed bottom sheet at the inline start. */
+  .layers {
+    inset-inline-end: auto;
+    inset-inline-start: var(--space-6);
+    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
+  }
+
+  /* Under the app bar at the inline start, clear of the tool column and the bottom sheet. */
+  .nav {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: auto;
+    inset-inline-end: auto;
+    inset-inline-start: var(--space-6);
+  }
+
+  /* Beside the toolbar column: one tool button plus its padding and border. */
+  .hint {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: auto;
+    left: auto;
+    inset-inline-start: var(--space-6);
+    inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2 + 2px);
+    transform: none;
+    white-space: normal;
+  }
+}

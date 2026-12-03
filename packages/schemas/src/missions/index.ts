@@ -1,0 +1,164 @@
+import { MISSION_STATUSES, MISSION_STOP_REASONS } from '@trace/domain';
+import { z } from 'zod';
+import { IsoDateTime } from '../datetime';
+import { PointGeometry } from '../geo';
+
+export const MissionStatus = z.enum(MISSION_STATUSES).meta({ id: 'MissionStatus' });
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((value) => value || null)
+    .nullable()
+    .default(null);
+
+// Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
+
+/** Missing-person details from the new-mission screen (UC-C02). The photo is uploaded separately, after creation. */
+export const MissingPersonInput = z.object({
+  name: optionalText(120),
+  age: z.number().int().min(0).max(130).nullable().default(null),
+  disappearedAt: IsoDateTime.nullable().default(null),
+  description: optionalText(2000),
+  additionalInfo: optionalText(2000),
+});
+
+export const MissingPerson = z
+  .object({
+    name: z.string().nullable(),
+    age: z.number().int().nullable(),
+    disappearedAt: IsoDateTime.nullable(),
+    description: z.string().nullable(),
+    additionalInfo: z.string().nullable(),
+    /** Where the photo is served (`GET /api/missions/:id/photo`), versioned so a replaced photo is fetched again. */
+    photoUrl: z.string().nullable(),
+  })
+  .meta({ id: 'MissingPerson' });
+
+export const Lkp = z.object({ position: PointGeometry, observedAt: IsoDateTime }).meta({ id: 'Lkp' });
+
+const MissionName = z.string().trim().min(1, 'Mission name is required').max(120);
+
+/** One LKP the mission had. Exactly one is current: the newest; the rest are history, shown dimmed (decision 58). */
+export const LkpPoint = z
+  .object({
+    id: z.uuid(),
+    position: PointGeometry,
+    observedAt: IsoDateTime,
+    current: z.boolean(),
+    /** The sighting it came from, or null for the LKP set when the mission was created. */
+    sightingId: z.uuid().nullable(),
+    /** Who set it; null when unknown (points set before this was recorded). */
+    setBy: z.string().nullable(),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: 'LkpPoint' });
+
+export const LkpPointList = z.array(LkpPoint).meta({ id: 'LkpPointList' });
+
+/** A new mission starts active. The rally point is required (decision 91); the LKP may come later (UC-C04). */
+export const CreateMissionBody = z.object({
+  name: MissionName,
+  missingPerson: MissingPersonInput.prefault({}),
+  rallyPoint: PointGeometry,
+  /** Required: the search is planned from it (UC-C02 step 2, decision 1). */
+  lkp: Lkp,
+});
+
+/** UC-C05: the commander's new rally point. */
+export const UpdateRallyPointBody = z.object({ rallyPoint: PointGeometry });
+
+/**
+ * UC-C03: the commander's edited mission name and missing-person details. It replaces them all: a field sent empty
+ * or null is cleared. The photo is replaced separately (`PUT /missions/:id/photo`). `notifySearchers` marks the change
+ * as significant (decision 34): the searchers get a push and the Timeline records it (decision 54).
+ */
+export const UpdateMissionDetailsBody = z.object({
+  name: MissionName,
+  missingPerson: MissingPersonInput,
+  notifySearchers: z.boolean().default(false),
+});
+
+/**
+ * UC-C16: the commander ends the mission because the missing person was found. Where and when they were found are
+ * required (decision 97); the note is optional.
+ */
+export const EndMissionLocatedBody = z.object({
+  position: PointGeometry,
+  locatedAt: IsoDateTime,
+  note: optionalText(2000),
+});
+
+/** How a mission that ended as "located" ended (UC-C16): where and when the missing person was found. */
+export const MissionLocated = z
+  .object({
+    position: PointGeometry,
+    locatedAt: IsoDateTime,
+    note: z.string().nullable(),
+    /** When the commander ended the mission. */
+    endedAt: IsoDateTime,
+  })
+  .meta({ id: 'MissionLocated' });
+
+export const MissionStopReason = z.enum(MISSION_STOP_REASONS).meta({ id: 'MissionStopReason' });
+
+/** UC-C17: the commander ends the mission without locating the missing person. A reason from the list is required (decision 96). */
+export const StopMissionBody = z.object({
+  reason: MissionStopReason,
+  note: optionalText(2000),
+});
+
+/** How a mission that ended as "search stopped" ended (UC-C17): the reason, the note and when. */
+export const MissionStopped = z
+  .object({
+    reason: MissionStopReason,
+    note: z.string().nullable(),
+    /** When the commander ended the mission. */
+    endedAt: IsoDateTime,
+  })
+  .meta({ id: 'MissionStopped' });
+
+/** Who runs the mission, for the searchers to call (UC-F14). The phone is empty until the commander has one. */
+export const MissionCommander = z
+  .object({ name: z.string(), phoneNumber: z.string().nullable() })
+  .meta({ id: 'MissionCommander' });
+
+export const Mission = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    status: MissionStatus,
+    joinCode: z.string(),
+    commander: MissionCommander,
+    missingPerson: MissingPerson,
+    rallyPoint: PointGeometry,
+    /** The current LKP; earlier ones are kept as history. */
+    lkp: Lkp.nullable(),
+    /** Set once the mission ended as located (`ended_located`); null otherwise. */
+    located: MissionLocated.nullable(),
+    /** Set once the search was stopped (`ended_stopped`); null otherwise. */
+    stopped: MissionStopped.nullable(),
+    createdAt: IsoDateTime,
+    updatedAt: IsoDateTime,
+  })
+  .meta({ id: 'Mission' });
+
+export const MissionList = z.array(Mission).meta({ id: 'MissionList' });
+
+export const MissionParams = z.object({ missionId: z.uuid() });
+
+export type MissionStatus = z.infer<typeof MissionStatus>;
+export type MissingPerson = z.infer<typeof MissingPerson>;
+export type CreateMissionBody = z.input<typeof CreateMissionBody>;
+export type Lkp = z.infer<typeof Lkp>;
+export type LkpPoint = z.infer<typeof LkpPoint>;
+export type EndMissionLocatedBody = z.input<typeof EndMissionLocatedBody>;
+export type StopMissionBody = z.input<typeof StopMissionBody>;
+export type MissionStopped = z.infer<typeof MissionStopped>;
+export type MissionStopReason = z.infer<typeof MissionStopReason>;
+export type MissionLocated = z.infer<typeof MissionLocated>;
+export type UpdateRallyPointBody = z.input<typeof UpdateRallyPointBody>;
+export type UpdateMissionDetailsBody = z.input<typeof UpdateMissionDetailsBody>;
+export type Mission = z.infer<typeof Mission>;

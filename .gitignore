@@ -15,3 +15,12 @@ backups/
 # Expo
 .expo/
 expo-env.d.ts
+
+# Foglamp scan lock (holds an edit token)
+.foglamp/
+
+# /system-test run output
+qa-runs/
+
+# graphify
+graphify-out/

@@ -1,0 +1,69 @@
+import { LOW_BATTERY_PERCENT } from '@trace/domain';
+
+const isLowBattery = (level: number | null | undefined) => typeof level === 'number' && level < LOW_BATTERY_PERCENT;
+
+/** Said wherever information saved on the phone shows because the server cannot be reached (UC-F04). */
+export const NOT_UP_TO_DATE = 'מוצג מידע שנשמר במכשיר. ייתכן שהוא לא מעודכן.';
+
+/**
+ * The warning on the map when nothing more urgent shows: leaving the polygon comes first, a safety matter that stays
+ * while it lasts and clears on return (UC-S04); then the end of the mission as located (UC-C16), which the
+ * searcher must not miss; then the mission stopped by the commander (UC-C17), then the mission paused by the commander (UC-C15); then a "הנעדר אותר" report that waits
+ * on the phone (the commander has not heard the person was found, UC-F09), then a lost GPS (decision 42), then a low battery (decision 45), then saved
+ * mission information shown without a connection (UC-F04).
+ */
+export function mapWarning({
+  gpsLost,
+  locatedWaiting,
+  notUpToDate = false,
+  batteryLevel,
+  outsidePolygon = false,
+  missionLocated = false,
+  missionStopped = null,
+  missionPaused = false,
+}: {
+  gpsLost: boolean;
+  locatedWaiting: boolean;
+  notUpToDate?: boolean;
+  /** The phone's battery in percent while tracking; null otherwise. */
+  batteryLevel?: number | null;
+  outsidePolygon?: boolean;
+  /** The commander ended the mission: the missing person was located (UC-C16). */
+  missionLocated?: boolean;
+  /** The commander stopped the mission: the stop reason as written for the searcher (UC-C17); null otherwise. */
+  missionStopped?: string | null;
+  /** The commander paused the mission: stop searching and return to the Rally Point (UC-C15). */
+  missionPaused?: boolean;
+}): { text: string; action: null } | null {
+  if (outsidePolygon) {
+    return { text: 'יצאתם מגבול הפוליגון שלכם. חזרו לתוך האזור או פנו למנהל.', action: null };
+  }
+  if (missionLocated) {
+    return {
+      text: 'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
+      action: null,
+    };
+  }
+  if (missionStopped) {
+    return {
+      text: `החיפוש הופסק: ${missionStopped}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".`,
+      action: null,
+    };
+  }
+  if (missionPaused) {
+    return { text: 'החיפוש הושהה, חזרו ל־Rally Point.', action: null };
+  }
+  if (locatedWaiting) {
+    return { text: 'דיווח "הנעדר אותר" עדיין לא הגיע למנהל. הוא יישלח אוטומטית כשהחיבור יחזור.', action: null };
+  }
+  if (gpsLost) {
+    return { text: 'ה-GPS לא זמין: המסלול לא נרשם. הפעל את שירותי המיקום בטלפון.', action: null };
+  }
+  if (isLowBattery(batteryLevel)) {
+    return { text: 'הסוללה נמוכה: חברו מטען או חזרו לנקודת הכינוס.', action: null };
+  }
+  if (notUpToDate) {
+    return { text: NOT_UP_TO_DATE, action: null };
+  }
+  return null;
+}

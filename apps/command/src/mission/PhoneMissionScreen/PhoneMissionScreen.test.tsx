@@ -1,0 +1,366 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { PhoneMissionScreen } from '.';
+import {
+  mission,
+  participants,
+  polygonA,
+  polygonB,
+  reportFinding,
+  reportLocated,
+  reports,
+  sosActive,
+  sosClosed,
+} from '../fixtures';
+
+type Props = Parameters<typeof PhoneMissionScreen>[0];
+
+/** Holds which screen is showing, the way the console does. */
+function Harness(props: Props) {
+  const [screen, setScreen] = useState<Props['screen']>(props.screen);
+  return <PhoneMissionScreen {...props} screen={screen} onScreenChange={setScreen} />;
+}
+
+function renderScreen(props: Partial<Props> = {}) {
+  const onJoinOpenChange = vi.fn();
+  const onOpenReport = vi.fn();
+  const onOpenSos = vi.fn();
+  const view = render(
+    <Harness
+      mission={mission}
+      missions={[mission]}
+      connection={{ state: 'up', label: 'זמין', detail: 'מחובר לשרת. המפה מתעדכנת בזמן אמת.' }}
+      onSelectMission={vi.fn()}
+      onShowAll={vi.fn()}
+      joinOpen={false}
+      onJoinOpenChange={onJoinOpenChange}
+      notice={null}
+      participants={participants}
+      participantsFailed={false}
+      polygons={[polygonA, polygonB]}
+      workspace={<div>המפה</div>}
+      renderSearch={(close) => <button onClick={close}>בחר מקום</button>}
+      screen="map"
+      onScreenChange={vi.fn()}
+      reportsScreen={<div>מסך הדיווחים</div>}
+      reports={reports}
+      reportsFailed={false}
+      onOpenReport={onOpenReport}
+      sos={[sosClosed]}
+      sosFailed={false}
+      onRetrySos={vi.fn()}
+      onOpenSos={onOpenSos}
+      sosScreen={<div>מסך ה-SOS</div>}
+      messagesScreen={<div>מסך ההודעות</div>}
+      {...props}
+    />,
+  );
+  return { onJoinOpenChange, onOpenReport, onOpenSos, ...view };
+}
+
+describe('PhoneMissionScreen', () => {
+  it('shows the map, a compact bar, the sheet and the tab bar', () => {
+    renderScreen();
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /מסע: נועם אברהם, פעיל/ })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'זמין. מחובר לשרת. המפה מתעדכנת בזמן אמת.' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2', expanded: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'חיפוש מקום', expanded: false })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'תצוגה' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
+  });
+
+  it('opens the searchers tab from the tab bar', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('link', { name: 'מחפשים' }));
+    expect(screen.getByRole('tab', { name: 'מחפשים 2', selected: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'מחפשים' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('follows a tab chosen in the sheet in the tab bar', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: 'מחפשים 2' }));
+    expect(screen.getByRole('link', { name: 'מחפשים' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('tab', { name: 'דיווחים 2' }));
+    expect(screen.getByRole('link', { name: 'דיווחים, 2 חדשים' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'לוח' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByText('מסך הדיווחים')).not.toBeInTheDocument();
+  });
+
+  it('expands the sheet on alerts from the board item after it was collapsed', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'הקטנת הגיליון' }));
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByRole('tab', { name: 'התראות', selected: true })).toBeInTheDocument();
+  });
+
+  it('opens the place search and the join code one at a time', () => {
+    const { onJoinOpenChange } = renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+    expect(screen.getByRole('button', { name: 'בחר מקום' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'חיפוש מקום' })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2' }));
+    expect(onJoinOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
+  });
+
+  it('closes the join code when the search opens', () => {
+    const { onJoinOpenChange } = renderScreen({ joinOpen: true });
+    expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+    expect(onJoinOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('closes the search once a place is chosen', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+    fireEvent.click(screen.getByRole('button', { name: 'בחר מקום' }));
+    expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
+  });
+
+  it('shows a notice as an alert', () => {
+    renderScreen({ notice: 'המסע נוצר, אבל התמונה לא נשמרה.', reports: [reportFinding] });
+    expect(screen.getByRole('alert')).toHaveTextContent('המסע נוצר, אבל התמונה לא נשמרה.');
+  });
+
+  it('PM1: the reports item shows the Reports screen in place of the map', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('link', { name: 'דיווחים, 2 חדשים' }));
+    expect(screen.getByText('מסך הדיווחים')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'דיווחים, 2 חדשים' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('PM2: from the Reports screen, the board and searchers items go back to the map', () => {
+    renderScreen({ screen: 'reports' });
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'התראות', selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'דיווחים, 2 חדשים' }));
+    fireEvent.click(screen.getByRole('link', { name: 'מחפשים' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'מחפשים 2', selected: true })).toBeInTheDocument();
+  });
+
+  it('PM3: shows the critical alert compact on the map, and not on the Reports screen', () => {
+    const { onOpenReport, unmount } = renderScreen();
+    const alert = screen.getByRole('alert', { name: 'התראה קריטית' });
+    expect(alert).toHaveAttribute('data-compact');
+    expect(alert.textContent).not.toContain('הדיווח אינו סוגר את המסע');
+    fireEvent.click(within(alert).getByRole('button', { name: 'פתח' }));
+    expect(onOpenReport).toHaveBeenCalledWith(reportLocated.id);
+    unmount();
+
+    renderScreen({ reports: [reportFinding] });
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+  });
+
+  it('PM3: no alert on the Reports screen', () => {
+    renderScreen({ screen: 'reports' });
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+  });
+
+  it('PM11: warns compact about a searcher outside the polygon, opens them, and not on the Reports screen', () => {
+    const [first] = participants as [(typeof participants)[number]];
+    const outside = [
+      {
+        participantId: first.id,
+        callsign: first.callsign,
+        name: first.name,
+        polygonName: polygonA.name,
+        meters: 80,
+        since: '2026-10-03T13:55:00.000Z',
+      },
+    ];
+    const warnings = [
+      {
+        key: 'outside',
+        title: 'מחפש מחוץ לפוליגון',
+        participantId: first.id,
+        callsign: first.callsign,
+        name: first.name,
+        message: 'מחוץ לאזור, 80 מ׳ מהגבול',
+        since: null,
+      },
+    ];
+    const onOpenSearcher = vi.fn();
+    renderScreen({ outside, warnings, onOpenSearcher });
+    const alert = screen.getByRole('alert', { name: 'אזהרה: מחפש מחוץ לפוליגון' });
+    expect(within(alert).getByText(/80 מ׳ מהגבול/)).toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole('button', { name: 'פתח' }));
+    expect(onOpenSearcher).toHaveBeenCalledWith(first.id);
+    fireEvent.click(screen.getByRole('link', { name: 'דיווחים, 2 חדשים' }));
+    expect(screen.queryByRole('alert', { name: 'אזהרה: מחפש מחוץ לפוליגון' })).toBeNull();
+  });
+
+  it('PM4: a row in the sheet opens its report', () => {
+    const { onOpenReport } = renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: 'דיווחים 2' }));
+    fireEvent.click(screen.getByRole('link', { name: /כפפה אפורה ליד השביל/ }));
+    expect(onOpenReport).toHaveBeenCalledWith(reportFinding.id);
+  });
+
+  it('PM5: a located report that arrives shows the alert', () => {
+    const view = renderScreen({ reports: [reportFinding] });
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+    view.rerender(
+      <Harness
+        mission={mission}
+        missions={[mission]}
+        connection={{ state: 'up', label: 'זמין', detail: 'מחובר לשרת. המפה מתעדכנת בזמן אמת.' }}
+        onSelectMission={vi.fn()}
+        onShowAll={vi.fn()}
+        joinOpen={false}
+        onJoinOpenChange={vi.fn()}
+        notice={null}
+        participants={participants}
+        participantsFailed={false}
+        polygons={[polygonA, polygonB]}
+        workspace={<div>המפה</div>}
+        renderSearch={() => null}
+        screen="map"
+        onScreenChange={vi.fn()}
+        reportsScreen={<div>מסך הדיווחים</div>}
+        reports={reports}
+        reportsFailed={false}
+        onOpenReport={vi.fn()}
+        sos={[]}
+        sosFailed={false}
+        onRetrySos={vi.fn()}
+        onOpenSos={vi.fn()}
+        sosScreen={<div>מסך ה-SOS</div>}
+        messagesScreen={<div>מסך ההודעות</div>}
+      />,
+    );
+    expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
+  });
+
+  it('PM6: shows no critical alert once the mission ended', () => {
+    renderScreen({ mission: { ...mission, status: 'ended_stopped' } });
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+  });
+
+  it('PM7: shows the SOS alert compact, above the critical report alert, and opens the SOS screen', () => {
+    const { onOpenSos } = renderScreen({ sos: [sosActive] });
+    const alerts = screen.getAllByRole('alert').map((a) => a.getAttribute('aria-label'));
+    expect(alerts).toEqual(['התראת SOS', 'התראה קריטית']);
+    const alert = screen.getByRole('alert', { name: 'התראת SOS' });
+    expect(alert).toHaveAttribute('data-compact');
+    fireEvent.click(within(alert).getByRole('button', { name: 'פתח' }));
+    expect(onOpenSos).toHaveBeenCalledOnce();
+  });
+
+  it('PM8: the SOS alert stays in an ended mission, because safety continues', () => {
+    renderScreen({ sos: [sosActive], mission: { ...mission, status: 'ended_located' } });
+    expect(screen.getByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+  });
+
+  it('PM9: the SOS item shows the SOS screen in place of the map, with the active count, and has no alert', () => {
+    renderScreen({ sos: [sosActive] });
+    fireEvent.click(screen.getByRole('link', { name: 'SOS, 1 פעילות' }));
+    expect(screen.getByText('מסך ה-SOS')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראת SOS' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'SOS, 1 פעילות' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+  });
+
+  it('PM10: the Messages item shows the Messages screen in place of the map, with no alert', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('link', { name: 'הודעות' }));
+    expect(screen.getByText('מסך ההודעות')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'הודעות' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /התראות/, selected: true })).toBeInTheDocument();
+  });
+
+  describe('SOS alert on every screen', () => {
+    it('stays above the Reports and Messages screens while an SOS is active', () => {
+      renderScreen({ sos: [sosActive], screen: 'reports' });
+      expect(screen.getByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('link', { name: /הודעות/ }));
+      expect(screen.getByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
+      expect(screen.getByText('מסך ההודעות')).toBeInTheDocument();
+    });
+
+    it('is not repeated on the SOS screen', () => {
+      renderScreen({ sos: [sosActive], screen: 'sos' });
+      expect(screen.queryByRole('alert', { name: 'התראת SOS' })).toBeNull();
+    });
+
+    it('says the state is unknown when the SOS failed to load, on the map and on other screens', () => {
+      const onRetrySos = vi.fn();
+      const { unmount } = renderScreen({ sos: undefined, sosFailed: true, onRetrySos });
+      fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
+      expect(onRetrySos).toHaveBeenCalledOnce();
+      expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' })).toBeInTheDocument();
+      unmount();
+      renderScreen({ sos: undefined, sosFailed: true, screen: 'messages' });
+      expect(screen.getByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
+    });
+  });
+
+  describe('mission control (Cm13)', () => {
+    const control = (over: { open?: boolean; canEnd?: boolean } = {}) => ({
+      open: false,
+      canEnd: true,
+      ...over,
+      onOpenChange: vi.fn(),
+    });
+
+    it('PM-C1: opens the mission control from the bar and closes the join code and the search', () => {
+      const ctl = control();
+      const { onJoinOpenChange } = renderScreen({ control: ctl });
+      fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+      expect(screen.getByRole('button', { name: 'בחר מקום' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'בקרת מסע', expanded: false }));
+      expect(ctl.onOpenChange).toHaveBeenCalledWith(true);
+      expect(onJoinOpenChange).toHaveBeenCalledWith(false);
+      expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
+    });
+
+    it('PM-C2: closes the open mission control from the bar', () => {
+      const ctl = control({ open: true });
+      renderScreen({ control: ctl });
+      fireEvent.click(screen.getByRole('button', { name: 'בקרת מסע', expanded: true }));
+      expect(ctl.onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('PM-C3: opening the join code or the search closes the mission control', () => {
+      const ctl = control({ open: true });
+      renderScreen({ control: ctl });
+      fireEvent.click(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2' }));
+      expect(ctl.onOpenChange).toHaveBeenLastCalledWith(false);
+      ctl.onOpenChange.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+      expect(ctl.onOpenChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it('PM-C4: the critical alert opens the mission control to verify and end the mission', () => {
+      const ctl = control();
+      renderScreen({ control: ctl });
+      const alert = screen.getByRole('alert', { name: 'התראה קריטית' });
+      fireEvent.click(within(alert).getByRole('button', { name: 'אמת וסיים מסע…' }));
+      expect(ctl.onOpenChange).toHaveBeenCalledWith(true);
+    });
+
+    it('PM-C5: no finish action on the alert when the mission cannot be ended now', () => {
+      renderScreen({ control: control({ canEnd: false }) });
+      const alert = screen.getByRole('alert', { name: 'התראה קריטית' });
+      expect(within(alert).queryByRole('button', { name: 'אמת וסיים מסע…' })).not.toBeInTheDocument();
+    });
+
+    it('PM-C6: no mission control button without the control', () => {
+      renderScreen();
+      expect(screen.queryByRole('button', { name: 'בקרת מסע' })).not.toBeInTheDocument();
+    });
+  });
+});

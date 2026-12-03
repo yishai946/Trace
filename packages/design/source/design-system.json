@@ -12,10 +12,10 @@
   },
   "groups": [],
   "lastChange": {
-    "at": "2026-10-30T12:50:00Z",
+    "at": "2026-11-28T12:00:00Z",
     "by": "Yishai",
-    "note": "עדכון לפי ביקורת Hallmark: גבולות שדות, ניגודיות על raised, מצבי active/disabled, בלי נקודות אמצע, אירועים עם אייקון, כריכה חדשה",
-    "via": "Claude"
+    "via": "Claude Code",
+    "note": "יישור לממשק שנבנה בספרינט: גדלים, עובי קו ושקיפות כטוקנים, צבעי מפה צבעונית, סגנונות טלפון; רכיבים חדשים Nav, TabBar, BottomSheet, Badge, Checkbox, Banner, Steps, MapControls; עדכון AlertBanner, Button, MapToolbar, SegmentedTabs"
   },
   "layout": "files",
   "libraries": [],

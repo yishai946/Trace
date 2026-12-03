@@ -1,0 +1,81 @@
+import type { LngLat } from '@trace/geo';
+import type { CreateMissionBody } from '@trace/schemas';
+import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
+
+/** What the commander typed on the new-mission screen, as the inputs hold it. */
+export interface NewMissionForm {
+  /** The mission's name when typed by hand; empty while it follows the missing person's name. */
+  name: string;
+  personName: string;
+  age: string;
+  /** `YYYY-MM-DDTHH:mm` from a datetime-local input, in the commander's time zone. Empty when unknown. */
+  disappearedAt: string;
+  description: string;
+  additionalInfo: string;
+  lkp: LngLat | null;
+  /** `YYYY-MM-DDTHH:mm` from a datetime-local input: when the missing person was at the LKP. */
+  lkpObservedAt: string;
+  rally: LngLat | null;
+}
+
+export const emptyForm: NewMissionForm = {
+  name: '',
+  personName: '',
+  age: '',
+  disappearedAt: '',
+  description: '',
+  additionalInfo: '',
+  lkp: null,
+  lkpObservedAt: '',
+  rally: null,
+};
+
+export type FormErrors = Partial<Record<'personName' | 'age' | 'lkp' | 'lkpObservedAt' | 'rally', string>>;
+
+export const MESSAGES = {
+  personName: 'חסר שם הנעדר. הוא גם שם המסע, ואפשר לשנות אותו בכותרת.',
+  age: AGE_MESSAGE,
+  lkp: 'חסר LKP — חובה לפני יצירת המסע.',
+  lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה ב-LKP.',
+  rally: 'חסרה נקודת כינוס — חובה לפני יצירת המסע.',
+} as const;
+
+/** The mission's name: the one typed in the title, or else the missing person's name. */
+export const missionName = (form: Pick<NewMissionForm, 'name' | 'personName'>) =>
+  form.name.trim() || form.personName.trim();
+
+/** The fields to fix before the mission can be created (UC-C02): a name, the LKP with its time, the rally point. */
+export function validate(form: NewMissionForm): FormErrors {
+  const errors: FormErrors = {};
+  if (!missionName(form)) errors.personName = MESSAGES.personName;
+  const age = ageError(form.age);
+  if (age) errors.age = age;
+  if (!form.lkp) errors.lkp = MESSAGES.lkp;
+  else if (!form.lkpObservedAt) errors.lkpObservedAt = MESSAGES.lkpObservedAt;
+  if (!form.rally) errors.rally = MESSAGES.rally;
+  return errors;
+}
+
+/** The API request for a valid form. Call `validate` first. */
+export function toCreateBody(form: NewMissionForm): CreateMissionBody {
+  if (!form.rally || !form.lkp) throw new Error('A mission needs a rally point and an LKP');
+  return {
+    name: missionName(form),
+    missingPerson: toMissingPerson(form),
+    rallyPoint: { type: 'Point', coordinates: form.rally },
+    lkp: { position: { type: 'Point', coordinates: form.lkp }, observedAt: new Date(form.lkpObservedAt).toISOString() },
+  };
+}
+
+/** Latitude and longitude typed by hand, or null unless both are numbers on the globe. */
+export function parseLatLng(lat: string, lng: string): LngLat | null {
+  if (!lat.trim() || !lng.trim()) return null;
+  const latitude = Number(lat.trim());
+  const longitude = Number(lng.trim());
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return [longitude, latitude];
+}
+
+/** A coordinate for the latitude and longitude fields: five decimals, about a metre. */
+export const formatCoordinate = (value: number) => String(Number(value.toFixed(5)));

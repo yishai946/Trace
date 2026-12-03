@@ -23,6 +23,24 @@ All contributors and coding assistants should preserve existing behavior, follow
 - Use `UPPER_SNAKE_CASE` only for true constants such as environment variable names or immutable configuration values.
 - Name React hooks with a `use` prefix and make their purpose clear.
 - Keep related code close together. Do not introduce folders, barrel files, or abstractions until they simplify a real use case.
+- Files that belong together get their own folder. Any module made of more than one file gets a folder named after it: a component, page, hook, service, helper or script, together with its styles, tests and the sub-parts only it uses. The main file is `index` (`index.tsx`, `index.ts`, `index.mjs`), so imports stay `./MissionMap` or `./geocoding`. The other files are named after the module: `MissionMap.module.css`, `MissionMap.test.tsx`, `geocoding.test.ts`. Folders of components and pages use `PascalCase`; other folders use the module's `camelCase` name.
+- A module that is a single file stays a flat file (`ScaleBar.tsx`, `types.ts`). Move it into a folder when it gets a second file, such as its first test.
+- Each test file covers one module and sits in that module's folder. Test data shared by several modules goes in a flat `fixtures.ts` next to them.
+
+  ```text
+  map/
+    MissionMap/
+      index.tsx
+      MissionMap.module.css
+      MissionMap.test.tsx
+    geocoding/
+      index.ts
+      geocoding.test.ts
+    ScaleBar.tsx          // one file, no folder
+  ```
+
+- Run Node scripts by their full path (`node scripts/generate/index.mjs`), since Node does not resolve a folder to its `index`.
+- In Expo Router, files under `apps/field/src/app/` are routes and keep the router's naming; their styles and sub-parts go in `src/components/`.
 
 ---
 
@@ -45,6 +63,22 @@ All contributors and coding assistants should preserve existing behavior, follow
 - Prefer the platform, standard library, and installed dependencies over custom infrastructure.
 - Avoid speculative abstractions, one-use wrappers, and configuration for values that are not expected to vary.
 - Handle expected failures at the layer that can recover or provide useful context; let unexpected errors reach the application error boundary.
+
+### Size and structure limits
+
+ESLint enforces these in `apps/**` and `packages/**` (tests and fixtures are exempt, except for the test file limit below). A file or function over a limit is split before new code is added to it, not exempted. An `eslint-disable` is allowed only for a case a limit cannot fit (such as a constructor that mirrors a response's fields), and states its reason.
+
+- A file has at most 250 lines (code only); an Expo Router file in `apps/field/src/app/` at most 60: it only wires a route to its screen in `src/components/`.
+- A test file has at most 600 lines (code only): past that it is split by area, with the shared setup in a `fixtures.ts` beside it.
+- A function, component or hook has at most 120 lines, a cyclomatic complexity of 15 and nesting of 3. A component longer than that splits its parts into components of their own; a hook that holds several concerns splits into one hook per concern.
+- One React component per `.tsx` file (an icon set is the only exception). Its hooks, helpers and sub-components sit beside it in its folder.
+- State that is more than about three related `useState` calls, or form logic (validate, submit, announce), goes in a hook named after what it manages. The component only renders and handles input.
+- Check the repo before writing a helper (`grep` its name and its shape) and reuse it. Logic that two apps need goes to a `packages/*` package; never copy it. The same list update, error, date or loading-state code appearing twice is one helper.
+- Route handlers do four things: parse, authorize, call one service function, reply. What follows a change (realtime events, push, timeline records) is the service layer's job, not each route's.
+- Services do not build errors inline: use the factories in `apps/api/src/errors.ts` (`missionEnded`, `participationEnded`, `unsupportedPhoto`, `notFound`, …) and the shared `lockMission`.
+- Layers: routes do not import `drizzle-orm` or `db/schema`; components, pages and routes do not call `apiRequest`, only the app's query, mutation and sender modules do; packages never import from apps.
+- No `as` to silence the type checker, no `!` non-null assertion, no `as` on an object literal. Parse at the boundary, give the value a type, or handle the missing case.
+- Every `eslint-disable` states its reason in the same comment and is removed if it stops being needed. The reason is enforced by the local rule `trace/require-disable-reason` (`eslint-rules/`); the unused ones by `reportUnusedDisableDirectives`.
 
 ---
 
@@ -89,6 +123,15 @@ All contributors and coding assistants should preserve existing behavior, follow
 - Sanitize or encode untrusted content at the correct output context to prevent injection vulnerabilities.
 - Add error handling where failure would otherwise cause data loss, inconsistent state, or an unclear user experience.
 
+### Logging
+
+- The API logs only through the Fastify logger (`app.log`, `request.log`), never `console`. CLI scripts in `apps/api/src/scripts/` may print their result with `console.info` / `console.error`.
+- Client apps (`apps/command`, `apps/field`) ship no `console` calls (ESLint `no-console`). Show the user an error state instead; error tracking comes with monitoring.
+- Levels: `error` for a failure someone must look at (unexpected exception, a failed background job); `warn` for a recoverable problem (some push tokens failed); `info` for key events (start-up, one line per request, sign-in, SOS, mission state changes); `debug` for detail useful while developing.
+- `LOG_LEVEL` defaults to `info` in production, `debug` in development and `silent` in tests.
+- Every request writes one `request completed` line. Routes called very often (health checks, GPS uploads) set `config: { requestLogLevel: 'debug' }`.
+- Never log credentials or personal data: passwords, tokens, cookies, OTP codes outside development, phone numbers, searchers' exact locations. The logger censors the common field names (`apps/api/src/logging`); do not rely on it, log ids instead.
+
 ---
 
 ## 9. Comments and Documentation
@@ -120,6 +163,61 @@ All contributors and coding assistants should preserve existing behavior, follow
   - `test:` test change
   - `chore:` tooling, dependency, or maintenance change
 - Write concise, imperative commit descriptions, for example: `fix: validate webhook signature`.
+
+### Branches
+
+- `main` is the released code. `dev` is the integration branch. Nobody commits directly to either.
+- Every feature, fix or change, by a team member or an AI agent, gets its own branch created from an up-to-date `dev`:
+  ```bash
+  git switch dev && git pull
+  git switch -c fix/command/map/polygons/create
+  ```
+- Branch names are a path from the general to the specific: `<type>/<scope>/<area>/.../<change>`.
+  - `<type>` is one of the commit types above: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
+  - `<scope>` is the workspace the change lives in: `command`, `field`, `api`, `design`, `domain`, `schemas`, `geo`, `map`, or `repo` for root-level tooling, CI and docs. A change that spans workspaces uses the main one.
+  - Then one segment per level of the feature area, down to the specific change, e.g. `map/polygons/create`.
+  - Every segment is lowercase English `kebab-case`.
+  - Examples: `fix/command/map/polygons/create`, `feat/field/sos/activate`, `feat/api/missions/pause`, `chore/repo/upgrade-expo`, `docs/repo/branch-workflow`.
+- Git cannot hold a branch that is a prefix of another branch (`fix/command/map` next to `fix/command/map/polygons/create`). Always name the branch down to the specific change, never stop at an area.
+- One branch per feature or fix. Do not mix unrelated work in one branch.
+- Before opening a Pull Request, update the branch from `dev` and run `pnpm check`. Open the Pull Request into `dev`.
+- Releases go from `dev` to `main` through a Pull Request.
+
+### Merging
+
+- Feature and fix Pull Requests into `dev` are merged with **Squash and merge**: the whole branch becomes one commit on `dev`. The Pull Request title becomes the commit message, so it must follow the commit convention above (`fix: ...`, `feat: ...`).
+- The `Checks` workflow (format, lint, types, tests; the same as `pnpm check`) must pass before a Pull Request into `dev` is merged. The Claude task that picks board items merges its own Pull Requests into `dev` once `Checks` is green; everyone else merges after review. Releases to `main` are always manual.
+- Release Pull Requests from `dev` into `main` are merged with **Create a merge commit**, never squashed. Squashing a release would leave `main` and `dev` with different histories, and every later release would repeat old changes and conflict.
+- Rebase merging is disabled in the repository.
+- GitHub deletes the head branch automatically when its Pull Request is merged. Delete your local copy too (`git branch -D <branch>`; `-D` is needed because a squashed branch does not look merged to Git). A branch whose Pull Request was closed without merging is deleted by hand.
+
+### Tracking work
+
+All work is tracked in GitHub issues and on the [project board](https://github.com/users/yishai946/projects/6). Each use case (`UC-*`) and shared infrastructure item has one issue. Each issue has:
+
+- **Labels** to filter by: `type:` (use case or infra), `area:` (feature area), `app:` (workspaces it touches) and `blocked`.
+- **Milestone**: the delivery phase, `M1` to `M7`, in the order they are built.
+- **Priority** (`P0` must have for a working search, `P1` needed for the MVP, `P2` nice to have) and **Size** (`XS` to `XL`), as board fields.
+- **Status** on the board: **Backlog** (blocked), **Ready** (can start), **In progress**, **In review** (Pull Request open), **Done**.
+- **Relationships**: "Blocked by" links to the issues that must be done first. The `Issue dependencies` workflow keeps the `blocked` label and the Backlog/Ready columns up to date (at once when a blocker closes or reopens, and every 30 minutes for links added or removed), undoes an assignment to a blocked issue, and fails a Pull Request that closes an issue whose blockers are still open.
+
+Picking the next task:
+
+1. Open the board's **Ready** column: open, unblocked issues. Within it, take the earliest milestone, then the highest priority (the **הבא בתור** view sorts them this way).
+2. Take the top one: assign yourself (`gh issue edit <N> --add-assignee @me`) and move the card to **In progress**. When the `PROJECT_TOKEN` secret is set, the workflow moves it for you.
+3. Read the issue's use case and task list before starting. The issue body is the scope.
+
+Every Pull Request is linked to an issue:
+
+- The Pull Request description names its issue with `Closes #<N>`. There is no `Refs`: an issue is one task and one Pull Request. The `Issue dependencies` workflow fails a Pull Request into `dev` that has no `Closes #<N>`.
+- No issue for the work yet (a bug found on the way, a refactor, tooling, a docs change): open one first, with labels, milestone, Priority, Size and "Blocked by" set, add it to the board, then link the Pull Request to it. Do not open the Pull Request and create the issue afterwards.
+- One Pull Request serves one issue, and one issue gets one Pull Request. If an issue is too big for one Pull Request, split it into issues before starting. Unrelated changes, and work that turned out not to fit, get their own new issue (labels, milestone, Priority, Size, "Blocked by", on the board), listed in the Pull Request description.
+- Release Pull Requests from `dev` into `main` are exempt.
+
+While working and when done:
+
+- Merging the Pull Request into `dev` is the end of the task. The `Issue dependencies` workflow closes the issue (GitHub itself closes issues only on the default branch, `main`), moves the card to **Done** and unblocks the issues that waited for it.
+- Stopping without finishing: unassign yourself and move the card back to **Ready**.
 
 ---
 

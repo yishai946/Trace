@@ -1,0 +1,59 @@
+import { formatCallsign } from '@trace/domain';
+import type { TimelineEvent } from '@trace/schemas';
+import { Link } from 'react-aria-components';
+import styles from './TimelinePage.module.css';
+import { EventText } from '../../mission/EventText';
+import { describeEvent, formatEventTime, type SosSenderOf } from '../../mission/timelineEvent';
+
+export function EventRow({
+  event,
+  withDate,
+  onGoToMap,
+  senderOf,
+}: {
+  event: TimelineEvent;
+  withDate: boolean;
+  onGoToMap: () => void;
+  senderOf: SosSenderOf;
+}) {
+  const view = describeEvent(event, senderOf);
+  // Every row's link says what it leads from, so links in a list are told apart.
+  const plainText = view.segments
+    .map((segment) => (typeof segment === 'string' ? segment : formatCallsign(segment.callsign)))
+    .join('');
+  return (
+    <tr data-danger={view.danger || undefined}>
+      <td>
+        <time dateTime={event.occurredAt} className={styles.num}>
+          {formatEventTime(event.occurredAt, withDate)}
+        </time>
+      </td>
+      <td>
+        <span className={styles.badge} data-danger={view.danger || undefined} data-warning={view.warning || undefined}>
+          {view.badge}
+        </span>
+      </td>
+      <td>
+        <EventText segments={view.segments} />
+      </td>
+      <td>
+        {view.destination === 'map' && (
+          <Link className={styles.link} aria-label={`לוח מבצעי: ${plainText}`} onPress={onGoToMap}>
+            לוח מבצעי
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </Link>
+        )}
+      </td>
+    </tr>
+  );
+}

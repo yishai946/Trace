@@ -1,0 +1,111 @@
+import {
+  ApiError,
+  Message,
+  MessageList,
+  MessageParams,
+  MessageReceiptBody,
+  MissionParams,
+  OwnMessage,
+  OwnMessageList,
+  SendMessageBody,
+} from '@trace/schemas';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { missionAccess, searchersOnly } from '../../auth/auth.access';
+import { actorOf, searcherOf } from '../../auth/auth.plugin';
+import type { ServiceDeps } from '../serviceDeps';
+import { listMessages, listOwnMessages } from './messages.read';
+import { recordReceipt, sendMessage } from './messages.service';
+
+export const messageRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
+  const { db } = deps;
+  app.post(
+    '/missions/:missionId/messages',
+    {
+      schema: {
+        tags: ['messages'],
+        summary: 'Send an operational message (UC-C12)',
+        description:
+          'The mission’s commander only (spec §7), while the mission is active or paused. Recipients are fixed when ' +
+          'sent: the whole mission (everyone not Activity Ended), searchers assigned to the given polygons, or one ' +
+          'searcher. 404 POLYGON_NOT_FOUND or NOT_FOUND for a target not in the mission; 409 MISSION_ENDED, ' +
+          'PARTICIPATION_ENDED, NO_RECIPIENTS.',
+        params: MissionParams,
+        body: SendMessageBody,
+        response: { 201: Message, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    async (request, reply) => {
+      const { missionId } = request.params;
+      const message = await sendMessage(deps, {
+        missionId,
+        sentBy: actorOf(request).userId,
+        message: request.body,
+      });
+      return reply.status(201).send(message);
+    },
+  );
+
+  app.get(
+    '/missions/:missionId/messages',
+    {
+      schema: {
+        tags: ['messages'],
+        summary: 'List the mission’s messages with their recipients, newest first (UC-C12)',
+        description: 'The mission’s commander only. Also after the mission ended.',
+        params: MissionParams,
+        response: { 200: MessageList, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    (request) => listMessages(db, request.params.missionId),
+  );
+
+  app.get(
+    '/missions/:missionId/participation/messages',
+    {
+      schema: {
+        tags: ['messages'],
+        summary: 'The messages addressed to the signed-in searcher (UC-F12)',
+        description:
+          'Messages addressed to the signed-in searcher, newest first. Field reads it after reconnecting, so ' +
+          'messages sent while offline arrive (decision 77).',
+        params: MissionParams,
+        response: { 200: OwnMessageList, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
+      },
+      preHandler: [searchersOnly, missionAccess(db, 'member')],
+    },
+    (request) => {
+      const { searcherId } = searcherOf(request);
+      return listOwnMessages(db, { missionId: request.params.missionId, searcherId });
+    },
+  );
+
+  app.put(
+    '/missions/:missionId/participation/messages/:messageId/receipt',
+    {
+      schema: {
+        tags: ['messages'],
+        summary: 'Report that a message was delivered, read or acknowledged (UC-F12)',
+        description:
+          'Receipts move forward only (delivered, read, acknowledged); a repeated or earlier one changes nothing. ' +
+          '409 MESSAGE_NOT_CRITICAL for acknowledging a normal or important message (decision 27). 404 for a ' +
+          'message not addressed to this searcher.',
+        params: MessageParams,
+        body: MessageReceiptBody,
+        response: { 200: OwnMessage, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
+      },
+      preHandler: [searchersOnly, missionAccess(db, 'member')],
+    },
+    async (request) => {
+      const { searcherId } = searcherOf(request);
+      const { missionId, messageId } = request.params;
+      return recordReceipt(deps, {
+        missionId,
+        searcherId,
+        messageId,
+        receipt: request.body.receipt,
+      });
+    },
+  );
+};

@@ -1,0 +1,144 @@
+.root {
+  width: 320px;
+  max-width: 100%;
+}
+
+.root[data-full-width] {
+  width: 100%;
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--control-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-field);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+
+.field:focus-within {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+/* Clears the search, at the end of the field (the left, in RTL). */
+.clear {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  margin-inline-end: calc(var(--space-3) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.clear[data-hovered] {
+  background-color: var(--surface-hover);
+  color: var(--ink);
+}
+
+.clear[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.popover {
+  width: var(--trigger-width);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  overflow: auto;
+}
+
+.list {
+  padding: var(--space-2);
+  outline: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-focused],
+.item[data-hovered] {
+  background-color: var(--surface-raised);
+}
+
+.name {
+  color: var(--ink);
+}
+
+.description {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.empty {
+  padding: var(--space-4);
+  color: var(--ink-muted);
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .field {
+    height: var(--touch-target);
+  }
+
+  .item {
+    min-height: var(--touch-target);
+  }
+
+  .clear {
+    width: var(--touch-target);
+    height: calc(var(--touch-target) - 2px);
+  }
+}
