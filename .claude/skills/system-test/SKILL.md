@@ -68,7 +68,7 @@ At the end show the user a summary: counts by priority, what failed, what was **
 
 ## 4. Group into topics
 
-Group findings by area and cause into topics that each fit **one Pull Request** (split anything over size L). A P0 gets its own topic. Drop duplicates of open issues and link them instead. Show a table: topic, findings, priority, size, milestone, blocked by. **Wait for the user's approval**; they may edit, merge or drop rows.
+Group findings by area and cause into topics that each fit **one Pull Request** (split anything over size L). A P0 gets its own topic. Check every finding against open and closed issues first, as in [Filing findings](../../../docs/FIELD_TESTING.md#filing-findings), and show the decision per finding. Show a table: topic, findings, priority, size, milestone, blocked by. **Wait for the user's approval**; they may edit, merge or drop rows.
 
 ## 5. Open the issues
 

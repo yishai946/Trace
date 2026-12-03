@@ -21,3 +21,6 @@ expo-env.d.ts
 
 # /system-test run output
 qa-runs/
+
+# graphify
+graphify-out/
