@@ -52,7 +52,7 @@ export function MapScreen() {
     <View style={styles.fill}>
       {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
       <View style={styles.fill} testID="map-area">
-        <MissionMap area={area} />
+        <MissionMap area={area} controls />
         <MapBanner
           polygons={polygons}
           locatedWaiting={locatedWaiting}

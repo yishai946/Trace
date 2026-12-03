@@ -17,7 +17,7 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       source: SOURCE.polygons,
       paint: {
         'fill-color': ['match', status, 'active', c.accent, c.inkMuted],
-        'fill-opacity': ['match', status, 'active', 0.1, 'completed', 0.08, 0],
+        'fill-opacity': ['match', status, 'active', 0.18, 'completed', 0.12, 0],
       },
     },
     {
@@ -26,7 +26,7 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       source: SOURCE.polygons,
       paint: {
         'line-color': ['match', status, 'active', c.accent, 'completed', c.inkMuted, c.ink],
-        'line-width': ['case', ['get', 'selected'], 2.8, ['match', status, 'active', 1.6, 1.2]],
+        'line-width': ['case', ['get', 'selected'], 2.8, ['match', status, 'active', 2.2, 1.6]],
         'line-dasharray': ['match', status, 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
       },
     },
