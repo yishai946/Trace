@@ -16,6 +16,8 @@ export const SOURCE_FIELD_LABEL: Record<SightingSource, string> = { self: 'אנ�
 interface AddSightingFormProps {
   /** The spot the commander clicked on the map; null until they do. */
   position: LngLat | null;
+  /** The sighting becomes the last-seen point once saved, if it is newer than the current one. */
+  asLkp?: boolean;
   busy: boolean;
   onSubmit: (body: CreateSightingBody) => void;
   onCancel: () => void;
@@ -24,7 +26,7 @@ interface AddSightingFormProps {
 }
 
 /** The add-sighting form (decision 61): source, location from the map, time and a short description. */
-export function AddSightingForm({ position, busy, onSubmit, onCancel, onEdit }: AddSightingFormProps) {
+export function AddSightingForm({ position, asLkp = false, busy, onSubmit, onCancel, onEdit }: AddSightingFormProps) {
   const [source, setSource] = useState<SightingSource | null>(null);
   const [observedAt, setObservedAt] = useState(nowLocal);
   const [description, setDescription] = useState('');
@@ -40,13 +42,14 @@ export function AddSightingForm({ position, busy, onSubmit, onCancel, onEdit }: 
   return (
     <form
       className={styles.form}
-      aria-label="תצפית חדשה"
+      aria-label={asLkp ? 'נקודה אחרונה שנראה חדשה' : 'תצפית חדשה'}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
+      {asLkp && <p className={styles.hint}>התצפית תהפוך לנקודה האחרונה שנראה, אם היא מאוחרת מהנוכחית.</p>}
       <RadioGroup
         className={styles.formField}
         orientation="horizontal"
@@ -119,7 +122,7 @@ export function AddSightingForm({ position, busy, onSubmit, onCancel, onEdit }: 
 
       <div className={styles.row}>
         <Button type="submit" variant="primary" isDisabled={busy}>
-          שמור תצפית
+          {asLkp ? 'שמור כנקודה אחרונה שנראה' : 'שמור תצפית'}
         </Button>
         <Button onPress={onCancel} isDisabled={busy}>
           בטל

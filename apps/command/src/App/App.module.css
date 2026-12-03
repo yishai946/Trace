@@ -106,7 +106,8 @@
   position: absolute;
   /* Above the searchers dock that shares this corner, so a tall panel is never covered. */
   z-index: 1;
-  bottom: calc(var(--space-6) * 2 + var(--header-h));
+  /* Above the map's "+" button in this corner. */
+  bottom: calc(var(--space-6) * 3 + var(--control-h) + var(--touch-target));
   inset-inline-start: var(--space-6);
 }
 
