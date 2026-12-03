@@ -190,3 +190,10 @@
   color: var(--ink-faint);
   cursor: default;
 }
+
+/* A narrow screen: the date and the time each get a full row. */
+@media (width <= 360px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
