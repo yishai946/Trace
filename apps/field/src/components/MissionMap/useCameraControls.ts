@@ -1,14 +1,18 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
+import { spacing } from '@trace/design';
 import type { Bounds } from '@trace/geo';
 import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+
+/** Same space around the area as the declarative camera leaves. */
+const framePadding = { top: spacing.space7, bottom: spacing.space7, left: spacing.space7, right: spacing.space7 };
 
 /** The zoom at which the searcher sees where they stand. */
 const LOCATE_ZOOM = 16;
 
 /**
- * Moves the map's camera on the searcher's request: to their position, or back to the mission area. The camera also
- * follows the area on its own when its bounds change (a new polygon assigned, the polygon's boundary edited).
+ * Moves the map's camera on the searcher's request: to their position, or back to the mission area. The camera follows the
+ * area on its own through the `bounds` of the declarative `<Camera>`.
  */
 export function useCameraControls(bounds: Bounds | null) {
   const camera = useRef<CameraRef>(null);
@@ -20,12 +24,10 @@ export function useCameraControls(bounds: Bounds | null) {
   const fit = useCallback(
     (duration: number) => {
       if (west === undefined || south === undefined || east === undefined || north === undefined) return;
-      camera.current?.fitBounds([west, south, east, north], { duration });
+      camera.current?.fitBounds([west, south, east, north], { duration, padding: framePadding });
     },
     [west, south, east, north],
   );
-
-  useEffect(() => fit(0), [fit]);
 
   const showArea = useCallback(() => fit(400), [fit]);
 

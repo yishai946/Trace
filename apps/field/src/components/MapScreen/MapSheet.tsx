@@ -42,7 +42,10 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
   const startSearch = useStartSearch();
   const searchPause = useSearchPause();
   const searchFinish = useSearchFinish();
-  const [collapsed, setCollapsed] = useState(false);
+  const [wantsCollapsed, setCollapsed] = useState(false);
+  // An error or a notice opens the sheet again: it must not stay hidden behind the handle.
+  const message = !!(notice || startSearch.error || searchPause.error || searchFinish.error);
+  const collapsed = wantsCollapsed && !message;
   const { height } = useWindowDimensions();
   return (
     <View
@@ -52,7 +55,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <SheetToggle collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
+      <SheetToggle collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       {/* What does not fit scrolls; the two main actions below stay in reach. */}
       <ScrollView
         testID="map-sheet-body"
