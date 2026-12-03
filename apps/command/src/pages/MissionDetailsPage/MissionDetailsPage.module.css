@@ -132,8 +132,9 @@
 
 .ageTime {
   display: grid;
-  grid-template-columns: calc(var(--control-h) * 3.5) 1fr;
-  gap: var(--space-6);
+  /* The date and time need the full width, so the age sits above them. */
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
 }
 
 .photoRow {

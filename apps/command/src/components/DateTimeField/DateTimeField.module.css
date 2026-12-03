@@ -5,6 +5,24 @@
   min-width: 0;
 }
 
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.time {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.timeInput {
+  padding-inline: var(--space-5);
+  font-variant-numeric: tabular-nums;
+}
+
 .label {
   color: var(--ink-secondary);
   font: var(--text-meta);
@@ -171,4 +189,11 @@
 .cell[data-disabled] {
   color: var(--ink-faint);
   cursor: default;
+}
+
+/* A narrow screen: the date and the time each get a full row. */
+@media (width <= 360px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
 }
