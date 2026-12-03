@@ -121,4 +121,18 @@ describe('the missing person route', () => {
     expect(client.getQueryData<Mission>(missionKeys.mission(missionId))?.lkp).toEqual(fresh);
     await waitFor(() => expect(screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent).not.toBe(before));
   });
+
+  it('does not cancel the first fetch of a mission that is not cached when an LKP change arrives', async () => {
+    const fresh = { position: point, observedAt: '2026-11-06T09:45:00.000Z' };
+    const loaded = { ...mission, lkp: fresh };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, loaded)));
+    const client = new QueryClient();
+    render(<MissingPersonScreen />, {
+      wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+    });
+
+    act(() => applyEvent(client, { type: 'lkp.changed', missionId, lkp: fresh }));
+
+    expect(await screen.findByText('נראה לאחרונה (LKP)')).toBeInTheDocument();
+  });
 });
