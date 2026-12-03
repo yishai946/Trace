@@ -63,7 +63,8 @@ export function StatusActions({
     );
   }
 
-  const uncovered = coverage === 0;
+  // Not yet calculated shows as 0% on the map, so it warns like a real 0%.
+  const uncovered = coverage === null || coverage === 0;
 
   if (confirming) {
     return (

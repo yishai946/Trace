@@ -25,7 +25,7 @@ export function NameField({ name: savedValue, disabled, onRename }: NameFieldPro
   const saveName = () => {
     const trimmed = name.trim();
     if (!trimmed) setName(savedValue);
-    else if (trimmed !== savedValue) {
+    else if (trimmed !== savedValue && trimmed !== savedName) {
       setSavedName(trimmed);
       onRename(trimmed);
     }

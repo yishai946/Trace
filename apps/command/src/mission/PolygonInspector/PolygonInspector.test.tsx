@@ -96,7 +96,16 @@ describe('PolygonInspector', () => {
   describe('status (UC-C07)', () => {
     it('completes a polygon without active searchers at once', () => {
       const h = handlers();
-      render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
+      render(
+        <PolygonInspector
+          polygon={{ ...polygonB, coverage: 40 }}
+          assigned={[]}
+          canEdit
+          busy={false}
+          error={null}
+          {...h}
+        />,
+      );
       fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם' }));
       expect(h.onSetStatus).toHaveBeenCalledWith('completed', false);
     });
@@ -118,6 +127,14 @@ describe('PolygonInspector', () => {
       expect(screen.getByText(/הכיסוי הוא 0%/)).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם בכל זאת' }));
       expect(h.onSetStatus).toHaveBeenCalledWith('completed', false);
+    });
+
+    it('warns when coverage was not calculated yet, as the map shows it as 0%', () => {
+      const h = handlers();
+      render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
+      fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם' }));
+      expect(h.onSetStatus).not.toHaveBeenCalled();
+      expect(screen.getByText(/הכיסוי הוא 0%/)).toBeTruthy();
     });
 
     it('warns and asks for confirmation when searchers are active', () => {
@@ -150,7 +167,16 @@ describe('PolygonInspector', () => {
     it('does not warn for a searcher whose task already finished', () => {
       const h = handlers();
       const done = { ...participants[0]!, taskStatus: 'finished' as const };
-      render(<PolygonInspector polygon={polygonA} assigned={[done]} canEdit busy={false} error={null} {...h} />);
+      render(
+        <PolygonInspector
+          polygon={{ ...polygonA, coverage: 40 }}
+          assigned={[done]}
+          canEdit
+          busy={false}
+          error={null}
+          {...h}
+        />,
+      );
       fireEvent.click(screen.getByRole('button', { name: 'סמן כהושלם' }));
       expect(h.onSetStatus).toHaveBeenCalledWith('completed', false);
     });

@@ -20,6 +20,8 @@ interface DrawModeInput {
   onExitDrawing: () => void;
 }
 
+const isTextField = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
+
 /** What Terra Draw does for the current tool: drawing, reshaping a boundary, or nothing; and the cursor to match. */
 export function useDrawMode({
   drawRef,
@@ -70,7 +72,8 @@ export function useDrawMode({
     if (!ready || editingId || tool !== 'polygon') return;
     const onKeyDown = (e: KeyboardEvent) => {
       const draw = drawRef.current;
-      if (e.key !== 'Escape' || !draw) return;
+      // Escape typed in a field belongs to the field.
+      if (e.key !== 'Escape' || !draw || e.defaultPrevented || isTextField(e.target)) return;
       escapeDrawing(draw, onExitDrawing);
     };
     document.addEventListener('keydown', onKeyDown);
