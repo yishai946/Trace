@@ -15,6 +15,8 @@ export interface MissionMapProps {
   onPressReport?: (id: string) => void;
   /** The report shown open, drawn with a ring. */
   selectedReportId?: string | null;
+  /** The stand-in has no camera to move, so it shows no controls. */
+  controls?: boolean;
   /** The map's name for screen readers. */
   accessibilityLabel?: string;
 }

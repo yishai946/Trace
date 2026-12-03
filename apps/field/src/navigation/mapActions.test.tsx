@@ -122,3 +122,18 @@ describe('the map sheet actions', () => {
     });
   });
 });
+
+describe('the map sheet height', () => {
+  it('shrinks to its main actions with the handle, and expands again', () => {
+    render(<MapScreen />, { wrapper: TestProviders });
+    const toggle = screen.getByRole('button', { name: 'הקטן את החלונית' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    const expand = screen.getByRole('button', { name: 'הרחב את החלונית' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'פרטי נעדר מלאים' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
+    fireEvent.click(expand);
+    expect(screen.getByRole('button', { name: 'הקטן את החלונית' })).toBeInTheDocument();
+  });
+});
