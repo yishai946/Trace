@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLength, measureLine } from '.';
+import { committedPoints, formatLength, measureLine } from '.';
 
 describe('formatLength', () => {
   it('shows whole meters under a kilometer', () => {
@@ -29,5 +29,22 @@ describe('measureLine', () => {
     expect(last).toBeLessThan(1000);
     expect(total).toBeGreaterThan(last);
     expect(total).toBeGreaterThan(2000);
+  });
+});
+
+describe('committedPoints', () => {
+  const line: [number, number][] = [
+    [35, 31],
+    [35, 31.01],
+    [35, 31.02],
+  ];
+
+  it('drops the pointer position from a line being drawn', () => {
+    expect(committedPoints(line, false)).toEqual(line.slice(0, 2));
+    expect(committedPoints(line.slice(0, 1), false)).toEqual([]);
+  });
+
+  it('keeps every point of a finished line', () => {
+    expect(committedPoints(line, true)).toEqual(line);
   });
 });

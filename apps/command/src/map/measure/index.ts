@@ -11,3 +11,8 @@ export function measureLine(points: readonly LngLat[]): { total: number; last: n
   const before = points[points.length - 2];
   return { total: routeLengthMeters(points), last: lastPoint && before ? distanceMeters(before, lastPoint) : 0 };
 }
+
+/** The points a measuring line has committed: while drawing, its last point is only the pointer's position. */
+export function committedPoints(points: LngLat[], finished: boolean): LngLat[] {
+  return finished ? points : points.slice(0, -1);
+}

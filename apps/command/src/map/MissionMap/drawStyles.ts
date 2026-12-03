@@ -37,7 +37,7 @@ export function selectStyles(themeId: ThemeId) {
   };
 }
 
-/** How the measuring line looks: a dashed-free accent line with round vertices. */
+/** How the measuring line looks: an accent line with round vertices. */
 export function measureStyles(themeId: ThemeId) {
   const c = themes[themeId].color;
   return {

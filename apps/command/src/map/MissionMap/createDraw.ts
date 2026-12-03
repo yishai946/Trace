@@ -14,6 +14,7 @@ import {
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { LngLat } from '@trace/geo';
+import { committedPoints } from '../measure';
 import { drawStyles, measureStyles, selectStyles } from './drawStyles';
 
 export const DRAW_PREFIX = 'td';
@@ -65,15 +66,23 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
     ],
   });
   draw.start();
+  // The line being drawn ends in the pointer's position; once finished (Enter or a double click) it does not.
+  const measure = { finished: false };
   draw.on('change', (ids, type) => {
     const editId = editFeatureRef.current;
-    reportMeasure(draw, ids, type, onMeasureRef.current);
+    if (type === 'create') measure.finished = false;
+    reportMeasure(draw, { ids, type }, onMeasureRef.current, measure);
     if (type !== 'update' || !editId || !ids.includes(editId)) return;
     const feature = draw.getSnapshotFeature(editId);
     if (feature?.geometry.type === 'Polygon') onEditChangeRef.current?.(feature.geometry);
   });
   // Terra Draw also reports "finish" when a vertex drag ends in select mode; only drawing creates polygons.
   draw.on('finish', (id, { mode }) => {
+    if (mode === 'linestring') {
+      measure.finished = true;
+      const line = draw.getSnapshotFeature(id);
+      if (line?.geometry.type === 'LineString') onMeasureRef.current?.(toPoints(line.geometry.coordinates));
+    }
     if (!POLYGON_MODES.includes(mode)) return;
     const feature = draw.getSnapshotFeature(id);
     draw.removeFeatures([id]);
@@ -85,9 +94,9 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
 /** Keeps one measuring line: a new one replaces the last, and every change reports the line's points. */
 function reportMeasure(
   draw: TerraDraw,
-  ids: (string | number)[],
-  type: string,
+  { ids, type }: { ids: (string | number)[]; type: string },
   report: ((points: LngLat[]) => void) | undefined,
+  measure: { finished: boolean },
 ) {
   if (type === 'delete' || !report) return;
   const line = ids
@@ -98,8 +107,11 @@ function reportMeasure(
     const old = draw.getSnapshot().filter((f) => f.properties.mode === 'linestring' && f.id !== line.id);
     if (old.length) draw.removeFeatures(old.flatMap((f) => (f.id === undefined ? [] : [f.id])));
   }
+  report(committedPoints(toPoints(line.geometry.coordinates), measure.finished));
+}
+
+function toPoints(coordinates: readonly (readonly number[])[]): LngLat[] {
   const points: LngLat[] = [];
-  for (const [lng, lat] of line.geometry.coordinates)
-    if (lng !== undefined && lat !== undefined) points.push([lng, lat]);
-  report(points);
+  for (const [lng, lat] of coordinates) if (lng !== undefined && lat !== undefined) points.push([lng, lat]);
+  return points;
 }
