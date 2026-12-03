@@ -1,5 +1,4 @@
 /* One floating panel over the map, below the app bar: the details, the LKP and the rally point. */
-/* One floating panel over the map, below the app bar: the details, the LKP and the rally point. */
 .details {
   position: absolute;
   display: flex;

@@ -40,7 +40,7 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
       <div className={styles.row}>
         <DatePicker
           className={styles.field}
-          aria-label="תאריך"
+          aria-label={`תאריך, ${label}`}
           granularity="day"
           shouldForceLeadingZeros
           value={date}
@@ -84,7 +84,7 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
         </DatePicker>
         <TimeField
           className={styles.time}
-          aria-label="שעה"
+          aria-label={`שעה, ${label}`}
           granularity="minute"
           hourCycle={24}
           shouldForceLeadingZeros

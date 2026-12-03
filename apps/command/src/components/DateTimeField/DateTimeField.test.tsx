@@ -15,17 +15,17 @@ describe('DateTimeField', () => {
   it('has a date field and a time field side by side, each with its own label', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} />);
     expect(screen.getByRole('group', { name: 'זמן היעלמות' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'תאריך' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'שעה' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^תאריך,/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^שעה,/ })).toBeInTheDocument();
   });
 
   it('reports a value only when both the date and the time are set', () => {
     const onChange = vi.fn();
     render(<DateTimeField label="זמן היעלמות" value="" onChange={onChange} />);
-    const date = within(screen.getByRole('group', { name: 'תאריך' })).getAllByRole('spinbutton');
+    const date = within(screen.getByRole('group', { name: /^תאריך,/ })).getAllByRole('spinbutton');
     for (const segment of date) fireEvent.keyDown(segment, { key: 'ArrowUp' });
     expect(onChange).not.toHaveBeenCalled();
-    const time = within(screen.getByRole('group', { name: 'שעה' })).getAllByRole('spinbutton');
+    const time = within(screen.getByRole('group', { name: /^שעה,/ })).getAllByRole('spinbutton');
     for (const segment of time) fireEvent.keyDown(segment, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/));
   });
@@ -33,7 +33,7 @@ describe('DateTimeField', () => {
   it('keeps the time when the date changes', () => {
     const onChange = vi.fn();
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={onChange} />);
-    const day = within(screen.getByRole('group', { name: 'תאריך' }))
+    const day = within(screen.getByRole('group', { name: /^תאריך,/ }))
       .getAllByRole('spinbutton')
       .find((s) => s.getAttribute('aria-valuenow') === '3');
     if (!day) throw new Error('No day segment');
