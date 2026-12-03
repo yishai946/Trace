@@ -1,4 +1,4 @@
-import { spacing, typography } from '@trace/design';
+import { size, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -30,7 +30,12 @@ export function MapControls({ onCenterOnMe, onShowArea, locateError }: MapContro
 }
 
 const styles = StyleSheet.create({
-  // Beside the middle of the map at the end side: clear of the banners above and the reports button below.
-  controls: { position: 'absolute', end: spacing.space6, top: '35%', alignItems: 'flex-end' },
+  // At the end side, one button row above the bottom, so the reports button under it never overlaps whatever the width.
+  controls: {
+    position: 'absolute',
+    end: spacing.space6,
+    bottom: size.controlHLg + spacing.space6 * 2,
+    alignItems: 'flex-end',
+  },
   box: { borderRadius: spacing.space6, padding: spacing.space2, gap: spacing.space1 },
 });
