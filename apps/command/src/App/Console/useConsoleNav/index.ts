@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { MissionView } from '../../mission/MissionNav';
+import type { MissionView } from '../../../mission/MissionNav';
 
 /**
  * The panels opened from the app bar: the join code (UC-C02), the rally point (UC-C05) the mission details
@@ -14,11 +14,17 @@ export function useConsoleNav() {
   const [panel, setPanel] = useState<ConsolePanel | null>(null);
   const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */
-  const [view, setView] = useState<MissionView>('map');
+  const [view, setViewState] = useState<MissionView>('map');
   /** The report open in the Reports page; the alert and the map symbols open it. */
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
   const [selectedSearcherId, setSelectedSearcherId] = useState<string | null>(null);
+
+  /** The map's panels float over the map only: a page replaces them, so they would cover it (wireframes Cd13, Cd14). */
+  const setView = (next: MissionView) => {
+    setViewState(next);
+    if (next !== 'map') setPanel((current) => (current === 'details' ? current : null));
+  };
 
   return {
     openId,
@@ -35,7 +41,7 @@ export function useConsoleNav() {
     /** Opens a mission on its map, or the mission list with `null`. */
     openMission: (id: string | null) => {
       setOpenId(id);
-      setView('map');
+      setViewState('map');
       setSelectedReportId(null);
       setSelectedSearcherId(null);
       setPanel(null);
