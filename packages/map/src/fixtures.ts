@@ -25,12 +25,14 @@ export const sampleData: MissionMapData = {
   tracks: [
     {
       unitId: 'u7',
+      status: 'active',
       positions: [
         [35.001, 31.701],
         [35.005, 31.705],
       ],
     },
   ],
+  coverage: [],
   lkp: { id: 'lkp', position: [35.004, 31.703], time: '13:05' },
   lkpHistory: [{ id: 'old', position: [35.002, 31.702], time: '12:10' }],
   sightings: [

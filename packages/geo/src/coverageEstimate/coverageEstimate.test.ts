@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coveragePercent, type CoverageRoute } from '.';
+import { coverageArea, coveragePercent, type CoverageRoute } from '.';
 import type { LngLat, Polygon } from '../types';
 
 const ORIGIN: LngLat = [35, 32];
@@ -115,5 +115,28 @@ describe('coveragePercent', () => {
       coordinates: [...square(100).coordinates, [at(40, 40), at(40, 60), at(60, 60), at(60, 40), at(40, 40)]],
     };
     expect(coveragePercent(withHole, [walk(50)])).toBeLessThan(coveragePercent(polygon, [walk(50)]));
+  });
+});
+
+describe('coverageArea', () => {
+  const polygon = square(100);
+
+  it('is null without a counted segment', () => {
+    expect(coverageArea(polygon, [])).toBeNull();
+    expect(coverageArea(polygon, [walk(50, { context: 'safety' })])).toBeNull();
+  });
+
+  it('is the searched strip cut to the polygon', () => {
+    const area = coverageArea(polygon, [walk(50)]);
+    expect(area).not.toBeNull();
+    const xs = (area?.type === 'Polygon' ? (area.coordinates[0] ?? []) : []).map((p) => p[0] ?? 0);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(at(0, 0)[0]);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(at(100, 0)[0]);
+  });
+
+  it('matches the percent', () => {
+    const routes = [walk(25), walk(75)];
+    expect(coverageArea(polygon, routes)).not.toBeNull();
+    expect(coveragePercent(polygon, routes)).toBeGreaterThan(0);
   });
 });

@@ -56,7 +56,7 @@ describe('toMapData', () => {
     ];
     const id = participants[0]?.id;
     expect(toMapData({ ...base, route: { participantId: id ?? '', positions } }).tracks).toEqual([
-      { unitId: id, positions },
+      { unitId: id, status: 'active', positions },
     ]);
     expect(toMapData(base).tracks).toEqual([]);
   });
@@ -106,5 +106,26 @@ describe('toMapData', () => {
     const closed = { ...sosActive, id: '00000000-0000-4000-8000-0000000009a4', status: 'closed' as const };
     const data = toMapData({ ...base, sos: [sosActive, withoutLocation, closed, sosClosed] });
     expect(data.sos).toEqual([{ id: sosActive.id, position: [35.1291, 31.7733], callsign: 4 }]);
+  });
+
+  it("keeps the opened searcher's route once, even when every route is drawn", () => {
+    const [dana] = participants;
+    const positions: [number, number][] = [
+      [35.1, 31.7],
+      [35.2, 31.8],
+    ];
+    const data = toMapData({
+      ...base,
+      tracks: [{ unitId: dana!.id, status: 'active', positions }],
+      route: { participantId: dana!.id, positions },
+    });
+    expect(data.tracks).toHaveLength(1);
+    const alone = toMapData({ ...base, route: { participantId: 'x', positions } });
+    expect(alone.tracks).toEqual([{ unitId: 'x', status: 'active', positions }]);
+  });
+
+  it('passes the searched ground through', () => {
+    const coverage = [{ polygonId: polygonA.id, status: 'active' as const, geometry: polygonA.geometry }];
+    expect(toMapData({ ...base, coverage }).coverage).toEqual(coverage);
   });
 });

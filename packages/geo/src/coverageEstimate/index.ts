@@ -73,26 +73,34 @@ function countedRuns(route: CoverageRoute): LngLat[][] {
 }
 
 /**
- * Coverage Estimate of one polygon, in whole percent (UC-S02, decisions 11, 39, 41, 57, 72, 101): the union of the
- * search strips (a 10 m buffer around every counted segment) of all the searchers, cut to the polygon, divided by the
- * polygon's area; capped at 100 and rounded down. Segments outside Searching, outside the polygon, paused, without a
- * usable GPS, with a long gap or an impossible speed do not count. The caller passes only points recorded while the
+ * The searched ground of one polygon: the union of the search strips (a 10 m buffer around every counted segment) of
+ * all the searchers, cut to the polygon; null when nothing counted. The caller passes only points recorded while the
  * searcher was assigned to this polygon.
  */
-export function coveragePercent(polygon: Polygon, routes: readonly CoverageRoute[]): number {
+export function coverageArea(polygon: Polygon, routes: readonly CoverageRoute[]): GeoPolygon | MultiPolygon | null {
   const strips: Area[] = routes
     .flatMap(countedRuns)
     .map((run) => turfBuffer(lineString(run), COVERAGE_BUFFER_METERS, { units: 'meters' }))
     .filter((strip): strip is Area => strip !== undefined);
   const [first, ...others] = strips;
-  if (!first) return 0;
+  if (!first) return null;
   const united = others.length === 0 ? first : turfUnion(featureCollection([first, ...others]));
   const inside = united
     ? turfIntersect(featureCollection([united, { type: 'Feature', properties: {}, geometry: polygon }]))
     : null;
+  return inside?.geometry ?? null;
+}
+
+/**
+ * Coverage Estimate of one polygon, in whole percent (UC-S02, decisions 11, 39, 41, 57, 72, 101): the searched ground
+ * (see `coverageArea`) divided by the polygon's area; capped at 100 and rounded down. Segments outside Searching,
+ * outside the polygon, paused, without a usable GPS, with a long gap or an impossible speed do not count.
+ */
+export function coveragePercent(polygon: Polygon, routes: readonly CoverageRoute[]): number {
+  const inside = coverageArea(polygon, routes);
   if (!inside) return 0;
   const polygonArea = areaSquareMeters(polygon);
   if (polygonArea <= 0) return 0;
-  const ratio = turfArea(inside) / polygonArea;
+  const ratio = turfArea({ type: 'Feature', properties: {}, geometry: inside }) / polygonArea;
   return Math.min(100, Math.floor(ratio * 100 + 1e-6));
 }

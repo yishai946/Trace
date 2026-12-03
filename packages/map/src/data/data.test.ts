@@ -1,6 +1,19 @@
+import type { Polygon } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
 import { SOURCE, toMissionSources } from '.';
 import { sampleData } from '../fixtures';
+
+const square: Polygon = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [35, 31.7],
+      [35.01, 31.7],
+      [35.01, 31.71],
+      [35, 31.7],
+    ],
+  ],
+};
 
 describe('mission sources', () => {
   it('labels polygons and formats callsigns', () => {
@@ -47,5 +60,15 @@ describe('mission sources', () => {
   it('labels an active SOS with its sender callsign', () => {
     const sources = toMissionSources({ ...sampleData, sos: [{ id: 'sos1', position: [35.1, 31.7], callsign: 7 }] });
     expect(sources[SOURCE.sos].features.map((f) => f.properties)).toEqual([{ id: 'sos1', label: 'SOS 07' }]);
+  });
+
+  it('draws each track in its polygon status and the searched ground per polygon', () => {
+    const sources = toMissionSources({
+      ...sampleData,
+      tracks: [{ unitId: 'u7', status: 'active', positions: sampleData.tracks[0]?.positions ?? [] }],
+      coverage: [{ polygonId: 'a', status: 'active', geometry: square }],
+    });
+    expect(sources[SOURCE.tracks].features[0]?.properties).toEqual({ unitId: 'u7', status: 'active' });
+    expect(sources[SOURCE.coverage].features.map((f) => f.properties)).toEqual([{ polygonId: 'a', status: 'active' }]);
   });
 });
