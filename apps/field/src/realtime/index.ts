@@ -29,6 +29,9 @@ const PACKAGE_EVENTS: ReadonlySet<MissionEvent['type']> = new Set([
   'polygon.deleted',
 ]);
 
+/** The events that put a newer mission into the cache. */
+const MISSION_EVENTS: ReadonlySet<MissionEvent['type']> = new Set(['mission.updated', 'lkp.changed', 'rally.changed']);
+
 type MissionSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 /** Wait before trying again after the server refused a connection or a join for a passing reason. */
@@ -51,6 +54,12 @@ const ownMission: MissionCacheShape = {
 
 /** Applies a mission event to the cached data, so the screens and the map change at once. */
 export function applyEvent(queryClient: QueryClient, event: MissionEvent): void {
+  // A fetch of the mission still in flight was answered before this change: its late answer must not undo it. Only
+  // when the change lands in the cache: a patch with nothing cached is dropped, so the first fetch must go on.
+  const key = missionKeys.mission(event.missionId);
+  if (MISSION_EVENTS.has(event.type) && (event.type === 'mission.updated' || queryClient.getQueryData(key))) {
+    void queryClient.cancelQueries({ queryKey: key, exact: true }, { revert: false });
+  }
   applySharedEvent(queryClient, ownMission, event);
   // The alerts inside the app: an SOS sent to this searcher, a significant change of the details (UC-C14, UC-C03).
   const alert = alertFromEvent(event, useSession.getState().participation?.id);
