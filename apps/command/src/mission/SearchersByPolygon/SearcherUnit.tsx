@@ -18,13 +18,15 @@ function stateText(p: Participant, sos: boolean, outside?: OutsideSearcher) {
   if (sos) return 'SOS';
   if (p.offline) return 'לא מקוון';
   if (p.gpsUnavailableSince) return 'אין GPS';
-  return outside ? `מחוץ לגבול, ${outside.meters} מ׳` : statusLabel(p);
+  if (outside) return `מחוץ לגבול, ${outside.meters} מ׳`;
+  // A new searcher is not yet in a polygon: say so, so the commander assigns them.
+  return p.status === 'available' ? 'ממתין לשיבוץ' : statusLabel(p);
 }
 
 /** One searcher in the Cd04 panel (Trace Console `tc-unit`): callsign, name, state with the last update, battery. */
 export function SearcherUnit({ searcher: p, sos, outside, onOpen }: SearcherUnitProps) {
   const updatedAt = p.lastUpdateAt ?? p.positionAt;
-  const tone = sos ? 'sos' : p.offline ? 'offline' : p.gpsUnavailableSince || outside ? 'outside' : undefined;
+  const tone = sos ? 'sos' : p.offline ? 'offline' : p.gpsUnavailableSince || outside ? 'outside' : p.status === 'available' ? 'waiting' : undefined;
   return (
     <button type="button" className={styles.unit} data-tone={tone} onClick={() => onOpen(p.id)}>
       <CallsignChip
