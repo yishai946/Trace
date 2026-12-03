@@ -72,7 +72,12 @@ export function StatusActions({
         role="group"
         aria-label="אישור סימון כהושלם"
         className={styles.confirm}
-        onKeyDown={(e) => e.key === 'Escape' && !busy && cancel()}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          // Escape closes only this confirmation, not a drawing that may be active on the map.
+          e.stopPropagation();
+          if (!busy) cancel();
+        }}
       >
         {uncovered && <p className={styles.hint}>ב"{polygonName}" הכיסוי הוא 0%: עדיין לא נסרק שטח.</p>}
         {activeSearchers > 0 && (
