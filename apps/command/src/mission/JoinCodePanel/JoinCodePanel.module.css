@@ -3,6 +3,9 @@
   flex-direction: column;
   width: var(--panel-end-w);
   max-width: 100%;
+  /* On a short screen the panel scrolls inside the screen instead of running past it. */
+  max-height: 100%;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
