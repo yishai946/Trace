@@ -115,6 +115,11 @@
   color: var(--danger);
 }
 
+.unit[data-tone='waiting'] .status {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .unit[data-tone='offline'] .status,
 .unit[data-tone='outside'] .status {
   color: var(--warning);

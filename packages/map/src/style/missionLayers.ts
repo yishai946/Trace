@@ -172,8 +172,9 @@ function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[]): Laye
         'text-field': ['case', ['get', 'suggested'], ['concat', ['get', 'label'], '\n', 'הצעת LKP'], ['get', 'label']],
         'text-font': boldFont,
         'text-size': labelSize,
-        'text-anchor': 'right',
-        'text-offset': [-1.2, 0],
+        // Opposite the LKP and callsign labels (which read to the left), so a sighting at the LKP point stays legible.
+        'text-anchor': 'left',
+        'text-offset': [1.2, 0],
         'text-allow-overlap': true,
       },
       paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
