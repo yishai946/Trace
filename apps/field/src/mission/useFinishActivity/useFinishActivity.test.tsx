@@ -32,7 +32,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   syncOutbox.mockClear();
-  useSession.setState({ token: null, missionId: null, participation: null, tracking: false, assignmentNotice: null });
+  useSession.setState({
+    token: null,
+    missionId: null,
+    participation: null,
+    tracking: false,
+    assignmentNotice: null,
+    selfFinishing: false,
+  });
 });
 
 describe('useFinishActivity (UC-F15)', () => {
@@ -49,6 +56,36 @@ describe('useFinishActivity (UC-F15)', () => {
     );
     expect(useSession.getState().tracking).toBe(false);
     expect(useSession.getState().assignmentNotice).toBeNull();
+  });
+
+  it('marks the end as the searcher’s own while the request is on its way, so a live event does not say they were removed', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+    );
+    const { result } = renderHook(() => useFinishActivity(), { wrapper });
+    act(() => result.current.finish());
+    await waitFor(() => expect(useSession.getState().selfFinishing).toBe(true));
+    // The commander-side event for the same end arrives before the answer.
+    act(() => useSession.getState().updateParticipation(ended));
+    expect(useSession.getState().assignmentNotice).toBeNull();
+    await act(async () => answer(json(ended)));
+    await waitFor(() => expect(useSession.getState().selfFinishing).toBe(false));
+    expect(useSession.getState().assignmentNotice).toBeNull();
+  });
+
+  it('forgets that it is finishing when the request fails, so a later removal is told', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ error: { code: 'INTERNAL_ERROR', message: 'boom' } }, 500)),
+    );
+    const { result } = renderHook(() => useFinishActivity(), { wrapper });
+    act(() => result.current.finish());
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(useSession.getState().selfFinishing).toBe(false);
+    act(() => useSession.getState().updateParticipation(ended));
+    expect(useSession.getState().assignmentNotice).toEqual({ kind: 'ended', polygonId: null });
   });
 
   it('ends the mission it was confirmed in, even if the session moves to another during the flush', async () => {

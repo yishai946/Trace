@@ -3,6 +3,7 @@ import {
   REALTIME_PATH,
   type ClientToServerEvents,
   type Mission,
+  type MissionPolygon,
   type OwnMessage,
   type ServerToClientEvents,
 } from '@trace/schemas';
@@ -19,6 +20,7 @@ import { useSession } from '../state/session';
 import { requestOfflineRefresh } from '../offline/refreshPackage';
 import { clearOfflinePackages } from '../offline/store';
 import { syncOutbox } from '../tracking';
+import { onForeground } from './foreground';
 
 /** The events that change what the offline package holds: the mission (details, LKP, rally point, photo) and the polygons. */
 const PACKAGE_EVENTS: ReadonlySet<MissionEvent['type']> = new Set([
@@ -52,6 +54,20 @@ const ownMission: MissionCacheShape = {
     queryClient.setQueryData<Mission>(missionKeys.mission(missionId), mission),
 };
 
+/** The in-app alerts: an SOS sent to this searcher, a message, a new LKP, a change of the details or of their polygon. */
+function raiseAlertFor(queryClient: QueryClient, event: MissionEvent): void {
+  const participation = useSession.getState().participation;
+  const messages = queryClient.getQueryData<OwnMessage[]>(missionKeys.messages(event.missionId));
+  const alert = alertFromEvent(event, {
+    ownParticipantId: participation?.id,
+    ownPolygonId: participation?.polygonId,
+    knownMessageIds: new Set(messages?.map((message) => message.id)),
+    cachedPolygons: queryClient.getQueryData<MissionPolygon[]>(missionKeys.polygons(event.missionId)),
+  });
+  if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
+  else if (alert) useAlerts.getState().dismiss(alert.dismiss);
+}
+
 /** Applies a mission event to the cached data, so the screens and the map change at once. */
 export function applyEvent(queryClient: QueryClient, event: MissionEvent): void {
   // A fetch of the mission still in flight was answered before this change: its late answer must not undo it. Only
@@ -61,10 +77,7 @@ export function applyEvent(queryClient: QueryClient, event: MissionEvent): void 
     void queryClient.cancelQueries({ queryKey: key, exact: true }, { revert: false });
   }
   applySharedEvent(queryClient, ownMission, event);
-  // The alerts inside the app: an SOS sent to this searcher, a significant change of the details (UC-C14, UC-C03).
-  const alert = alertFromEvent(event, useSession.getState().participation?.id);
-  if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
-  else if (alert) useAlerts.getState().dismiss(alert.dismiss);
+  raiseAlertFor(queryClient, event);
   switch (event.type) {
     case 'participant.updated': {
       // Only the searcher's own participation reaches Field (decision 32).
@@ -165,6 +178,8 @@ export function useMissionLive(): void {
           later(join);
         }
       });
+    // A phone back from a pocket may not know yet that the connection is gone: read again without waiting for it.
+    const stopForeground = onForeground(download);
     socket.on('connect', join);
     // A refusal from the server is not retried by Socket.IO itself.
     socket.on('connect_error', (error) => {
@@ -185,6 +200,7 @@ export function useMissionLive(): void {
       closed = true;
       controller.abort();
       clearTimeout(retry);
+      stopForeground();
       socket.disconnect();
     };
   }, [token, missionId, queryClient]);

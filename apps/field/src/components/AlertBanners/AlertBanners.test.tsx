@@ -34,6 +34,16 @@ describe('AlertBanners', () => {
     expect(screen.getByRole('alert').textContent).toContain('עודכן: גיל');
   });
 
+  it('opens the messages from the pop-up of a message', () => {
+    useAlerts
+      .getState()
+      .raise({ id: 'm', kind: 'message', title: 'הודעה קריטית מהמנהל', text: 'חוזרים', href: '/messages' });
+    show();
+    expect(screen.getByRole('alert').textContent).toContain('הודעה קריטית מהמנהל: חוזרים');
+    fireEvent.click(screen.getByRole('button', { name: 'פתח' }));
+    expect(push).toHaveBeenCalledWith('/messages', { dangerouslySingular: true });
+  });
+
   it('opens the screen of an alert and removes it', () => {
     useAlerts.getState().raise({ id: 'a', kind: 'sos', title: 'SOS', text: 'x', href: '/sos' });
     show();

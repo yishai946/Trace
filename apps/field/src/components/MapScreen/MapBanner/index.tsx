@@ -3,14 +3,15 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { apiBaseUrl } from '../../api';
-import { mapStatus } from '../../mission/mapStatus';
-import { mapWarning } from '../../mission/mapWarning';
-import { openScreen } from '../../navigation/navigate';
-import { routes } from '../../navigation/routes';
-import { useSession } from '../../state/session';
-import { useTheme } from '../../theme';
-import { Button } from '../Button';
+import { apiBaseUrl } from '../../../api';
+import { useConnectivity } from '../../../connectivity';
+import { mapStatus } from '../../../mission/mapStatus';
+import { mapWarning } from '../../../mission/mapWarning';
+import { openScreen } from '../../../navigation/navigate';
+import { routes } from '../../../navigation/routes';
+import { useSession } from '../../../state/session';
+import { useTheme } from '../../../theme';
+import { Button } from '../../Button';
 
 interface MapBannerProps {
   /** The mission's polygons query, which the map cannot show without. */
@@ -36,6 +37,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
   const missionId = useSession((s) => s.missionId);
   const gpsLost = useSession((s) => s.gpsAvailable === false);
   const outsidePolygon = useSession((s) => s.outsidePolygon);
+  const offline = useConnectivity((s) => s.online === false);
   // Only while tracking: after the activity ends the last reading says nothing.
   const batteryLevel = useSession((s) => (s.tracking ? s.batteryLevel : null));
   const kind = mapStatus({
@@ -70,6 +72,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
       gpsLost,
       locatedWaiting,
       notUpToDate: polygons.notUpToDate,
+      offline,
       batteryLevel,
       outsidePolygon,
       missionLocated,
@@ -85,7 +88,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
           styles.banner,
           {
             backgroundColor: color.surface,
-            // Leaving the polygon (UC-S04), a lost GPS (decision 42), a low battery and an unsent "הנעדר אותר" report are warnings; the other notices are neutral.
+            // Leaving the polygon (UC-S04), a lost GPS (decision 42), a low battery, no connection and an unsent "הנעדר אותר" report are warnings; the other notices are neutral.
             borderColor: status ? color.border : color.warning,
             boxShadow: theme.shadow.shadowPanel,
           },

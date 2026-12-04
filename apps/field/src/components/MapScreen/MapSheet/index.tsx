@@ -3,18 +3,19 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { ComponentProps } from 'react';
-import { openScreen } from '../../navigation/navigate';
-import { routes } from '../../navigation/routes';
-import { useSearchFinish } from '../../mission/useSearchFinish';
-import { useSearchPause } from '../../mission/useSearchPause';
-import { useStartSearch } from '../../mission/useStartSearch';
-import { useSession } from '../../state/session';
-import { useTheme } from '../../theme';
-import { AssignedTask } from '../AssignedTask';
-import { Button } from '../Button';
-import { OfflineDownload } from '../OfflineDownload';
-import { PendingReports } from '../PendingReports';
-import { SheetToggle } from './SheetToggle';
+import { openScreen } from '../../../navigation/navigate';
+import { routes } from '../../../navigation/routes';
+import { useSearchFinish } from '../../../mission/useSearchFinish';
+import { useSearchPause } from '../../../mission/useSearchPause';
+import { useStartSearch } from '../../../mission/useStartSearch';
+import { useSession } from '../../../state/session';
+import { useTheme } from '../../../theme';
+import { AssignedTask } from '../../AssignedTask';
+import { Button } from '../../Button';
+import { FinishActivity } from '../../FinishActivity';
+import { OfflineDownload } from '../../OfflineDownload';
+import { PendingReports } from '../../PendingReports';
+import { SheetToggle } from '../SheetToggle';
 
 /** The most of the screen the sheet may take, so the map stays visible above it. */
 const MAX_SHEET_SHARE = 0.45;
@@ -29,10 +30,12 @@ interface MapSheetProps {
   hasMission: boolean;
   /** The commander paused the mission: the personal Resume stays hidden (UC-C15). */
   missionPaused: boolean;
+  /** The commander ended the mission, located or stopped: "סיימתי פעילות" is offered here, not only under "עוד". */
+  missionEnded: boolean;
 }
 
 /** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and the searcher's actions. */
-export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapSheetProps) {
+export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded }: MapSheetProps) {
   const router = useRouter();
   const { theme } = useTheme();
   const { color } = theme;
@@ -44,7 +47,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
   const searchFinish = useSearchFinish();
   const [wantsCollapsed, setCollapsed] = useState(false);
   // An error or a notice opens the sheet again: it must not stay hidden behind the handle.
-  const message = !!(notice || startSearch.error || searchPause.error || searchFinish.error);
+  const message = !!(notice || missionEnded || startSearch.error || searchPause.error || searchFinish.error);
   const collapsed = wantsCollapsed && !message;
   const { height } = useWindowDimensions();
   return (
@@ -83,6 +86,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused }: MapS
           />
         ) : null}
         <PendingReports missionId={missionId} />
+        {missionEnded ? <FinishActivity /> : null}
       </ScrollView>
       <View style={styles.actions}>
         <View style={styles.action}>

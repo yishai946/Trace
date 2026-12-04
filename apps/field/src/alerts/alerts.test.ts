@@ -24,4 +24,15 @@ describe('useAlerts', () => {
     clearMission();
     expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual([]);
   });
+
+  it('dismisses every alert of one kind', () => {
+    const { raise, dismissKind } = useAlerts.getState();
+    raise({ ...alert('m1'), kind: 'message' });
+    raise({ ...alert('m2'), kind: 'message' });
+    raise(alert('d'));
+    dismissKind('message');
+    expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['d']);
+    dismissKind('lkp');
+    expect(useAlerts.getState().alerts).toHaveLength(1);
+  });
 });

@@ -12,6 +12,7 @@ interface SightingFooterProps {
   onDone: () => void;
 }
 
+const sentText = 'התצפית נשלחה למנהל ומופיעה במפה.';
 const pendingText = 'אין חיבור. התצפית נשמרה בטלפון ותישלח אוטומטית כשהחיבור יחזור.';
 const retryingText = 'השרת לא קיבל את התצפית. היא נשמרה בטלפון ותישלח שוב אוטומטית.';
 const rejectedText = 'התצפית לא נשלחה: המסע הסתיים או שהפעילות שלך בו הסתיימה.';
@@ -21,7 +22,8 @@ const invalidText = 'התצפית לא נשלחה: השרת דחה אותה. נ�
 export function SightingFooter({ status, onSubmit, onDone }: SightingFooterProps) {
   const { color } = useTheme().theme;
   const sending = status === 'sending';
-  const savedText = status === 'pending' ? pendingText : status === 'retrying' ? retryingText : null;
+  const savedText =
+    status === 'sent' ? sentText : status === 'pending' ? pendingText : status === 'retrying' ? retryingText : null;
   return savedText ? (
     <>
       <Text accessibilityLiveRegion="polite" style={[typography.body, { color: color.ink }]}>

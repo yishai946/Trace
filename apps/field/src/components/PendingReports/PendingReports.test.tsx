@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PendingReports } from '.';
-import { enqueue } from '../../outbox';
+import { enqueue, flushOutbox } from '../../outbox';
+import { WAITED_MS } from '../../reports/usePendingReports';
 import { ThemeProvider } from '../../theme';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
@@ -30,5 +31,24 @@ describe('PendingReports', () => {
 
     await act(() => enqueue({ kind: 'report', missionId, payloads: [report(ID_2)], ids: [ID_2] }));
     await waitFor(() => expect(screen.getByText('2 דיווחים ממתינים לשליחה')).toBeInTheDocument());
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('says the reports that waited were sent, in the singular and the plural', async () => {
+    render(<PendingReports missionId={missionId} />, { wrapper: ThemeProvider });
+    await act(() => enqueue({ kind: 'report', missionId, payloads: [report(ID_1)], ids: [ID_1] }));
+    await waitFor(() => expect(screen.getByText('דיווח ממתין לשליחה')).toBeInTheDocument());
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + WAITED_MS + 1);
+    await act(() => flushOutbox({ report: { batchSize: 5, send: async () => 'sent' } }));
+    await waitFor(() => expect(screen.getByText('הדיווח שהמתין נשלח למנהל')).toBeInTheDocument());
+    expect(screen.queryByText('דיווח ממתין לשליחה')).not.toBeInTheDocument();
+    later.mockRestore();
+
+    await act(() => enqueue({ kind: 'report', missionId, payloads: [report(ID_2)], ids: [ID_2] }));
+    await waitFor(() => expect(screen.getByText('דיווח ממתין לשליחה')).toBeInTheDocument());
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + WAITED_MS + 1);
+    await act(() => flushOutbox({ report: { batchSize: 5, send: async () => 'sent' } }));
+    await waitFor(() => expect(screen.getByText('2 דיווחים שהמתינו נשלחו למנהל')).toBeInTheDocument());
   });
 });

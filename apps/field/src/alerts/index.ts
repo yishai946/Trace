@@ -5,29 +5,33 @@ import type { routes } from '../navigation/routes';
 export interface FieldAlert {
   /** One alert per id: raising the same id again replaces it, e.g. the SOS of one sender or the battery. */
   id: string;
-  kind: 'sos' | 'details';
+  kind: 'sos' | 'details' | 'message' | 'lkp' | 'boundary';
   title: string;
   text: string;
   /** The screen the alert opens, or null when there is nothing more to see. */
-  href: typeof routes.sos | typeof routes.missingPerson | null;
+  href: typeof routes.sos | typeof routes.missingPerson | typeof routes.messages | typeof routes.map | null;
 }
 
 interface AlertsState {
   alerts: FieldAlert[];
   raise: (alert: FieldAlert) => void;
   dismiss: (id: string) => void;
+  /** Drops every alert of one kind, e.g. the messages once the searcher opened the messages screen. */
+  dismissKind: (kind: FieldAlert['kind']) => void;
   /** Drops what was announced about a mission. */
   clearMission: () => void;
 }
 
 /**
- * The alerts shown over the mission screens while the app is open: an SOS sent to the searcher and a
- * change of the missing person's details (UC-C14, UC-C03; the low battery warns on the map, UC-S04). Kept in memory only: an alert is about now, and
- * whatever it announces is also on its own screen. Not persisted.
+ * The alerts shown over the mission screens while the app is open: an SOS sent to the searcher, a change of the
+ * missing person's details, a message from the commander, a new LKP and a change of the searcher's own polygon
+ * boundary (UC-C14, UC-C03, UC-C12; the low battery warns on the map, UC-S04). Kept in memory only:
+ * an alert is about now, and whatever it announces is also on its own screen. Not persisted.
  */
 export const useAlerts = create<AlertsState>()((set) => ({
   alerts: [],
   raise: (alert) => set((s) => ({ alerts: [alert, ...s.alerts.filter((a) => a.id !== alert.id)] })),
   dismiss: (id) => set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
+  dismissKind: (kind) => set((s) => ({ alerts: s.alerts.filter((a) => a.kind !== kind) })),
   clearMission: () => set({ alerts: [] }),
 }));
