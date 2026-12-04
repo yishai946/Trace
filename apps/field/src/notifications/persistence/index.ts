@@ -105,8 +105,9 @@ export function restoreNotifications(missionId: string): Promise<void> {
       restoring = null;
       return;
     }
-    if (saved) useNotificationCenter.getState().restore(saved);
+    // Marked first, so the merge below is written too: what was raised before the read finished is kept.
     restoredFor = missionId;
+    if (saved) useNotificationCenter.getState().restore(saved);
   });
   restoring = { missionId, done };
   return done;
