@@ -50,13 +50,13 @@ describe('describeEvent', () => {
   });
 
   it('says whether the LKP was set or updated', () => {
-    expect(text(eventSamples['lkp.changed'])).toBe('LKP נקבע ראשונית');
+    expect(text(eventSamples['lkp.changed'])).toBe('נראה לאחרונה נקבע ראשונית');
     const updated = withDetails(eventSamples['lkp.changed'], {
       observedAt: '2026-10-03T12:00:00.000Z',
       previousObservedAt: '2026-10-03T10:00:00.000Z',
     });
     expect(text(updated)).toBe(
-      `LKP עודכן ל-${formatEventTime('2026-10-03T12:00:00.000Z', false)}, קודם ${formatEventTime('2026-10-03T10:00:00.000Z', false)}`,
+      `נראה לאחרונה עודכן ל-${formatEventTime('2026-10-03T12:00:00.000Z', false)}, קודם ${formatEventTime('2026-10-03T10:00:00.000Z', false)}`,
     );
   });
 

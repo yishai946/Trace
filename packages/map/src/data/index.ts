@@ -163,10 +163,10 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
       data.units.map((u) => point(u.position, { id: u.id, state: u.state, callsign: formatCallsign(u.callsign) })),
     ),
     [SOURCE.lkp]: collection(
-      data.lkp ? [point(data.lkp.position, { label: `LKP ${data.lkp.time ?? ''}`.trim() })] : [],
+      data.lkp ? [point(data.lkp.position, { label: `נראה לאחרונה ${data.lkp.time ?? ''}`.trim() })] : [],
     ),
     [SOURCE.lkpHistory]: collection(
-      data.lkpHistory.map((p) => point(p.position, { id: p.id, label: `LKP ${p.time ?? ''}`.trim() })),
+      data.lkpHistory.map((p) => point(p.position, { id: p.id, label: `נראה לאחרונה ${p.time ?? ''}`.trim() })),
     ),
     [SOURCE.sightings]: collection(
       data.sightings.map((p) => point(p.position, { id: p.id, label: p.label, suggested: p.suggested ?? false })),

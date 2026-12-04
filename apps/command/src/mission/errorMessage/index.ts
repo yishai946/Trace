@@ -27,8 +27,8 @@ export function errorMessage(error: unknown): string {
 const SIGHTING_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   NETWORK_ERROR: 'אין חיבור לשרת. השינוי לא נשמר.',
   NOT_FOUND: 'התצפית כבר לא קיימת. רעננו את המפה.',
-  MISSION_ENDED: 'המסע הסתיים. אי אפשר לשנות LKP ותצפיות.',
-  SIGHTING_NOT_LKP_CANDIDATE: 'כבר הוחלט על התצפית, או שהיא אינה מאוחרת מה-LKP הנוכחי.',
+  MISSION_ENDED: 'המסע הסתיים. אי אפשר לשנות נראה לאחרונה ותצפיות.',
+  SIGHTING_NOT_LKP_CANDIDATE: 'כבר הוחלט על התצפית, או שהיא אינה מאוחרת מנקודת נראה לאחרונה הנוכחית.',
 };
 
 const ASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {

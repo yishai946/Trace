@@ -179,7 +179,12 @@ function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[]): Laye
         'icon-image': iconId(themeId, 'sighting'),
         'icon-allow-overlap': true,
         // The number and time; a suggested sighting also says so under it (MapSymbols tag).
-        'text-field': ['case', ['get', 'suggested'], ['concat', ['get', 'label'], '\n', 'הצעת LKP'], ['get', 'label']],
+        'text-field': [
+          'case',
+          ['get', 'suggested'],
+          ['concat', ['get', 'label'], '\n', 'הצעה: נראה לאחרונה'],
+          ['get', 'label'],
+        ],
         'text-font': boldFont,
         'text-size': labelSize,
         // Opposite the LKP and callsign labels (which read to the left), so a sighting at the LKP point stays legible.
