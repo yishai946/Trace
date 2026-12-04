@@ -1,9 +1,10 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { Mission } from '@trace/schemas';
+import type { Mission, MissionPolygon } from '@trace/schemas';
 import type { Connection } from '../../components/ConnectionStatus';
 import { NotificationsPage } from '../../pages/NotificationsPage';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
+import { PolygonsSlot } from './PolygonsSlot';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
 import { SosPage } from '../../pages/SosPage';
 import type { ConsoleNav } from './useConsoleNav';
@@ -22,9 +23,10 @@ interface PhoneScreensInput {
   reportActions: ReportActions;
   sosActions: SosActions;
   messageSending: MessageSending;
+  onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
-/** The phone screens that take the place of the map: Reports (Cm10), Messages (Cm11), SOS (Cm12) and the notifications. */
+/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Messages (Cm11), SOS (Cm12) and the notifications. */
 export function phoneScreens({
   mission,
   data,
@@ -36,9 +38,11 @@ export function phoneScreens({
   reportActions,
   sosActions,
   messageSending,
+  onOpenPolygon,
 }: PhoneScreensInput) {
   const polygons = data.polygons.data ?? [];
   return {
+    polygons: <PolygonsSlot data={data} onOpen={onOpenPolygon} phone />,
     notifications: (
       <NotificationsPage
         phone={{ connection }}

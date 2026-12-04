@@ -3,7 +3,7 @@ import { Link } from 'react-aria-components';
 import styles from './MissionTabBar.module.css';
 import { Icon } from './Icon';
 
-export type MissionTab = 'board' | 'searchers' | 'reports' | 'messages' | 'sos';
+export type MissionTab = 'board' | 'searchers' | 'polygons' | 'reports' | 'messages' | 'sos';
 
 interface MissionTabBarProps {
   /** The marked item; none on a screen that is not one of them, such as the notifications. */
@@ -31,6 +31,15 @@ const ITEMS: { tab: MissionTab; label: string; icon: ReactNode }[] = [
       <Icon>
         <circle cx="9" cy="8" r="3.5" />
         <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6 6 0 0 1 3.5 6" />
+      </Icon>
+    ),
+  },
+  {
+    tab: 'polygons',
+    label: 'אזורים',
+    icon: (
+      <Icon>
+        <path d="M5 6l7-3 8 5-2 10-11 2-3-8z" />
       </Icon>
     ),
   },
@@ -68,7 +77,7 @@ const ITEMS: { tab: MissionTab; label: string; icon: ReactNode }[] = [
 /** What the number on an item counts, for screen readers. */
 const COUNT_NOUN: Partial<Record<MissionTab, string>> = { sos: 'פעילות' };
 
-/** The bottom tab bar of the phone mission screen (Console "Command בטלפון", wireframes Cm04 and Cm11): board, searchers, reports, messages and SOS. */
+/** The bottom tab bar of the phone mission screen (Console "Command בטלפון", wireframes Cm04 and Cm11): board, searchers, search areas, reports, messages and SOS. */
 export function MissionTabBar({ current, onNavigate, counts }: MissionTabBarProps) {
   return (
     <nav className={styles.bar} aria-label="ניווט ראשי">

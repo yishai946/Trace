@@ -62,4 +62,39 @@ describe('PolygonsPage', () => {
     render(<PolygonsPage {...props({ participants: undefined })} />);
     expect(screen.getByText('טוען אזורי חיפוש…')).toBeTruthy();
   });
+
+  describe('on the phone', () => {
+    // The callsign chips are list items too, so take only the cards.
+    const cards = () => Array.from(screen.getByRole('list', { name: 'אזורי חיפוש' }).children);
+
+    it('lists each polygon as a card, not a table, with status, coverage and who is assigned', () => {
+      render(<PolygonsPage {...props({ phone: true, polygons: [{ ...polygonA, coverage: 40.4 }, polygonB] })} />);
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      const [active, idle] = cards() as [HTMLElement, HTMLElement];
+      expect(within(active).getByText(polygonA.name)).toBeTruthy();
+      expect(within(active).getByText('פעיל')).toBeTruthy();
+      expect(within(active).getByRole('progressbar', { name: `כיסוי ${polygonA.name}` })).toHaveAttribute(
+        'aria-valuenow',
+        '40',
+      );
+      expect(within(active).getAllByText('04')).toHaveLength(2);
+      expect(within(idle).getByText('לא משובץ')).toBeTruthy();
+      expect(within(idle).getByText('טרם חושב')).toBeTruthy();
+      expect(within(idle).getByText('אין משובצים')).toBeTruthy();
+    });
+
+    it('jumps to the polygon on the map', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ phone: true, onOpen })} />);
+      fireEvent.click(within(cards()[1] as HTMLElement).getByRole('button', { name: `הצג במפה: ${polygonB.name}` }));
+      expect(onOpen).toHaveBeenCalledWith(polygonB);
+    });
+
+    it('says when there are none, and while loading', () => {
+      const { rerender } = render(<PolygonsPage {...props({ phone: true, polygons: [] })} />);
+      expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
+      rerender(<PolygonsPage {...props({ phone: true, polygons: undefined })} />);
+      expect(screen.getByText('טוען אזורי חיפוש…')).toBeTruthy();
+    });
+  });
 });

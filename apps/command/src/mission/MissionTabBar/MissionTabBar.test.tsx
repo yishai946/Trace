@@ -43,12 +43,13 @@ describe('MissionTabBar', () => {
     expect(onNavigate).toHaveBeenCalledWith('sos');
   });
 
-  it('TB4: lists five items, opens Messages and shows no count on it', () => {
+  it('TB4: lists six items, opens Messages and shows no count on it', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<MissionTabBar current="board" onNavigate={onNavigate} />);
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'לוח',
       'מחפשים',
+      'אזורים',
       'דיווחים',
       'הודעות',
       'SOS',
@@ -60,6 +61,16 @@ describe('MissionTabBar', () => {
     const link = screen.getByRole('link', { name: 'הודעות' });
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).not.toHaveTextContent(/\d/);
+  });
+
+  it('TB5: opens the search areas and marks them when they are the current screen', () => {
+    const onNavigate = vi.fn();
+    const { rerender } = render(<MissionTabBar current="board" onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('link', { name: 'אזורים' }));
+    expect(onNavigate).toHaveBeenCalledWith('polygons');
+    rerender(<MissionTabBar current="polygons" onNavigate={onNavigate} />);
+    expect(screen.getByRole('link', { name: 'אזורים' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'לוח' })).not.toHaveAttribute('aria-current');
   });
 
   it('shows "?" on SOS when its state is not known', () => {

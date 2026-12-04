@@ -1,7 +1,7 @@
 import type { ThemeId } from '@trace/design';
 import { canEndMissionLocated, isMissionEnded } from '@trace/domain';
 import type { MapProvider } from '@trace/map';
-import type { Mission } from '@trace/schemas';
+import type { Mission, MissionPolygon } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
@@ -34,6 +34,8 @@ interface PhoneMissionProps {
   notifications: ConsoleNotifications;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
+  /** "הצג במפה" on a search area: the map selects it and moves there. */
+  onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
 /** The place search under the phone bar: choosing a place moves the map and closes it. */
@@ -56,7 +58,7 @@ const phoneNotifications = (n: ConsoleNotifications) => ({
   popups: { toasts: n.popups, onOpen: n.open, onDismiss: n.dismissPopup, onOpenPage: n.openPage },
 });
 
-/** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the Reports, Messages or SOS screen in its place. */
+/** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the search areas, Reports, Messages or SOS screen in its place. */
 export function PhoneMission({
   mission,
   missions,
@@ -72,6 +74,7 @@ export function PhoneMission({
   arrivals,
   notifications,
   onPlaceFound,
+  onOpenPolygon,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
   return (
@@ -124,6 +127,7 @@ export function PhoneMission({
         reportActions,
         sosActions,
         messageSending,
+        onOpenPolygon,
       })}
       renderSearch={phoneSearch(provider, onPlaceFound)}
     />
