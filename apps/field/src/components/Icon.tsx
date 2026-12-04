@@ -38,6 +38,7 @@ const icons = {
       <Path d="M12 7v6M12 16h.01" />
     </>
   ),
+  bell: <Path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" />,
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   camera: (
     <>

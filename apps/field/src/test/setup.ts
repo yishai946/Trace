@@ -25,6 +25,10 @@ vi.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => {} }),
 }));
 
+// expo-router is not loadable in jsdom. Every mission screen has the notifications bell, which only needs the router
+// to open a screen; a test that checks navigation mocks it itself.
+vi.mock('expo-router', () => ({ useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {} }) }));
+
 // `findBy*` and `waitFor` give up after 1 s by default. A full `pnpm check` runs every package's tests at once, and
 // on a loaded machine the first render of a screen (location fix, database, queries) can take longer than that.
 // The limit only matters when a test fails; a passing test still finishes as soon as its condition holds.

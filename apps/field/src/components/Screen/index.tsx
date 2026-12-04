@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
+import { NotificationBell } from '../NotificationBell';
 
 export interface ScreenProps {
   /** Shown in the top bar and announced as the screen's heading. */
@@ -14,7 +15,7 @@ export interface ScreenProps {
   children: ReactNode;
   /** Pinned under the content, e.g. the screen's main action. */
   footer?: ReactNode;
-  /** A mission screen above the tab bar, which already keeps clear of the home indicator. */
+  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the notifications bell. */
   tabbed?: boolean;
   /** False for a screen whose content fills the space itself, such as a map, instead of scrolling (Fm10 map view). */
   scroll?: boolean;
@@ -42,6 +43,7 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
           {title}
         </Text>
         {action}
+        {tabbed ? <NotificationBell /> : null}
       </View>
       {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>

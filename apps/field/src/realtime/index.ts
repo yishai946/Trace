@@ -14,6 +14,8 @@ import { io, type Socket } from 'socket.io-client';
 import { alertFromEvent } from '../alerts/fromEvent';
 import { useAlerts } from '../alerts';
 import { apiBaseUrl } from '../api';
+import { useNotificationCenter } from '../notifications/center';
+import { notificationsFromEvent } from '../notifications/fromEvent';
 import { fetchOwnParticipation, missionKeys } from '../mission/queries';
 import { upsertMessage } from '../messages/messageList';
 import { useSession } from '../state/session';
@@ -54,18 +56,31 @@ const ownMission: MissionCacheShape = {
     queryClient.setQueryData<Mission>(missionKeys.mission(missionId), mission),
 };
 
-/** The in-app alerts: an SOS sent to this searcher, a message, a new LKP, a change of the details or of their polygon. */
-function raiseAlertFor(queryClient: QueryClient, event: MissionEvent): void {
-  const participation = useSession.getState().participation;
+/**
+ * The in-app alerts (an SOS sent to this searcher, a message, a new LKP, a change of the details or of their polygon)
+ * and the notifications of the page, which also hold what the commander did to the searcher and to the mission.
+ * `missionBefore` is the mission as the phone had it before the event changed it.
+ */
+function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, missionBefore: Mission | undefined): void {
+  const { participation, selfFinishing } = useSession.getState();
   const messages = queryClient.getQueryData<OwnMessage[]>(missionKeys.messages(event.missionId));
-  const alert = alertFromEvent(event, {
+  const context = {
     ownParticipantId: participation?.id,
     ownPolygonId: participation?.polygonId,
     knownMessageIds: new Set(messages?.map((message) => message.id)),
     cachedPolygons: queryClient.getQueryData<MissionPolygon[]>(missionKeys.polygons(event.missionId)),
-  });
+  };
+  const alert = alertFromEvent(event, context);
   if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
   else if (alert) useAlerts.getState().dismiss(alert.dismiss);
+  const notifications = notificationsFromEvent(event, {
+    ...context,
+    now: new Date().toISOString(),
+    participation,
+    selfFinishing,
+    missionStatus: missionBefore?.status,
+  });
+  for (const notification of notifications) useNotificationCenter.getState().add(notification);
 }
 
 /** Applies a mission event to the cached data, so the screens and the map change at once. */
@@ -73,11 +88,12 @@ export function applyEvent(queryClient: QueryClient, event: MissionEvent): void 
   // A fetch of the mission still in flight was answered before this change: its late answer must not undo it. Only
   // when the change lands in the cache: a patch with nothing cached is dropped, so the first fetch must go on.
   const key = missionKeys.mission(event.missionId);
+  const missionBefore = queryClient.getQueryData<Mission>(key);
   if (MISSION_EVENTS.has(event.type) && (event.type === 'mission.updated' || queryClient.getQueryData(key))) {
     void queryClient.cancelQueries({ queryKey: key, exact: true }, { revert: false });
   }
   applySharedEvent(queryClient, ownMission, event);
-  raiseAlertFor(queryClient, event);
+  raiseAlertFor(queryClient, event, missionBefore);
   switch (event.type) {
     case 'participant.updated': {
       // Only the searcher's own participation reaches Field (decision 32).
@@ -122,7 +138,13 @@ export function useMissionLive(): void {
   const missionId = useSession((s) => s.missionId);
 
   // What was announced about a mission is not shown over another (a token refresh keeps it: nothing replays it).
-  useEffect(() => () => useAlerts.getState().clearMission(), [missionId]);
+  useEffect(
+    () => () => {
+      useAlerts.getState().clearMission();
+      useNotificationCenter.getState().clearMission();
+    },
+    [missionId],
+  );
 
   useEffect(() => {
     if (!token || !missionId || !apiBaseUrl) return;

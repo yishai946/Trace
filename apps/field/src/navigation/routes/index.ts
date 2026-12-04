@@ -26,6 +26,8 @@ export const routes = {
   messages: '/messages',
   /** Fm12: SOS. */
   sos: '/sos',
+  /** The searcher's notifications of the mission, opened from the bell. */
+  notifications: '/notifications',
   /** Fm16: more. */
   more: '/more',
   /** Fm15: my missions and their history. */
