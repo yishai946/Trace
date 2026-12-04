@@ -9,13 +9,22 @@ interface MapNoticesProps {
   measurePoints: readonly LngLat[];
   /** A boundary is being reshaped. */
   editing: boolean;
+  /** The last point was refused: the outline would cross itself. */
+  crossing: boolean;
   satelliteFailed: boolean;
   /** The browser could not give the commander's position. */
   locationFailed: boolean;
 }
 
 /** Short messages over the map: how to draw a polygon, and that the satellite imagery did not load. */
-export function MapNotices({ tool, measurePoints, editing, satelliteFailed, locationFailed }: MapNoticesProps) {
+export function MapNotices({
+  tool,
+  measurePoints,
+  editing,
+  crossing,
+  satelliteFailed,
+  locationFailed,
+}: MapNoticesProps) {
   return (
     <>
       {satelliteFailed && (
@@ -36,7 +45,12 @@ export function MapNotices({ tool, measurePoints, editing, satelliteFailed, loca
         </p>
       )}
       {tool === 'measure' && <MeasureNotice points={measurePoints} />}
-      {tool === 'polygon' && !editing && (
+      {tool === 'polygon' && !editing && crossing && (
+        <p className={styles.hint} role="status">
+          הקו היה חוצה קו אחר, ולכן לא נוספה נקודה. בחר מקום אחר או לחץ Escape להסרת הנקודה האחרונה.
+        </p>
+      )}
+      {tool === 'polygon' && !editing && !crossing && (
         <p className={styles.hint}>
           לחץ על המפה להוספת נקודות. לחץ על הנקודה הראשונה או על Enter לסגירה. Escape מבטל את הנקודה האחרונה.
         </p>

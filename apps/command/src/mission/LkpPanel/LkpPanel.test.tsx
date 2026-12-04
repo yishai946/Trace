@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LkpPanel } from '.';
 import { lkps, mission, sightingA, sightingB, sightingC } from '../fixtures';
 
@@ -35,6 +35,14 @@ function renderPanel(props: Props = {}) {
   );
   return h;
 }
+
+// The fixtures are from 3 October 2026: on that day a time reads without its date.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-03T15:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('LkpPanel', () => {
   it('shows the current LKP with its time, who set it and its coordinates', () => {

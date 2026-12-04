@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { formatOpened } from '.';
 
 describe('formatOpened', () => {
-  const now = new Date(2026, 10, 1, 18, 0);
+  // 20:00 in Israel on 1 November 2026 (winter time, UTC+2).
+  const now = new Date('2026-11-01T18:00:00Z');
 
-  it('reads today and yesterday by name, other days by date', () => {
-    expect(formatOpened(new Date(2026, 10, 1, 11, 16).toISOString(), now)).toBe('היום 11:16');
-    expect(formatOpened(new Date(2026, 9, 31, 22, 40).toISOString(), now)).toBe('אתמול 22:40');
-    expect(formatOpened(new Date(2026, 9, 1, 14, 5).toISOString(), now)).toBe('01.10, 14:05');
-    expect(formatOpened(new Date(2025, 9, 1, 14, 5).toISOString(), now)).toBe('01.10.2025');
+  it('reads today and yesterday by name, other days by date, in Israel time', () => {
+    expect(formatOpened('2026-11-01T09:16:00Z', now)).toBe('היום 11:16');
+    expect(formatOpened('2026-10-31T20:40:00Z', now)).toBe('אתמול 22:40');
+    expect(formatOpened('2026-10-01T12:05:00Z', now)).toBe('01.10, 15:05');
+    expect(formatOpened('2025-10-01T12:05:00Z', now)).toBe('01.10.2025');
+  });
+
+  it('puts a moment after Israel midnight on the next day', () => {
+    expect(formatOpened('2026-10-31T22:30:00Z', now)).toBe('היום 00:30');
   });
 });

@@ -28,7 +28,7 @@ describe('toMissingPerson', () => {
     ).toEqual({
       name: 'Dana',
       age: 12,
-      disappearedAt: new Date(disappearedAt).toISOString(),
+      disappearedAt: '2026-03-04T03:06:00.000Z',
       description: null,
       additionalInfo: 'x',
     });

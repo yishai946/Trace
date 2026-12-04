@@ -1,3 +1,4 @@
+import { israelDateTimeToIso } from '@trace/domain';
 import type { UpdateMissionDetailsBody } from '@trace/schemas';
 
 /** The missing-person fields both mission forms hold, as the inputs hold them. */
@@ -25,7 +26,7 @@ export function toMissingPerson(form: MissingPersonFields): UpdateMissionDetails
   return {
     name: text(form.personName),
     age: form.age.trim() ? Number(form.age) : null,
-    disappearedAt: form.disappearedAt ? new Date(form.disappearedAt).toISOString() : null,
+    disappearedAt: form.disappearedAt ? israelDateTimeToIso(form.disappearedAt) : null,
     description: text(form.description),
     additionalInfo: text(form.additionalInfo),
   };
