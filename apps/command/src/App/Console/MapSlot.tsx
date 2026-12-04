@@ -84,6 +84,7 @@ export function MapSlot({
       themeId={themeId}
       online={operational}
       rallyOpen={nav.panel === 'rally'}
+      onRallyOpen={() => nav.setPanelOpen('rally', true)}
       onRallyClose={() => nav.setPanelOpen('rally', false)}
       controlOpen={nav.panel === 'control'}
       onControlClose={() => nav.setPanelOpen('control', false)}

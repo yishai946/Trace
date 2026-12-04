@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { sightingErrorMessage } from '../../mission/errorMessage';
 import { useSightingMutations } from '../../mission/missionQueries';
 
+const NOT_NEWER = 'התצפית נשמרה, אך אינה מאוחרת מהנקודה האחרונה שנראה הנוכחית, ולכן לא הפכה לנקודה האחרונה.';
+
 /** The LKP and sightings panel (UC-C04): open or not, the sighting chosen in it, and adding a sighting from the map. */
 export function useSightingPanel(missionId: string) {
   const mutations = useSightingMutations(missionId);
   const [open, setOpen] = useState(false);
   /** The add-sighting form is open; its position comes from a click on the map. */
-  const [adding, setAdding] = useState<{ position: LngLat | null } | null>(null);
+  const [adding, setAdding] = useState<{ position: LngLat | null; asLkp: boolean } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fail = (e: Error) => setError(sightingErrorMessage(e));
@@ -50,22 +52,31 @@ export function useSightingPanel(missionId: string) {
       setAdding(null);
       setSelectedId(null);
     },
-    startAdd: () => {
+    /** Opens the add form; with `asLkp` the sighting becomes the last-seen point once saved, if it is newer. */
+    startAdd: (asLkp = false) => {
       show(null);
-      setAdding({ position: null });
+      setAdding({ position: null, asLkp });
     },
     cancelAdd: () => setAdding(null),
-    place: (position: LngLat) => setAdding({ position }),
+    place: (position: LngLat) => setAdding((current) => ({ asLkp: false, ...current, position })),
     clearError: () => setError(null),
-    submit: (body: CreateSightingBody) =>
+    submit: (body: CreateSightingBody) => {
+      const asLkp = adding?.asLkp ?? false;
+      let accept: string | null = null;
       mutations.create(body, {
         onSuccess: (created) => {
           setAdding(null);
           setSelectedId(created.id);
-          setError(null);
+          setError(asLkp && !created.lkpCandidate ? NOT_NEWER : null);
+          if (asLkp && created.lkpCandidate) accept = created.id;
         },
         onError: fail,
-      }),
+        // Only once the create has settled may the next request start (see `once`), so the decision waits for here.
+        onSettled: () => {
+          if (accept) mutations.decide({ sightingId: accept, decision: 'accepted' }, { onError: fail });
+        },
+      });
+    },
     decide: (sightingId: string, decision: LkpDecision) =>
       mutations.decide({ sightingId, decision }, { onSuccess: () => setError(null), onError: fail }),
   };

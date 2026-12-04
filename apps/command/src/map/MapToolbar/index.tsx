@@ -13,10 +13,6 @@ interface MapToolbarProps {
   drawingDisabled?: boolean;
   /** Measuring shares the draw layer with boundary editing and point placing, so it is off during them. */
   measureDisabled?: boolean;
-  /** Starts or ends adding a sighting (UC-C04). Without it the tool is disabled: offline, or an ended mission. */
-  onSighting?: () => void;
-  /** A sighting is being added: the tool shows as pressed. */
-  sightingActive?: boolean;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
 }
@@ -40,8 +36,6 @@ export function MapToolbar({
   onToolChange,
   drawingDisabled,
   measureDisabled,
-  onSighting,
-  sightingActive,
   terrain,
   onTerrainChange,
 }: MapToolbarProps) {
@@ -83,14 +77,6 @@ export function MapToolbar({
         onChange={(on) => onToolChange(on ? 'measure' : 'select')}
       >
         {icon('M3 15l12-12 6 6-12 12zM8 10l2 2M11 7l2 2M5 13l2 2')}
-      </ToolButton>
-      <ToolButton
-        aria-label="הוסף תצפית"
-        isSelected={!!sightingActive}
-        isDisabled={!onSighting}
-        onChange={() => onSighting?.()}
-      >
-        {icon('M12 3l9 9-9 9-9-9z')}
       </ToolButton>
       <Separator orientation="vertical" className={styles.separator} />
       <ToolButton aria-label="הצללת תבליט" isSelected={terrain.hillshade} onChange={() => toggle('hillshade')}>

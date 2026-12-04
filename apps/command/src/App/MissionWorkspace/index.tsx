@@ -9,6 +9,7 @@ import { RallyPointSlot } from './RallyPointSlot';
 import { MissionControlSlot } from './MissionControlSlot';
 import { SearcherSlot } from './SearcherSlot';
 import { useSlotSelection } from './useSlotSelection';
+import { addActions } from './addActions';
 import { useEndLocated } from './useEndLocated';
 import { useMapClick } from './useMapClick';
 import { useRallyPointEdit } from './useRallyPointEdit';
@@ -49,6 +50,8 @@ interface MissionWorkspaceProps {
   online: boolean;
   /** The rally point panel is open. */
   rallyOpen: boolean;
+  /** Opens the rally point panel (the "+" menu). */
+  onRallyOpen: () => void;
   onRallyClose: () => void;
   /** The mission control panel is open (UC-C16). */
   controlOpen: boolean;
@@ -79,6 +82,7 @@ export function MissionWorkspace({
   themeId,
   online,
   rallyOpen,
+  onRallyOpen,
   onRallyClose,
   controlOpen,
   onControlClose,
@@ -109,7 +113,7 @@ export function MissionWorkspace({
     route: searcherPanel.route,
   });
 
-  const { selectPolygon, toggleAddSighting, selectPoint } = useSlotSelection({
+  const { selectPolygon, toggleAddSighting, startAddSighting, selectPoint } = useSlotSelection({
     polygon,
     sighting,
     onOpenReport,
@@ -130,8 +134,7 @@ export function MissionWorkspace({
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}
         onPolygonSelect={selectPolygon}
         onPointSelect={selectPoint}
-        onSighting={access.canToggleSighting ? toggleAddSighting : undefined}
-        sightingActive={!!sighting.adding}
+        add={addActions({ access, rally, sighting, startAddSighting, onRallyOpen, onRallyClose })}
         editing={polygon.editing}
         onEditChange={polygon.changeBoundary}
       />

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import styles from '../App.module.css';
@@ -15,6 +16,12 @@ interface RallyPointSlotProps {
 
 /** The rally point panel in the corner of the map (UC-C05). */
 export function RallyPointSlot({ mission, provider, rally, onPlaceFound, onClose }: RallyPointSlotProps) {
+  // A point chosen but not confirmed does not outlive the panel.
+  const cancel = useRef(rally.cancel);
+  useEffect(() => {
+    cancel.current = rally.cancel;
+  });
+  useEffect(() => () => cancel.current(), []);
   return (
     <div className={styles.rallyPanel}>
       <RallyPointPanel
@@ -23,6 +30,9 @@ export function RallyPointSlot({ mission, provider, rally, onPlaceFound, onClose
         mode={rally.mode}
         onModeChange={rally.setMode}
         onChange={rally.change}
+        pending={rally.pending}
+        onConfirm={rally.confirm}
+        onCancelChange={rally.cancel}
         onPlaceFound={(place) => onPlaceFound({ center: place.center, bounds: place.bounds })}
         busy={rally.busy}
         error={rally.error}

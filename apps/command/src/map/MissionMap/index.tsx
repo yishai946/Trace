@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { preloadMapIcons, registerMapIcons } from '../icons';
 import { bindMapEvents } from './mapEvents';
-import { MapControls } from './MapControls';
+import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
 import { useMapTool } from './useMapTool';
@@ -25,6 +25,8 @@ import { createDraw } from './createDraw';
 import { mapOptions } from './mapOptions';
 import styles from './MissionMap.module.css';
 import { getWebTerrainSources, satelliteSampleTile } from '../provider';
+
+export type { AddActions };
 
 export interface MapFocus {
   center: LngLat;
@@ -57,9 +59,8 @@ interface MissionMapProps {
   onMapClick?: (point: LngLat) => void;
   /** A click on an LKP, sighting, report or searcher symbol in selection mode. */
   onPointSelect?: (target: PointTarget) => void;
-  /** Starts or ends adding a sighting from the toolbar. Without it that tool is disabled. */
-  onSighting?: () => void;
-  sightingActive?: boolean;
+  /** What the "+" menu adds: a sighting, a rally point or a last-seen point. An action without a handler is disabled. */
+  add?: AddActions;
   /** Tools, zoom buttons and cursor coordinates. Off for the map behind the login and mission list screens. */
   controls?: boolean;
 }
@@ -77,8 +78,7 @@ export function MissionMap({
   onEditChange,
   onMapClick,
   onPointSelect,
-  onSighting,
-  sightingActive,
+  add = {},
   controls = true,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -178,8 +178,7 @@ export function MissionMap({
           onToolChange={changeTool}
           drawingDisabled={!!editing || !onPolygonDrawn || placing}
           measureDisabled={!!editing || placing}
-          onSighting={onSighting}
-          sightingActive={sightingActive}
+          add={add}
           terrain={terrain}
           onTerrainChange={setTerrain}
           view={mapView.view}
