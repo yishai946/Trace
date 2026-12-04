@@ -40,7 +40,7 @@ describe('MessageCard', () => {
   it('shows the target and who sent it, and when', () => {
     show(makeMessage({ target: { kind: 'mission' } }));
     expect(screen.getByText('כלל המסע')).toBeInTheDocument();
-    expect(screen.getByText('ישי, מנהל מסע, 16:55')).toBeInTheDocument();
+    expect(screen.getByText('\u2068ישי\u2069, מנהל מסע, \u206616:55\u2069')).toBeInTheDocument();
   });
 
   it('names the polygons of a polygon message, and calls a personal message personal', () => {
