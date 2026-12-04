@@ -2,6 +2,8 @@ import type { Mission, Report, Sos } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
+import { NotificationToast } from '../NotificationToast';
+import type { PhoneNotifications } from './phoneNotifications';
 import { SafetyAlert } from '../SafetyAlert';
 import type { SafetyWarning } from '../safetyWarnings';
 import { SosAlert } from '../SosAlert';
@@ -31,6 +33,8 @@ interface OverlaysProps {
   onOpenSearcher: (participantId: string) => void;
   /** Opens the mission control to verify and end the mission (UC-C16); missing when it cannot be ended now. */
   onFinish?: () => void;
+  /** The popups of new notifications, under the alerts. */
+  popups?: PhoneNotifications['popups'];
 }
 
 /** What stacks under the top bar when there is something to say: the critical alert, the safety warning, a notice, the join code, the search. */
@@ -50,14 +54,17 @@ export function Overlays({
   warnings,
   onOpenSearcher,
   onFinish,
+  popups,
 }: OverlaysProps) {
   const sosActive = (sos ?? []).some((s) => s.status === 'active');
-  if (warnings.length === 0 && !critical && !sosActive && !sosFailed && !notice && !joinOpen && !search) return null;
+  const empty = [warnings.length > 0, critical, sosActive, sosFailed, notice, joinOpen, search, popups?.toasts.length];
+  if (empty.every((shown) => !shown)) return null;
   return (
     <div className={styles.below}>
       <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
       {critical && <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />}
       <SafetyAlert compact warnings={warnings} onOpen={onOpenSearcher} />
+      {popups && <NotificationToast compact {...popups} />}
       {notice && (
         <p className={styles.notice} role="alert">
           {notice}

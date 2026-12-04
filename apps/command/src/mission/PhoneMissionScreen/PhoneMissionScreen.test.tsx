@@ -53,6 +53,7 @@ function renderScreen(props: Partial<Props> = {}) {
       onOpenSos={onOpenSos}
       sosScreen={<div>מסך ה-SOS</div>}
       messagesScreen={<div>מסך ההודעות</div>}
+      notificationsScreen={<div>מסך ההתראות</div>}
       {...props}
     />,
   );
@@ -233,6 +234,7 @@ describe('PhoneMissionScreen', () => {
         onOpenSos={vi.fn()}
         sosScreen={<div>מסך ה-SOS</div>}
         messagesScreen={<div>מסך ההודעות</div>}
+        notificationsScreen={<div>מסך ההתראות</div>}
       />,
     );
     expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
@@ -361,6 +363,56 @@ describe('PhoneMissionScreen', () => {
     it('PM-C6: no mission control button without the control', () => {
       renderScreen();
       expect(screen.queryByRole('button', { name: 'בקרת מסע' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('notifications', () => {
+    const popup = {
+      id: 'joined:1',
+      missionId: mission.id,
+      kind: 'joined' as const,
+      severity: 'info' as const,
+      title: 'מחפש הצטרף למסע',
+      detail: '09 מיכל פרץ',
+      occurredAt: '2026-10-03T13:58:10.000Z',
+      target: { view: 'searchers' as const },
+    };
+    const notifications = (toasts: (typeof popup)[], unreadCount = toasts.length) => ({
+      unreadCount,
+      onOpenPage: vi.fn(),
+      popups: { toasts, onOpen: vi.fn(), onDismiss: vi.fn() },
+    });
+
+    it('shows the bell in the top bar with the unread count, and it opens the notifications', () => {
+      const n = notifications([], 2);
+      renderScreen({ notifications: n });
+      fireEvent.click(screen.getByRole('button', { name: 'התראות, 2 שלא נקראו' }));
+      expect(n.onOpenPage).toHaveBeenCalledOnce();
+    });
+
+    it('shows no bell without notifications', () => {
+      renderScreen();
+      expect(screen.queryByRole('button', { name: /התראות/ })).not.toBeInTheDocument();
+    });
+
+    it('shows a popup over the map, and opens or closes it', () => {
+      const n = notifications([popup]);
+      renderScreen({ notifications: n });
+      expect(screen.getByRole('status', { name: 'התראה חדשה' })).toHaveTextContent('מחפש הצטרף למסע');
+      const toast = within(screen.getByRole('status', { name: 'התראה חדשה' }));
+      fireEvent.click(toast.getByRole('button', { name: 'פתח' }));
+      expect(n.popups.onOpen).toHaveBeenCalledWith(popup);
+      fireEvent.click(toast.getByRole('button', { name: 'סגור התראה' }));
+      expect(n.popups.onDismiss).toHaveBeenCalledWith('joined:1');
+    });
+
+    it('shows the notifications screen with no tab marked, and popups above other screens', () => {
+      renderScreen({ screen: 'notifications', notifications: notifications([popup]) });
+      expect(screen.getByText('מסך ההתראות')).toBeInTheDocument();
+      expect(screen.getByRole('status', { name: 'התראה חדשה' })).toHaveTextContent('מחפש הצטרף למסע');
+      for (const item of within(screen.getByRole('navigation', { name: 'ניווט ראשי' })).getAllByRole('link')) {
+        expect(item).not.toHaveAttribute('aria-current');
+      }
     });
   });
 });

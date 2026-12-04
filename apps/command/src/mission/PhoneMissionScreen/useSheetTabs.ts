@@ -19,6 +19,10 @@ export function useSheetTabs(screen: PhoneScreen, onScreenChange: (screen: Phone
     onScreenChange('map');
   };
   // The sheet's own reports tab lists them in the sheet, so it keeps "לוח" marked.
-  const current: MissionTab = screen !== 'map' ? screen : tab === 'searchers' ? 'searchers' : 'board';
-  return { tab, setTab, expanded, setExpanded, navigate, current };
+  const current = (): MissionTab | null => {
+    if (screen === 'notifications') return null;
+    if (screen !== 'map') return screen;
+    return tab === 'searchers' ? 'searchers' : 'board';
+  };
+  return { tab, setTab, expanded, setExpanded, navigate, current: current() };
 }

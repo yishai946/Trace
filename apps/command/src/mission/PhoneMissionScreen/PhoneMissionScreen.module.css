@@ -108,6 +108,11 @@
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 4);
 }
 
+/* Five stacked: the four above and a popup of a new notification. */
+.stage[data-alerts='5'] {
+  --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 5);
+}
+
 /* The SOS alert above the Reports and Messages screens: in the flow, so the screen takes the rest. */
 .strip {
   display: flex;

@@ -2,6 +2,7 @@ import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import { MissionSwitcher } from '../../components/MissionSwitcher';
+import { NotificationBell } from '../../components/NotificationBell';
 import { TraceMark } from '../../components/TraceMark';
 import styles from './PhoneMissionScreen.module.css';
 
@@ -17,6 +18,8 @@ interface PhoneBarProps {
   onToggleSearch: () => void;
   /** The mission control button (wireframe Cm13); missing, no button. */
   control?: { open: boolean; onToggle: () => void };
+  /** The notifications bell; missing, no button. */
+  notifications?: { unreadCount: number; onOpen: () => void };
 }
 
 /** Icons from wireframe Cm04. */
@@ -42,6 +45,7 @@ export function PhoneBar({
   onToggleJoin,
   onToggleSearch,
   control,
+  notifications,
 }: PhoneBarProps) {
   return (
     <header className={styles.bar}>
@@ -53,6 +57,7 @@ export function PhoneBar({
       </div>
       <ConnectionStatus connection={connection} />
       <div className={styles.actions}>
+        {notifications && <NotificationBell unreadCount={notifications.unreadCount} onPress={notifications.onOpen} />}
         <Button
           variant="icon"
           aria-label={`קוד הצטרפות ${mission.joinCode}`}
