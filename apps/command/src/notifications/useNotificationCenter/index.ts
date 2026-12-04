@@ -1,6 +1,6 @@
 import type { MissionEvent } from '@trace/schemas';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { notificationFromEvent } from '../notificationFromEvent';
+import { notificationFromEvent, resolvedNotificationId } from '../notificationFromEvent';
 import { loadNotes, saveNotes, type StoredNotes } from '../notificationStorage';
 import type { AppNotification } from '../types';
 
@@ -12,7 +12,18 @@ interface MissionNotes extends StoredNotes {
   toasted: string[];
 }
 
-export type NotificationItem = AppNotification & { read: boolean };
+export type NotificationItem = AppNotification & { read: boolean; resolved: boolean };
+
+/** The notification no longer applies: it is read, its popup is gone, and it stays listed as handled. */
+function settle(notes: MissionNotes, id: string): MissionNotes {
+  if (!notes.items.some((n) => n.id === id) || notes.resolved.includes(id)) return notes;
+  return {
+    ...notes,
+    read: notes.read.includes(id) ? notes.read : [...notes.read, id],
+    resolved: [...notes.resolved, id],
+    toasted: notes.toasted.filter((t) => t !== id),
+  };
+}
 
 const start = (missionId: string): MissionNotes => ({ ...loadNotes(missionId), toasted: [] });
 
@@ -46,6 +57,11 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
   const onEvent = useCallback(
     (event: MissionEvent) => {
       if (event.missionId !== missionId) return;
+      const settled = resolvedNotificationId(event);
+      if (settled) {
+        update((notes) => settle(notes, settled));
+        return;
+      }
       const notification = notificationFromEvent(event, new Date().toISOString());
       if (!notification) return;
       update((notes) => {
@@ -55,6 +71,7 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
         return {
           items,
           read: notes.read.filter((id) => kept.has(id)),
+          resolved: notes.resolved.filter((id) => kept.has(id)),
           toasted: [...(popupsRef.current ? [notification.id] : []), ...notes.toasted].filter((id) => kept.has(id)),
         };
       });
@@ -64,7 +81,7 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
 
   const saved = missionId ? byMission[missionId] : undefined;
   useEffect(() => {
-    if (missionId && saved) saveNotes(missionId, { items: saved.items, read: saved.read });
+    if (missionId && saved) saveNotes(missionId, { items: saved.items, read: saved.read, resolved: saved.resolved });
   }, [missionId, saved]);
 
   const markRead = useCallback(
@@ -90,7 +107,12 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
   );
 
   const read = new Set(current?.read);
-  const notifications: NotificationItem[] = (current?.items ?? []).map((n) => ({ ...n, read: read.has(n.id) }));
+  const resolved = new Set(current?.resolved);
+  const notifications: NotificationItem[] = (current?.items ?? []).map((n) => ({
+    ...n,
+    read: read.has(n.id),
+    resolved: resolved.has(n.id),
+  }));
   const toasted = new Set(current?.toasted);
   return {
     notifications,

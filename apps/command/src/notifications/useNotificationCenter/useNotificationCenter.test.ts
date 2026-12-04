@@ -120,4 +120,43 @@ describe('useNotificationCenter', () => {
     act(() => result.current.onEvent(sos));
     expect(result.current.unreadCount).toBe(1);
   });
+
+  it('settles the notification of an SOS that was closed: read, no popup, still in the list as handled', () => {
+    const { result } = setup();
+    act(() => result.current.onEvent(sos));
+    act(() =>
+      result.current.onEvent({ type: 'sos.saved', missionId, sos: { ...sosActive, ...sosClosed, id: sosActive.id } }),
+    );
+    expect(result.current.notifications).toHaveLength(1);
+    expect(result.current.notifications[0]).toMatchObject({ read: true, resolved: true });
+    expect(result.current.unreadCount).toBe(0);
+    expect(result.current.popups).toEqual([]);
+  });
+
+  it('settles a located report that is handled or deleted', () => {
+    const { result } = setup();
+    act(() => result.current.onEvent(located));
+    act(() =>
+      result.current.onEvent({ type: 'report.saved', missionId, report: { ...reportLocated, status: 'handled' } }),
+    );
+    expect(result.current.notifications[0]).toMatchObject({ read: true, resolved: true });
+    expect(result.current.popups).toEqual([]);
+
+    const second = renderHook(() => useNotificationCenter(missionId, { popups: true }));
+    act(() => second.result.current.onEvent(located));
+    act(() => second.result.current.onEvent({ type: 'report.deleted', missionId, reportId: reportLocated.id }));
+    expect(second.result.current.notifications[0]?.resolved).toBe(true);
+    expect(second.result.current.popups).toEqual([]);
+  });
+
+  it('keeps the handled mark after a reload and ignores a settling event for a notification it never had', () => {
+    const first = setup();
+    act(() => first.result.current.onEvent(sos));
+    act(() => first.result.current.onEvent({ type: 'sos.saved', missionId, sos: { ...sosActive, status: 'closed' } }));
+    first.unmount();
+    const { result } = setup();
+    expect(result.current.notifications[0]?.resolved).toBe(true);
+    act(() => result.current.onEvent({ type: 'report.deleted', missionId, reportId: reportLocated.id }));
+    expect(result.current.notifications).toHaveLength(1);
+  });
 });

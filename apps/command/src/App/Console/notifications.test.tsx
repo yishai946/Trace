@@ -126,4 +126,24 @@ describe('Console notifications', () => {
     expect(await screen.findByRole('heading', { name: 'התראות' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סמן הכל כנקרא' })).toBeEnabled();
   });
+
+  it('removes the popup of an SOS that was closed and lists it as handled', async () => {
+    const bell = await openMission();
+    send(sos);
+    expect(screen.getByRole('alert', { name: 'התראה דחופה' })).toBeInTheDocument();
+    send({ type: 'sos.saved', missionId: mission.id, sos: { ...sosActive, status: 'closed' } });
+    expect(screen.queryByRole('alert', { name: 'התראה דחופה' })).not.toBeInTheDocument();
+    expect(bell).toHaveAccessibleName('התראות');
+    fireEvent.click(bell);
+    expect(await screen.findByRole('listitem')).toHaveTextContent('טופל');
+  });
+
+  it('shows one popup and counts the rest', async () => {
+    await openMission();
+    send(sos);
+    send({ type: 'report.saved', missionId: mission.id, report: reportLocated });
+    expect(screen.getAllByRole('alert', { name: 'התראה דחופה' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '+1 נוספות' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'דלג להתראות' })).toBeInTheDocument();
+  });
 });

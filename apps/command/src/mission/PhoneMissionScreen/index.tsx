@@ -4,11 +4,10 @@ import { Overlays } from './Overlays';
 import { PhoneBar } from './PhoneBar';
 import type { PhoneNotifications } from './phoneNotifications';
 import { OtherScreen } from './OtherScreen';
-import { phoneAlerts } from './phoneAlerts';
+import { usePhoneAlerts } from './usePhoneAlerts';
 import styles from './PhoneMissionScreen.module.css';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MissionSheet } from '../MissionSheet';
-import { useOpenWarnings } from '../SafetyAlert/useOpenWarnings';
 import type { OutsideSearcher } from '../outsideSearchers';
 import type { SafetyWarning } from '../safetyWarnings';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
@@ -36,10 +35,8 @@ interface PhoneMissionScreenProps {
   /** The map stage, or the Reports, Messages or SOS screen in its place. */
   screen: PhoneScreen;
   onScreenChange: (screen: PhoneScreen) => void;
-  reportsScreen: ReactNode;
-  messagesScreen: ReactNode;
-  sosScreen: ReactNode;
-  notificationsScreen: ReactNode;
+  /** The screens that take the place of the map. */
+  screens: Record<Exclude<PhoneScreen, 'map'>, ReactNode>;
   /** The bell and the popups; missing, neither shows. */
   notifications?: PhoneNotifications;
   /** The mission's SOS, newest first. Undefined while they load. */
@@ -83,10 +80,7 @@ export function PhoneMissionScreen({
   renderSearch,
   screen,
   onScreenChange,
-  reportsScreen,
-  messagesScreen,
-  sosScreen,
-  notificationsScreen,
+  screens,
   notifications,
   sos,
   sosFailed,
@@ -101,22 +95,17 @@ export function PhoneMissionScreen({
   control,
 }: PhoneMissionScreenProps) {
   const { tab, setTab, expanded, setExpanded, navigate, current } = useSheetTabs(screen, onScreenChange);
-  const openWarnings = useOpenWarnings(warnings);
   const bar = useBarToggles(joinOpen, onJoinOpenChange, control);
-  const {
-    critical,
-    activeSos,
-    newReports,
-    count: alerts,
-  } = phoneAlerts({ mission, reports, sos, sosFailed, warnings: openWarnings });
-  const popups = notifications?.popups;
-  /** The popup is one more alert under the bar, which the map's own controls make room for. */
-  const stack = alerts + (popups?.toasts.length ? 1 : 0);
+  const alert = usePhoneAlerts({ mission, reports, sos, sosFailed, warnings, popups: notifications?.popups });
 
   return (
     <div className={styles.phone}>
       {screen === 'map' ? (
-        <div className={styles.stage} data-sheet={expanded ? 'expanded' : 'collapsed'} data-alerts={stack || undefined}>
+        <div
+          className={styles.stage}
+          data-sheet={expanded ? 'expanded' : 'collapsed'}
+          data-alerts={alert.count || undefined}
+        >
           {workspace}
 
           <MissionSheet
@@ -131,11 +120,12 @@ export function PhoneMissionScreen({
             reportsFailed={reportsFailed}
             onOpenReport={onOpenReport}
             outside={outside}
+            notifications={notifications}
           />
 
           <Overlays
             mission={mission}
-            critical={critical}
+            critical={alert.critical}
             sos={sos}
             sosFailed={sosFailed}
             onRetrySos={onRetrySos}
@@ -149,7 +139,7 @@ export function PhoneMissionScreen({
             warnings={warnings}
             onOpenSearcher={(id) => onOpenSearcher?.(id)}
             onFinish={control?.canEnd ? () => control.onOpenChange(true) : undefined}
-            popups={popups}
+            popups={notifications?.popups}
           />
 
           <PhoneBar
@@ -175,20 +165,15 @@ export function PhoneMissionScreen({
           sosFailed={sosFailed}
           onRetrySos={onRetrySos}
           onOpenSos={() => onScreenChange('sos')}
-          popups={popups}
-          content={{
-            reports: reportsScreen,
-            messages: messagesScreen,
-            sos: sosScreen,
-            notifications: notificationsScreen,
-          }}
+          popups={notifications?.popups}
+          content={screens}
         />
       )}
 
       <MissionTabBar
         current={current}
         onNavigate={navigate}
-        counts={{ reports: newReports, sos: sosFailed ? null : activeSos }}
+        counts={{ reports: alert.newReports, sos: sosFailed ? null : alert.activeSos }}
       />
     </div>
   );

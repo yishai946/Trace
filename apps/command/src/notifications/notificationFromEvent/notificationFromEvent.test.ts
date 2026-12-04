@@ -10,7 +10,7 @@ import {
   sosActive,
   sosClosed,
 } from '../../mission/fixtures';
-import { notificationFromEvent } from '.';
+import { notificationFromEvent, resolvedNotificationId } from '.';
 
 const missionId = mission.id;
 const now = '2026-10-03T14:00:00.000Z';
@@ -88,5 +88,27 @@ describe('notificationFromEvent', () => {
 
   it('raises nothing for other events', () => {
     expect(notificationFromEvent({ type: 'report.deleted', missionId, reportId: reportLocated.id }, now)).toBeNull();
+  });
+
+  describe('resolvedNotificationId', () => {
+    it('names the SOS notification when the SOS is closed, and nothing while it is active', () => {
+      expect(resolvedNotificationId({ type: 'sos.saved', missionId, sos: sosClosed })).toBe(`sos:${sosClosed.id}`);
+      expect(resolvedNotificationId({ type: 'sos.saved', missionId, sos: sosActive })).toBeNull();
+    });
+
+    it('names the report notification when the report is handled, no longer "located", or deleted', () => {
+      const id = `report:${reportLocated.id}`;
+      const handled = { ...reportLocated, status: 'handled' as const };
+      expect(resolvedNotificationId({ type: 'report.saved', missionId, report: handled })).toBe(id);
+      expect(
+        resolvedNotificationId({ type: 'report.saved', missionId, report: { ...reportLocated, type: 'general' } }),
+      ).toBe(id);
+      expect(resolvedNotificationId({ type: 'report.deleted', missionId, reportId: reportLocated.id })).toBe(id);
+      expect(resolvedNotificationId({ type: 'report.saved', missionId, report: reportLocated })).toBeNull();
+    });
+
+    it('names nothing for other events', () => {
+      expect(resolvedNotificationId({ type: 'sighting.saved', missionId, sighting: sightingC })).toBeNull();
+    });
   });
 });

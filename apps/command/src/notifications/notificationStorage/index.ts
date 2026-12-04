@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import { AppNotification } from '../types';
 
-/** What the notifications of one mission keep for the session: the list and which of it was read. */
-const StoredNotes = z.object({ items: z.array(AppNotification), read: z.array(z.string()) });
+/** What the notifications of one mission keep for the session: the list, which of it was read, and which no longer applies. */
+const StoredNotes = z.object({
+  items: z.array(AppNotification),
+  read: z.array(z.string()),
+  resolved: z.array(z.string()).default([]),
+});
 export type StoredNotes = z.infer<typeof StoredNotes>;
 
 const keyOf = (missionId: string) => `trace.notifications.${missionId}`;
@@ -18,7 +22,7 @@ export function loadNotes(missionId: string): StoredNotes {
   } catch {
     // A blocked or cleared storage, or text that is not JSON: start empty.
   }
-  return { items: [], read: [] };
+  return { items: [], read: [], resolved: [] };
 }
 
 /** Keeps the list and the read marks for the session. A storage that cannot be written is not an error: it is only a convenience. */

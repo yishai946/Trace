@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppNotification } from '../../notifications/types';
 import { INFO_TOAST_MS } from './Toast';
-import { MAX_TOASTS, NotificationToast } from '.';
+import { NotificationToast } from '.';
+import { SkipToPopups } from './SkipToPopups';
 
 const base = { missionId: 'm1', detail: '', occurredAt: '2026-10-03T13:58:10.000Z' };
 const sos: AppNotification = {
@@ -27,8 +28,17 @@ const joined: AppNotification = {
 function renderToasts(toasts: AppNotification[], compact?: boolean) {
   const onOpen = vi.fn();
   const onDismiss = vi.fn();
-  const view = render(<NotificationToast toasts={toasts} onOpen={onOpen} onDismiss={onDismiss} compact={compact} />);
-  return { onOpen, onDismiss, ...view };
+  const onOpenPage = vi.fn();
+  const view = render(
+    <NotificationToast
+      toasts={toasts}
+      onOpen={onOpen}
+      onDismiss={onDismiss}
+      onOpenPage={onOpenPage}
+      compact={compact}
+    />,
+  );
+  return { onOpen, onDismiss, onOpenPage, ...view };
 }
 
 describe('NotificationToast', () => {
@@ -41,9 +51,11 @@ describe('NotificationToast', () => {
   });
 
   it('announces a critical one as an alert with its text, and an info one as a status', () => {
-    renderToasts([sos, joined]);
+    const { unmount } = renderToasts([sos, joined]);
     expect(screen.getByRole('alert')).toHaveTextContent('SOS מ-04 דנה כהן');
     expect(screen.getByRole('alert')).toHaveTextContent('נפלתי, כאב ברגל');
+    unmount();
+    renderToasts([joined]);
     expect(screen.getByRole('status')).toHaveTextContent('מחפש הצטרף למסע');
   });
 
@@ -87,12 +99,41 @@ describe('NotificationToast', () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it('shows at most three popups, and only the newest on the phone', () => {
-    const many = Array.from({ length: MAX_TOASTS + 2 }, (_, i) => ({ ...sos, id: `sos:${i}`, title: `SOS ${i}` }));
-    const { unmount } = renderToasts(many);
-    expect(screen.getAllByRole('alert')).toHaveLength(MAX_TOASTS);
-    unmount();
-    renderToasts(many, true);
+  it('shows one popup, the critical one first, and says how many more wait, leading to the page', () => {
+    const second = { ...sos, id: 'sos:2', title: 'SOS שני' };
+    const { onOpenPage } = renderToasts([joined, sos, second]);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('SOS מ-04 דנה כהן');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+2 נוספות' }));
+    expect(onOpenPage).toHaveBeenCalledOnce();
+  });
+
+  it('says nothing about more when there is only one popup', () => {
+    renderToasts([sos], true);
+    expect(screen.queryByRole('button', { name: /נוספות/ })).not.toBeInTheDocument();
+  });
+
+  it('closes the popup with Escape and moves focus to the bell', () => {
+    render(<button data-notification-bell>התראות</button>);
+    const { onDismiss } = renderToasts([sos]);
+    const open = screen.getByRole('button', { name: 'פתח' });
+    open.focus();
+    fireEvent.keyDown(open, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledWith('sos:1');
+    expect(screen.getByRole('button', { name: 'התראות' })).toHaveFocus();
+  });
+
+  it('has a skip button that moves focus to the popups, only while there are some', () => {
+    const { rerender } = render(<SkipToPopups show={false} />);
+    expect(screen.queryByRole('button', { name: 'דלג להתראות' })).not.toBeInTheDocument();
+    rerender(
+      <>
+        <SkipToPopups show />
+        <NotificationToast toasts={[sos]} onOpen={vi.fn()} onDismiss={vi.fn()} onOpenPage={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'דלג להתראות' }));
+    expect(screen.getByRole('group', { name: 'התראות חדשות' })).toHaveFocus();
   });
 });

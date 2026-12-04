@@ -13,6 +13,7 @@ const sos: NotificationItem = {
   detail: 'נפלתי, כאב ברגל',
   target: { view: 'sos' },
   read: false,
+  resolved: false,
 };
 const joined: NotificationItem = {
   ...base,
@@ -23,6 +24,7 @@ const joined: NotificationItem = {
   detail: '09 מיכל פרץ',
   target: { view: 'searchers' },
   read: true,
+  resolved: false,
 };
 
 function renderPage(props: Partial<NotificationsPageProps> = {}) {
@@ -50,6 +52,14 @@ describe('NotificationsPage', () => {
     expect(second).not.toHaveTextContent('חדש');
     expect(first).toHaveTextContent('דחוף');
     expect(second).toHaveTextContent('מידע');
+  });
+
+  it('tags a notification that no longer applies "טופל", in words and not only by color', () => {
+    renderPage({ notifications: [{ ...sos, read: true, resolved: true }, joined] });
+    const [first, second] = screen.getAllByRole('listitem');
+    expect(first).toHaveTextContent('טופל');
+    expect(first).not.toHaveTextContent('חדש');
+    expect(second).not.toHaveTextContent('טופל');
   });
 
   it('opens the notification a row belongs to, by click or keyboard', () => {

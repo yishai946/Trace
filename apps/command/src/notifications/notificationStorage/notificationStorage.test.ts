@@ -19,16 +19,16 @@ afterEach(() => {
 
 describe('notificationStorage', () => {
   it('returns what was saved for the mission', () => {
-    saveNotes('m1', { items: [note], read: ['sos:1'] });
-    expect(loadNotes('m1')).toEqual({ items: [note], read: ['sos:1'] });
-    expect(loadNotes('m2')).toEqual({ items: [], read: [] });
+    saveNotes('m1', { items: [note], read: ['sos:1'], resolved: ['sos:1'] });
+    expect(loadNotes('m1')).toEqual({ items: [note], read: ['sos:1'], resolved: ['sos:1'] });
+    expect(loadNotes('m2')).toEqual({ items: [], read: [], resolved: [] });
   });
 
   it('starts empty from stored text that is not valid', () => {
     window.sessionStorage.setItem('trace.notifications.m1', '{nope');
-    expect(loadNotes('m1')).toEqual({ items: [], read: [] });
+    expect(loadNotes('m1')).toEqual({ items: [], read: [], resolved: [] });
     window.sessionStorage.setItem('trace.notifications.m1', JSON.stringify({ items: 3 }));
-    expect(loadNotes('m1')).toEqual({ items: [], read: [] });
+    expect(loadNotes('m1')).toEqual({ items: [], read: [], resolved: [] });
   });
 
   it('works when the storage throws', () => {
@@ -38,7 +38,7 @@ describe('notificationStorage', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(loadNotes('m1')).toEqual({ items: [], read: [] });
-    expect(() => saveNotes('m1', { items: [], read: [] })).not.toThrow();
+    expect(loadNotes('m1')).toEqual({ items: [], read: [], resolved: [] });
+    expect(() => saveNotes('m1', { items: [], read: [], resolved: [] })).not.toThrow();
   });
 });

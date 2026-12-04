@@ -17,6 +17,7 @@ export function NotificationRow({
           <span className={styles.tag} data-severity={n.severity}>
             {n.severity === 'critical' ? 'דחוף' : 'מידע'}
           </span>
+          {n.resolved && <span className={styles.tag}>טופל</span>}
           {!n.read && (
             <span className={styles.tag} data-new>
               חדש

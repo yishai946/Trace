@@ -75,3 +75,20 @@ export function notificationFromEvent(event: MissionEvent, receivedAt: string): 
       return null;
   }
 }
+
+/**
+ * The id of the notification an event settles, or null: the SOS was closed, or the report is handled, no longer a
+ * "located" one, or deleted. That notification stays in the list, marked as handled.
+ */
+export function resolvedNotificationId(event: MissionEvent): string | null {
+  switch (event.type) {
+    case 'sos.saved':
+      return event.sos.status === 'active' ? null : `sos:${event.sos.id}`;
+    case 'report.saved':
+      return isCriticalReport(event.report) ? null : `report:${event.report.id}`;
+    case 'report.deleted':
+      return `report:${event.reportId}`;
+    default:
+      return null;
+  }
+}

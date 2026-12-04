@@ -5,6 +5,7 @@ import { useRef, type ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
+import { SkipToPopups } from '../../mission/NotificationToast';
 import { MissionDetailsPage } from '../../pages/MissionDetailsPage';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
@@ -73,6 +74,7 @@ export function Desktop({
 
   return (
     <>
+      <SkipToPopups show={!!mission && notifications.popups.length > 0} />
       {mission ? (
         workspace
       ) : (

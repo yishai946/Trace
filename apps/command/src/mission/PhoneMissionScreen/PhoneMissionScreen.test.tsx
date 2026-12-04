@@ -14,6 +14,13 @@ import {
   sosClosed,
 } from '../fixtures';
 
+const SCREENS = {
+  reports: <div>מסך הדיווחים</div>,
+  messages: <div>מסך ההודעות</div>,
+  sos: <div>מסך ה-SOS</div>,
+  notifications: <div>מסך ההתראות</div>,
+};
+
 type Props = Parameters<typeof PhoneMissionScreen>[0];
 
 /** Holds which screen is showing, the way the console does. */
@@ -43,7 +50,6 @@ function renderScreen(props: Partial<Props> = {}) {
       renderSearch={(close) => <button onClick={close}>בחר מקום</button>}
       screen="map"
       onScreenChange={vi.fn()}
-      reportsScreen={<div>מסך הדיווחים</div>}
       reports={reports}
       reportsFailed={false}
       onOpenReport={onOpenReport}
@@ -51,9 +57,7 @@ function renderScreen(props: Partial<Props> = {}) {
       sosFailed={false}
       onRetrySos={vi.fn()}
       onOpenSos={onOpenSos}
-      sosScreen={<div>מסך ה-SOS</div>}
-      messagesScreen={<div>מסך ההודעות</div>}
-      notificationsScreen={<div>מסך ההתראות</div>}
+      screens={SCREENS}
       {...props}
     />,
   );
@@ -224,7 +228,6 @@ describe('PhoneMissionScreen', () => {
         renderSearch={() => null}
         screen="map"
         onScreenChange={vi.fn()}
-        reportsScreen={<div>מסך הדיווחים</div>}
         reports={reports}
         reportsFailed={false}
         onOpenReport={vi.fn()}
@@ -232,9 +235,7 @@ describe('PhoneMissionScreen', () => {
         sosFailed={false}
         onRetrySos={vi.fn()}
         onOpenSos={vi.fn()}
-        sosScreen={<div>מסך ה-SOS</div>}
-        messagesScreen={<div>מסך ההודעות</div>}
-        notificationsScreen={<div>מסך ההתראות</div>}
+        screens={SCREENS}
       />,
     );
     expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
@@ -380,7 +381,7 @@ describe('PhoneMissionScreen', () => {
     const notifications = (toasts: (typeof popup)[], unreadCount = toasts.length) => ({
       unreadCount,
       onOpenPage: vi.fn(),
-      popups: { toasts, onOpen: vi.fn(), onDismiss: vi.fn() },
+      popups: { toasts, onOpen: vi.fn(), onDismiss: vi.fn(), onOpenPage: vi.fn() },
     });
 
     it('shows the bell in the top bar with the unread count, and it opens the notifications', () => {

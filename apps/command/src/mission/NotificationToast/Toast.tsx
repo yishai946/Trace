@@ -25,6 +25,12 @@ export function Toast({ notification: n, compact, onOpen, onDismiss }: ToastProp
       role={critical ? 'alert' : 'status'}
       aria-label={critical ? 'התראה דחופה' : 'התראה חדשה'}
       {...hold}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        onDismiss(n.id);
+        // The popup is gone with the focus in it: the bell is where notifications are.
+        document.querySelector<HTMLElement>('[data-notification-bell]')?.focus();
+      }}
     >
       <div className={styles.text}>
         <b>{n.title}</b>

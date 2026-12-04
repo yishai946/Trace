@@ -1,5 +1,7 @@
 .stack {
   display: flex;
+  max-height: 50vh;
+  overflow-y: auto;
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
@@ -57,4 +59,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.stack:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+/* Out of sight until the keyboard reaches it, then over the top corner. */
+.skip {
+  position: absolute;
+  top: var(--space-4);
+  inset-inline-start: var(--space-4);
+  z-index: 5;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+  transform: translateY(-300%);
+}
+
+.skip:focus {
+  transform: none;
+  outline: var(--stroke-strong) solid var(--focus);
 }

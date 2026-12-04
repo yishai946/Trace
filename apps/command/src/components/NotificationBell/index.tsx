@@ -22,6 +22,7 @@ export function NotificationBell({ unreadCount, current, onPress, placement = 'b
         variant="icon"
         className={styles.bell}
         aria-label={label}
+        data-notification-bell
         aria-current={current ? 'page' : undefined}
         onPress={onPress}
       >

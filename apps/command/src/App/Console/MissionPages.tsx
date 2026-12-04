@@ -77,6 +77,7 @@ export function MissionPages({
             toasts={notifications.popups}
             onOpen={notifications.open}
             onDismiss={notifications.dismissPopup}
+            onOpenPage={notifications.openPage}
           />
         </>
       }
