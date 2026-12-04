@@ -3,6 +3,7 @@ import {
   REALTIME_PATH,
   type ClientToServerEvents,
   type Mission,
+  type MissionPolygon,
   type OwnMessage,
   type ServerToClientEvents,
 } from '@trace/schemas';
@@ -62,7 +63,15 @@ export function applyEvent(queryClient: QueryClient, event: MissionEvent): void 
   }
   applySharedEvent(queryClient, ownMission, event);
   // The alerts inside the app: an SOS sent to this searcher, a significant change of the details (UC-C14, UC-C03).
-  const alert = alertFromEvent(event, useSession.getState().participation?.id);
+  const participation = useSession.getState().participation;
+  const alert = alertFromEvent(event, {
+    ownParticipantId: participation?.id,
+    ownPolygonId: participation?.polygonId,
+    knownMessageIds: new Set(
+      queryClient.getQueryData<OwnMessage[]>(missionKeys.messages(event.missionId))?.map((m) => m.id),
+    ),
+    cachedPolygons: queryClient.getQueryData<MissionPolygon[]>(missionKeys.polygons(event.missionId)),
+  });
   if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
   else if (alert) useAlerts.getState().dismiss(alert.dismiss);
   switch (event.type) {

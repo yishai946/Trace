@@ -1,3 +1,4 @@
+import type { OwnParticipation } from '@trace/schemas';
 import { saveStep, savedSteps } from '../../offline/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '.';
@@ -85,9 +86,9 @@ describe('useSession', () => {
   });
 
   describe('the assignment notice', () => {
-    const ready = { id: 'p1', callsign: 7, status: 'assigned' as const, polygonId: 'a', taskStatus: 'ready' as const };
+    const ready: OwnParticipation = { id: 'p1', callsign: 7, status: 'assigned', polygonId: 'a', taskStatus: 'ready' };
     const notice = () => useSession.getState().assignmentNotice;
-    const update = (change: Partial<typeof ready> | { status: 'ended'; polygonId: null; taskStatus: null }) =>
+    const update = (change: Partial<OwnParticipation>) =>
       useSession.getState().updateParticipation({ ...ready, ...change });
 
     it('goes away once the task leaves "ready", so an old "moved" does not stay', () => {
