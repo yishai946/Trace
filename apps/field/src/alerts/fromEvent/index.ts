@@ -1,3 +1,4 @@
+import { isolate, ltr } from '../../i18n/rtl';
 import { detailChangesText } from '@trace/domain';
 import type { MissionEvent, MissionPolygon } from '@trace/schemas';
 import { routes } from '../../navigation/routes';
@@ -50,9 +51,9 @@ export function alertFromEvent(event: MissionEvent, ctx: AlertContext): AlertCha
     const id = `sos-${sos.id}`;
     if (sos.sender.participantId === ownParticipantId) return null;
     if (sos.status !== 'active') return { dismiss: id };
-    const where = sos.polygon ? ` בפוליגון ${sos.polygon.name}` : '';
-    const note = sos.message ? `: ${sos.message}` : '.';
-    const text = `${sos.sender.name} (${sos.sender.callsign}) הפעיל SOS${where}${note}`;
+    const where = sos.polygon ? ` בפוליגון ${isolate(sos.polygon.name)}` : '';
+    const note = sos.message ? `: ${isolate(sos.message)}` : '.';
+    const text = `${isolate(sos.sender.name)} (${ltr(sos.sender.callsign)}) הפעיל SOS${where}${note}`;
     // The SOS screen shows the searcher's own SOS only, so the alert itself carries what the recipient needs.
     return { raise: { id, kind: 'sos', title: 'SOS ממחפש אחר', text, href: null } };
   }

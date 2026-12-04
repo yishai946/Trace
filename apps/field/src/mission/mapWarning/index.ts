@@ -1,4 +1,5 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
+import { isolate, ltr } from '../../i18n/rtl';
 
 const isLowBattery = (level: number | null | undefined) => typeof level === 'number' && level < LOW_BATTERY_PERCENT;
 
@@ -12,7 +13,7 @@ export const OFFLINE = 'אין חיבור. המסלול, הדיווחים והת
 function endOfMission(located: boolean, stopped: string | null): string | null {
   const finish = 'הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.';
   if (located) return `הנעדר אותר והמסע הסתיים. ${finish}`;
-  return stopped ? `החיפוש הופסק: ${stopped}. ${finish}` : null;
+  return stopped ? `החיפוש הופסק: ${isolate(stopped)}. ${finish}` : null;
 }
 
 /**
@@ -54,7 +55,7 @@ export function mapWarning({
   const ended = endOfMission(missionLocated, missionStopped);
   if (ended) return { text: ended, action: null };
   if (missionPaused) {
-    return { text: 'החיפוש הושהה, חזרו ל־Rally Point.', action: null };
+    return { text: `החיפוש הושהה, חזרו ל־${ltr('Rally Point')}.`, action: null };
   }
   if (locatedWaiting) {
     return { text: 'דיווח "הנעדר אותר" עדיין לא הגיע למנהל. הוא יישלח אוטומטית כשהחיבור יחזור.', action: null };

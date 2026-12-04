@@ -1,7 +1,7 @@
 import { isInsidePolygon, formatLatLng, type LngLat } from '@trace/geo';
 import type { MissionPolygon, SightingSource } from '@trace/schemas';
 import { useState } from 'react';
-import { ltr } from '../../i18n/rtl';
+import { isolate, ltr } from '../../i18n/rtl';
 import { useCurrentFix } from '../../location/useCurrentFix';
 import { uuidv7 } from '../../outbox/uuidv7';
 import { clockOf, toSighting, type DraftErrors, type LocationMode } from '../../sightings/draft';
@@ -30,7 +30,7 @@ export function useSightingDraft({ missionId, polygons }: Input) {
   const polygon = position ? polygons.find((p) => isInsidePolygon(position, p.geometry)) : undefined;
 
   const meta = position
-    ? `${ltr(formatLatLng(position))}${polygon ? `, פוליגון ${polygon.name}` : ''}`
+    ? `${ltr(formatLatLng(position))}${polygon ? `, פוליגון ${isolate(polygon.name)}` : ''}`
     : mode === 'map'
       ? 'הקש על המפה במקום שבו נראה הנעדר.'
       : fix.state === 'locating'
