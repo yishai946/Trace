@@ -37,7 +37,12 @@ async function postFinishActivity() {
 export function useFinishActivity() {
   const mutation = useMutation({
     mutationFn: postFinishActivity,
-    onSettled: () => useSession.getState().setSelfFinishing(false),
+    onSettled: (_data, error) => {
+      // A request lost on the network may still have reached the server, whose end event then arrives late: it stays
+      // the searcher's own. Any other failure means the server refused, so a later removal is the commander's.
+      const lost = error instanceof ApiRequestError && error.code === 'NETWORK_ERROR';
+      if (!lost) useSession.getState().setSelfFinishing(false);
+    },
     // The answer belongs to the mission it was asked in: after a move to another mission it must not reach that session.
     onSuccess: ({ missionId, participation }) => {
       const session = useSession.getState();

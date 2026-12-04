@@ -14,6 +14,9 @@ export interface FieldAlert {
 
 interface AlertsState {
   alerts: FieldAlert[];
+  /** True while the messages screen is the one in front: the messages are already on it, so no pop-up is raised. */
+  messagesOpen: boolean;
+  setMessagesOpen: (open: boolean) => void;
   raise: (alert: FieldAlert) => void;
   dismiss: (id: string) => void;
   /** Drops every alert of one kind, e.g. the messages once the searcher opened the messages screen. */
@@ -30,7 +33,14 @@ interface AlertsState {
  */
 export const useAlerts = create<AlertsState>()((set) => ({
   alerts: [],
-  raise: (alert) => set((s) => ({ alerts: [alert, ...s.alerts.filter((a) => a.id !== alert.id)] })),
+  messagesOpen: false,
+  setMessagesOpen: (messagesOpen) => set({ messagesOpen }),
+  raise: (alert) =>
+    set((s) =>
+      alert.kind === 'message' && s.messagesOpen
+        ? s
+        : { alerts: [alert, ...s.alerts.filter((a) => a.id !== alert.id)] },
+    ),
   dismiss: (id) => set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
   dismissKind: (kind) => set((s) => ({ alerts: s.alerts.filter((a) => a.kind !== kind) })),
   clearMission: () => set({ alerts: [] }),
