@@ -1,6 +1,9 @@
 .screen {
   position: relative;
   height: 100%;
+
+  /* From the map's bottom edge up past the layers picker and the compass, jump and zoom column (6 buttons, padding, border). */
+  --map-controls-h: calc(var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--space-2) * 2 + 2px);
 }
 
 .appbar {
@@ -82,8 +85,8 @@
 }
 
 .scrolling {
-  /* A tall panel scrolls inside its own height and leaves the bottom strip (attribution, toolbar) free. */
-  bottom: calc(var(--space-6) * 2 + var(--header-h));
+  /* A tall panel scrolls inside its own height and stays above the layers picker and the navigation column at this edge. */
+  bottom: var(--map-controls-h);
 }
 
 .rallyPanel {

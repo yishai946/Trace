@@ -5,6 +5,9 @@
   /* As wide as the panels under it and the corner panels' offset, so none covers the navigation. */
   inline-size: var(--panel-end-w);
   max-inline-size: 100%;
+  /* Scrolls when the window is shorter than the menu. */
+  min-block-size: 0;
+  overflow-y: auto;
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);

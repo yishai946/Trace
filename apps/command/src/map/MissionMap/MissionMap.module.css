@@ -185,10 +185,10 @@
     inset-inline-end: var(--space-6);
     transform: none;
 
-    /* Never reach under the expanded bottom sheet (min(sheet height, 45%)); scroll instead. */
+    /* Never reach under the expanded bottom sheet (min(sheet height, 45%)) or the "+" button above it; scroll instead. */
     max-height: calc(
       100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-        var(--space-6) * 2
+        var(--space-6) * 3 - var(--control-h) - var(--touch-target)
     );
     overflow-y: auto;
   }
@@ -217,6 +217,13 @@
     bottom: auto;
     inset-inline-end: auto;
     inset-inline-start: var(--space-6);
+
+    /* Stops above the layers picker at the same edge; scrolls instead. */
+    max-height: calc(
+      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
+        var(--space-6) * 3 - var(--map-thumb)
+    );
+    overflow-y: auto;
   }
 
   /* Beside the toolbar column: one tool button plus its padding and border. */
