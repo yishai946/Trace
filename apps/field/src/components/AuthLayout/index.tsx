@@ -2,6 +2,7 @@ import { spacing, typography } from '@trace/design';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ltr } from '../../i18n/rtl';
 import { useTheme } from '../../theme';
 import { Steps } from '../Steps';
 import { TraceMark } from '../TraceMark';
@@ -29,7 +30,7 @@ export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <View style={styles.brand}>
             <TraceMark color={color.ink} />
-            <Text style={[typography.title, { color: color.ink }]}>TRACE Field</Text>
+            <Text style={[typography.title, { color: color.ink }]}>{ltr('TRACE Field')}</Text>
             <Text style={[typography.meta, { color: color.inkMuted }]}>מחפש שטח</Text>
           </View>
           {steps ? (

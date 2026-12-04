@@ -20,6 +20,7 @@ export function MissingPersonFields({ form, errors, photo, onPhoto, onChange }: 
       <div className={styles.nameAge}>
         <TextField
           label="שם הנעדר"
+          isRequired
           value={form.personName}
           onChange={(personName) => onChange({ personName })}
           isInvalid={!!errors.personName}

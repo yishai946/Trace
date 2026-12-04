@@ -4,6 +4,7 @@ import styles from './LoginPage.module.css';
 import { missingSignInFieldsMessage, signInErrorMessage, useSignIn } from '../../auth';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
+import { focusField } from '../../hooks/focusField';
 import { useOnline } from '../../hooks/useOnline';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { TraceMark } from '../../components/TraceMark';
@@ -24,7 +25,10 @@ export function LoginPage() {
     if (!online || signIn.isPending) return;
     const message = missingSignInFieldsMessage(email, password);
     setMissing(message);
-    if (message) return;
+    if (message) {
+      focusField(event.currentTarget, `input[name="${email.trim() ? 'password' : 'email'}"]`);
+      return;
+    }
     signIn.mutate({ email: email.trim(), password });
   };
 

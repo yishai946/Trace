@@ -14,7 +14,7 @@ import { getMission } from './missions.read';
 type Input = { missionId: string; commander: Actor };
 
 /** What the searchers read when the commander pauses and when they resume (UC-C15, decisions 20 and 64). */
-const PAUSED_MESSAGE = 'החיפוש הושהה. הפסיקו לחפש וחזרו ל־Rally Point. המעקב הבטיחותי נמשך.';
+const PAUSED_MESSAGE = 'החיפוש הושהה. הפסיקו לחפש וחזרו לנקודת הכינוס. המעקב הבטיחותי נמשך.';
 const RESUMED_MESSAGE = 'המסע חודש. כדי לחזור לחפש לחצו שוב "התחל חיפוש".';
 
 const CHANGES = {

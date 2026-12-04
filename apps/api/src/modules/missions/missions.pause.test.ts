@@ -105,7 +105,7 @@ describe('pause and resume a mission (UC-C15)', () => {
     );
     const [message] = await messagesOf();
     expect(message?.urgency).toBe('important');
-    expect(message?.body).toContain('Rally Point');
+    expect(message?.body).toContain('נקודת הכינוס');
   });
 
   it('keeps a task that is not searching: ready and finished stay as they are', async () => {

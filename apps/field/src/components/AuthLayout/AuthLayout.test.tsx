@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthLayout } from '.';
+import { ltr } from '../../i18n/rtl';
 import { usePreferences } from '../../state/preferences';
 import { TestProviders } from '../../test/providers';
 
@@ -22,7 +23,7 @@ describe('AuthLayout', () => {
 
   it('shows the brand and the caption', () => {
     render(layout, { wrapper: TestProviders });
-    expect(screen.getByText('TRACE Field')).toBeInTheDocument();
+    expect(screen.getByText(ltr('TRACE Field'))).toBeInTheDocument();
     expect(screen.getByText('מחפש שטח')).toBeInTheDocument();
     expect(screen.getByText(/נשמר/)).toBeInTheDocument();
   });
