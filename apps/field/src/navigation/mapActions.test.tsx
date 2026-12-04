@@ -13,6 +13,12 @@ vi.mock('../permissions/devicePermissions', () => ({
   requestPermission: async () => {},
 }));
 
+vi.mock('../mission/useFinishActivity', () => ({
+  useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
+}));
+vi.mock('../location/useCurrentFix', () => ({
+  useCurrentFix: () => ({ state: 'ready', fix: { position: [35.13, 31.78], accuracy: 5, at: 0 } }),
+}));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 const mapProps = vi.hoisted(() => ({ last: null as null | { area: MissionArea } }));

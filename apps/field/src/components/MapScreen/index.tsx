@@ -83,6 +83,7 @@ export function MapScreen() {
         polygons={polygons.data ?? []}
         hasMission={!!mission.data}
         missionPaused={missionPaused}
+        missionEnded={mission.data?.status === 'ended_located' || missionStopped !== null}
       />
     </View>
   );
