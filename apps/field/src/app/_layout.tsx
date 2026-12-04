@@ -7,6 +7,7 @@ import { ThemedStack } from '../components/ThemedStack';
 // (expo-task-manager); `useOutboxSync` is the hook that sends what is queued.
 import { useOutboxSync } from '../tracking';
 import { applyDocumentDirection } from '../i18n/rtl';
+import { useLeaveWhenRemoved } from '../navigation/useLeaveWhenRemoved';
 import { useNotifications } from '../notifications';
 import { initMonitoring } from '../monitoring';
 import { createQueryClient } from '../queryClient';
@@ -23,6 +24,8 @@ function RootLayout() {
   useOutboxSync();
   // Registers the push token after sign-in and opens the screen a tapped notification names (UC-C14).
   useNotifications();
+  // Removed from the mission while a report or sighting form is open: back to the map, which says so (UC-C18).
+  useLeaveWhenRemoved();
   useEffect(() => {
     if (Platform.OS === 'web') applyDocumentDirection(document);
     // Reads the session saved on the device; the start screen waits for it (UC-F01).
