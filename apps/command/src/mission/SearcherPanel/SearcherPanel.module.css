@@ -1,6 +1,8 @@
 /* Trace Console Inspector (.tc-panel, .tc-inspector__head, .tc-dl, .tc-actions), wireframe Cd09. */
 .panel {
-  overflow: hidden;
+  /* Scrolls inside the slot's height when the window is short. */
+  max-height: 100%;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);

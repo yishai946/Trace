@@ -75,7 +75,7 @@ export function WorkspacePanels({
 
   if (selected) {
     return (
-      <div className={styles.inspector}>
+      <div className={`${styles.inspector} ${styles.scrolling}`}>
         <PolygonInspector
           key={selected.id}
           polygon={selected}
