@@ -19,7 +19,7 @@ export function alertFromEvent(event: MissionEvent, ownParticipantId: string | u
     if (sos.sender.participantId === ownParticipantId) return null;
     if (sos.status !== 'active') return { dismiss: id };
     const where = sos.polygon ? ` בפוליגון ${isolate(sos.polygon.name)}` : '';
-    const note = sos.message ? `: ${sos.message}` : '.';
+    const note = sos.message ? `: ${isolate(sos.message)}` : '.';
     const text = `${isolate(sos.sender.name)} (${ltr(sos.sender.callsign)}) הפעיל SOS${where}${note}`;
     // The SOS screen shows the searcher's own SOS only, so the alert itself carries what the recipient needs.
     return { raise: { id, kind: 'sos', title: 'SOS ממחפש אחר', text, href: null } };
