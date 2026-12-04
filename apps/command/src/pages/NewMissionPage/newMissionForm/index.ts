@@ -40,6 +40,20 @@ export const MESSAGES = {
   rally: 'חסרה נקודת כינוס — חובה לפני יצירת המסע.',
 } as const;
 
+const FIELD_LABELS: Record<keyof FormErrors, string> = {
+  personName: 'שם הנעדר',
+  age: 'גיל',
+  lkp: 'LKP',
+  lkpObservedAt: 'תאריך ושעה שבהם נראה',
+  rally: 'נקודת כינוס',
+};
+
+/** One line, shown beside the create button, naming the fields to fix; null when there is nothing to fix. */
+export function errorsSummary(errors: FormErrors): string | null {
+  const labels = (Object.keys(FIELD_LABELS) as (keyof FormErrors)[]).filter((key) => errors[key]);
+  return labels.length > 0 ? `יש להשלים: ${labels.map((key) => FIELD_LABELS[key]).join(', ')}.` : null;
+}
+
 /** The mission's name: the one typed in the title, or else the missing person's name. */
 export const missionName = (form: Pick<NewMissionForm, 'name' | 'personName'>) =>
   form.name.trim() || form.personName.trim();
