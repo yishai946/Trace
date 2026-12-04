@@ -1,4 +1,4 @@
-import { localDateTimeOf } from '@trace/domain';
+import { israelDateTimeOf } from '@trace/domain';
 import type { Mission, UpdateMissionDetailsBody } from '@trace/schemas';
 import { ApiRequestError } from '../../../api';
 import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
@@ -25,7 +25,7 @@ export const PHOTO_SAVE_FAILED = 'הפרטים נשמרו, אבל התמונה �
 
 /** An ISO time as a datetime-local value in the commander's time zone: `YYYY-MM-DDTHH:mm`. Empty for null. */
 export function toLocalInput(iso: string | null): string {
-  return iso ? localDateTimeOf(new Date(iso)) : '';
+  return iso ? israelDateTimeOf(new Date(iso)) : '';
 }
 
 /** The form filled with the mission as saved. Missing values are empty. */

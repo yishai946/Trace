@@ -27,7 +27,7 @@ describe('toCreateBody', () => {
   it('converts the local time to an instant and trims the description', () => {
     expect(toCreateBody(complete)).toEqual({
       position: { type: 'Point', coordinates: [35.14, 31.77] },
-      observedAt: new Date('2026-10-03T14:22').toISOString(),
+      observedAt: '2026-10-03T11:22:00.000Z',
       source: 'witness',
       description: 'מטייל ראה אדם',
     });
@@ -44,6 +44,6 @@ describe('toCreateBody', () => {
 
 describe('nowLocal', () => {
   it('writes the local date and time to the minute', () => {
-    expect(nowLocal(new Date(2026, 9, 3, 7, 5, 30))).toBe('2026-10-03T07:05');
+    expect(nowLocal(new Date('2026-10-03T04:05:30Z'))).toBe('2026-10-03T07:05');
   });
 });
