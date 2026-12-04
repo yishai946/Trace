@@ -91,7 +91,7 @@ describe('WaitingForAssignment', () => {
       person.getByText(new RegExp(`נעלם .*${formatTime(mission.missingPerson.disappearedAt!)}`)),
     ).toBeInTheDocument();
     expect(person.getByText('מעיל חום, כובע צמר אפור, מקל הליכה')).toBeInTheDocument();
-    expect(map.getByText(`LKP ${formatTime(mission.lkp!.observedAt)}`)).toBeInTheDocument();
+    expect(map.getByText(`נראה לאחרונה ${formatTime(mission.lkp!.observedAt)}`)).toBeInTheDocument();
     expect(map.getByText('כינוס')).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe('WaitingForAssignment', () => {
 
     expect(screen.getByRole('heading', { name: 'מסע 0412' })).toBeInTheDocument();
     expect(screen.getByText('שם הנעדר לא הוזן')).toBeInTheDocument();
-    expect(screen.queryByText(/LKP/)).toBeNull();
+    expect(screen.queryByText(/נראה לאחרונה/)).toBeNull();
   });
 
   it.each(['night', 'day'] as const)('works in %s', (id) => {

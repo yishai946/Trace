@@ -62,11 +62,11 @@ export function LkpPanel({
   const writable = canChangeLkp(mission.status);
 
   return (
-    <aside className={styles.panel} aria-label="LKP ותצפיות">
+    <aside className={styles.panel} aria-label="נראה לאחרונה ותצפיות">
       <div className={`${styles.section} ${styles.head}`}>
         <div className={styles.titles}>
-          <div className={styles.name}>LKP ותצפיות</div>
-          <div className={styles.sub}>LKP אחד פעיל, {sightings?.length ?? 0} תצפיות</div>
+          <div className={styles.name}>נראה לאחרונה ותצפיות</div>
+          <div className={styles.sub}>נקודה אחת פעילה, {sightings?.length ?? 0} תצפיות</div>
         </div>
         <Button variant="icon" aria-label="סגור" onPress={onClose}>
           ×
