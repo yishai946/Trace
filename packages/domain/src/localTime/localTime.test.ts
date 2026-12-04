@@ -49,6 +49,11 @@ describe('israelDateTimeToIso', () => {
     expect(israelDateTimeToIso(israelDateTimeOf(new Date(iso)))).toBe(iso);
   });
 
+  it('moves a time the spring change skips forward, and reads a repeated autumn time as the first', () => {
+    expect(israelDateTimeToIso('2026-03-27T02:30')).toBe('2026-03-27T00:30:00.000Z');
+    expect(israelDateTimeToIso('2026-10-25T01:30')).toBe('2026-10-24T22:30:00.000Z');
+  });
+
   it('throws for an invalid value', () => {
     expect(() => israelDateTimeToIso('')).toThrow(RangeError);
     expect(() => israelDateTimeToIso('nope')).toThrow(RangeError);

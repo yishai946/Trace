@@ -30,16 +30,17 @@ export function israelDateTimeOf(date: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }
 
-/** A `YYYY-MM-DDTHH:mm` wall clock in Israel as an ISO instant. Throws a RangeError when it is not a valid date and time, like `Date#toISOString`. */
+/** A `YYYY-MM-DDTHH:mm` wall clock in Israel as an ISO instant. Throws a RangeError when it is not a date and time. A time that happens twice when the clocks go back reads as the first; one the clocks skip moves forward an hour. */
 export function israelDateTimeToIso(value: string): string {
   const asUtc = Date.parse(`${value}:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || Number.isNaN(asUtc)) {
     throw new RangeError(`Not a date and time in Israel: ${value}`);
   }
   // Israel is 2 or 3 hours ahead of UTC; the guess that reads back as the same wall clock is the instant.
-  for (const hours of [2, 3]) {
+  for (const hours of [3, 2]) {
     const guess = new Date(asUtc - hours * 3_600_000);
     if (israelDateTimeOf(guess) === value) return guess.toISOString();
   }
-  throw new RangeError(`Not a date and time in Israel: ${value}`);
+  // A wall clock the spring change skips (02:30 on that night) moves forward an hour, like `Date` does.
+  return new Date(asUtc - 2 * 3_600_000).toISOString();
 }
