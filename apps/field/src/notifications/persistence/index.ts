@@ -2,16 +2,17 @@ import { MissionStatus } from '@trace/schemas';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { z } from 'zod';
 import { useSession } from '../../state/session';
-import { useNotificationCenter, type SavedCenter } from '../center';
+import { routes } from '../../navigation/routes';
+import { NOTIFICATION_KINDS, useNotificationCenter, type SavedCenter } from '../center';
 
 const Saved = z.object({
   items: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(['sos', 'details', 'message', 'lkp', 'boundary', 'assignment', 'mission']),
+      kind: z.enum(NOTIFICATION_KINDS),
       title: z.string(),
       text: z.string(),
-      href: z.enum(['/sos', '/missing-person', '/messages', '/map']).nullable(),
+      href: z.enum([routes.sos, routes.missingPerson, routes.messages, routes.map]).nullable(),
       occurredAt: z.string(),
     }),
   ),
@@ -67,7 +68,8 @@ export function clearSavedNotifications(): Promise<void> {
   }).catch(() => undefined);
 }
 
-async function load(missionId: string): Promise<SavedCenter | null> {
+/** The saved notifications of the mission, null when there are none, undefined when the device could not be read. */
+async function load(missionId: string): Promise<SavedCenter | null | undefined> {
   try {
     await writes;
     const db = await database();
@@ -78,7 +80,7 @@ async function load(missionId: string): Promise<SavedCenter | null> {
     const saved = Saved.safeParse(JSON.parse(row.data));
     return saved.success ? saved.data : null;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -98,6 +100,11 @@ export function restoreNotifications(missionId: string): Promise<void> {
   if (restoring?.missionId === missionId) return restoring.done;
   const done = load(missionId).then((saved) => {
     if (restoring?.missionId !== missionId) return;
+    // A device that could not be read is not "nothing saved": nothing is written over it, and the next call tries again.
+    if (saved === undefined) {
+      restoring = null;
+      return;
+    }
     if (saved) useNotificationCenter.getState().restore(saved);
     restoredFor = missionId;
   });

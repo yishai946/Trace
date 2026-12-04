@@ -5,7 +5,8 @@ import { missionKeys } from '../../mission/queries';
 import { useSession } from '../../state/session';
 import { useNotificationCenter } from '../center';
 import { missionBaseline } from '../missed';
-import { announceMissionChanges, announceParticipationChange } from '.';
+import { makeSos } from '../../sos/fixtures';
+import { announceMissionChanges, announceParticipationChange, handleClosedSos } from '.';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
 const now = '2026-12-04T10:00:00.000Z';
@@ -95,5 +96,18 @@ describe('announceParticipationChange', () => {
     useSession.setState({ participation: own({ status: 'assigned' }) });
     announceParticipationChange(client, missionId, own({ status: 'ended' }), now);
     expect(center().items[0]?.title).toBe('הפעילות שלך הסתיימה');
+  });
+});
+
+describe('handleClosedSos', () => {
+  it('handles the notification of an SOS that was closed while the phone was away, and only that', () => {
+    const closed = makeSos({ status: 'closed' });
+    const active = makeSos({ id: 'other', status: 'active' });
+    for (const sos of [closed, active]) {
+      center().add({ id: `sos-${sos.id}`, kind: 'sos', title: 't', text: 'x', href: null, occurredAt: now });
+    }
+    client.setQueryData(missionKeys.sos(missionId), [closed, active]);
+    handleClosedSos(client, missionId);
+    expect(center().read).toEqual([`sos-${closed.id}`]);
   });
 });

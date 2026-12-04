@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Mission, MissionPolygon, OwnParticipation } from '@trace/schemas';
+import type { Mission, MissionPolygon, OwnParticipation, Sos } from '@trace/schemas';
 import { missionKeys } from '../../mission/queries';
 import { useSession } from '../../state/session';
 import { useNotificationCenter } from '../center';
@@ -30,5 +30,13 @@ export function announceParticipationChange(
   const center = useNotificationCenter.getState();
   for (const notification of participationNotifications(participation, after, { now, selfFinishing, cachedPolygons })) {
     center.add(notification);
+  }
+}
+
+/** An SOS closed while the phone was away is not replayed: its notification is handled once the list is read again. */
+export function handleClosedSos(queryClient: QueryClient, missionId: string): void {
+  const center = useNotificationCenter.getState();
+  for (const sos of queryClient.getQueryData<Sos[]>(missionKeys.sos(missionId)) ?? []) {
+    if (sos.status !== 'active') center.handle(`sos-${sos.id}`);
   }
 }

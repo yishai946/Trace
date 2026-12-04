@@ -3,7 +3,6 @@ import {
   REALTIME_PATH,
   type ClientToServerEvents,
   type Mission,
-  type MissionPolygon,
   type OwnMessage,
   type ServerToClientEvents,
 } from '@trace/schemas';
@@ -11,13 +10,10 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { applySharedEvent, updateOpened, type MissionCacheShape } from '@trace/mission-cache';
 import { useEffect } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { alertFromEvent } from '../alerts/fromEvent';
 import { useAlerts } from '../alerts';
 import { apiBaseUrl } from '../api';
 import { useNotificationCenter } from '../notifications/center';
-import { announceMissionChanges, announceParticipationChange } from '../notifications/catchUp';
-import { notificationsFromEvent } from '../notifications/fromEvent';
-import { missionBaseline } from '../notifications/missed';
+import { announceMissionChanges, announceParticipationChange, handleClosedSos } from '../notifications/catchUp';
 import { forgetRestored, restoreNotifications } from '../notifications/persistence';
 import { fetchOwnParticipation, missionKeys } from '../mission/queries';
 import { upsertMessage } from '../messages/messageList';
@@ -26,6 +22,7 @@ import { requestOfflineRefresh } from '../offline/refreshPackage';
 import { clearOfflinePackages } from '../offline/store';
 import { syncOutbox } from '../tracking';
 import { onForeground } from './foreground';
+import { raiseAlertFor } from './raiseAlert';
 
 /** The events that change what the offline package holds: the mission (details, LKP, rally point, photo) and the polygons. */
 const PACKAGE_EVENTS: ReadonlySet<MissionEvent['type']> = new Set([
@@ -58,41 +55,6 @@ const ownMission: MissionCacheShape = {
   replaceMission: (queryClient, missionId, mission) =>
     queryClient.setQueryData<Mission>(missionKeys.mission(missionId), mission),
 };
-
-/**
- * The in-app alerts (an SOS sent to this searcher, a message, a new LKP, a change of the details or of their polygon)
- * and the notifications of the page, which also hold what the commander did to the searcher and to the mission.
- * `missionBefore` is the mission as the phone had it before the event changed it.
- */
-function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, missionBefore: Mission | undefined): void {
-  const { participation, selfFinishing } = useSession.getState();
-  const messages = queryClient.getQueryData<OwnMessage[]>(missionKeys.messages(event.missionId));
-  const context = {
-    ownParticipantId: participation?.id,
-    ownPolygonId: participation?.polygonId,
-    knownMessageIds: new Set(messages?.map((message) => message.id)),
-    cachedPolygons: queryClient.getQueryData<MissionPolygon[]>(missionKeys.polygons(event.missionId)),
-  };
-  const alert = alertFromEvent(event, context);
-  if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
-  else if (alert) {
-    useAlerts.getState().dismiss(alert.dismiss);
-    // What the alert announced is over (a closed SOS): its notification is handled.
-    useNotificationCenter.getState().handle(alert.dismiss);
-  }
-  const notifications = notificationsFromEvent(event, {
-    ...context,
-    now: new Date().toISOString(),
-    participation,
-    selfFinishing,
-    missionStatus: missionBefore?.status,
-  });
-  for (const notification of notifications) useNotificationCenter.getState().add(notification);
-  // What the phone knows of the mission now: the next read tells what changed after this.
-  const missionAfter = queryClient.getQueryData<Mission>(missionKeys.mission(event.missionId));
-  if (missionAfter && MISSION_EVENTS.has(event.type))
-    useNotificationCenter.getState().setBaseline(missionBaseline(missionAfter));
-}
 
 /** Applies a mission event to the cached data, so the screens and the map change at once. */
 export function applyEvent(queryClient: QueryClient, event: MissionEvent): void {
@@ -179,7 +141,9 @@ export function useMissionLive(): void {
     // The updates the commander made while the phone was away; events sent meanwhile are not replayed.
     const download = () => {
       if (closed) return;
-      const missionRead = queryClient.invalidateQueries({ queryKey: missionKeys.mission(missionId) });
+      void queryClient.invalidateQueries({ queryKey: missionKeys.mission(missionId) });
+      // The mission itself is read at once, also when no screen watches it, to tell what changed while away.
+      const missionRead = queryClient.refetchQueries({ queryKey: missionKeys.mission(missionId), exact: true });
       // What the commander did while the phone was away (a pause, an end, a new LKP) is told once it is read.
       void Promise.all([restoreNotifications(missionId), missionRead]).then(
         () => !closed && announceMissionChanges(queryClient, missionId, new Date().toISOString()),
@@ -188,7 +152,9 @@ export function useMissionLive(): void {
       // Edits made while the phone was offline are not replayed: bring the saved package up to date (UC-F03).
       refreshPackage();
       // An SOS sent or closed while away is not replayed either.
-      void queryClient.invalidateQueries({ queryKey: missionKeys.sos(missionId) });
+      void queryClient
+        .invalidateQueries({ queryKey: missionKeys.sos(missionId) })
+        .then(() => !closed && handleClosedSos(queryClient, missionId));
       // A message sent while away is not replayed either (decision 77).
       void queryClient.invalidateQueries({ queryKey: missionKeys.messages(missionId) });
       // An assignment made while away is not replayed either. The answer is dropped if the screen closed, the

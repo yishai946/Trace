@@ -1,11 +1,23 @@
-import type { Mission } from '@trace/schemas';
+import type { Lkp, Mission, MissionEvent } from '@trace/schemas';
 import { routes } from '../../navigation/routes';
 import type { FieldNotification, MissionBaseline } from '../center';
 import { missionStatusNotifications } from '../fromEvent';
 
+/** The LKP by what makes it a different one, so the same LKP read two ways (an event, a fetch) compares equal. */
+function lkpKey(lkp: Lkp | null | undefined): string | null {
+  return lkp ? `${lkp.observedAt}@${lkp.position.coordinates.join(',')}` : null;
+}
+
 /** What the phone knows of the mission now, to compare with after the next read. */
 export function missionBaseline(mission: Mission): MissionBaseline {
-  return { status: mission.status, lkp: mission.lkp ? JSON.stringify(mission.lkp) : null };
+  return { status: mission.status, lkp: lkpKey(mission.lkp) };
+}
+
+/** What the phone knows of the mission after a live event; null when the event says nothing new or the phone knew nothing. */
+export function baselineAfterEvent(event: MissionEvent, current: MissionBaseline | null): MissionBaseline | null {
+  if (event.type === 'mission.updated') return missionBaseline(event.mission);
+  if (event.type === 'lkp.changed' && current) return { ...current, lkp: lkpKey(event.lkp) };
+  return null;
 }
 
 /**
@@ -19,7 +31,7 @@ export function missedMissionNotifications(
   now: string,
 ): FieldNotification[] {
   if (!baseline) return [];
-  const lkpChanged = !!mission.lkp && JSON.stringify(mission.lkp) !== baseline.lkp;
+  const lkpChanged = !!mission.lkp && lkpKey(mission.lkp) !== baseline.lkp;
   const lkp: FieldNotification[] = lkpChanged
     ? [
         {

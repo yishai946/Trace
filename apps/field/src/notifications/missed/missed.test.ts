@@ -1,6 +1,6 @@
 import type { Mission } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { missedMissionNotifications, missionBaseline } from '.';
+import { baselineAfterEvent, missedMissionNotifications, missionBaseline } from '.';
 
 const now = '2026-12-04T10:00:00.000Z';
 const lkp = { position: { type: 'Point' as const, coordinates: [35.14, 31.77] as [number, number] }, observedAt: now };
@@ -67,5 +67,31 @@ describe('missedMissionNotifications', () => {
     const all = missedMissionNotifications(missionBaseline(mission()), changed, now);
     expect(all.map((n) => n.kind).sort()).toEqual(['lkp', 'mission']);
     expect(new Set(all.map((n) => n.id)).size).toBe(2);
+  });
+});
+
+describe('the same LKP read two ways', () => {
+  it('is not news: the key order and the extra fields do not matter', () => {
+    const baseline = missionBaseline(mission());
+    const reordered = {
+      observedAt: lkp.observedAt,
+      position: { coordinates: lkp.position.coordinates, type: 'Point' as const },
+    };
+    expect(missedMissionNotifications(baseline, mission({ lkp: reordered }), now)).toEqual([]);
+  });
+});
+
+describe('baselineAfterEvent', () => {
+  const missionId = '00000000-0000-4000-8000-000000000001';
+  it('takes the mission of an update, and the LKP of a change when the phone knew the mission', () => {
+    expect(
+      baselineAfterEvent({ type: 'mission.updated', missionId, mission: mission({ status: 'paused' }) }, null),
+    ).toMatchObject({
+      status: 'paused',
+    });
+    const current = missionBaseline(mission());
+    const moved = { ...lkp, observedAt: '2026-12-04T09:00:00.000Z' };
+    expect(baselineAfterEvent({ type: 'lkp.changed', missionId, lkp: moved }, current)?.lkp).toContain('09:00:00');
+    expect(baselineAfterEvent({ type: 'lkp.changed', missionId, lkp: moved }, null)).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as sqlite from '../../test/sqlite';
 import { useSession } from '../../state/session';
 import { useNotificationCenter, type FieldNotification } from '../center';
 import { clearSavedNotifications, forgetRestored, restoreNotifications, startPersisting } from '.';
@@ -84,5 +85,26 @@ describe('the saved notifications', () => {
     await clearSavedNotifications();
     await restart();
     expect(center().items).toEqual([]);
+  });
+
+  it('are not overwritten when the device could not be read: the next read tries again', async () => {
+    await restoreNotifications(missionId);
+    center().add(note('a'));
+    await settle();
+    stop();
+    useNotificationCenter.setState(useNotificationCenter.getInitialState());
+    forgetRestored();
+    const open = vi.spyOn(sqlite, 'openDatabaseAsync').mockRejectedValueOnce(new Error('busy'));
+    stop = startPersisting();
+    await restoreNotifications(missionId);
+    center().add(note('fresh'));
+    await settle();
+    open.mockRestore();
+    await restoreNotifications(missionId);
+    expect(
+      center()
+        .items.map((n) => n.id)
+        .sort(),
+    ).toEqual(['a', 'fresh']);
   });
 });

@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import type { MissionStatus } from '@trace/schemas';
 import type { FieldAlert } from '../../alerts';
 
+/** Every kind of notification: the alerts' kinds and what the commander did to the searcher or the mission. */
+export const NOTIFICATION_KINDS = ['sos', 'details', 'message', 'lkp', 'boundary', 'assignment', 'mission'] as const;
+
 /** The newest this many notifications are kept for the mission. */
 export const MAX_NOTIFICATIONS = 100;
 
@@ -9,7 +12,7 @@ export const MAX_NOTIFICATIONS = 100;
 export interface FieldNotification {
   /** Stable per event, so the same event arriving twice is one notification. */
   id: string;
-  kind: FieldAlert['kind'] | 'assignment' | 'mission';
+  kind: (typeof NOTIFICATION_KINDS)[number];
   title: string;
   text: string;
   /** The screen the notification opens, or null when there is nothing more to see. */
