@@ -9,6 +9,7 @@ import { PlaceSearch } from '../../map/PlaceSearch';
 import { outsideSearchers } from '../../mission/outsideSearchers';
 import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
 import { safetyWarnings } from '../../mission/safetyWarnings';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { phoneScreenOf } from '../../mission/phoneScreen';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
@@ -30,6 +31,7 @@ interface PhoneMissionProps {
   reportActions: ReportActions;
   sosActions: SosActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
 }
@@ -47,6 +49,7 @@ export function PhoneMission({
   reportActions,
   sosActions,
   messageSending,
+  arrivals,
   onPlaceFound,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
@@ -82,6 +85,7 @@ export function PhoneMission({
         polygons,
         missionEnded: isMissionEnded(mission.status),
       })}
+      arrivals={arrivals}
       control={{
         open: nav.panel === 'control',
         onOpenChange: (open) => (open ? nav.openControl() : nav.setPanelOpen('control', false)),
