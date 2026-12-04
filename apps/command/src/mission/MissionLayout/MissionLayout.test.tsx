@@ -1,25 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MissionLayout } from '.';
 import type { MissionView } from '../MissionNav';
 
 function Harness() {
   const [view, setView] = useState<MissionView>('map');
   return (
-    <MissionLayout
-      missionName="מסע 0412"
-      view={view}
-      onNavigate={setView}
-      joinPanel={null}
-      sidePanel={<p>רשימת מחפשים</p>}
-    >
+    <MissionLayout missionName="מסע 0412" view={view} onNavigate={setView}>
       {view === 'timeline' && <p>ציר הזמן</p>}
     </MissionLayout>
   );
 }
 
 describe('MissionLayout', () => {
+  afterEach(() => localStorage.clear());
+
   it('keeps the same navigation link, and its focus, when the view changes', () => {
     render(<Harness />);
 
@@ -39,11 +35,18 @@ describe('MissionLayout', () => {
     expect(map.getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows the side panel on the map view only', () => {
-    render(<Harness />);
-    expect(screen.getByText('רשימת מחפשים')).toBeTruthy();
+  it('collapses the navigation to icons and remembers it on this device', () => {
+    const { unmount } = render(<Harness />);
+    const nav = screen.getByRole('navigation', { name: 'ניווט מסע' });
+    expect(nav).not.toHaveAttribute('data-collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'כיווץ התפריט' }));
+    expect(nav).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByRole('link', { name: 'ציר זמן' })).toBeInTheDocument();
+    unmount();
 
-    fireEvent.click(screen.getByRole('link', { name: 'ציר זמן' }));
-    expect(screen.queryByText('רשימת מחפשים')).toBeNull();
+    render(<Harness />);
+    expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toHaveAttribute('data-collapsed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'הרחבת התפריט' }));
+    expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).not.toHaveAttribute('data-collapsed');
   });
 });

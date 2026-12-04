@@ -1,5 +1,5 @@
 import type { MissionStatus } from '@trace/domain';
-import type { MissionView } from '../../mission/MissionNav';
+import { MAP_VIEWS, type MissionView } from '../../mission/MissionNav';
 import { SecondaryAlerts, type ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { SosAlert } from '../../mission/SosAlert';
 import type { MissionData } from './useMissionData';
@@ -23,7 +23,7 @@ export function PageAlerts({
   status: MissionStatus;
   onResume?: () => void;
 }) {
-  if (view === 'map') return null;
+  if (MAP_VIEWS.includes(view)) return null;
   return (
     <>
       {view !== 'sos' && (

@@ -1,3 +1,4 @@
+import { isolate } from '../i18n/rtl';
 import { STOP_REASON_LABELS } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 
@@ -17,7 +18,7 @@ export function endedOutcome(mission: Mission): { word: string; result: string; 
   if (mission.located) return { word: 'אותר', result: 'הנעדר אותר', endedAt: mission.located.endedAt };
   if (mission.stopped) {
     const reason = STOP_REASON_LABELS[mission.stopped.reason];
-    return { word: 'הופסק', result: `החיפוש הופסק: ${reason}`, endedAt: mission.stopped.endedAt };
+    return { word: 'הופסק', result: `החיפוש הופסק: ${isolate(reason)}`, endedAt: mission.stopped.endedAt };
   }
   return { word: 'הסתיים', result: 'המסע הסתיים', endedAt: null };
 }

@@ -1,3 +1,4 @@
+import { isolate } from '../../i18n/rtl';
 import { spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -58,7 +59,7 @@ export function ReportsScreen() {
 
   return (
     <Screen
-      title={screen.polygonName ? `דיווחים, פוליגון ${screen.polygonName}` : 'דיווחים'}
+      title={screen.polygonName ? `דיווחים, פוליגון ${isolate(screen.polygonName)}` : 'דיווחים'}
       tabbed
       scroll={view === 'list'}
       action={<ViewToggle value={view} onChange={screen.setView} />}

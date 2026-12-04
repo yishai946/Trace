@@ -7,6 +7,7 @@ import { ProfileMenu } from '../../components/ProfileMenu';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { geometryFocus } from '../../map/focusTargets';
 import type { MapFocus } from '../../map/MissionMap';
+import { MAP_VIEWS } from '../../mission/MissionNav';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
 import { SosDialog } from '../../mission/SosDialog';
@@ -56,7 +57,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   };
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
-  const showMap = nav.view === 'map' || (phone && phoneScreenOf(nav.view) === 'map');
+  const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
   const workspace = shown && showMap && (
     <MapSlot
       nav={nav}
