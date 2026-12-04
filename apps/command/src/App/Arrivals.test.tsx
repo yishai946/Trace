@@ -67,6 +67,8 @@ describe('App: what is new', () => {
     fireEvent.click(screen.getByRole('link', { name: /לוח מבצעי/ }));
     expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /דיווחים, .* חדשים/ })).not.toBeInTheDocument();
+    // Coming back to the map is how the sighting is seen.
+    expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument();
   });
 
   it('marks a sighting seen when the commander opens it from the banner', async () => {

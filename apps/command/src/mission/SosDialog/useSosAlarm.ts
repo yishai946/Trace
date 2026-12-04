@@ -18,13 +18,18 @@ export function useSosAlarm(sosId: string | undefined) {
   useEffect(() => {
     if (!sosId || !soundOn) return;
     playSosAlarm();
+    // Still locked: the first beep comes with the click that unlocks it.
+    const removeUnlock = installAlarmUnlock(playSosAlarm);
     let repeats = 0;
     const timer = setInterval(() => {
       repeats += 1;
       playSosAlarm();
       if (repeats >= MAX_REPEATS) clearInterval(timer);
     }, REPEAT_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      removeUnlock();
+    };
   }, [sosId, soundOn]);
 
   return {

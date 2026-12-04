@@ -1,7 +1,7 @@
 import type { MissionStatus } from '@trace/domain';
-import { ArrivalAlert } from '../ArrivalAlert';
-import type { Arrival } from '../arrivals';
-import { PausedAlert } from '../PausedAlert';
+import { ArrivalAlert } from './ArrivalAlert';
+import type { Arrival } from './arrivals';
+import { PausedAlert } from './PausedAlert';
 
 /** What the arrival banner needs: the arrivals to show and what the commander can do with them. */
 export interface ArrivalFeed {

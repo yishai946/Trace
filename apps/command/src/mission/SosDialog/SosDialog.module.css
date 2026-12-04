@@ -98,3 +98,8 @@
   unicode-bidi: isolate;
   font-variant-numeric: tabular-nums;
 }
+
+/* The sound choice is tapped on a phone: a full touch target. */
+.dialog .sound {
+  min-height: var(--touch-target);
+}

@@ -29,13 +29,17 @@ export function writeSosSound(on: boolean): void {
 /**
  * A browser lets a page make sound only after the person acted on it, so the sound is unlocked by the first click or
  * key press of the commander. Until then the alarm is silent; the blocking dialog is what cannot be missed.
+ * `onUnlocked` runs when that click is what made sound possible, so a waiting SOS beeps at once.
  * Returns the function that removes the listeners.
  */
-export function installAlarmUnlock(): () => void {
+export function installAlarmUnlock(onUnlocked?: () => void): () => void {
   const unlock = () => {
     if (typeof AudioContext === 'undefined') return;
+    const wasRunning = context?.state === 'running';
     context ??= new AudioContext();
-    void context.resume();
+    void context.resume().then(() => {
+      if (!wasRunning) onUnlocked?.();
+    });
   };
   const events = ['pointerdown', 'keydown'] as const;
   events.forEach((event) => window.addEventListener(event, unlock, { once: true }));

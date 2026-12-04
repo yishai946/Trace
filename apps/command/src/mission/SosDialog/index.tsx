@@ -26,7 +26,7 @@ export interface SosDialogProps {
 export function SosDialog({ missionId, sos, onOpen }: SosDialogProps) {
   const acknowledged = useStoredIds('sosAck', missionId);
   const waiting = (sos ?? []).filter((s) => s.status === 'active' && !acknowledged.ids.has(s.id));
-  const latest = acknowledged.ready ? waiting[0] : undefined;
+  const latest = waiting[0];
   const alarm = useSosAlarm(latest?.id);
   if (!latest) return null;
   const { callsign, name } = latest.sender;
@@ -69,7 +69,7 @@ export function SosDialog({ missionId, sos, onOpen }: SosDialogProps) {
               פתח SOS
             </Button>
             <Button onPress={acknowledge}>ראיתי</Button>
-            <Checkbox isSelected={alarm.soundOn} onChange={alarm.setSoundOn}>
+            <Checkbox className={styles.sound} isSelected={alarm.soundOn} onChange={alarm.setSoundOn}>
               צליל התראה
             </Checkbox>
           </div>
