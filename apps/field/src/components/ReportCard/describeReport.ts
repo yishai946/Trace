@@ -1,5 +1,5 @@
 import { formatCallsign } from '@trace/domain';
-import { ltr } from '../../i18n/rtl';
+import { isolate, ltr } from '../../i18n/rtl';
 import { formatDistance, type ReportItem } from '../../reports/reportItems';
 
 const COORDINATE_DIGITS = 4;
@@ -8,8 +8,8 @@ const COORDINATE_DIGITS = 4;
 export function describeReport(item: ReportItem): { place: string; label: string } {
   const [lng, lat] = item.position;
   const place = [
-    `${ltr(lat.toFixed(COORDINATE_DIGITS))}, ${ltr(lng.toFixed(COORDINATE_DIGITS))}`,
-    item.polygonName ? `פוליגון ${item.polygonName}` : null,
+    ltr(`${lat.toFixed(COORDINATE_DIGITS)}, ${lng.toFixed(COORDINATE_DIGITS)}`),
+    item.polygonName ? `פוליגון ${isolate(item.polygonName)}` : null,
   ]
     .filter(Boolean)
     .join(', ');
