@@ -40,6 +40,16 @@ describe('MessagesScreen', () => {
     expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['lkp']);
   });
 
+  it('raises no message pop-up while it is open, and again after it is left', () => {
+    useAlerts.setState(useAlerts.getInitialState());
+    const view = show(() => new Promise(() => undefined));
+    expect(useAlerts.getState().messagesOpen).toBe(true);
+    useAlerts.getState().raise({ id: 'message-3', kind: 'message', title: 't', text: 'x', href: null });
+    expect(useAlerts.getState().alerts).toEqual([]);
+    view.unmount();
+    expect(useAlerts.getState().messagesOpen).toBe(false);
+  });
+
   it('says it is loading', () => {
     show(() => new Promise(() => undefined));
     expect(screen.getByRole('status')).toHaveTextContent('טוען הודעות…');
