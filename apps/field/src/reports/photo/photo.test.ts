@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { takeReportPhoto } from '.';
+import { isCameraAvailable, takeReportPhoto } from '.';
 
 const mocks = vi.hoisted(() => ({
   launch: vi.fn(),
@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn(),
   save: vi.fn(),
   manipulate: vi.fn(),
+  available: vi.fn(),
 }));
+vi.mock('expo-camera', () => ({ CameraView: { isAvailableAsync: mocks.available } }));
 vi.mock('expo-image-picker', () => ({ launchCameraAsync: mocks.launch }));
 vi.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: mocks.manipulate },
@@ -49,5 +51,19 @@ describe('takeReportPhoto', () => {
     });
     await takeReportPhoto();
     expect(mocks.resize).toHaveBeenCalledWith({ width: 1200 });
+  });
+});
+
+describe('isCameraAvailable', () => {
+  it('is true when the device has a camera', async () => {
+    mocks.available.mockResolvedValue(true);
+    await expect(isCameraAvailable()).resolves.toBe(true);
+  });
+
+  it('is false when the device has no camera, or the check fails', async () => {
+    mocks.available.mockResolvedValue(false);
+    await expect(isCameraAvailable()).resolves.toBe(false);
+    mocks.available.mockRejectedValue(new Error('native'));
+    await expect(isCameraAvailable()).resolves.toBe(false);
   });
 });
