@@ -9,7 +9,7 @@ import { Meter } from '../Meter';
 
 /**
  * Fm03 "הורדת מידע ללא חיבור" and Fm05 "מידע Offline": the progress of the download that starts after joining, and
- * "מוכן ל-Offline" once the essential package is saved (UC-F03). A cut-off download says so and resumes by itself.
+ * "מוכן לעבודה ללא חיבור" once the essential package is saved (UC-F03). A cut-off download says so and resumes by itself.
  */
 export function OfflineDownload() {
   const { color } = useTheme().theme;
@@ -19,11 +19,11 @@ export function OfflineDownload() {
   if (status === 'ready') {
     return (
       <View
-        accessibilityLabel="מידע Offline"
+        accessibilityLabel="מידע ללא חיבור"
         style={[styles.card, styles.ready, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}
       >
-        <Text style={[typography.body, styles.grow, { color: color.ink }]}>מידע Offline</Text>
-        <Badge label="מוכן ל-Offline" tone="ok" icon="check" />
+        <Text style={[typography.body, styles.grow, { color: color.ink }]}>מידע ללא חיבור</Text>
+        <Badge label="מוכן לעבודה ללא חיבור" tone="ok" icon="check" />
       </View>
     );
   }
@@ -45,7 +45,7 @@ export function OfflineDownload() {
       <Meter percent={progress.percent} label="התקדמות ההורדה" />
       <Text style={[typography.meta, { color: color.inkMuted }]}>
         {interrupted && refused
-          ? 'ההורדה נכשלה. אפשר להישאר במסע, אבל "התחל חיפוש" חסום עד שההורדה תושלם. נסה שוב.'
+          ? 'ההורדה נכשלה. אפשר להישאר במסע, אבל "התחל חיפוש" חסום עד שההורדה תושלם. אפשר לנסות שוב.'
           : interrupted
             ? 'ההורדה נקטעה. היא תמשיך כשהחיבור יחזור. אפשר להישאר במסע, אבל "התחל חיפוש" חסום עד שההורדה תושלם.'
             : 'פרטי המסע והנעדר, תמונה, LKP, נקודת כינוס, פוליגונים ומפת האזור. ההורדה התחילה אוטומטית.'}

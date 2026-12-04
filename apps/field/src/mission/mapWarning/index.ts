@@ -51,13 +51,13 @@ export function mapWarning({
     };
   }
   if (missionPaused) {
-    return { text: 'החיפוש הושהה, חזרו ל־Rally Point.', action: null };
+    return { text: 'החיפוש הושהה, חזרו לנקודת הכינוס.', action: null };
   }
   if (locatedWaiting) {
     return { text: 'דיווח "הנעדר אותר" עדיין לא הגיע למנהל. הוא יישלח אוטומטית כשהחיבור יחזור.', action: null };
   }
   if (gpsLost) {
-    return { text: 'ה-GPS לא זמין: המסלול לא נרשם. הפעל את שירותי המיקום בטלפון.', action: null };
+    return { text: 'ה-GPS לא זמין: המסלול לא נרשם. יש להפעיל את שירותי המיקום בטלפון.', action: null };
   }
   if (isLowBattery(batteryLevel)) {
     return { text: 'הסוללה נמוכה: חברו מטען או חזרו לנקודת הכינוס.', action: null };

@@ -67,7 +67,7 @@ describe('TabButton', () => {
 
   it('shows how many messages wait, and says so to a screen reader', () => {
     render(<TabButton label="הודעות" icon="messages" href="/messages" count={2} />, { wrapper: ThemeProvider });
-    const link = screen.getByRole('link', { name: 'הודעות, 2 חדשות' });
+    const link = screen.getByRole('link', { name: 'הודעות, 2 הודעות חדשות' });
     expect(link).toHaveTextContent('2');
   });
 

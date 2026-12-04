@@ -149,29 +149,29 @@ const failure = (status: number, retryAfter?: number) =>
   new ApiRequestError(status, status === 0 ? 'NETWORK_ERROR' : 'INTERNAL_ERROR', 'x', undefined, retryAfter);
 
 describe('error messages', () => {
-  const network = 'אין חיבור לשרת. בדוק את החיבור ונסה שוב.';
+  const network = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
 
   it('explains a refused code request', () => {
     expect(sendCodeErrorMessage(failure(400))).toContain('מספר הטלפון לא תקין');
-    expect(sendCodeErrorMessage(failure(429, 42))).toContain('ביקשת יותר מדי קודים למספר הזה. נסה שוב בעוד');
+    expect(sendCodeErrorMessage(failure(429, 42))).toContain('התבקשו יותר מדי קודים למספר הזה. אפשר לנסות שוב בעוד');
     expect(sendCodeErrorMessage(failure(429, 42))).toContain('00:42');
-    expect(sendCodeErrorMessage(failure(429))).toBe('ביקשת יותר מדי קודים למספר הזה. נסה שוב מאוחר יותר.');
+    expect(sendCodeErrorMessage(failure(429))).toBe('התבקשו יותר מדי קודים למספר הזה. אפשר לנסות שוב מאוחר יותר.');
     expect(sendCodeErrorMessage(failure(0))).toBe(network);
-    expect(sendCodeErrorMessage(failure(500))).toBe('שליחת הקוד נכשלה. נסה שוב.');
+    expect(sendCodeErrorMessage(failure(500))).toBe('שליחת הקוד נכשלה. אפשר לנסות שוב.');
   });
 
   it('explains a refused code', () => {
     expect(verifyErrorMessage(failure(400))).toBe('הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש.');
     expect(verifyErrorMessage(failure(403))).toBe('יותר מדי ניסיונות שגויים. בקש קוד חדש.');
     expect(verifyErrorMessage(failure(0))).toBe(network);
-    expect(verifyErrorMessage(failure(500))).toBe('האימות נכשל. נסה שוב.');
+    expect(verifyErrorMessage(failure(500))).toBe('האימות נכשל. אפשר לנסות שוב.');
   });
 
   it('explains a refused name', () => {
     expect(saveNameErrorMessage(failure(400))).toBe('השם לא תקין.');
     expect(saveNameErrorMessage(failure(0))).toBe(network);
-    expect(saveNameErrorMessage(failure(500))).toBe('שמירת השם נכשלה. נסה שוב.');
-    expect(saveNameErrorMessage(new Error('x'))).toBe('שמירת השם נכשלה. נסה שוב.');
+    expect(saveNameErrorMessage(failure(500))).toBe('שמירת השם נכשלה. אפשר לנסות שוב.');
+    expect(saveNameErrorMessage(new Error('x'))).toBe('שמירת השם נכשלה. אפשר לנסות שוב.');
   });
 });
 

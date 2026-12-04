@@ -14,10 +14,12 @@ describe('TextField', () => {
   });
 
   it('marks the input invalid with one alert under it', () => {
-    render(<TextField label="שם מלא" value="" onChangeText={() => {}} error="הזן שם." />, { wrapper: ThemeProvider });
+    render(<TextField label="שם מלא" value="" onChangeText={() => {}} error="יש להזין שם." />, {
+      wrapper: ThemeProvider,
+    });
 
     expect(screen.getByLabelText('שם מלא')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('alert')).toHaveTextContent('הזן שם.');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש להזין שם.');
   });
 
   it('shows no alert without an error', () => {

@@ -8,6 +8,7 @@ import {
   type GestureResponderEvent,
   type PressableProps,
 } from 'react-native';
+import { newMessagesLabel } from '../../messages/newMessagesLabel';
 import { useTheme } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 
@@ -70,7 +71,7 @@ export function TabButton({
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={count > 0 ? `${label}, ${count} חדשות` : label}
+      accessibilityLabel={count > 0 ? `${label}, ${newMessagesLabel(count)}` : label}
       accessibilityState={web ? undefined : { selected: isFocused }}
       onPress={handlePress}
       onLongPress={onLongPress}

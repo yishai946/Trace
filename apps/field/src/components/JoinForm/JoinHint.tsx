@@ -8,7 +8,7 @@ export function JoinHint({ show, checking }: { show: boolean; checking: boolean 
   if (!show) return null;
   return (
     <Text style={[typography.caption, { color: color.inkSecondary, textAlign: 'center' }]}>
-      {checking ? 'בודק את הקוד…' : 'הזן קוד הצטרפות תקין, או סרוק קוד QR, כדי להצטרף.'}
+      {checking ? 'בודק את הקוד…' : 'יש להזין קוד הצטרפות תקין או לסרוק קוד QR כדי להצטרף.'}
     </Text>
   );
 }

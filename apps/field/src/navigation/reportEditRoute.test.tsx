@@ -77,7 +77,7 @@ describe('the report edit route', () => {
       vi.fn(async () => json([theirs, mine])),
     );
     render(<ReportEditScreen />, { wrapper });
-    expect(await screen.findByText('אפשר לערוך רק דיווח שאתה שלחת.')).toBeInTheDocument();
+    expect(await screen.findByText('אפשר לערוך רק דיווח שנשלח מהחשבון שלך.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'פירוט' })).toBeNull();
   });
 

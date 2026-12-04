@@ -49,11 +49,11 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
   const actions: Record<NonNullable<typeof kind>, Notice> = {
     'no-api': { text: 'כתובת השרת לא מוגדרת: חסר EXPO_PUBLIC_API_URL', action: null },
     'signed-out': {
-      text: 'לא נכנסת לחשבון',
+      text: 'לא בוצעה כניסה לחשבון',
       action: <Button label="כניסה" onPress={() => router.replace(routes.login)} />,
     },
     'no-mission': {
-      text: 'לא הצטרפת למסע',
+      text: 'לא בוצעה הצטרפות למסע',
       action: <Button label="הצטרף למסע" onPress={() => openScreen(router, routes.join)} />,
     },
     loading: { text: 'טוען את אזור המסע…', action: null },

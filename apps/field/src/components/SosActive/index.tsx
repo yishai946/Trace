@@ -75,7 +75,7 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
           )}
           {closing ? (
             <Notice icon="alert" tone="warn" live>
-              מבטל את ה-SOS ומעדכן את המקבלים…
+              סוגר את ה-SOS ומעדכן את המקבלים…
             </Notice>
           ) : null}
           <Button
@@ -90,7 +90,7 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
         </>
       ) : null}
       {confirming ? null : closeFailure && !canRetry(closeFailure) ? null : (
-        <Button label="בטל SOS…" size="lg" block onPress={() => setConfirming(true)} />
+        <Button label="סגור SOS…" size="lg" block onPress={() => setConfirming(true)} />
       )}
     </View>
   );

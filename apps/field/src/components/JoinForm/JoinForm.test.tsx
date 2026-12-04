@@ -153,7 +153,7 @@ describe('JoinForm', () => {
     qr.granted = false;
     stubApi();
     renderForm();
-    expect(screen.getByText('כוון את המצלמה אל קוד ה-QR')).toBeInTheDocument();
+    expect(screen.getByText('יש לכוון את המצלמה אל קוד ה-QR')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'הפעל מצלמה' })).toBeInTheDocument();
     typeCode('K7-4Q2');
     expect(await screen.findByText('מסע 0412')).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('JoinForm', () => {
   it('says why the confirm button is disabled until a mission is found', () => {
     stubApi();
     renderForm();
-    expect(screen.getByText(/הזן קוד הצטרפות תקין/)).toBeInTheDocument();
+    expect(screen.getByText(/יש להזין קוד הצטרפות תקין/)).toBeInTheDocument();
     expect(confirm()).toBeDisabled();
   });
 

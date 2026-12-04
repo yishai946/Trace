@@ -46,7 +46,7 @@ export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
           <Text style={[typography.body, styles.text, { color: color.inkSecondary }]}>
             {permission && !permission.canAskAgain
               ? 'אין הרשאה למצלמה. אפשר להזין את הקוד למטה.'
-              : 'כוון את המצלמה אל קוד ה-QR'}
+              : 'יש לכוון את המצלמה אל קוד ה-QR'}
           </Text>
           {permission?.canAskAgain ? <Button label="הפעל מצלמה" onPress={() => void requestPermission()} /> : null}
         </>

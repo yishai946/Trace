@@ -77,7 +77,7 @@ export function AssignedTask({
         >
           <Text style={[typography.body, styles.grow, { color: color.ink }]}>
             {notice.kind === 'moved'
-              ? `הועברת ${to(noticeName)}. המשימה הקודמת נשמרה.`
+              ? `השיבוץ שונה ${to(noticeName)}. המשימה הקודמת נשמרה.`
               : `המנהל שיבץ אותך ${to(noticeName)}.`}
           </Text>
           <Button label="הבנתי" variant="ghost" onPress={onDismissNotice} />

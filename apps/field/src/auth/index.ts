@@ -88,10 +88,10 @@ export function formatCountdown(seconds: number): string {
   return `${padNumber(Math.floor(seconds / 60))}:${padNumber(seconds % 60)}`;
 }
 
-const NETWORK = 'אין חיבור לשרת. בדוק את החיבור ונסה שוב.';
+const NETWORK = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
 const status = (error: unknown) => (error instanceof ApiRequestError ? error.status : null);
 
-export const INVALID_PHONE = `מספר הטלפון לא תקין. הזן מספר נייד, למשל ${ltr('050-1234567')}.`;
+export const INVALID_PHONE = `מספר הטלפון לא תקין. יש להזין מספר נייד, למשל ${ltr('050-1234567')}.`;
 
 /** Better Auth errors do not use the API's error shape, so the message goes by status. */
 export function sendCodeErrorMessage(error: unknown): string {
@@ -100,10 +100,12 @@ export function sendCodeErrorMessage(error: unknown): string {
   if (code === 400) return INVALID_PHONE;
   if (code === 429) {
     const wait = error instanceof ApiRequestError ? error.retryAfter : undefined;
-    const base = 'ביקשת יותר מדי קודים למספר הזה.';
-    return wait === undefined ? `${base} נסה שוב מאוחר יותר.` : `${base} נסה שוב בעוד ${ltr(formatCountdown(wait))}.`;
+    const base = 'התבקשו יותר מדי קודים למספר הזה.';
+    return wait === undefined
+      ? `${base} אפשר לנסות שוב מאוחר יותר.`
+      : `${base} אפשר לנסות שוב בעוד ${ltr(formatCountdown(wait))}.`;
   }
-  return 'שליחת הקוד נכשלה. נסה שוב.';
+  return 'שליחת הקוד נכשלה. אפשר לנסות שוב.';
 }
 
 export function verifyErrorMessage(error: unknown): string {
@@ -111,14 +113,14 @@ export function verifyErrorMessage(error: unknown): string {
   if (code === 0) return NETWORK;
   if (code === 400) return 'הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש.';
   if (code === 403) return 'יותר מדי ניסיונות שגויים. בקש קוד חדש.';
-  return 'האימות נכשל. נסה שוב.';
+  return 'האימות נכשל. אפשר לנסות שוב.';
 }
 
 export function saveNameErrorMessage(error: unknown): string {
   const code = status(error);
   if (code === 0) return NETWORK;
   if (code === 400) return 'השם לא תקין.';
-  return 'שמירת השם נכשלה. נסה שוב.';
+  return 'שמירת השם נכשלה. אפשר לנסות שוב.';
 }
 
 /**

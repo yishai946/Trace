@@ -46,7 +46,7 @@ describe('MessagesScreen', () => {
     show(() =>
       json([makeCritical(), makeMessage(), makeMessage({ status: 'read', readAt: '2026-10-03T16:30:00.000Z' })]),
     );
-    expect(await screen.findByText('2 חדשות')).toBeInTheDocument();
+    expect(await screen.findByText('2 הודעות חדשות')).toBeInTheDocument();
     expect(screen.getAllByLabelText(/^הודעה /)).toHaveLength(3);
     expect(screen.getByText(/ללא מענה בצ'אט/)).toBeInTheDocument();
   });

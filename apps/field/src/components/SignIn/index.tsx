@@ -108,7 +108,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   const error = profileFailed
-    ? 'הכניסה הצליחה, אבל טעינת הפרופיל נכשלה. בדוק את החיבור ונסה שוב.'
+    ? 'הכניסה הצליחה, אבל טעינת הפרופיל נכשלה. יש לבדוק את החיבור ולנסות שוב.'
     : verify.isError
       ? verifyErrorMessage(verify.error)
       : resend.isError

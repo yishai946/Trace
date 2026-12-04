@@ -25,7 +25,7 @@ const REPORTS_NOT_UP_TO_DATE = 'הדיווחים נשמרו במכשיר ואי�
 
 const emptyText: Record<ReportFilter, string> = {
   polygon: 'אין עדיין דיווחים בפוליגון',
-  mine: 'עדיין לא שלחת דיווחים',
+  mine: 'עדיין לא נשלחו דיווחים',
 };
 
 /** Fm10: the reports of my polygon and my own, as a list or on the map, with their details (UC-F11, decisions 80, 81). */

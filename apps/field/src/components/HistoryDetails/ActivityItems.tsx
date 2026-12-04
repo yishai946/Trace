@@ -24,7 +24,7 @@ export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'repor
     })),
   ];
   if (rows.length === 0) {
-    return <Text style={[typography.body, { color: color.inkSecondary }]}>לא שלחת דיווחים או תצפיות במסע הזה</Text>;
+    return <Text style={[typography.body, { color: color.inkSecondary }]}>לא נשלחו דיווחים או תצפיות במסע הזה</Text>;
   }
   return (
     <View accessibilityLabel="הדיווחים והתצפיות שלי" style={styles.list}>

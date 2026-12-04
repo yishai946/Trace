@@ -11,7 +11,7 @@ import { blockedSummary } from './blockedSummary';
 const REQUIRED_ROWS: { permission: RequiredPermission; label: string; caption: string }[] = [
   { permission: 'location', label: 'מיקום', caption: 'להצגת מיקומך למנהל' },
   { permission: 'backgroundLocation', label: 'מיקום ברקע', caption: 'המעקב ממשיך כשהמסך כבוי' },
-  { permission: 'push', label: 'התראות Push', caption: 'שיבוץ, הודעות והתראות SOS' },
+  { permission: 'push', label: 'התראות', caption: 'שיבוץ, הודעות והתראות SOS' },
 ];
 
 /**

@@ -40,7 +40,7 @@ export function ActivityEnded({ mission, removed, onJoinAgain, onOpenMyMissions 
       <View style={[styles.card, styles.strong, { backgroundColor: color.surface, borderColor: color.inkMuted }]}>
         <View style={styles.row}>
           <Text accessibilityRole="header" style={[typography.title, styles.grow, { color: color.ink }]}>
-            {removed ? 'הוסרת מהפעילות' : 'הפעילות הסתיימה'}
+            {removed ? 'ההשתתפות בפעילות הוסרה' : 'הפעילות הסתיימה'}
           </Text>
           <Badge label="הסתיימה" />
         </View>

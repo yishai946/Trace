@@ -31,7 +31,7 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it('warns without blocking when the searcher is far from the Rally Point', () => {
+  it('warns without blocking when the searcher is far from the נקודת הכינוס', () => {
     fix.current = at([35.14, 31.78]);
     const onFinish = vi.fn();
     renderControls({ onFinish });
@@ -41,13 +41,13 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it('does not warn near the Rally Point', () => {
+  it('does not warn near the נקודת הכינוס', () => {
     renderControls({ onFinish: () => {} });
     open();
     expect(screen.queryByText(/רחוק מנקודת הכינוס/)).not.toBeInTheDocument();
   });
 
-  it('recommends the Rally Point, never blocks, when the position is unknown', () => {
+  it('recommends the נקודת הכינוס, never blocks, when the position is unknown', () => {
     fix.current = { state: 'unavailable', fix: null };
     const onFinish = vi.fn();
     renderControls({ onFinish });

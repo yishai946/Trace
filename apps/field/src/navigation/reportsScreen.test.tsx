@@ -109,7 +109,7 @@ describe('the reports screen (Fm10)', () => {
     expect(screen.getByText('טוען דיווחים…')).toBeInTheDocument();
     expect(await screen.findByText('אין עדיין דיווחים בפוליגון')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'שלי' }));
-    expect(screen.getByText('עדיין לא שלחת דיווחים')).toBeInTheDocument();
+    expect(screen.getByText('עדיין לא נשלחו דיווחים')).toBeInTheDocument();
   });
 
   it('says the reports could not load and tries again', async () => {

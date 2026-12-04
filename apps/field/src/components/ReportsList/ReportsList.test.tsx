@@ -49,8 +49,8 @@ describe('ReportsList', () => {
   });
 
   it('shows the empty text it is given', () => {
-    show({ empty: 'עדיין לא שלחת דיווחים' });
-    expect(screen.getByText('עדיין לא שלחת דיווחים')).toBeInTheDocument();
+    show({ empty: 'עדיין לא נשלחו דיווחים' });
+    expect(screen.getByText('עדיין לא נשלחו דיווחים')).toBeInTheDocument();
   });
 
   it('lists the reports, newest first as given, in a labelled list', () => {
