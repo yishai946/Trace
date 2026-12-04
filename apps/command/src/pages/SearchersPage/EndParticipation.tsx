@@ -21,7 +21,7 @@ export function EndParticipation({
       >
         סיים השתתפות…
       </Button>
-      <Popover className={styles.popover} placement="bottom end">
+      <Popover className={styles.popover} placement="start">
         <Dialog className={styles.confirm} aria-label={`אישור סיום השתתפות של ${participant.name}`}>
           {({ close }) => (
             <>
