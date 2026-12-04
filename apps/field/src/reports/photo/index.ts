@@ -1,4 +1,5 @@
 import { fitWithin, PHOTO_JPEG_QUALITY } from '@trace/domain';
+import { CameraView } from 'expo-camera';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchCameraAsync } from 'expo-image-picker';
 
@@ -16,4 +17,13 @@ export async function takeReportPhoto(): Promise<{ uri: string; base64: string }
   const saved = await resized.saveAsync({ format: SaveFormat.JPEG, compress: PHOTO_JPEG_QUALITY, base64: true });
   if (!saved.base64) throw new Error('The photo could not be encoded');
   return { uri: saved.uri, base64: saved.base64 };
+}
+
+/** False on a device without a camera (an iOS Simulator), or when the check itself fails; the caller then skips the camera. */
+export async function isCameraAvailable(): Promise<boolean> {
+  try {
+    return await CameraView.isAvailableAsync();
+  } catch {
+    return false;
+  }
 }

@@ -2,7 +2,7 @@ import { radius, size, spacing, typography } from '@trace/design';
 import { useCameraPermissions } from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { takeReportPhoto } from '../../reports/photo';
+import { isCameraAvailable, takeReportPhoto } from '../../reports/photo';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 
@@ -12,6 +12,7 @@ export interface ReportPhotoValue {
 }
 
 const NO_PERMISSION = 'אין הרשאה למצלמה. אפשר לשלוח בלי תמונה.';
+const NO_CAMERA = 'אין מצלמה במכשיר הזה. אפשר לשלוח בלי תמונה.';
 const FAILED = 'לא ניתן לצלם. אפשר לשלוח בלי תמונה.';
 
 /**
@@ -37,6 +38,10 @@ export function ReportPhoto({
     setMessage(null);
     setTaking(true);
     try {
+      if (!(await isCameraAvailable())) {
+        setMessage(NO_CAMERA);
+        return;
+      }
       const allowed = permission?.granted ? permission : await requestPermission();
       if (!allowed.granted) {
         setMessage(NO_PERMISSION);

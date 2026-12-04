@@ -48,7 +48,7 @@ vi.mock('expo-image-picker', () => ({
   useCameraPermissions: () => [camera.permission, camera.request],
   launchCameraAsync: vi.fn(),
 }));
-vi.mock('../../reports/photo', () => ({ takeReportPhoto: camera.take }));
+vi.mock('../../reports/photo', () => ({ takeReportPhoto: camera.take, isCameraAvailable: async () => true }));
 
 const missionId = '00000000-0000-4000-8000-000000000001';
 const json = (status: number, body: unknown) =>
