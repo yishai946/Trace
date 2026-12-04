@@ -55,10 +55,6 @@
   gap: var(--space-5);
 }
 
-.nowrap {
-  white-space: nowrap;
-}
-
 .titleRow {
   display: flex;
   align-items: center;

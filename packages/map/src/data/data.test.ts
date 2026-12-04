@@ -20,7 +20,7 @@ describe('mission sources', () => {
     const sources = toMissionSources(sampleData);
     expect(sources[SOURCE.polygons].features[0]?.properties?.label).toBe('ואדי צפוני\n82%');
     expect(sources[SOURCE.units].features[0]?.properties?.callsign).toBe('07');
-    expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('LKP 13:05');
+    expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('נראה לאחרונה 13:05');
   });
 
   it('labels sightings with their number and time, and past LKPs with theirs', () => {
@@ -29,7 +29,7 @@ describe('mission sources', () => {
       { id: 's1', label: '1 15:40', suggested: true },
       { id: 's2', label: '2 14:22', suggested: false },
     ]);
-    expect(sources[SOURCE.lkpHistory].features[0]?.properties).toEqual({ id: 'old', label: 'LKP 12:10' });
+    expect(sources[SOURCE.lkpHistory].features[0]?.properties).toEqual({ id: 'old', label: 'נראה לאחרונה 12:10' });
   });
 
   it('marks only the selected polygon', () => {
