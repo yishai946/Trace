@@ -80,7 +80,7 @@ export function ReportTypePicker({
           {option(third)}
           {option(fourth)}
         </View>
-        <View style={styles.row}>{option(fifth)}</View>
+        <View style={[styles.row, styles.located, { borderTopColor: color.borderSubtle }]}>{option(fifth)}</View>
       </View>
       {error ? <FieldError message={error} /> : null}
     </View>
@@ -102,5 +102,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke.strokeStrong,
     borderRadius: radius.radiusLg,
   },
+  // "הנעדר אותר" is an alert, not a routine category: set apart by a rule and extra space.
+  located: { borderTopWidth: 1, paddingTop: spacing.space5, marginTop: spacing.space2 },
   text: { flexShrink: 1 },
 });

@@ -99,9 +99,9 @@ const styles = StyleSheet.create({
   },
   count: {
     position: 'absolute',
-    top: spacing.space3,
+    top: spacing.space1,
     start: '50%',
-    marginStart: spacing.space3,
+    marginStart: spacing.space6,
     minWidth: size.countBadge,
     height: size.countBadge,
     borderRadius: radius.radiusLg,
