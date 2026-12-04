@@ -81,6 +81,8 @@ export function useConsoleNav() {
       setView('map');
       setPanel('control');
     },
+    /** The bell opens the notifications page, or the notifications screen on the phone. */
+    openNotifications: () => setView('notifications'),
     openReport: (id: string) => {
       setSelectedReportId(id);
       setView('reports');

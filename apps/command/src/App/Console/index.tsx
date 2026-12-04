@@ -16,6 +16,7 @@ import { Desktop } from './Desktop';
 import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
 import { useConsoleNav } from './useConsoleNav';
+import { useConsoleNotifications } from './useConsoleNotifications';
 import { useMessageSending, useReportActions, useSearcherActions, useSosActions } from './useMissionActions';
 import { useMissionData } from './useMissionData';
 
@@ -29,8 +30,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const missions = useMissions();
   const nav = useConsoleNav();
   const mission = missions.data?.find((m) => m.id === nav.openId);
-  const data = useMissionData(mission?.id, nav.view);
-  const live = useMissionLive(mission?.id);
+  const missionId = mission?.id;
+  const data = useMissionData(missionId, nav.view);
+  const notifications = useConsoleNotifications(missionId, nav);
+  const live = useMissionLive(missionId, notifications.onEvent);
   /** With a mission open, its map must also be live: actions on data that stopped updating are blocked too. */
   const operational = connected && (!mission || live === 'live');
   const [focus, setFocus] = useState<MapFocus | null>(null);
@@ -41,7 +44,17 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const connection = connectionOf(network, mission ? live : null);
   /** The mission on screen: none on the mission list and while a new mission is created. */
   const shown = nav.creating ? undefined : mission;
-  const shared = { nav, provider, themeId: theme, data, connection, reportActions, sosActions, onPlaceFound: setFocus };
+  const shared = {
+    nav,
+    provider,
+    themeId: theme,
+    data,
+    connection,
+    reportActions,
+    sosActions,
+    notifications,
+    onPlaceFound: setFocus,
+  };
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
   const showMap = nav.view === 'map' || (phone && phoneScreenOf(nav.view) === 'map');

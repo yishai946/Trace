@@ -10,6 +10,7 @@ import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
 import { MissionPages } from './MissionPages';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
@@ -38,6 +39,7 @@ interface DesktopProps {
   onOpenPolygon: (polygon: MissionPolygon) => void;
   reportActions: ReportActions;
   sosActions: SosActions;
+  notifications: ConsoleNotifications;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
 }
@@ -63,6 +65,7 @@ export function Desktop({
   phone,
   onPlaceFound,
   onOpenPolygon,
+  notifications,
   ...actions
 }: DesktopProps) {
   const detailsButton = useRef<HTMLButtonElement>(null);
@@ -111,7 +114,16 @@ export function Desktop({
         />
       )}
 
-      {mission && <MissionPages {...shared} {...actions} mission={mission} data={data} onOpenPolygon={onOpenPolygon} />}
+      {mission && (
+        <MissionPages
+          {...shared}
+          {...actions}
+          mission={mission}
+          data={data}
+          notifications={notifications}
+          onOpenPolygon={onOpenPolygon}
+        />
+      )}
 
       {mission && nav.createdNotice && (
         <p className={styles.notice} role="alert">
@@ -125,6 +137,7 @@ export function Desktop({
           mission={mission}
           missions={missions ?? []}
           onPlaceFound={onPlaceFound}
+          notifications={notifications}
           connection={connection}
           profileMenu={profileMenu}
           detailsButton={detailsButton}

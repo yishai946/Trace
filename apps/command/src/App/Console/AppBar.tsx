@@ -5,9 +5,11 @@ import { Button as AriaButton } from 'react-aria-components';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import { MissionSwitcher } from '../../components/MissionSwitcher';
+import { NotificationBell } from '../../components/NotificationBell';
 import type { MapFocus } from '../../map/MissionMap';
 import { PlaceSearch } from '../../map/PlaceSearch';
 import type { ConsoleNav, ConsolePanel } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 
 interface AppBarProps {
   /** The open mission; undefined on the mission list and while creating a mission. */
@@ -17,6 +19,8 @@ interface AppBarProps {
   provider: MapProvider;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
+  /** The bell shows with a mission open. */
+  notifications: ConsoleNotifications;
   connection: Connection;
   profileMenu: ReactNode;
   /** Focus returns to this button when the mission details close. */
@@ -36,6 +40,7 @@ export function AppBar({
   nav,
   provider,
   onPlaceFound,
+  notifications,
   connection,
   profileMenu,
   detailsButton,
@@ -83,6 +88,13 @@ export function AppBar({
           />
         )}
       </div>
+      {mission && (
+        <NotificationBell
+          unreadCount={notifications.unreadCount}
+          current={notifications.pageOpen}
+          onPress={notifications.openPage}
+        />
+      )}
       <ConnectionStatus connection={connection} />
       {profileMenu}
     </header>

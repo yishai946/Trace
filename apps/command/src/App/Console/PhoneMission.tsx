@@ -11,9 +11,11 @@ import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
 import { safetyWarnings } from '../../mission/safetyWarnings';
 import { phoneScreenOf } from '../../mission/phoneScreen';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
+import { NotificationsPage } from '../../pages/NotificationsPage';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
 import { SosPage } from '../../pages/SosPage';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
@@ -30,9 +32,17 @@ interface PhoneMissionProps {
   reportActions: ReportActions;
   sosActions: SosActions;
   messageSending: MessageSending;
+  notifications: ConsoleNotifications;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
 }
+
+/** The bell and the popups of the phone mission screen. */
+const phoneNotifications = (n: ConsoleNotifications) => ({
+  unreadCount: n.unreadCount,
+  onOpenPage: n.openPage,
+  popups: { toasts: n.popups, onOpen: n.open, onDismiss: n.dismissPopup },
+});
 
 /** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the Reports, Messages or SOS screen in its place. */
 export function PhoneMission({
@@ -47,6 +57,7 @@ export function PhoneMission({
   reportActions,
   sosActions,
   messageSending,
+  notifications,
   onPlaceFound,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
@@ -87,6 +98,15 @@ export function PhoneMission({
         onOpenChange: (open) => (open ? nav.openControl() : nav.setPanelOpen('control', false)),
         canEnd: canEndMissionLocated(mission.status),
       }}
+      notifications={phoneNotifications(notifications)}
+      notificationsScreen={
+        <NotificationsPage
+          phone={{ connection }}
+          notifications={notifications.notifications}
+          onOpen={notifications.open}
+          onMarkAllRead={notifications.markAllRead}
+        />
+      }
       sosScreen={
         <SosPage
           phone

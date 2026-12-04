@@ -4,7 +4,9 @@ import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon } from '@trace/schemas';
 import { JoinCodePanel } from '../../mission/JoinCodePanel';
 import { MissionLayout } from '../../mission/MissionLayout';
+import { NotificationToast } from '../../mission/NotificationToast';
 import { MessagesPage } from '../../pages/MessagesPage';
+import { NotificationsPage } from '../../pages/NotificationsPage';
 import { ReportsPage } from '../../pages/ReportsPage';
 import { outsideSearchers } from '../../mission/outsideSearchers';
 import { SearchersByPolygon } from '../../mission/SearchersByPolygon';
@@ -14,6 +16,7 @@ import { TimelinePage } from '../../pages/TimelinePage';
 import { PageSosAlert } from './PageSosAlert';
 import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
@@ -27,6 +30,7 @@ interface MissionPagesProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  notifications: ConsoleNotifications;
   onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
@@ -55,6 +59,7 @@ export function MissionPages({
   sosActions,
   searcherActions,
   messageSending,
+  notifications,
   onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
@@ -65,7 +70,16 @@ export function MissionPages({
       view={view}
       onNavigate={nav.setView}
       counts={navCounts(data)}
-      alert={<PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />}
+      alert={
+        <>
+          <PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />
+          <NotificationToast
+            toasts={notifications.popups}
+            onOpen={notifications.open}
+            onDismiss={notifications.dismissPopup}
+          />
+        </>
+      }
       sidePanel={
         <SearchersByPolygon
           participants={data.participants.data}
@@ -130,6 +144,13 @@ export function MissionPages({
           onRetry={() => void data.sos.refetch()}
           participants={data.participants.data ?? []}
           {...sosActions}
+        />
+      )}
+      {view === 'notifications' && (
+        <NotificationsPage
+          notifications={notifications.notifications}
+          onOpen={notifications.open}
+          onMarkAllRead={notifications.markAllRead}
         />
       )}
       {view === 'timeline' && (

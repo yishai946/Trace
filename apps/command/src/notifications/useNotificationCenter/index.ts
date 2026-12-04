@@ -19,7 +19,7 @@ const start = (missionId: string): MissionNotes => ({ ...loadNotes(missionId), t
 /**
  * The commander's notifications of the open mission, raised by its realtime events: newest first, at most 100, each
  * id once, the unread count, and the popups to show. `popups: false` (the commander is on the notifications page)
- * raises no popup and closes the ones showing. The list and the read marks are kept for the session when the browser allows.
+ * raises no popup; `closePopups` closes the ones showing. The list and the read marks are kept for the session when the browser allows.
  */
 export function useNotificationCenter(missionId: string | undefined, { popups }: { popups: boolean }) {
   const [byMission, setByMission] = useState<Record<string, MissionNotes>>({});
@@ -62,10 +62,6 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
     [missionId, update],
   );
 
-  useEffect(() => {
-    if (!popups) update((notes) => (notes.toasted.length === 0 ? notes : { ...notes, toasted: [] }));
-  }, [popups, update]);
-
   const saved = missionId ? byMission[missionId] : undefined;
   useEffect(() => {
     if (missionId && saved) saveNotes(missionId, { items: saved.items, read: saved.read });
@@ -84,6 +80,10 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
     () => update((notes) => ({ ...notes, read: notes.items.map((n) => n.id), toasted: [] })),
     [update],
   );
+  const closePopups = useCallback(
+    () => update((notes) => (notes.toasted.length === 0 ? notes : { ...notes, toasted: [] })),
+    [update],
+  );
   const dismissPopup = useCallback(
     (id: string) => update((notes) => ({ ...notes, toasted: notes.toasted.filter((t) => t !== id) })),
     [update],
@@ -100,6 +100,7 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
     markRead,
     markAllRead,
     dismissPopup,
+    closePopups,
   };
 }
 

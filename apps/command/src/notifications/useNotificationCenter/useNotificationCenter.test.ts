@@ -78,9 +78,10 @@ describe('useNotificationCenter', () => {
     expect(result.current.popups).toEqual([]);
   });
 
-  it('raises no popup, and closes the showing ones, while popups are off', () => {
+  it('closes the popups showing on request, and raises none while popups are off', () => {
     const { result, rerender } = setup();
     act(() => result.current.onEvent(sos));
+    act(() => result.current.closePopups());
     rerender({ popups: false });
     expect(result.current.popups).toEqual([]);
     act(() => result.current.onEvent(located));

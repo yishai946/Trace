@@ -18,7 +18,7 @@ import {
   sosClosed,
 } from '../mission/fixtures';
 import { missionKeys } from '../mission/missionQueries';
-import { FakeSocket } from './fakeSocket';
+import { FakeSocket } from './fixtures';
 import { useMissionLive } from '.';
 
 const sockets: FakeSocket[] = [];

@@ -1,7 +1,11 @@
 import { Link } from 'react-aria-components';
 import styles from './MissionNav.module.css';
 
-export type MissionView = 'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos' | 'timeline';
+/** `notifications` is a page of the mission that the bell opens; it is not an item of the navigation. */
+export type MissionView =
+  'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos' | 'timeline' | 'notifications';
+
+type NavView = Exclude<MissionView, 'notifications'>;
 
 interface MissionNavProps {
   missionName: string;
@@ -12,7 +16,7 @@ interface MissionNavProps {
 }
 
 /** Icons of Trace Wireframes Cd14: 16px line icons in `currentColor`. */
-const icons: Record<MissionView, React.ReactNode> = {
+const icons: Record<NavView, React.ReactNode> = {
   map: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -49,9 +53,9 @@ const icons: Record<MissionView, React.ReactNode> = {
 };
 
 /** What the number after a label counts, for screen readers: the New reports, the active SOS. */
-const countNoun: Partial<Record<MissionView, string>> = { sos: 'פעילות' };
+const countNoun: Partial<Record<NavView, string>> = { sos: 'פעילות' };
 
-const items: { view: MissionView; label: string }[] = [
+const items: { view: NavView; label: string }[] = [
   { view: 'map', label: 'לוח מבצעי' },
   { view: 'polygons', label: 'אזורי חיפוש' },
   { view: 'searchers', label: 'מחפשים' },
