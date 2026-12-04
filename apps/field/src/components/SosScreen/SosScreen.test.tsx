@@ -82,7 +82,7 @@ describe('SosScreen activation', () => {
       },
     });
     expect(await screen.findByLabelText('SOS פעיל')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'בטל SOS…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
   });
 
   it('sends nothing when the button is released early or only tapped', () => {
@@ -191,7 +191,7 @@ describe('SosScreen close errors', () => {
   };
   const tryClose = async () => {
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
   };
 
@@ -210,17 +210,17 @@ describe('SosScreen close errors', () => {
     await tryClose();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'בטל SOS…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
   });
 
   it('collapses the confirmation again when a second close attempt fails', async () => {
     failClose(500, 'INTERNAL_ERROR');
     await tryClose();
     await screen.findByRole('alert');
-    fireEvent.click(screen.getByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeNull());
-    expect(screen.getByRole('button', { name: 'בטל SOS…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
   });
 
   it.each([
@@ -230,7 +230,7 @@ describe('SosScreen close errors', () => {
     failClose(status, code);
     await tryClose();
     await screen.findByRole('alert');
-    expect(screen.queryByRole('button', { name: 'בטל SOS…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'סגור SOS…' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeNull();
   });
 
@@ -282,12 +282,12 @@ describe('SosScreen active state', () => {
       closedBy: { role: 'searcher', name: 'דנה כהן' },
     });
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     expect(posts('/close')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'השאר פעיל' }));
-    expect(screen.getByRole('button', { name: 'בטל SOS…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
     expect(await screen.findByRole('button', { name: /הפעל SOS/ })).toBeInTheDocument();
     expect(posts('/close')).toHaveLength(1);
@@ -300,7 +300,7 @@ describe('SosScreen active state', () => {
       String(url).endsWith('/sos') && init?.method !== 'POST' ? json(existing) : json([]),
     );
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     expect(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeInTheDocument();
     expect(screen.queryByText('פצוע')).toBeNull();
     expect(screen.queryByLabelText('SOS פעיל')).toBeNull();
@@ -317,9 +317,9 @@ describe('SosScreen active state', () => {
         : Promise.resolve(String(url).endsWith('/sos') && init?.method !== 'POST' ? json(existing) : json([])),
     );
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
-    expect(await screen.findByText('מבטל את ה-SOS ומעדכן את המקבלים…')).toBeInTheDocument();
+    expect(await screen.findByText('סוגר את ה-SOS ומעדכן את המקבלים…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סוגר…' })).toBeDisabled();
   });
 
@@ -333,7 +333,7 @@ describe('SosScreen active state', () => {
           : json([]),
     );
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
     expect(await screen.findByText(/הסגירה לא הצליחה/)).toBeInTheDocument();
     expect(screen.getByLabelText('SOS פעיל')).toBeInTheDocument();

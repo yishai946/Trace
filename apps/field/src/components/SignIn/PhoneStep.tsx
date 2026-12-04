@@ -14,7 +14,7 @@ export interface PhoneStepProps {
 export function PhoneStep({ value, onChange, onSubmit, pending, error }: PhoneStepProps) {
   return (
     <AuthLayout
-      heading="הזן מספר טלפון"
+      heading="הזנת מספר טלפון"
       steps={{ labels: ['טלפון', 'אימות'], current: 0 }}
       footer={
         <Button

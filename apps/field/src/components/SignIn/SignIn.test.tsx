@@ -36,7 +36,7 @@ async function enterPhone(phone = '050-123 4567') {
 }
 async function toCodeStep() {
   await enterPhone();
-  await screen.findByRole('heading', { name: 'הזן את הקוד שנשלח אליך' });
+  await screen.findByRole('heading', { name: 'הזנת הקוד שנשלח אליך' });
 }
 const typeCode = (code: string) => fireEvent.change(screen.getByLabelText(codeLabel), { target: { value: code } });
 
@@ -50,12 +50,12 @@ describe('SignIn', () => {
   it('sends a code to the normalized number and moves to the code step', async () => {
     const fetch = stubApi({});
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
-    expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('מספר טלפון'), { target: { value: '052-340 1187' } });
     fireEvent.click(screen.getByRole('button', { name: 'שלח קוד' }));
 
-    await screen.findByRole('heading', { name: 'הזן את הקוד שנשלח אליך' });
+    await screen.findByRole('heading', { name: 'הזנת הקוד שנשלח אליך' });
     expect(JSON.parse(callsTo(fetch, SEND)[0]![1].body as string)).toEqual({ phoneNumber: '+972523401187' });
     expect(screen.getByText(/052-340-1187/)).toBeInTheDocument();
     expect(screen.getByLabelText('שלב 2 מתוך 2, אימות')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('SignIn', () => {
     await enterPhone();
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('ביקשת יותר מדי קודים');
+    expect(alert).toHaveTextContent('התבקשו יותר מדי קודים');
     expect(alert).toHaveTextContent('00:42');
   });
 
@@ -113,7 +113,7 @@ describe('SignIn', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
 
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('ביקשת יותר מדי קודים'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('התבקשו יותר מדי קודים'));
   });
 
   it('shows a wrong code after an earlier resend failure', async () => {
@@ -122,7 +122,7 @@ describe('SignIn', () => {
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
     await toCodeStep();
     fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
-    await screen.findByText('שליחת הקוד נכשלה. נסה שוב.');
+    await screen.findByText('שליחת הקוד נכשלה. אפשר לנסות שוב.');
 
     typeCode('000000');
 
@@ -241,7 +241,7 @@ describe('SignIn', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'שנה מספר' }));
 
-    expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
     expect(screen.getByLabelText('מספר טלפון')).toHaveValue('050-123 4567');
   });
 

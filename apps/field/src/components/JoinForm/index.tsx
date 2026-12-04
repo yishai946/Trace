@@ -38,14 +38,14 @@ export function toTypedCode(text: string): string {
     .slice(0, 6);
 }
 
-const NETWORK = 'אין חיבור לשרת. בדוק את החיבור ונסה שוב.';
-const UNKNOWN_CODE = 'לא נמצא מסע עם הקוד הזה. בדוק את הקוד ונסה שוב.';
+const NETWORK = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
+const UNKNOWN_CODE = 'לא נמצא מסע עם הקוד הזה. יש לבדוק את הקוד ולנסות שוב.';
 
 function previewErrorMessage(error: unknown): string {
   const code = error instanceof ApiRequestError ? error.code : null;
   if (code === 'NETWORK_ERROR') return NETWORK;
   if (code === 'NOT_FOUND') return UNKNOWN_CODE;
-  return 'לא ניתן לבדוק את הקוד. נסה שוב.';
+  return 'לא ניתן לבדוק את הקוד. אפשר לנסות שוב.';
 }
 
 function joinErrorMessage(error: unknown): string {
@@ -53,8 +53,8 @@ function joinErrorMessage(error: unknown): string {
   if (code === 'NETWORK_ERROR') return NETWORK;
   if (code === 'NOT_FOUND') return UNKNOWN_CODE;
   if (code === 'MISSION_NOT_ACTIVE') return 'המסע אינו פעיל כרגע, ואי אפשר להצטרף אליו.';
-  if (code === 'MISSION_FULL') return 'המסע מלא. פנה למנהל המסע.';
-  return 'ההצטרפות נכשלה. נסה שוב.';
+  if (code === 'MISSION_FULL') return 'המסע מלא. יש לפנות למנהל המסע.';
+  return 'ההצטרפות נכשלה. אפשר לנסות שוב.';
 }
 
 function statusBadge(status: JoinPreview['status']): { label: string; tone: BadgeTone } {

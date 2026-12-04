@@ -177,13 +177,13 @@ describe('SightingForm', () => {
     unmount();
     fix.current = { state: 'unavailable', fix: null };
     renderForm();
-    expect(screen.getByText('המיקום שלך לא זמין. בחר את המקום במפה.')).toBeInTheDocument();
+    expect(screen.getByText('המיקום שלך לא זמין. יש לבחור את המקום במפה.')).toBeInTheDocument();
   });
 
   it('asks to tap the map while no point is picked', () => {
     renderForm();
     fireEvent.click(screen.getByRole('radio', { name: 'בחירה במפה' }));
-    expect(screen.getByText('הקש על המפה במקום שבו נראה הנעדר.')).toBeInTheDocument();
+    expect(screen.getByText('יש להקיש על המפה במקום שבו נראה הנעדר.')).toBeInTheDocument();
   });
 
   it('keeps the picked point when going back to my location and again', () => {
@@ -199,7 +199,7 @@ describe('SightingForm', () => {
     fix.current = { state: 'unavailable', fix: null };
     renderForm();
     send();
-    expect(screen.getByRole('alert')).toHaveTextContent('בחר את מקום התצפית במפה, או המתן למיקום שלך.');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש לבחור את מקום התצפית במפה, או להמתין למיקום.');
     expect(submit.fn).not.toHaveBeenCalled();
   });
 
@@ -207,7 +207,7 @@ describe('SightingForm', () => {
     renderForm();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '25:00' } });
     send();
-    expect(screen.getByRole('alert')).toHaveTextContent('הזן שעה כמו 16:58.');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש להזין שעה כמו 16:58.');
     expect(screen.getByLabelText('זמן התצפית')).toHaveAttribute('aria-invalid', 'true');
     expect(submit.fn).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:5' } });
@@ -248,7 +248,7 @@ describe('SightingForm', () => {
     submit.fn.mockResolvedValue('invalid');
     renderForm();
     send();
-    expect(await screen.findByRole('alert')).toHaveTextContent('התצפית לא נשלחה: השרת דחה אותה. נסה לדווח שוב.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('התצפית לא נשלחה: השרת דחה אותה. אפשר לנסות לדווח שוב.');
   });
 
   it('says when the server refused the sighting for good', async () => {
@@ -266,7 +266,7 @@ describe('SightingForm', () => {
     submit.fn.mockRejectedValue(new Error('disk full'));
     renderForm();
     send();
-    expect(await screen.findByRole('alert')).toHaveTextContent('לא ניתן לשמור את התצפית בטלפון. נסה שוב.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('לא ניתן לשמור את התצפית בטלפון. אפשר לנסות שוב.');
     expect(screen.getByRole('button', { name: 'שלח תצפית' })).toBeEnabled();
   });
 

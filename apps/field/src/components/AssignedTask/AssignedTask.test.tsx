@@ -87,7 +87,7 @@ const renderTask = (props: Partial<Parameters<typeof AssignedTask>[0]> = {}) =>
 describe('AssignedTask', () => {
   it('shows the assigned polygon and waits for Start Search', () => {
     renderTask();
-    expect(screen.getByText(`שובצת לפוליגון ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
+    expect(screen.getByText(`שיבוץ לפוליגון ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText('7 מחפשים בפוליגון')).toBeInTheDocument();
     expect(screen.getByText('04')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeDisabled();
@@ -208,7 +208,7 @@ describe('AssignedTask', () => {
 
   it('shows a finished search as still assigned, with nothing to press', () => {
     renderTask({ participation: { ...participation, taskStatus: 'finished' } });
-    expect(screen.getByText(`סיימת חיפוש, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
+    expect(screen.getByText(`החיפוש הסתיים, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText(/המנהל יחליט מה הלאה/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'השהה' })).not.toBeInTheDocument();
@@ -219,7 +219,7 @@ describe('AssignedTask', () => {
     device.read.mockResolvedValue(granted({ backgroundLocation: 'ask', push: 'ask' }));
     setSaved(['mission', 'photo', 'polygons', 'map']);
     renderTask({ onStartSearch: () => {} });
-    expect(await screen.findByText(/חסר: מיקום ברקע, התראות Push/)).toBeInTheDocument();
+    expect(await screen.findByText(/חסר: מיקום ברקע, התראות/)).toBeInTheDocument();
     expect(screen.getByText(/בהגדרות הטלפון/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'אשר הרשאה' }));
     await waitFor(() => expect(device.request).toHaveBeenCalledWith('backgroundLocation'));
@@ -249,7 +249,7 @@ describe('AssignedTask', () => {
       onDismissNotice,
     });
     expect(screen.getByRole('alert')).toHaveTextContent(
-      `הועברת לפוליגון ${isolate('מדרון דרומי')}. המשימה הקודמת נשמרה.`,
+      `השיבוץ שונה לפוליגון ${isolate('מדרון דרומי')}. המשימה הקודמת נשמרה.`,
     );
     expect(screen.getByText('מחפש אחד בפוליגון')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הבנתי' }));
@@ -264,13 +264,13 @@ describe('AssignedTask', () => {
 
   it('explains while the mission is paused that the assignment is kept and Start Search is pressed again', () => {
     renderTask({ onStartSearch: vi.fn(), missionPaused: true });
-    expect(screen.getByText(/בחידוש המסע השיבוץ שלך נשמר ותתבקש ללחוץ שוב על 'התחל חיפוש'\./)).toBeInTheDocument();
+    expect(screen.getByText(/בחידוש המסע השיבוץ נשמר ויהיה צורך ללחוץ שוב על 'התחל חיפוש'\./)).toBeInTheDocument();
   });
 
   it('says it without a name while the polygons load', () => {
     renderTask({ polygons: [], notice: { kind: 'moved', polygonId: participation.polygonId ?? '' } });
-    expect(screen.getByText('שובצת לפוליגון')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('הועברת לפוליגון. המשימה הקודמת נשמרה.');
+    expect(screen.getByText('שיבוץ לפוליגון')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('השיבוץ שונה לפוליגון. המשימה הקודמת נשמרה.');
   });
 
   it.each(['night', 'day'] as const)('works in %s', (id) => {

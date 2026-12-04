@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAlerts } from '../../alerts';
 import { countNeedingAttention } from '../../messages/messageList';
+import { newMessagesLabel } from '../../messages/newMessagesLabel';
 import { useMissionMessages } from '../../messages/useMissionMessages';
 import { useTheme } from '../../theme';
 import { Badge } from '../Badge';
@@ -30,7 +31,7 @@ export function MessagesScreen() {
     <Screen
       title="הודעות מהמנהל"
       tabbed
-      action={unread > 0 ? <Badge tone="accent" label={`${unread} חדשות`} /> : undefined}
+      action={unread > 0 ? <Badge tone="accent" label={newMessagesLabel(unread)} /> : undefined}
       footer={
         <View style={styles.footer}>
           <Notice icon="messages">

@@ -13,8 +13,8 @@ export const canRetry = (failure: SosSendFailure) => failure === 'offline' || fa
 
 /** Why closing the SOS failed; the SOS stays active in every case. */
 export const CLOSE_REASON: Record<SosSendFailure, string> = {
-  offline: 'הסגירה לא הצליחה. בדוק את החיבור ונסה שוב. ה-SOS עדיין פעיל.',
+  offline: 'הסגירה לא הצליחה. יש לבדוק את החיבור ולנסות שוב. ה-SOS עדיין פעיל.',
   ended: 'הפעילות שלך הסתיימה, ולכן אי אפשר לסגור את ה-SOS מהטלפון הזה. ה-SOS עדיין פעיל; פנה למנהל.',
   forbidden: 'אין לך הרשאה לסגור את ה-SOS הזה. ה-SOS עדיין פעיל; פנה למנהל.',
-  refused: 'הסגירה לא הצליחה, השרת לא קיבל אותה. נסה שוב. ה-SOS עדיין פעיל.',
+  refused: 'הסגירה לא הצליחה, השרת לא קיבל אותה. אפשר לנסות שוב. ה-SOS עדיין פעיל.',
 };

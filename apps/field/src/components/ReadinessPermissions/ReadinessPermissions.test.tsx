@@ -54,18 +54,18 @@ describe('ReadinessPermissions', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
     expect(screen.getByText('מאושר')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'אשר מיקום ברקע' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'אשר התראות Push' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'אשר התראות' })).toBeInTheDocument();
     expect(screen.getAllByText('חובה')).toHaveLength(3);
-    expect(screen.getByText('רשות')).toBeInTheDocument();
+    expect(screen.getByText('אופציונלי')).toBeInTheDocument();
     expect(screen.getByText('בעת צילום')).toBeInTheDocument();
   });
 
   it('asks the phone for the permission the searcher chose, then shows it again', async () => {
     showing(FULL, { push: 'ask' });
     device.read.mockResolvedValue(permissions());
-    fireEvent.click(await screen.findByRole('button', { name: 'אשר התראות Push' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'אשר התראות' }));
     await waitFor(() => expect(device.request).toHaveBeenCalledWith('push'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'אשר התראות Push' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'אשר התראות' })).not.toBeInTheDocument());
   });
 
   it('sends a searcher who refused for good to the phone settings', async () => {
@@ -82,7 +82,7 @@ describe('ReadinessPermissions', () => {
   it('lists the missing permissions and the unfinished download in one banner', async () => {
     showing(['mission'], { backgroundLocation: 'ask', push: 'blocked' });
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '"התחל חיפוש" חסום. חסר: מיקום ברקע, התראות Push, השלמת ההורדה. אפשר לצפות במסע גם עכשיו.',
+      '"התחל חיפוש" חסום. חסר: מיקום ברקע, התראות, השלמת ההורדה. אפשר לצפות במסע גם עכשיו.',
     );
   });
 

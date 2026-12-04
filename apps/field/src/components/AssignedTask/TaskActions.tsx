@@ -21,8 +21,8 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
   if (missionPaused && status !== 'finished') {
     return (
       <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
-        המנהל השהה את החיפוש. חזרו לנקודת הכינוס והמתינו להודעת חידוש. מעקב הבטיחות ממשיך. בחידוש המסע השיבוץ שלך נשמר
-        ותתבקש ללחוץ שוב על 'התחל חיפוש'.
+        המנהל השהה את החיפוש. חזרו לנקודת הכינוס והמתינו להודעת חידוש. מעקב הבטיחות ממשיך. בחידוש המסע השיבוץ נשמר ויהיה
+        צורך ללחוץ שוב על 'התחל חיפוש'.
       </Text>
     );
   }
@@ -38,7 +38,7 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
     // The commander decides what comes next (UC-F08, decision 100): nothing to press here.
     return (
       <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
-        סיימת את החיפוש. אתה עדיין משובץ לפוליגון, והמנהל יחליט מה הלאה. מעקב הבטיחות ממשיך.
+        החיפוש הסתיים. השיבוץ לפוליגון נשאר, והמנהל יחליט מה הלאה. מעקב הבטיחות ממשיך.
       </Text>
     );
   }

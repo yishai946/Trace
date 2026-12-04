@@ -9,7 +9,7 @@ import { TestProviders } from '../../test/providers';
 afterEach(() => usePreferences.setState(usePreferences.getInitialState()));
 
 const layout = (
-  <AuthLayout heading="הזן מספר טלפון" steps={{ labels: ['טלפון', 'אימות'], current: 0 }} footer={<Text>פעולה</Text>}>
+  <AuthLayout heading="הזנת מספר טלפון" steps={{ labels: ['טלפון', 'אימות'], current: 0 }} footer={<Text>פעולה</Text>}>
     <Text>שדה</Text>
   </AuthLayout>
 );
@@ -17,7 +17,7 @@ const layout = (
 describe('AuthLayout', () => {
   it('names the step with a heading', () => {
     render(layout, { wrapper: TestProviders });
-    expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
   });
 
   it('shows the brand and the caption', () => {
@@ -35,7 +35,7 @@ describe('AuthLayout', () => {
 
   it('leaves out the stepper when there are no steps', () => {
     render(
-      <AuthLayout heading="הזן את שמך" footer={<Text>פעולה</Text>}>
+      <AuthLayout heading="הזנת השם" footer={<Text>פעולה</Text>}>
         <Text>שדה</Text>
       </AuthLayout>,
       { wrapper: TestProviders },

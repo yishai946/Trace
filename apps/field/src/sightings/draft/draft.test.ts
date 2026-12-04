@@ -68,13 +68,13 @@ describe('toSighting', () => {
 
   it('reports a missing position', () => {
     expect(toSighting({ ...draft, position: null }, { now, id })).toEqual({
-      errors: { position: 'בחר את מקום התצפית במפה, או המתן למיקום שלך.' },
+      errors: { position: 'יש לבחור את מקום התצפית במפה, או להמתין למיקום.' },
     });
   });
 
   it('reports every error together', () => {
     expect(toSighting({ ...draft, position: null, clock: '25:00' }, { now, id })).toEqual({
-      errors: { position: 'בחר את מקום התצפית במפה, או המתן למיקום שלך.', clock: 'הזן שעה כמו 16:58.' },
+      errors: { position: 'יש לבחור את מקום התצפית במפה, או להמתין למיקום.', clock: 'יש להזין שעה כמו 16:58.' },
     });
   });
 });

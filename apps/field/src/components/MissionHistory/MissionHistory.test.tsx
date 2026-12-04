@@ -85,7 +85,7 @@ describe('MissionHistory', () => {
     });
     show();
     fireEvent.click(await screen.findByRole('button', { name: /מסע 0329/ }));
-    expect(await screen.findByText('לא שלחת דיווחים או תצפיות במסע הזה')).toBeTruthy();
+    expect(await screen.findByText('לא נשלחו דיווחים או תצפיות במסע הזה')).toBeTruthy();
   });
 
   it('says my activity could not be loaded and retries', async () => {

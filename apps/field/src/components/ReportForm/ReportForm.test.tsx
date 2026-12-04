@@ -149,8 +149,8 @@ describe('ReportForm', () => {
     await ready();
 
     fireEvent.click(send());
-    expect(await screen.findByText('בחר קטגוריה.')).toBeInTheDocument();
-    expect(screen.getByText('כתוב מה ראית.')).toBeInTheDocument();
+    expect(await screen.findByText('יש לבחור קטגוריה.')).toBeInTheDocument();
+    expect(screen.getByText('יש לתאר מה נצפה.')).toBeInTheDocument();
     expect(await pending()).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -160,11 +160,11 @@ describe('ReportForm', () => {
     await ready();
 
     fireEvent.click(send());
-    expect(await screen.findByText('בחר קטגוריה.')).toBeInTheDocument();
+    expect(await screen.findByText('יש לבחור קטגוריה.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'כללי' }));
-    expect(screen.queryByText('בחר קטגוריה.')).not.toBeInTheDocument();
+    expect(screen.queryByText('יש לבחור קטגוריה.')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('פירוט'), { target: { value: 'ראיתי משהו' } });
-    expect(screen.queryByText('כתוב מה ראית.')).not.toBeInTheDocument();
+    expect(screen.queryByText('יש לתאר מה נצפה.')).not.toBeInTheDocument();
   });
 
   it('sends the report online and finishes without a warning', async () => {
@@ -399,7 +399,7 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    expect(await screen.findByText('לא ניתן לשמור את הדיווח במכשיר. נסה שוב.')).toBeInTheDocument();
+    expect(await screen.findByText('לא ניתן לשמור את הדיווח במכשיר. אפשר לנסות שוב.')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByLabelText('פירוט')).toHaveValue('מדרון חלק');
   });
@@ -428,7 +428,7 @@ describe('without a position', () => {
     const location = await import('expo-location');
     vi.mocked(location.getCurrentPositionAsync).mockRejectedValueOnce(new Error('no gps'));
     setup();
-    expect(await screen.findByText('אין מיקום GPS. הפעל את שירותי המיקום בטלפון כדי לשלוח.')).toBeInTheDocument();
+    expect(await screen.findByText('אין מיקום GPS. יש להפעיל את שירותי המיקום בטלפון כדי לשלוח.')).toBeInTheDocument();
     expect(send()).toHaveAttribute('aria-disabled', 'true');
   });
 });

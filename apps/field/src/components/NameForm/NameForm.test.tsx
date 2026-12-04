@@ -56,7 +56,7 @@ describe('NameForm', () => {
     render(<NameForm onSaved={() => {}} onSignedOut={() => {}} />, { wrapper: TestProviders });
     fireEvent.click(screen.getByRole('button', { name: 'שמור והמשך' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('הזן שם.');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש להזין שם.');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -91,7 +91,7 @@ describe('NameForm', () => {
     usePreferences.setState({ themePreference: id });
     render(<NameForm onSaved={() => {}} onSignedOut={() => {}} />, { wrapper: TestProviders });
 
-    expect(screen.getByRole('heading', { name: 'הזן את שמך' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'הזנת השם' })).toBeInTheDocument();
     expect(screen.getByTestId('auth-layout')).toHaveStyle({ backgroundColor: themes[id].color.surface });
   });
 });

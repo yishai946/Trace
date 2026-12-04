@@ -50,7 +50,7 @@ export function CodeStep({
   const { color } = useTheme().theme;
   return (
     <AuthLayout
-      heading="הזן את הקוד שנשלח אליך"
+      heading="הזנת הקוד שנשלח אליך"
       steps={{ labels: ['טלפון', 'אימות'], current: 1 }}
       footer={
         <>

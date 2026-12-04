@@ -32,10 +32,10 @@ export function useSightingDraft({ missionId, polygons }: Input) {
   const meta = position
     ? `${ltr(formatLatLng(position))}${polygon ? `, פוליגון ${isolate(polygon.name)}` : ''}`
     : mode === 'map'
-      ? 'הקש על המפה במקום שבו נראה הנעדר.'
+      ? 'יש להקיש על המפה במקום שבו נראה הנעדר.'
       : fix.state === 'locating'
         ? 'מאתר את המיקום שלך…'
-        : 'המיקום שלך לא זמין. בחר את המקום במפה.';
+        : 'המיקום שלך לא זמין. יש לבחור את המקום במפה.';
 
   const pick = (point: LngLat) => {
     setPicked(point);
