@@ -22,9 +22,10 @@ import { createConnectivityWatcher } from './connectivity';
 export interface Realtime {
   /**
    * `searcherIds` names the searchers who get a `sos.saved` or report event besides the commander. Other events ignore
-   * it; an event that needs it and gets none reaches the commander only.
+   * it; an event that needs it and gets none reaches the commander only. `commanderId` is the mission's commander: a
+   * `sos.saved` also reaches them on any connection of theirs, even one that joined no mission (UC-C14).
    */
-  publish(event: MissionEvent, options?: { searcherIds?: readonly string[] }): void;
+  publish(event: MissionEvent, options?: { searcherIds?: readonly string[]; commanderId?: string }): void;
   /** The searchers whose phone holds the mission's live connection now (UC-C10 connectivity). */
   connectedSearcherIds(missionId: string): Promise<ReadonlySet<string>>;
 }
@@ -39,6 +40,9 @@ type RealtimeSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<
 // shortcut: rooms live in this process only; with more than one API instance, add the Socket.IO Postgres adapter.
 const membersRoom = (missionId: string) => `mission:${missionId}`;
 const commanderRoom = (missionId: string) => `mission:${missionId}:commander`;
+/** Every connection of a commander, whichever missions it joined: for what must reach them on any screen (an SOS). */
+const commanderUserRoom = (userId: string) => `commander:${userId}`;
+const commanderUserRooms = (commanderId: string | undefined) => (commanderId ? [commanderUserRoom(commanderId)] : []);
 const searcherRoom = (missionId: string, searcherId: string) => `mission:${missionId}:searcher:${searcherId}`;
 
 function roomsFor(actor: Actor, missionId: string): string[] {
@@ -53,14 +57,14 @@ function roomsFor(actor: Actor, missionId: string): string[] {
  * to the commander, the author and the searchers assigned to the report's polygon (UC-C11, UC-F11, decision 80); the
  * service passes the searchers as `searcherIds`.
  */
-function audienceOf(event: MissionEvent, searcherIds: readonly string[] = []): string[] {
+function audienceOf(event: MissionEvent, searcherIds: readonly string[] = [], commanderId?: string): string[] {
   // An SOS goes to the commander, the sender and the searchers it was sent to: an exception to decision 32, made on
   // purpose (decisions 98, 99). The service passes the sender and the recipients stored at activation.
   const withSearchers = () => [
     commanderRoom(event.missionId),
     ...[...new Set(searcherIds)].map((id) => searcherRoom(event.missionId, id)),
   ];
-  if (event.type === 'sos.saved') return withSearchers();
+  if (event.type === 'sos.saved') return [...withSearchers(), ...commanderUserRooms(commanderId)];
   if (event.type === 'sighting.saved') return [commanderRoom(event.missionId)];
   if (event.type === 'report.saved' || event.type === 'report.deleted') return withSearchers();
   // The searcher pool is the commander's (UC-C08); searchers do not see who else joined.
@@ -153,6 +157,8 @@ export function createRealtime({
   io.on('connection', (socket: RealtimeSocket) => {
     const { actor } = socket.data;
     const searcherId = actor.role === 'searcher' ? actor.searcherId : null;
+    // A commander hears an SOS of any of their missions, also one they have not opened (UC-C14).
+    if (actor.role === 'commander') void socket.join(commanderUserRoom(actor.userId));
     // The missions this connection joined, to tell the commander when the searcher drops off them.
     const joined = new Set<string>();
 
@@ -205,7 +211,7 @@ export function createRealtime({
       // the watcher looks again when that time is over.
       if (event.type === 'participant.moved') watcher.rearm(event.missionId, event.searcherId);
       if (event.type === 'participant.updated') watcher.rearm(event.missionId, event.participant.searcherId);
-      io.to(audienceOf(event, options?.searcherIds)).emit('mission:event', event);
+      io.to(audienceOf(event, options?.searcherIds, options?.commanderId)).emit('mission:event', event);
     },
     async connectedSearcherIds(missionId) {
       const sockets = await io.in(membersRoom(missionId)).fetchSockets();
