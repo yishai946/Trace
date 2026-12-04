@@ -143,3 +143,70 @@
   padding: 0;
   list-style: none;
 }
+
+.panel[data-phone] {
+  border: 0;
+  border-radius: 0;
+  background-color: var(--map-ground);
+  box-shadow: none;
+}
+
+.panel[data-phone] .section {
+  flex-wrap: nowrap;
+  height: var(--header-h);
+  padding-block: 0;
+  border-bottom-color: var(--border);
+  background-color: var(--surface);
+}
+
+.panel[data-phone] .body {
+  padding-block: var(--space-5);
+  padding-inline: var(--space-5);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+}
+
+.cardHead {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.cardName {
+  font-weight: 600;
+}
+
+.cardLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.cardHead .who {
+  min-width: 0;
+}
+
+.cardHead .who > :first-child {
+  flex-shrink: 0;
+}

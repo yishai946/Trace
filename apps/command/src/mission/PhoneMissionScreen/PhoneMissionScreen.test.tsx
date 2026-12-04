@@ -16,6 +16,7 @@ import {
 } from '../fixtures';
 
 const SCREENS = {
+  polygons: <div>מסך אזורי החיפוש</div>,
   reports: <div>מסך הדיווחים</div>,
   messages: <div>מסך ההודעות</div>,
   sos: <div>מסך ה-SOS</div>,
@@ -69,6 +70,16 @@ function renderScreen(props: Partial<Props> = {}) {
 const newReport = arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() });
 
 describe('PhoneMissionScreen', () => {
+  it('opens the search areas screen from the tab bar and marks it, and the board brings the map back', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('link', { name: 'אזורים' }));
+    expect(screen.getByText('מסך אזורי החיפוש')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'אזורים' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+  });
+
   it('shows the map, a compact bar, the sheet and the tab bar', () => {
     renderScreen();
     expect(screen.getByText('המפה')).toBeInTheDocument();
