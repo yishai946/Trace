@@ -14,6 +14,7 @@ import { connectionOf, useNetwork } from './connection';
 import { Desktop } from './Desktop';
 import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
+import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
 import { useMessageSending, useReportActions, useSearcherActions, useSosActions } from './useMissionActions';
 import { useMissionData } from './useMissionData';
@@ -40,7 +41,18 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const connection = connectionOf(network, mission ? live : null);
   /** The mission on screen: none on the mission list and while a new mission is created. */
   const shown = nav.creating ? undefined : mission;
-  const shared = { nav, provider, themeId: theme, data, connection, reportActions, sosActions, onPlaceFound: setFocus };
+  const arrivals = useArrivalAlerts(shown, data, nav, setFocus);
+  const shared = {
+    nav,
+    provider,
+    themeId: theme,
+    data,
+    connection,
+    reportActions,
+    sosActions,
+    arrivals,
+    onPlaceFound: setFocus,
+  };
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
   const showMap = nav.view === 'map' || (phone && phoneScreenOf(nav.view) === 'map');
@@ -55,6 +67,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
       onPlaceFound={setFocus}
       operational={operational}
       alertOnMap={!phone}
+      arrivals={arrivals}
     />
   );
 

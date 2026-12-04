@@ -53,6 +53,7 @@ function renderScreen(props: Partial<Props> = {}) {
       onOpenSos={onOpenSos}
       sosScreen={<div>מסך ה-SOS</div>}
       messagesScreen={<div>מסך ההודעות</div>}
+      arrivals={{ banner: [], unseenReports: 2, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() }}
       {...props}
     />,
   );

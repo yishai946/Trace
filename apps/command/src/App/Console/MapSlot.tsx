@@ -1,10 +1,11 @@
-import { canEndMissionLocated, isMissionEnded } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission, isMissionEnded } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import styles from '../App.module.css';
 import type { MapFocus } from '../../map/MissionMap';
 import { FloatingAlerts } from '../../mission/FloatingAlerts';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { safetyWarnings } from '../../mission/safetyWarnings';
 import { MissionWorkspace } from '../MissionWorkspace';
 import { MissionSummary } from './MissionSummary';
@@ -23,6 +24,8 @@ interface MapSlotProps {
   operational: boolean;
   /** The floating critical alerts; the phone shows its own under the top bar. */
   alertOnMap: boolean;
+  /** New reports and sightings (UC-C11, UC-C04). */
+  arrivals: ArrivalFeed;
 }
 
 /** The open mission's map, once its polygons are loaded: the map opens on them, so it waits for them. */
@@ -36,6 +39,7 @@ export function MapSlot({
   onPlaceFound,
   operational,
   alertOnMap,
+  arrivals,
 }: MapSlotProps) {
   const { sightings, lkps } = data;
   if (data.polygons.isPending) return <p className={styles.setup}>טוען מסע…</p>;
@@ -71,6 +75,9 @@ export function MapSlot({
             onOpenReport={nav.openReport}
             onFinish={canEndMissionLocated(mission.status) ? nav.openControl : undefined}
             onOpenSos={nav.openSos}
+            arrivals={arrivals}
+            status={mission.status}
+            onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
           />
         )
       }

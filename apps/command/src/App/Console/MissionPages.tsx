@@ -1,8 +1,9 @@
-import { canEndMissionLocated } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import { JoinCodePanel } from '../../mission/JoinCodePanel';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { MissionLayout } from '../../mission/MissionLayout';
 import { MessagesPage } from '../../pages/MessagesPage';
 import { ReportsPage } from '../../pages/ReportsPage';
@@ -11,7 +12,7 @@ import { SearchersByPolygon } from '../../mission/SearchersByPolygon';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
-import { PageSosAlert } from './PageSosAlert';
+import { PageAlerts } from './PageAlerts';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
@@ -26,6 +27,7 @@ interface MissionPagesProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
 }
 
 /** The number on the SOS item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
@@ -47,6 +49,7 @@ export function MissionPages({
   sosActions,
   searcherActions,
   messageSending,
+  arrivals,
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
@@ -56,10 +59,21 @@ export function MissionPages({
       view={view}
       onNavigate={nav.setView}
       counts={{
-        reports: data.reports.data?.filter((r) => r.status === 'new').length ?? 0,
+        // The reports and sightings the commander has not seen: the number goes once the Reports view showed them.
+        reports: arrivals.unseenReports,
+        map: arrivals.unseenSightings,
         sos: sosCount(data.sos),
       }}
-      alert={<PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />}
+      alert={
+        <PageAlerts
+          view={view}
+          sos={data.sos}
+          onOpenSos={nav.openSos}
+          arrivals={arrivals}
+          status={mission.status}
+          onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+        />
+      }
       sidePanel={
         <SearchersByPolygon
           participants={data.participants.data}
