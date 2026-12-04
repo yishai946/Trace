@@ -17,22 +17,27 @@ const LOCATED_REJECTED =
   'הדיווח "הנעדר אותר" לא התקבל: הפעילות הסתיימה או שהגישה שלך הוסרה. המנהל לא קיבל את הדיווח, ויש לעדכן אותו בדרך אחרת.';
 
 interface ReportOutcomeProps {
-  outcome: 'sent' | 'rejected' | 'invalid' | 'located-pending' | 'located-retrying';
+  outcome: 'sent' | 'rejected' | 'invalid' | 'pending' | 'retrying' | 'located-pending' | 'located-retrying';
   type: ReportType | null;
   onDone: () => void;
 }
 
-const SENT = 'הדיווח נשלח למנהל.';
+const SENT = 'הדיווח נשלח והתקבל אצל המנהל.';
+const PENDING = 'אין חיבור. הדיווח נשמר בטלפון ויישלח אוטומטית כשהחיבור יחזור.';
+const RETRYING = 'השרת לא קיבל את הדיווח. הוא נשמר בטלפון וישלח שוב אוטומטית.';
 
-/** What the searcher sees when the report was sent, was not accepted, or a "הנעדר אותר" report waits on the phone. */
+/** What the searcher sees when the report was sent, was not accepted, or a report waits on the phone; for "הנעדר אותר" the wait is a warning. */
 export function ReportOutcome({ outcome, type, onDone }: ReportOutcomeProps) {
   const located = type === 'located';
   const rejected = outcome === 'rejected' || outcome === 'invalid';
   const sent = outcome === 'sent';
+  const waiting = outcome === 'pending' || outcome === 'retrying';
   const text = {
     sent: SENT,
     rejected: located ? LOCATED_REJECTED : REJECTED,
     invalid: located ? LOCATED_INVALID : INVALID,
+    pending: PENDING,
+    retrying: RETRYING,
     'located-pending': LOCATED_NOT_SENT,
     'located-retrying': LOCATED_RETRYING,
   }[outcome];
@@ -41,7 +46,7 @@ export function ReportOutcome({ outcome, type, onDone }: ReportOutcomeProps) {
       title="דיווח חדש"
       footer={<Button key="back" label="חזרה למפה" variant="primary" size="lg" block onPress={onDone} />}
     >
-      <Notice tone={sent ? 'neutral' : 'warn'} icon={sent ? 'send' : rejected ? 'alert' : 'wifiOff'} live>
+      <Notice tone={sent || waiting ? 'neutral' : 'warn'} icon={sent ? 'check' : rejected ? 'alert' : 'wifiOff'} live>
         {text}
       </Notice>
     </Screen>

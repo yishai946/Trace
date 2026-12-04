@@ -24,7 +24,7 @@ export interface SightingFormProps {
   /** The searcher's own polygon, drawn selected on the map. */
   assignedPolygonId: string | null;
   onCancel: () => void;
-  /** The sighting is sent or kept on the phone: back to the map. */
+  /** The searcher leaves the screen that says what became of the sighting: back to the map. */
   onDone: () => void;
 }
 
@@ -35,7 +35,7 @@ export interface SightingFormProps {
  */
 export function SightingForm({ missionId, mission, polygons, assignedPolygonId, onCancel, onDone }: SightingFormProps) {
   const { color } = useTheme().theme;
-  const draft = useSightingDraft({ missionId, polygons, onDone });
+  const draft = useSightingDraft({ missionId, polygons });
   const {
     source,
     setSource,

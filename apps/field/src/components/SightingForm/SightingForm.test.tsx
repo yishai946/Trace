@@ -136,8 +136,11 @@ describe('SightingForm', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }));
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:58' } });
     fireEvent.change(screen.getByLabelText('תיאור קצר'), { target: { value: 'אדם עם כובע אפור' } });
-    send();
-    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    const sendButton = send();
+    expect(await screen.findByText('התצפית נשלחה למנהל ומופיעה במפה.')).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(backToMap(sendButton));
+    expect(onDone).toHaveBeenCalledTimes(1);
     expect(submit.fn).toHaveBeenCalledWith({
       missionId,
       sighting: {

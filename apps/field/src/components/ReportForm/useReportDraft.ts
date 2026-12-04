@@ -6,23 +6,24 @@ import { type Delivery, newReportId, submitReport } from '../../reports/submit';
 import type { ReportPhotoValue } from '../ReportPhoto';
 
 export type ReportPhase =
-  'editing' | 'sending' | 'sent' | 'located-pending' | 'located-retrying' | 'rejected' | 'invalid';
+  | 'editing'
+  | 'sending'
+  | 'sent'
+  | 'pending'
+  | 'retrying'
+  | 'located-pending'
+  | 'located-retrying'
+  | 'rejected'
+  | 'invalid';
 
-/** The screen that says what became of the report, or null when it was sent or waits and the form is simply done. */
-function outcomePhase(delivery: Delivery, type: ReportType): ReportPhase | null {
-  if (delivery === 'sent' || delivery === 'rejected' || delivery === 'invalid') return delivery;
-  if (type !== 'located') return null;
-  return delivery === 'pending' ? 'located-pending' : delivery === 'retrying' ? 'located-retrying' : null;
-}
-
-interface Input {
-  missionId: string;
-  /** The report was sent, kept on the phone to be sent, or the searcher left the screen that says it was not accepted. */
-  onDone: () => void;
+/** The screen that says what became of the report: sent, kept on the phone, or refused. */
+function outcomePhase(delivery: Delivery, type: ReportType): ReportPhase {
+  if (type !== 'located' || delivery === 'sent' || delivery === 'rejected' || delivery === 'invalid') return delivery;
+  return delivery === 'pending' ? 'located-pending' : 'located-retrying';
 }
 
 /** The report form (UC-F09): what was entered, the position fix, and keeping the report on the phone and sending it. */
-export function useReportDraft({ missionId, onDone }: Input) {
+export function useReportDraft(missionId: string) {
   const fix = useCurrentFix();
   const [type, setTypeState] = useState<ReportType | null>(null);
   const [text, setTextState] = useState('');
@@ -69,9 +70,7 @@ export function useReportDraft({ missionId, onDone }: Input) {
     setPhase('sending');
     try {
       const delivery = await submitReport({ missionId, report, photo: photo && { base64: photo.base64 } });
-      const next = outcomePhase(delivery, type);
-      if (next) setPhase(next);
-      else onDone();
+      setPhase(outcomePhase(delivery, type));
     } catch {
       // Nothing was saved on the phone: keep the form so the searcher can try again.
       setSaveError('לא ניתן לשמור את הדיווח במכשיר. נסה שוב.');

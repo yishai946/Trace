@@ -1,3 +1,4 @@
+import type { OwnParticipation } from '@trace/schemas';
 import { saveStep, savedSteps } from '../../offline/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '.';
@@ -82,6 +83,70 @@ describe('useSession', () => {
       .getState()
       .updateParticipation({ ...available, status: 'assigned', polygonId: 'b', taskStatus: 'searching' });
     expect(useSession.getState().assignmentNotice).toBeNull();
+  });
+
+  describe('the assignment notice', () => {
+    const ready: OwnParticipation = { id: 'p1', callsign: 7, status: 'assigned', polygonId: 'a', taskStatus: 'ready' };
+    const notice = () => useSession.getState().assignmentNotice;
+    const update = (change: Partial<OwnParticipation>) =>
+      useSession.getState().updateParticipation({ ...ready, ...change });
+
+    it('goes away once the task leaves "ready", so an old "moved" does not stay', () => {
+      useSession.getState().enterMission('m1', { ...ready, status: 'available', polygonId: null, taskStatus: null });
+      update({ polygonId: 'a' });
+      update({ polygonId: 'b' });
+      expect(notice()).toEqual({ kind: 'moved', polygonId: 'b' });
+      update({ polygonId: 'b', taskStatus: 'searching' });
+      expect(notice()).toBeNull();
+    });
+
+    it('stays while the task is still "ready" and goes away when the searcher is no longer assigned', () => {
+      useSession.getState().enterMission('m1', { ...ready, status: 'available', polygonId: null, taskStatus: null });
+      update({});
+      update({ taskStatus: 'ready' });
+      expect(notice()).toEqual({ kind: 'assigned', polygonId: 'a' });
+      update({ status: 'available', polygonId: null, taskStatus: null });
+      expect(notice()).toBeNull();
+    });
+
+    it('notes that the search was resumed when the task goes from paused back to ready in the same polygon', () => {
+      useSession.getState().enterMission('m1', { ...ready, taskStatus: 'paused' });
+      update({ taskStatus: 'ready' });
+      expect(notice()).toEqual({ kind: 'resumed', polygonId: 'a' });
+      update({ taskStatus: 'searching' });
+      expect(notice()).toBeNull();
+    });
+
+    it('says nothing for a personal pause and resume, and not for a move out of a paused task', () => {
+      useSession.getState().enterMission('m1', { ...ready, taskStatus: 'searching' });
+      update({ taskStatus: 'paused' });
+      update({ taskStatus: 'searching' });
+      expect(notice()).toBeNull();
+      update({ taskStatus: 'paused' });
+      update({ polygonId: 'b', taskStatus: 'ready' });
+      expect(notice()).toEqual({ kind: 'moved', polygonId: 'b' });
+    });
+
+    it('notes the end by the commander, but not one the searcher ended themselves', () => {
+      useSession.getState().enterMission('m1', ready);
+      useSession.getState().setSelfFinishing(true);
+      update({ status: 'ended', polygonId: null, taskStatus: null });
+      expect(notice()).toBeNull();
+
+      useSession.getState().enterMission('m1', ready);
+      expect(useSession.getState().selfFinishing).toBe(false);
+      update({ status: 'ended', polygonId: null, taskStatus: null });
+      expect(notice()).toEqual({ kind: 'ended', polygonId: null });
+    });
+
+    it('forgets that the searcher is finishing when they leave the mission or sign out', async () => {
+      useSession.getState().setSelfFinishing(true);
+      useSession.getState().setMissionId('m2');
+      expect(useSession.getState().selfFinishing).toBe(false);
+      useSession.getState().setSelfFinishing(true);
+      await useSession.getState().signOut();
+      expect(useSession.getState().selfFinishing).toBe(false);
+    });
   });
 
   it('tracks from the first Start Search until the activity ends, also after a move', () => {
