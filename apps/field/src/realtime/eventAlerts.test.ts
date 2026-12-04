@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvent } from '.';
 import { useAlerts } from '../alerts';
+import { useNotificationCenter } from '../notifications/center';
 import { makeCritical } from '../messages/fixtures';
 import { missionKeys } from '../mission/queries';
 import { useSession } from '../state/session';
@@ -41,6 +42,7 @@ describe('the alerts applyEvent raises', () => {
   beforeEach(() => {
     queryClient = new QueryClient();
     useAlerts.setState(useAlerts.getInitialState());
+    useNotificationCenter.setState(useNotificationCenter.getInitialState());
     useSession.setState({
       ...useSession.getInitialState(),
       missionId,
@@ -85,5 +87,21 @@ describe('the alerts applyEvent raises', () => {
     queryClient.setQueryData(missionKeys.polygons(missionId), [polygon(35)]);
     applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygon(35.5) });
     expect(alerts()).toEqual([]);
+  });
+
+  it('keeps a notification of an event after its alert is dismissed', () => {
+    const lkp = { type: 'Point', coordinates: [35.1, 31.7] } as never;
+    applyEvent(queryClient, { type: 'lkp.changed', missionId, lkp });
+    useAlerts.getState().dismissKind('lkp');
+    expect(useNotificationCenter.getState().items).toMatchObject([{ kind: 'lkp', title: 'ה-LKP עודכן' }]);
+  });
+
+  it('compares the new status of the mission with the one cached before the event', () => {
+    const cached = { id: missionId, status: 'active' } as never;
+    queryClient.setQueryData(missionKeys.mission(missionId), cached);
+    const paused = { ...(cached as object), status: 'paused' } as never;
+    applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
+    applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
+    expect(useNotificationCenter.getState().items.map((n) => n.title)).toEqual(['המסע הושהה']);
   });
 });

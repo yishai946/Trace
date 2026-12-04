@@ -8,6 +8,7 @@ import { useTheme } from '../../theme';
 import { ActivityEnded } from '../ActivityEnded';
 import { Button } from '../Button';
 import { MissionMap } from '../MissionMap';
+import { NotificationBell } from '../NotificationBell';
 import { WaitingForAssignment } from '../WaitingForAssignment';
 import { MapBanner } from './MapBanner';
 import { MapSheet } from './MapSheet';
@@ -60,6 +61,11 @@ export function MapScreen() {
           missionStopped={missionStopped}
           missionPaused={missionPaused}
         />
+        <View style={styles.bell} pointerEvents="box-none">
+          <View style={{ backgroundColor: theme.color.surface, borderRadius: radius.radiusMd }}>
+            <NotificationBell />
+          </View>
+        </View>
         {assigned ? (
           <View style={styles.reportsButton} pointerEvents="box-none">
             <View
@@ -93,5 +99,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // Fm06: over the map, at the start side, just above the sheet whatever its height.
   reportsButton: { position: 'absolute', start: spacing.space6, bottom: spacing.space6 },
+  // Over the map, at the end side just above the sheet, opposite the reports button; the banners keep the top.
+  bell: { position: 'absolute', end: spacing.space6, bottom: spacing.space6 },
   reportsButtonBox: { alignSelf: 'flex-start' },
 });
