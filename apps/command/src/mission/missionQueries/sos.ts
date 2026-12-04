@@ -5,6 +5,8 @@ import { replaceById } from '@trace/mission-cache';
 import { missionKeys } from './keys';
 
 const SOS_RETRY_MS = 10_000;
+/** How often the console asks which missions have an active SOS: it has no live channel for missions that are not open. */
+const ACTIVE_SOS_POLL_MS = 10_000;
 
 /** The mission's SOS, newest first (UC-C14). Realtime keeps the cached list current. */
 export function useSosList(missionId: string | undefined) {
@@ -26,5 +28,18 @@ export function useCloseSos(missionId: string) {
     mutationFn: ({ sosId }: { missionId: string; sosId: string }) =>
       apiRequest(`/missions/${missionId}/sos/${sosId}/close`, { method: 'POST', schema: Sos }),
     onSuccess: (sos) => queryClient.setQueryData<Sos[]>(missionKeys.sos(missionId), replaceById(sos)),
+  });
+}
+
+/**
+ * The active SOS of every mission of the commander, newest first, so one in a mission that is not open still blocks the
+ * screen (UC-C14). Asked again every few seconds and when the window gets focus again.
+ */
+export function useActiveSos() {
+  return useQuery({
+    queryKey: missionKeys.activeSos,
+    queryFn: ({ signal }) => apiRequest('/sos/active', { schema: SosList, signal }),
+    refetchInterval: ACTIVE_SOS_POLL_MS,
+    refetchOnWindowFocus: true,
   });
 }
