@@ -1,3 +1,4 @@
+import { ltr } from '@trace/domain';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EndedSummary } from '.';
@@ -63,7 +64,7 @@ describe('EndedSummary', () => {
     expect(value('מחפשים')).toBe(String(participants.length));
     expect(value('פוליגונים')).toBe('2');
     expect(value('דיווחים')).toBe(String(reports.length));
-    expect(value('SOS')).toBe('1, טופל');
+    expect(value('SOS')).toBe(`${ltr(1)}, טופל`);
   });
 
   it('shows the final coverage of each polygon, and says an unassigned one was never assigned', () => {

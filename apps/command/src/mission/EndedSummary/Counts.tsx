@@ -1,10 +1,11 @@
+import { ltr } from '@trace/domain';
 import type { Sos } from '@trace/schemas';
 import styles from './EndedSummary.module.css';
 
 const sosText = (sos: Sos[]) => {
   const active = sos.filter((s) => s.status === 'active').length;
   if (sos.length === 0) return '0';
-  return active > 0 ? `${sos.length}, ${active} פעילים` : `${sos.length}, טופל`;
+  return active > 0 ? `${ltr(sos.length)}, ${ltr(active)} פעילים` : `${ltr(sos.length)}, טופל`;
 };
 
 interface CountsProps {

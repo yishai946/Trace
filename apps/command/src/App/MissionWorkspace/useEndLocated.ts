@@ -14,12 +14,16 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const pause = useMissionPause(mission.id, 'pause');
   const resume = useMissionPause(mission.id, 'resume');
   const [point, setPoint] = useState<LngLat | null>(null);
+  /** The commander chose "הנעדר אותר": only then is the place a found spot on the map and a click sets it. */
+  const [locating, setLocating] = useState(false);
   const [mode, setMode] = useState<PlaceMode>('map');
   const [error, setError] = useState<string | null>(null);
   const open = canEndMissionLocated(mission.status);
 
   return {
     point,
+    locating,
+    setWay: (way: 'located' | 'stopped') => setLocating(way === 'located'),
     setPoint,
     mode,
     setMode,
@@ -28,7 +32,7 @@ export function useEndLocated(mission: Mission, online: boolean) {
     offline: !online,
     busy: end.isPending || stop.isPending || pause.isPending || resume.isPending,
     /** A click on the map sets the place while the form asks for one. */
-    placesOnMap: open && mode === 'map' && !end.isPending && !stop.isPending,
+    placesOnMap: open && locating && mode === 'map' && !end.isPending && !stop.isPending,
     end: (body: EndMissionLocatedBody) => {
       setError(null);
       end.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e)) });

@@ -3,6 +3,7 @@ import { emptyMissionMapData } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ApiRequestError } from '../../api';
+import { focusField } from '../../hooks/focusField';
 import type { MapFocus } from '../../map/MissionMap';
 import { useCreateMission } from '../../mission/missionQueries';
 import { emptyForm, toCreateBody, validate, type FormErrors, type NewMissionForm } from './newMissionForm';
@@ -63,6 +64,7 @@ export function useNewMissionForm({ online, onCreated }: Input) {
     e.preventDefault();
     const found = validate(form);
     setErrors(found);
+    if (Object.keys(found).length > 0) focusField(e.currentTarget);
     if (Object.keys(found).length > 0 || !online) return;
     create.mutate(
       { body: toCreateBody(form), photo },

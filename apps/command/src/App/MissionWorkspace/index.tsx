@@ -111,7 +111,7 @@ export function MissionWorkspace({
     sos,
     selectedPolygonId: polygon.selectedId,
     editingPolygonId: polygon.editing?.polygonId ?? null,
-    draft: draftSpot(sighting.draftPosition, controlOpen ? control.point : null),
+    draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
     route: searcherPanel.route,
   });
 

@@ -28,7 +28,7 @@
   position: absolute;
   inset: 0;
   background-color: var(--map-ground);
-  opacity: 0.6;
+  opacity: 0.85;
 }
 
 .modal {

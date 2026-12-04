@@ -24,6 +24,7 @@ export function MissionControlSlot({ mission, provider, control, onPlaceFound, o
         mode={control.mode}
         onModeChange={control.setMode}
         onPoint={control.setPoint}
+        onWayChange={control.setWay}
         onPlaceFound={(place) => onPlaceFound({ center: place.center, bounds: place.bounds })}
         busy={control.busy}
         error={control.error}
