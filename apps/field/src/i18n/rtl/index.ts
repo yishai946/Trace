@@ -1,14 +1,4 @@
-/** Unicode LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE. */
-export const LRI = '⁦';
-export const PDI = '⁩';
-
-/**
- * Numbers, phone numbers, coordinates and codes are written left to right inside Hebrew text (brand book). The
- * isolate keeps their characters in order without moving the Hebrew around them.
- */
-export function ltr(value: string | number): string {
-  return `${LRI}${value}${PDI}`;
-}
+export { LRI, PDI, fixText, isolate, ltr } from '@trace/domain';
 
 /**
  * On Android and iOS the app is forced right to left by the expo-localization plugin (`forcesRTL` in app.json).

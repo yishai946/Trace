@@ -34,9 +34,20 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
   return { ...handlers, unmount: view.unmount };
 }
 
+const chooseLocated = () => fireEvent.click(screen.getByRole('radio', { name: 'הנעדר אותר' }));
+
 describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
+  it('offers pausing first and shows no ending form until a way to end is chosen', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'השהה חיפוש…' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
+    expect(screen.queryByRole('form', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'הפסק חיפוש' })).not.toBeInTheDocument();
+  });
+
   it('shows the state of the mission and the form for "הנעדר אותר"', () => {
     setup();
+    chooseLocated();
     expect(screen.getByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
     expect(screen.getByText('מצב: פעיל')).toBeInTheDocument();
     expect(screen.getByRole('form', { name: 'הנעדר אותר' })).toBeInTheDocument();
@@ -45,6 +56,7 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
 
   it('refuses to end without a place and says what is missing, without asking for confirmation', () => {
     const { onEnd } = setup();
+    chooseLocated();
     fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
     expect(screen.getByRole('alert')).toHaveTextContent('בחרו את המקום שבו הנעדר אותר.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -53,6 +65,7 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
 
   it('asks for confirmation and ends the mission with the place, the time and the note', () => {
     const { onEnd } = setup({ point: [35.14, 31.77] });
+    chooseLocated();
     fireEvent.change(screen.getByRole('textbox', { name: /הערה/ }), { target: { value: ' נמצא בהכרה ' } });
     fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
     expect(screen.getByRole('dialog', { name: 'אישור סיום המסע' })).toHaveTextContent(
@@ -69,6 +82,7 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
 
   it('does not end when the commander cancels the confirmation', () => {
     const { onEnd } = setup({ point: [35.14, 31.77] });
+    chooseLocated();
     fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onEnd).not.toHaveBeenCalled();
@@ -76,12 +90,14 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
 
   it('blocks ending without a connection, and while the end is being saved', () => {
     setup({ point: [35.14, 31.77], offline: true });
+    chooseLocated();
     expect(screen.getByRole('button', { name: 'הנעדר אותר…' })).toBeDisabled();
     expect(screen.getByText(/אין חיבור לשרת/)).toBeInTheDocument();
   });
 
   it('shows why the last attempt failed', () => {
     setup({ point: [35.14, 31.77], error: 'המסע לא הסתיים. נסו שוב.' });
+    chooseLocated();
     expect(screen.getByRole('alert')).toHaveTextContent('המסע לא הסתיים. נסו שוב.');
   });
 
@@ -122,7 +138,7 @@ describe('MissionControlPanel: stop the search (UC-C17)', () => {
 
   it('switches between the two ways to end the mission', () => {
     setup();
-    expect(screen.getByRole('radio', { name: 'הנעדר אותר' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     open();
     expect(screen.getByRole('form', { name: 'הפסק חיפוש' })).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
@@ -190,6 +206,13 @@ describe('MissionControlPanel: pause and resume (UC-C15)', () => {
     expect(onPause).toHaveBeenCalledTimes(1);
   });
 
+  it('tells searchers to return to the rally point in Hebrew', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('לחזור לנקודת הכינוס');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Rally Point');
+  });
+
   it('does not pause when the commander cancels', () => {
     const { onPause } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));
@@ -201,8 +224,9 @@ describe('MissionControlPanel: pause and resume (UC-C15)', () => {
     const { onResume } = setup({ mission: { ...mission, status: 'paused' } });
     expect(screen.getByText('מצב: מושהה')).toBeInTheDocument();
     expect(screen.getByText(/כל מחפש ילחץ שוב/)).toBeInTheDocument();
+    expect(screen.getByText(/המסע יחזור להיות פעיל/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'השהה חיפוש…' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'חדש חיפוש' }));
+    fireEvent.click(screen.getByRole('button', { name: 'חדש את החיפוש' }));
     expect(onResume).toHaveBeenCalledTimes(1);
   });
 
@@ -232,7 +256,7 @@ describe('MissionControlPanel: keyboard', () => {
 
   it('closes on Escape inside the panel', () => {
     const { onClose } = setup();
-    fireEvent.keyDown(screen.getByRole('textbox', { name: /הערה/ }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'הנעדר אותר' }), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

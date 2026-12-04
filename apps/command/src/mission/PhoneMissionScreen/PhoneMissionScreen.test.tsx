@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { PhoneMissionScreen } from '.';
+import { arrivalsOf } from '../arrivals';
 import {
   mission,
   participants,
@@ -58,11 +59,14 @@ function renderScreen(props: Partial<Props> = {}) {
       onRetrySos={vi.fn()}
       onOpenSos={onOpenSos}
       screens={SCREENS}
+      arrivals={{ banner: [], unseenReports: 2, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() }}
       {...props}
     />,
   );
   return { onJoinOpenChange, onOpenReport, onOpenSos, ...view };
 }
+
+const newReport = arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() });
 
 describe('PhoneMissionScreen', () => {
   it('shows the map, a compact bar, the sheet and the tab bar', () => {
@@ -308,6 +312,24 @@ describe('PhoneMissionScreen', () => {
       unmount();
       renderScreen({ sos: undefined, sosFailed: true, screen: 'messages' });
       expect(screen.getByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
+    });
+  });
+
+  describe('new reports and sightings on every screen', () => {
+    const feed = { banner: newReport, unseenReports: 1, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() };
+
+    it('shows the banner on the Messages and SOS screens, and opens the arrival from it', () => {
+      renderScreen({ arrivals: feed, screen: 'messages' });
+      expect(screen.getByRole('alert', { name: /^חדש: דיווח/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'פתח' }));
+      expect(feed.onOpen).toHaveBeenCalledWith(newReport[0]);
+      fireEvent.click(screen.getByRole('link', { name: /SOS/ }));
+      expect(screen.getByRole('alert', { name: /^חדש: דיווח/ })).toBeInTheDocument();
+    });
+
+    it('does not announce what the Reports screen already lists', () => {
+      renderScreen({ arrivals: feed, screen: 'reports' });
+      expect(screen.queryByRole('alert', { name: /^חדש:/ })).toBeNull();
     });
   });
 

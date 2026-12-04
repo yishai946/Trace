@@ -12,7 +12,7 @@ interface PanelNoticesProps {
 export function PanelNotices({ ended, canChange, error }: PanelNoticesProps) {
   return (
     <>
-      {ended && <p className={styles.hint}>המסע הסתיים. LKP ותצפיות לקריאה בלבד.</p>}
+      {ended && <p className={styles.hint}>המסע הסתיים. נראה לאחרונה ותצפיות לקריאה בלבד.</p>}
       {!ended && !canChange && <p className={styles.hint}>אין חיבור. פעולות חדשות חסומות.</p>}
       {error && (
         <p role="alert" className={styles.error}>

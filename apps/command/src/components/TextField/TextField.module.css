@@ -77,3 +77,15 @@
 .input[data-multiline] {
   height: auto;
 }
+
+/* The input and its end action (an icon button) on one row. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.row > .input {
+  flex: 1 1 0;
+  min-width: 0;
+}

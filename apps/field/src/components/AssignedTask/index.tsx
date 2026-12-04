@@ -1,3 +1,4 @@
+import { isolate } from '../../i18n/rtl';
 import { radius, spacing, typography } from '@trace/design';
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
@@ -64,7 +65,7 @@ export function AssignedTask({
   // Right after an assignment the polygon list may still be loading: say it without a name rather than a wrong one.
   const name = polygon?.name;
   const noticeName = polygons.find((p) => p.id === notice?.polygonId)?.name;
-  const to = (polygonName: string | undefined) => (polygonName ? `לפוליגון ${polygonName}` : 'לפוליגון');
+  const to = (polygonName: string | undefined) => (polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון');
 
   const state = taskState(participation.taskStatus, name);
   return (

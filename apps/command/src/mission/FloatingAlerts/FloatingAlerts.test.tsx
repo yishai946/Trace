@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FloatingAlerts } from '.';
+import { arrivalsOf } from '../arrivals';
 import { reportFinding, reportLocated, sosActive, sosClosed } from '../fixtures';
 
 const open = { onOpenReport: vi.fn(), onOpenSos: vi.fn() };
@@ -51,5 +52,24 @@ describe('FloatingAlerts', () => {
     rerender(<FloatingAlerts reports={[reportLocated]} sos={[]} onFinish={onFinish} {...open} />);
     fireEvent.click(screen.getByRole('button', { name: 'אמת וסיים מסע…' }));
     expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts what is new and the pause banner under the warnings', () => {
+    const arrivals = {
+      banner: arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() }),
+      unseenReports: 1,
+      unseenSightings: 0,
+      onOpen: vi.fn(),
+      onDismiss: vi.fn(),
+    };
+    render(<FloatingAlerts reports={[]} sos={[sosActive]} arrivals={arrivals} status="paused" {...open} />);
+    const alerts = screen.getAllByRole('alert').map((a) => a.getAttribute('aria-label'));
+    expect(alerts).toEqual(['התראת SOS', 'חדש: דיווח, ממצא / רמז']);
+    expect(screen.getByRole('status', { name: 'החיפוש מושהה' })).toBeTruthy();
+  });
+
+  it('shows the pause banner alone for a paused mission', () => {
+    render(<FloatingAlerts reports={[]} sos={[]} status="paused" {...open} />);
+    expect(screen.getByRole('status', { name: 'החיפוש מושהה' })).toBeTruthy();
   });
 });

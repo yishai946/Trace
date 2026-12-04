@@ -132,7 +132,9 @@ export function MissionMap({
       >
         <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding} duration={0} />
         {area.data.rally ? symbol('rally', 'כינוס', area.data.rally) : null}
-        {area.data.lkp ? symbol('lkp', `LKP ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position) : null}
+        {area.data.lkp
+          ? symbol('lkp', `נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position)
+          : null}
         {area.data.reports.map(reportSymbol)}
         {marker ? symbol('sighting', marker.label, marker.position) : null}
       </Map>

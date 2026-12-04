@@ -40,7 +40,7 @@ export function OfflineDownload() {
     >
       <View style={styles.row}>
         <Text style={[typography.title, styles.grow, { color: color.ink }]}>הורדת מידע ללא חיבור</Text>
-        <Text style={[typography.title, { color: color.ink }]}>{`${ltr(progress.percent)}%`}</Text>
+        <Text style={[typography.title, { color: color.ink }]}>{ltr(`${progress.percent}%`)}</Text>
       </View>
       <Meter percent={progress.percent} label="התקדמות ההורדה" />
       <Text style={[typography.meta, { color: color.inkMuted }]}>
@@ -48,7 +48,7 @@ export function OfflineDownload() {
           ? 'ההורדה נכשלה. אפשר להישאר במסע, אבל "התחל חיפוש" חסום עד שההורדה תושלם. נסה שוב.'
           : interrupted
             ? 'ההורדה נקטעה. היא תמשיך כשהחיבור יחזור. אפשר להישאר במסע, אבל "התחל חיפוש" חסום עד שההורדה תושלם.'
-            : 'פרטי המסע והנעדר, תמונה, LKP, נקודת כינוס, פוליגונים ומפת האזור. ההורדה התחילה אוטומטית.'}
+            : 'פרטי המסע והנעדר, תמונה, נראה לאחרונה, נקודת כינוס, פוליגונים ומפת האזור. ההורדה התחילה אוטומטית.'}
       </Text>
       {interrupted ? <Button label="נסה שוב" onPress={retry} /> : null}
     </View>

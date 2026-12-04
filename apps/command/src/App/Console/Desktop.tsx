@@ -1,12 +1,12 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import type { MapFocus } from '../../map/MissionMap';
 import { SkipToPopups } from '../../mission/NotificationToast';
-import { MissionDetailsPage } from '../../pages/MissionDetailsPage';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
 import { MissionPages } from './MissionPages';
@@ -40,9 +40,10 @@ interface DesktopProps {
   onOpenPolygon: (polygon: MissionPolygon) => void;
   reportActions: ReportActions;
   sosActions: SosActions;
-  notifications: ConsoleNotifications;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
+  notifications: ConsoleNotifications;
 }
 
 /**
@@ -69,7 +70,6 @@ export function Desktop({
   notifications,
   ...actions
 }: DesktopProps) {
-  const detailsButton = useRef<HTMLButtonElement>(null);
   const shared = { nav, provider, themeId };
 
   return (
@@ -93,34 +93,13 @@ export function Desktop({
         />
       )}
 
-      {mission && nav.panel === 'details' && (
-        <MissionDetailsPage
-          key={`details-${mission.id}`}
-          mission={mission}
-          commanderName={user.name}
-          searcherCount={(data.participants.data ?? []).filter((p) => p.status !== 'ended').length}
-          online={operational}
-          changes={{
-            events: data.timeline.data,
-            loadFailed: data.timeline.isError,
-            onRetry: () => void data.timeline.refetch(),
-          }}
-          onOpenTimeline={() => {
-            nav.setPanelOpen('details', false);
-            nav.setView('timeline');
-          }}
-          onClose={() => {
-            nav.setPanelOpen('details', false);
-            detailsButton.current?.focus();
-          }}
-        />
-      )}
-
       {mission && (
         <MissionPages
           {...shared}
           {...actions}
           mission={mission}
+          user={user}
+          operational={operational}
           data={data}
           notifications={notifications}
           onOpenPolygon={onOpenPolygon}
@@ -142,7 +121,6 @@ export function Desktop({
           notifications={notifications}
           connection={connection}
           profileMenu={profileMenu}
-          detailsButton={detailsButton}
         />
       )}
     </>

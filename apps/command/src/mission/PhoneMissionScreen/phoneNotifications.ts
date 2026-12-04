@@ -6,3 +6,7 @@ export interface PhoneNotifications {
   onOpenPage: () => void;
   popups: Omit<NotificationToastProps, 'compact'>;
 }
+
+/** What the top bar's bell needs; missing, no bell. */
+export const barNotifications = (n: PhoneNotifications | undefined) =>
+  n && { unreadCount: n.unreadCount, onOpen: n.onOpenPage };

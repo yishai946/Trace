@@ -72,6 +72,16 @@
   overflow-y: auto;
 }
 
+/* The alerts: they scroll inside a limit, so stacked banners do not cover half the map. */
+.alerts {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  max-height: 35dvh;
+  overflow-y: auto;
+}
+
 .search,
 .notice {
   align-self: stretch;
@@ -103,14 +113,22 @@
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 3);
 }
 
-/* All four: an active SOS, SOS that failed to reload, the critical report and the safety warning. */
+/* Four: an active SOS, SOS that failed to reload, the critical report and the safety warning. */
 .stage[data-alerts='4'] {
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 4);
 }
 
-/* Five stacked: the four above and a popup of a new notification. */
+/* Five to seven add what is new, the pause banner and a popup of a new notification. */
 .stage[data-alerts='5'] {
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 5);
+}
+
+.stage[data-alerts='6'] {
+  --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 6);
+}
+
+.stage[data-alerts='7'] {
+  --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 7);
 }
 
 /* The SOS alert above the Reports and Messages screens: in the flow, so the screen takes the rest. */

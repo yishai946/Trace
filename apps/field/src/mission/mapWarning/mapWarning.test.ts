@@ -49,7 +49,7 @@ describe('mapWarning', () => {
 
   it('tells the searchers to return to the Rally Point while the commander paused the mission (UC-C15)', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
-    expect(mapWarning({ ...base, missionPaused: true })?.text).toBe('החיפוש הושהה, חזרו ל־Rally Point.');
+    expect(mapWarning({ ...base, missionPaused: true })?.text).toBe('החיפוש הושהה, חזרו לנקודת הכינוס.');
     expect(mapWarning({ ...base, missionPaused: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...base, missionPaused: true, missionLocated: true })?.text).toContain('הנעדר אותר');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionPaused: false })).toBeNull();
@@ -59,7 +59,7 @@ describe('mapWarning', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     const stopped = { ...base, missionStopped: 'מזג אוויר' };
     expect(mapWarning(stopped)?.text).toBe(
-      'החיפוש הופסק: מזג אוויר. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
+      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
     );
     expect(mapWarning({ ...stopped, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...stopped, missionLocated: true })?.text).toContain('הנעדר אותר');

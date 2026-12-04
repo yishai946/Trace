@@ -1,15 +1,16 @@
 import { isCriticalReport, isMissionEnded } from '@trace/domain';
 import type { Mission, Report, Sos } from '@trace/schemas';
 import type { SafetyWarning } from '../safetyWarnings';
-import { statusCounts } from '../reportView';
 
-/** What the phone's map stage warns about: whether a critical report waits, how many reports are new, how many SOS are active, and the stack height. */
+/** What the phone's map stage warns about: whether a critical report waits, how many SOS are active, and the stack height. */
 export function phoneAlerts(input: {
   mission: Mission;
   reports: Report[] | undefined;
   sos: Sos[] | undefined;
   sosFailed: boolean;
   warnings: SafetyWarning[];
+  /** The arrival banner is showing. */
+  arrivals?: boolean;
   /** The popups of new notifications: showing any is one more alert under the bar. */
   popups?: { toasts: unknown[] };
 }) {
@@ -22,8 +23,9 @@ export function phoneAlerts(input: {
     input.sosFailed,
     critical,
     input.warnings.length > 0,
+    input.arrivals,
+    input.mission.status === 'paused',
     !!input.popups?.toasts.length,
   ].filter(Boolean).length;
-  const newReports = input.reports ? statusCounts(input.reports).new : 0;
-  return { critical, activeSos, newReports, count };
+  return { critical, activeSos, count };
 }

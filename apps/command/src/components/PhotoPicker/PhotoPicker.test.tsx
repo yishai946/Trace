@@ -46,7 +46,15 @@ describe('PhotoPicker', () => {
 
   it('hides the buttons when read only', () => {
     render(<PhotoPicker photo={null} onChange={() => {}} currentUrl={current} readOnly />);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /החלף|הוסף|הסר/ })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'תמונת הנעדר' })).toBeInTheDocument();
+  });
+});
+
+describe('PhotoPicker enlarging', () => {
+  it('enlarges the missing person photo in a dialog, also when read only', () => {
+    render(<PhotoPicker photo={null} onChange={() => {}} currentUrl={current} readOnly />);
+    fireEvent.click(screen.getByRole('button', { name: 'תמונת הנעדר' }));
+    expect(screen.getByRole('dialog', { name: 'תמונת הנעדר' })).toBeInTheDocument();
   });
 });

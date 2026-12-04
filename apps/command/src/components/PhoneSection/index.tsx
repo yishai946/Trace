@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useSetOwnPhone } from '../../auth';
 import { Button } from '../Button';
+import { CheckIcon } from '../icons';
+import { Tip } from '../Tip';
 import { TextField } from '../TextField';
 import styles from './PhoneSection.module.css';
 
@@ -63,10 +65,14 @@ export function PhoneSection({ phoneNumber }: PhoneSectionProps) {
         }}
         isInvalid={invalid}
         errorMessage={INVALID}
+        endAction={
+          <Tip label={save.isPending ? 'שומר…' : 'שמירה'}>
+            <Button type="submit" variant="icon" aria-label="שמירה" isDisabled={save.isPending}>
+              <CheckIcon />
+            </Button>
+          </Tip>
+        }
       />
-      <Button type="submit" variant="secondary" size="sm" isDisabled={save.isPending}>
-        {save.isPending ? 'שומר…' : 'שמירה'}
-      </Button>
       {save.isSuccess && (
         <p className={styles.note} role="status">
           המספר נשמר.

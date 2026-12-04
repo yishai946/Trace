@@ -7,9 +7,9 @@ import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
 import { PlaceSearch } from '../../map/PlaceSearch';
 import { outsideSearchers } from '../../mission/outsideSearchers';
-import { SkipToPopups } from '../../mission/NotificationToast';
 import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
 import { safetyWarnings } from '../../mission/safetyWarnings';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { phoneScreenOf } from '../../mission/phoneScreen';
 import { phoneScreens } from './phoneScreens';
 import type { ConsoleNav } from './useConsoleNav';
@@ -30,6 +30,7 @@ interface PhoneMissionProps {
   reportActions: ReportActions;
   sosActions: SosActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
   notifications: ConsoleNotifications;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
@@ -68,64 +69,63 @@ export function PhoneMission({
   reportActions,
   sosActions,
   messageSending,
+  arrivals,
   notifications,
   onPlaceFound,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
   return (
-    <>
-      <SkipToPopups show={notifications.popups.length > 0} />
-      <PhoneMissionScreen
-        key={mission.id}
-        mission={mission}
-        missions={missions}
-        connection={connection}
-        onSelectMission={nav.openMission}
-        onShowAll={() => nav.openMission(null)}
-        joinOpen={nav.panel === 'join'}
-        onJoinOpenChange={(open) => nav.setPanelOpen('join', open)}
-        notice={nav.createdNotice}
-        participants={data.participants.data}
-        participantsFailed={data.participants.isError}
-        polygons={polygons}
-        workspace={workspace}
-        screen={phoneScreenOf(nav.view)}
-        onScreenChange={nav.setView}
-        reports={data.reports.data}
-        reportsFailed={data.reports.isError}
-        onOpenReport={nav.openReport}
-        sos={data.sos.data}
-        sosFailed={data.sos.isError}
-        onRetrySos={() => void data.sos.refetch()}
-        onOpenSos={nav.openSos}
-        outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
-        onOpenSearcher={nav.setSelectedSearcherId}
-        warnings={safetyWarnings({
-          events: data.timeline.data ?? [],
-          participants: data.participants.data ?? [],
-          polygons,
-          missionEnded: isMissionEnded(mission.status),
-        })}
-        control={{
-          open: nav.panel === 'control',
-          onOpenChange: (open) => (open ? nav.openControl() : nav.setPanelOpen('control', false)),
-          canEnd: canEndMissionLocated(mission.status),
-        }}
-        notifications={phoneNotifications(notifications)}
-        screens={phoneScreens({
-          mission,
-          data,
-          nav,
-          connection,
-          provider,
-          themeId,
-          notifications,
-          reportActions,
-          sosActions,
-          messageSending,
-        })}
-        renderSearch={phoneSearch(provider, onPlaceFound)}
-      />
-    </>
+    <PhoneMissionScreen
+      key={mission.id}
+      mission={mission}
+      missions={missions}
+      connection={connection}
+      onSelectMission={nav.openMission}
+      onShowAll={() => nav.openMission(null)}
+      joinOpen={nav.panel === 'join'}
+      onJoinOpenChange={(open) => nav.setPanelOpen('join', open)}
+      notice={nav.createdNotice}
+      participants={data.participants.data}
+      participantsFailed={data.participants.isError}
+      polygons={polygons}
+      workspace={workspace}
+      screen={phoneScreenOf(nav.view)}
+      onScreenChange={nav.setView}
+      reports={data.reports.data}
+      reportsFailed={data.reports.isError}
+      onOpenReport={nav.openReport}
+      sos={data.sos.data}
+      sosFailed={data.sos.isError}
+      onRetrySos={() => void data.sos.refetch()}
+      onOpenSos={nav.openSos}
+      outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
+      onOpenSearcher={nav.setSelectedSearcherId}
+      warnings={safetyWarnings({
+        events: data.timeline.data ?? [],
+        participants: data.participants.data ?? [],
+        polygons,
+        missionEnded: isMissionEnded(mission.status),
+      })}
+      arrivals={arrivals}
+      control={{
+        open: nav.panel === 'control',
+        onOpenChange: (open) => (open ? nav.openControl() : nav.setPanelOpen('control', false)),
+        canEnd: canEndMissionLocated(mission.status),
+      }}
+      notifications={phoneNotifications(notifications)}
+      screens={phoneScreens({
+        mission,
+        data,
+        nav,
+        connection,
+        provider,
+        themeId,
+        notifications,
+        reportActions,
+        sosActions,
+        messageSending,
+      })}
+      renderSearch={phoneSearch(provider, onPlaceFound)}
+    />
   );
 }

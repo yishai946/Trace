@@ -7,14 +7,17 @@ import { ProfileMenu } from '../../components/ProfileMenu';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { geometryFocus } from '../../map/focusTargets';
 import type { MapFocus } from '../../map/MissionMap';
+import { MAP_VIEWS } from '../../mission/MissionNav';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
+import { SosDialog } from '../../mission/SosDialog';
 import { useMissionLive } from '../../realtime';
 import { useTheme } from '../../theme/theme';
-import { connectionOf, useNetwork } from './connection';
+import { connectionOf, isOperational, useNetwork } from './connection';
 import { Desktop } from './Desktop';
 import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
+import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
 import { useConsoleNotifications } from './useConsoleNotifications';
 import { useMessageSending, useReportActions, useSearcherActions, useSosActions } from './useMissionActions';
@@ -34,8 +37,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
   const live = useMissionLive(missionId, notifications.onEvent);
-  /** With a mission open, its map must also be live: actions on data that stopped updating are blocked too. */
-  const operational = connected && (!mission || live === 'live');
+  const operational = isOperational(connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const reportActions = useReportActions(mission, operational);
   const searcherActions = useSearcherActions(mission, operational);
@@ -44,6 +46,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const connection = connectionOf(network, mission ? live : null);
   /** The mission on screen: none on the mission list and while a new mission is created. */
   const shown = nav.creating ? undefined : mission;
+  const arrivals = useArrivalAlerts(shown, data, nav, setFocus);
   const shared = {
     nav,
     provider,
@@ -52,12 +55,13 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     connection,
     reportActions,
     sosActions,
+    arrivals,
     notifications,
     onPlaceFound: setFocus,
   };
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
-  const showMap = nav.view === 'map' || (phone && phoneScreenOf(nav.view) === 'map');
+  const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
   const workspace = shown && showMap && (
     <MapSlot
       nav={nav}
@@ -69,6 +73,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
       onPlaceFound={setFocus}
       operational={operational}
       alertOnMap={!phone}
+      arrivals={arrivals}
     />
   );
 
@@ -111,6 +116,8 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           }
         />
       )}
+      {/* On every screen: an SOS must not wait for the commander to look at the right one (UC-C14). */}
+      <SosDialog missionId={shown?.id} sos={shown ? data.sos.data : undefined} onOpen={nav.openSos} />
     </main>
   );
 }

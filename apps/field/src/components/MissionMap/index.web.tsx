@@ -43,7 +43,9 @@ export function MissionMap({
         {area.data.polygons.length ? area.data.polygons.map((p) => p.name).join(', ') : 'אין עדיין פוליגונים במסע'}
       </Text>
       {area.data.lkp ? (
-        <Text style={[typography.body, { color: color.inkSecondary }]}>{`LKP ${area.data.lkp.time ?? ''}`.trim()}</Text>
+        <Text style={[typography.body, { color: color.inkSecondary }]}>
+          {`נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim()}
+        </Text>
       ) : null}
       {area.data.rally ? <Text style={[typography.body, { color: color.inkSecondary }]}>כינוס</Text> : null}
       {marker ? <Text style={[typography.body, { color: color.inkSecondary }]}>{marker.label}</Text> : null}
