@@ -1,5 +1,5 @@
 import type { MapProvider } from '@trace/map';
-import type { SessionUser } from '@trace/schemas';
+import type { MissionPolygon, SessionUser } from '@trace/schemas';
 import { useState } from 'react';
 import styles from '../App.module.css';
 import { useSignOut } from '../../auth';
@@ -59,6 +59,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     notifications,
     onPlaceFound: setFocus,
   };
+  const openPolygon = (polygon: MissionPolygon) => {
+    nav.openPolygon(polygon.id);
+    setFocus(geometryFocus(polygon.geometry));
+  };
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
   const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
@@ -87,6 +91,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           missions={missions.data ?? []}
           workspace={workspace}
           messageSending={messageSending}
+          onOpenPolygon={openPolygon}
         />
       ) : (
         <Desktop
@@ -99,10 +104,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           connected={connected}
           operational={operational}
           phone={phone}
-          onOpenPolygon={(polygon) => {
-            nav.openPolygon(polygon.id);
-            setFocus(geometryFocus(polygon.geometry));
-          }}
+          onOpenPolygon={openPolygon}
           searcherActions={searcherActions}
           messageSending={messageSending}
           profileMenu={
