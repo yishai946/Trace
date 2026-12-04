@@ -68,7 +68,7 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
       )}
       {confirming ? (
         <>
-          <Notice icon="alert" tone="warn">
+          <Notice icon="alert" tone="warn" live>
             לסגור את ה-SOS? המנהל והמחפשים שקיבלו אותו יקבלו עדכון סגירה.
           </Notice>
           <Button
