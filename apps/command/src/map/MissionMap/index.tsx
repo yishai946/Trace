@@ -13,11 +13,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { preloadMapIcons, registerMapIcons } from '../icons';
-import type { MapTool } from '../MapToolbar';
 import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
+import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
 import { useDrawMode } from './useDrawMode';
@@ -86,35 +86,25 @@ export function MissionMap({
   const drawRef = useRef<TerraDraw | null>(null);
   // Latest props for map callbacks that are registered once.
   const dataRef = useRef(data);
-  const onDrawnRef = useRef(onPolygonDrawn);
   const onSelectRef = useRef(onPolygonSelect);
   const onEditChangeRef = useRef(onEditChange);
   const onMapClickRef = useRef(onMapClick);
   const onPointSelectRef = useRef(onPointSelect);
   const editFeatureRef = useRef<string | null>(null);
-  const toolRef = useRef<MapTool>('select');
   const mapView = useMapView();
   const { view, satelliteFailed } = mapView;
   const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
-  const [tool, setTool] = useState<MapTool>('select');
+  const { tool, toolRef, changeTool, measurePoints, onMeasureRef, onDrawnRef } = useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   useLayoutEffect(() => {
     dataRef.current = data;
-    // A closed polygon ends the drawing tool.
-    onDrawnRef.current =
-      onPolygonDrawn &&
-      ((polygon) => {
-        onPolygonDrawn(polygon);
-        setTool('select');
-      });
     onSelectRef.current = onPolygonSelect;
     onEditChangeRef.current = onEditChange;
     onMapClickRef.current = onMapClick;
     onPointSelectRef.current = onPointSelect;
-    toolRef.current = tool;
     onSatelliteErrorRef.current = mapView.onSatelliteError;
   });
 
@@ -145,7 +135,7 @@ export function MissionMap({
       });
 
       created.once('load', () => {
-        const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, onDrawnRef });
+        const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef });
         drawRef.current = draw;
         setReady(true);
       });
@@ -175,7 +165,7 @@ export function MissionMap({
     editing,
     tool,
     placing,
-    onExitDrawing: () => setTool('select'),
+    onExitDrawing: () => changeTool('select'),
   });
 
   return (
@@ -185,8 +175,9 @@ export function MissionMap({
       {controls && (
         <MapControls
           tool={tool}
-          onToolChange={setTool}
+          onToolChange={changeTool}
           drawingDisabled={!!editing || !onPolygonDrawn || placing}
+          measureDisabled={!!editing || placing}
           add={add}
           terrain={terrain}
           onTerrainChange={setTerrain}
@@ -199,7 +190,13 @@ export function MissionMap({
         />
       )}
 
-      <MapNotices tool={tool} editing={!!editing} satelliteFailed={satelliteFailed} locationFailed={locationFailed} />
+      <MapNotices
+        tool={tool}
+        measurePoints={measurePoints}
+        editing={!!editing}
+        satelliteFailed={satelliteFailed}
+        locationFailed={locationFailed}
+      />
     </div>
   );
 }

@@ -36,3 +36,20 @@ export function selectStyles(themeId: ThemeId) {
     midPointOutlineWidth: 1.5,
   };
 }
+
+/** How the measuring line looks: an accent line with round vertices. */
+export function measureStyles(themeId: ThemeId) {
+  const c = themes[themeId].color;
+  return {
+    lineStringColor: c.accent,
+    lineStringWidth: 3,
+    closingPointColor: c.accent,
+    closingPointOutlineColor: c.mapHalo,
+    closingPointWidth: 5,
+    closingPointOutlineWidth: 2,
+    coordinatePointColor: c.accent,
+    coordinatePointOutlineColor: c.mapHalo,
+    coordinatePointWidth: 5,
+    coordinatePointOutlineWidth: 2,
+  };
+}

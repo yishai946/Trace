@@ -17,6 +17,7 @@ interface MapControlsProps {
   tool: MapTool;
   onToolChange: (tool: MapTool) => void;
   drawingDisabled: boolean;
+  measureDisabled: boolean;
   /** What the "+" menu can add; an action without a handler is disabled. */
   add: AddActions;
   terrain: TerrainOptions;
@@ -36,6 +37,7 @@ export function MapControls({
   tool,
   onToolChange,
   drawingDisabled,
+  measureDisabled,
   add,
   terrain,
   onTerrainChange,
@@ -53,6 +55,7 @@ export function MapControls({
           tool={tool}
           onToolChange={onToolChange}
           drawingDisabled={drawingDisabled}
+          measureDisabled={measureDisabled}
           terrain={terrain}
           onTerrainChange={onTerrainChange}
         />

@@ -3,13 +3,16 @@ import { Separator, Toolbar } from 'react-aria-components';
 import styles from './MapToolbar.module.css';
 import { ToolButton } from '../ToolButton';
 
-export type MapTool = 'select' | 'polygon';
+/** Select, free-form polygon, ready shapes (rectangle, circle) and the distance tool. */
+export type MapTool = 'select' | 'polygon' | 'rectangle' | 'circle' | 'measure';
 
 interface MapToolbarProps {
   tool: MapTool;
   onToolChange: (tool: MapTool) => void;
   /** Drawing is off while a boundary is being reshaped, or when the mission cannot take new polygons. */
   drawingDisabled?: boolean;
+  /** Measuring shares the draw layer with boundary editing and point placing, so it is off during them. */
+  measureDisabled?: boolean;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
 }
@@ -28,7 +31,14 @@ const icon = (path: string) => (
 );
 
 /** Trace Console MapToolbar: editing tools, then view layers. Floats at the bottom center of the map. */
-export function MapToolbar({ tool, onToolChange, drawingDisabled, terrain, onTerrainChange }: MapToolbarProps) {
+export function MapToolbar({
+  tool,
+  onToolChange,
+  drawingDisabled,
+  measureDisabled,
+  terrain,
+  onTerrainChange,
+}: MapToolbarProps) {
   const toggle = (key: keyof TerrainOptions) => onTerrainChange({ ...terrain, [key]: !terrain[key] });
 
   return (
@@ -43,6 +53,30 @@ export function MapToolbar({ tool, onToolChange, drawingDisabled, terrain, onTer
         onChange={(on) => onToolChange(on ? 'polygon' : 'select')}
       >
         {icon('M5 6l7-3 8 5-2 10-11 2-3-8z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="מלבן"
+        isSelected={tool === 'rectangle'}
+        isDisabled={drawingDisabled}
+        onChange={(on) => onToolChange(on ? 'rectangle' : 'select')}
+      >
+        {icon('M4 6h16v12H4z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="עיגול"
+        isSelected={tool === 'circle'}
+        isDisabled={drawingDisabled}
+        onChange={(on) => onToolChange(on ? 'circle' : 'select')}
+      >
+        {icon('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z')}
+      </ToolButton>
+      <ToolButton
+        aria-label="מדידת מרחק"
+        isSelected={tool === 'measure'}
+        isDisabled={measureDisabled}
+        onChange={(on) => onToolChange(on ? 'measure' : 'select')}
+      >
+        {icon('M3 15l12-12 6 6-12 12zM8 10l2 2M11 7l2 2M5 13l2 2')}
       </ToolButton>
       <Separator orientation="vertical" className={styles.separator} />
       <ToolButton aria-label="הצללת תבליט" isSelected={terrain.hillshade} onChange={() => toggle('hillshade')}>
