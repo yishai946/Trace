@@ -47,7 +47,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
   const searchFinish = useSearchFinish();
   const [wantsCollapsed, setCollapsed] = useState(false);
   // An error or a notice opens the sheet again: it must not stay hidden behind the handle.
-  const message = !!(notice || startSearch.error || searchPause.error || searchFinish.error);
+  const message = !!(notice || missionEnded || startSearch.error || searchPause.error || searchFinish.error);
   const collapsed = wantsCollapsed && !message;
   const { height } = useWindowDimensions();
   return (

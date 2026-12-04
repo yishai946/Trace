@@ -52,7 +52,7 @@ describe('ActivityEnded', () => {
     );
     expect(screen.getByText('הוסרת על ידי המנהל')).toBeInTheDocument();
     rerender(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />);
-    expect(screen.getByText('סיימת את הפעילות')).toBeInTheDocument();
+    expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(2);
     expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
   });
 
