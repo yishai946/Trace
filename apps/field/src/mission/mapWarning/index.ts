@@ -5,17 +5,21 @@ const isLowBattery = (level: number | null | undefined) => typeof level === 'num
 /** Said wherever information saved on the phone shows because the server cannot be reached (UC-F04). */
 export const NOT_UP_TO_DATE = 'מוצג מידע שנשמר במכשיר. ייתכן שהוא לא מעודכן.';
 
+/** Said while the phone has no connection: what the searcher records waits on the phone (UC-F04, UC-F09, UC-S03). */
+export const OFFLINE = 'אין חיבור. המסלול, הדיווחים והתצפיות נשמרים בטלפון ויישלחו כשהחיבור יחזור.';
+
 /**
  * The warning on the map when nothing more urgent shows: leaving the polygon comes first, a safety matter that stays
  * while it lasts and clears on return (UC-S04); then the end of the mission as located (UC-C16), which the
  * searcher must not miss; then the mission stopped by the commander (UC-C17), then the mission paused by the commander (UC-C15); then a "הנעדר אותר" report that waits
- * on the phone (the commander has not heard the person was found, UC-F09), then a lost GPS (decision 42), then a low battery (decision 45), then saved
+ * on the phone (the commander has not heard the person was found, UC-F09), then a lost GPS (decision 42), then a low battery (decision 45), then no connection (UC-F04), then saved
  * mission information shown without a connection (UC-F04).
  */
 export function mapWarning({
   gpsLost,
   locatedWaiting,
   notUpToDate = false,
+  offline = false,
   batteryLevel,
   outsidePolygon = false,
   missionLocated = false,
@@ -25,6 +29,8 @@ export function mapWarning({
   gpsLost: boolean;
   locatedWaiting: boolean;
   notUpToDate?: boolean;
+  /** The phone has no connection. */
+  offline?: boolean;
   /** The phone's battery in percent while tracking; null otherwise. */
   batteryLevel?: number | null;
   outsidePolygon?: boolean;
@@ -40,13 +46,13 @@ export function mapWarning({
   }
   if (missionLocated) {
     return {
-      text: 'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
+      text: 'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
       action: null,
     };
   }
   if (missionStopped) {
     return {
-      text: `החיפוש הופסק: ${missionStopped}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".`,
+      text: `החיפוש הופסק: ${missionStopped}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.`,
       action: null,
     };
   }
@@ -61,6 +67,9 @@ export function mapWarning({
   }
   if (isLowBattery(batteryLevel)) {
     return { text: 'הסוללה נמוכה: חברו מטען או חזרו לנקודת הכינוס.', action: null };
+  }
+  if (offline) {
+    return { text: OFFLINE, action: null };
   }
   if (notUpToDate) {
     return { text: NOT_UP_TO_DATE, action: null };
