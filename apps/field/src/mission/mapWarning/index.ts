@@ -8,6 +8,13 @@ export const NOT_UP_TO_DATE = 'מוצג מידע שנשמר במכשיר. יית
 /** Said while the phone has no connection: what the searcher records waits on the phone (UC-F04, UC-F09, UC-S03). */
 export const OFFLINE = 'אין חיבור. המסלול, הדיווחים והתצפיות נשמרים בטלפון ויישלחו כשהחיבור יחזור.';
 
+/** What the searcher is told when the commander ended the mission: located (UC-C16) or stopped (UC-C17). */
+function endOfMission(located: boolean, stopped: string | null): string | null {
+  const finish = 'הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.';
+  if (located) return `הנעדר אותר והמסע הסתיים. ${finish}`;
+  return stopped ? `החיפוש הופסק: ${stopped}. ${finish}` : null;
+}
+
 /**
  * The warning on the map when nothing more urgent shows: leaving the polygon comes first, a safety matter that stays
  * while it lasts and clears on return (UC-S04); then the end of the mission as located (UC-C16), which the
@@ -44,18 +51,8 @@ export function mapWarning({
   if (outsidePolygon) {
     return { text: 'יצאתם מגבול הפוליגון שלכם. חזרו לתוך האזור או פנו למנהל.', action: null };
   }
-  if (missionLocated) {
-    return {
-      text: 'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
-      action: null,
-    };
-  }
-  if (missionStopped) {
-    return {
-      text: `החיפוש הופסק: ${missionStopped}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.`,
-      action: null,
-    };
-  }
+  const ended = endOfMission(missionLocated, missionStopped);
+  if (ended) return { text: ended, action: null };
   if (missionPaused) {
     return { text: 'החיפוש הושהה, חזרו ל־Rally Point.', action: null };
   }

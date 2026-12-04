@@ -26,12 +26,19 @@ export function nextNotice({
   if (after.status === 'ended' && before !== null && before.status !== 'ended') {
     return selfFinishing ? current : { kind: 'ended', polygonId: null };
   }
-  if (after.status === 'assigned' && after.polygonId && after.polygonId !== before?.polygonId) {
-    return { kind: before?.status === 'assigned' ? 'moved' : 'assigned', polygonId: after.polygonId };
-  }
-  if (after.status === 'assigned' && before?.taskStatus === 'paused' && after.taskStatus === 'ready') {
-    return { kind: 'resumed', polygonId: after.polygonId };
-  }
+  const fresh = assignmentChange(before, after);
+  if (fresh) return fresh;
   const stale = after.status !== 'assigned' || (after.taskStatus !== null && after.taskStatus !== 'ready');
   return current && current.kind !== 'ended' && stale ? null : current;
+}
+
+/** A new or other polygon, or a search the commander resumed: the notices that follow the server's answer. */
+function assignmentChange(before: OwnParticipation | null, after: OwnParticipation): AssignmentNotice | null {
+  if (after.status !== 'assigned') return null;
+  if (after.polygonId && after.polygonId !== before?.polygonId) {
+    return { kind: before?.status === 'assigned' ? 'moved' : 'assigned', polygonId: after.polygonId };
+  }
+  return before?.taskStatus === 'paused' && after.taskStatus === 'ready'
+    ? { kind: 'resumed', polygonId: after.polygonId }
+    : null;
 }

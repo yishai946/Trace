@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvent } from '.';
 import { useAlerts } from '../alerts';
-import { makeCritical, makeMessage } from '../messages/fixtures';
+import { makeCritical } from '../messages/fixtures';
 import { missionKeys } from '../mission/queries';
 import { useSession } from '../state/session';
 
