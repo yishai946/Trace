@@ -1,6 +1,8 @@
 import type { LngLat, Polygon } from '@trace/geo';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MapTool } from '../MapToolbar';
+
+const CROSSING_NOTICE_MS = 5000;
 
 /**
  * The active map tool, the measuring line's points, and the refs Terra Draw and the map events read.
@@ -13,8 +15,18 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
   const onDrawnRef = useRef(onPolygonDrawn);
   // The state setter is stable, so Terra Draw can be handed it once.
   const onMeasureRef = useRef<(points: LngLat[]) => void>(setMeasurePoints);
+  // The last point was refused for crossing a line; the message fades by itself.
+  // A counter, so each refusal restarts the fade.
+  const [crossings, setCrossings] = useState(0);
+  const onCrossingRef = useRef<() => void>(() => setCrossings((n) => n + 1));
+  useEffect(() => {
+    if (!crossings) return;
+    const timer = setTimeout(() => setCrossings(0), CROSSING_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [crossings]);
   const changeTool = (next: MapTool) => {
     setMeasurePoints([]);
+    setCrossings(0);
     setTool(next);
   };
   useLayoutEffect(() => {
@@ -26,5 +38,12 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
         changeTool('select');
       });
   });
-  return { tool, toolRef, changeTool, measurePoints, onMeasureRef, onDrawnRef };
+  return {
+    tool,
+    toolRef,
+    changeTool,
+    measurePoints,
+    crossing: crossings > 0,
+    drawCallbacks: { onMeasureRef, onDrawnRef, onCrossingRef },
+  };
 }

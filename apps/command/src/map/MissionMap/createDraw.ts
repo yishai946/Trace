@@ -10,12 +10,12 @@ import {
   TerraDrawPolygonMode,
   TerraDrawRectangleMode,
   TerraDrawSelectMode,
-  ValidateNotSelfIntersecting,
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { LngLat } from '@trace/geo';
 import { committedPoints } from '../measure';
 import { drawStyles, measureStyles, selectStyles } from './drawStyles';
+import { validatePolygon } from './polygonValidation';
 
 export const DRAW_PREFIX = 'td';
 
@@ -26,6 +26,8 @@ interface DrawRefs {
   onDrawnRef: RefObject<((polygon: Polygon) => void) | undefined>;
   /** The points of the measuring line after each change; empty when it is removed. */
   onMeasureRef: RefObject<((points: LngLat[]) => void) | undefined>;
+  /** A point was refused because the outline would cross itself. */
+  onCrossingRef: RefObject<(() => void) | undefined>;
 }
 
 /** Modes that make a mission polygon. */
@@ -33,7 +35,7 @@ const POLYGON_MODES = ['polygon', 'rectangle', 'circle'];
 
 /** Terra Draw on the map: a polygon drawing mode and a selection mode with draggable vertices. */
 export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): TerraDraw {
-  const { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef } = refs;
+  const { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef, onCrossingRef } = refs;
   const draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map: map, prefixId: DRAW_PREFIX }),
     // Escape removes the last point (see escapeDrawing); Terra Draw's own Escape would drop the whole drawing.
@@ -42,8 +44,7 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
       new TerraDrawPolygonMode({
         styles: drawStyles(themeId),
         keyEvents: { cancel: null, finish: 'Enter' },
-        validation: (feature, { updateType }) =>
-          updateType === 'finish' || updateType === 'commit' ? ValidateNotSelfIntersecting(feature) : { valid: true },
+        validation: validatePolygon(() => onCrossingRef.current?.()),
       }),
       new TerraDrawRectangleMode({ styles: drawStyles(themeId) }),
       new TerraDrawCircleMode({ styles: drawStyles(themeId), projection: 'globe' }),
