@@ -19,7 +19,8 @@ import { actorOf, searcherOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
 import { getOwnParticipation, listParticipants, previewJoin } from './participants.read';
 import { searchRoutes } from './participants.searchRoutes';
-import { assignParticipant, endParticipation, joinMission, setBattery, setGpsStatus } from './participants.service';
+import { assignParticipant } from './participants.assign';
+import { endParticipation, joinMission, setBattery, setGpsStatus } from './participants.service';
 
 export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -149,7 +150,7 @@ export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app,
       },
       preHandler: missionAccess(db, 'commander'),
     },
-    (request) => endParticipation(deps, request.params),
+    (request) => endParticipation(deps, { ...request.params, actor: actorOf(request) }),
   );
 
   app.get(

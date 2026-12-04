@@ -3,17 +3,23 @@ import type { TimelineEvent } from '@trace/schemas';
 import { Link } from 'react-aria-components';
 import styles from './TimelinePage.module.css';
 import { EventText } from '../../mission/EventText';
-import { describeEvent, formatEventTime, type SosSenderOf } from '../../mission/timelineEvent';
+import {
+  DESTINATION_LABEL,
+  describeEvent,
+  formatEventTime,
+  type EventDestination,
+  type SosSenderOf,
+} from '../../mission/timelineEvent';
 
 export function EventRow({
   event,
   withDate,
-  onGoToMap,
+  onGo,
   senderOf,
 }: {
   event: TimelineEvent;
   withDate: boolean;
-  onGoToMap: () => void;
+  onGo: (destination: EventDestination) => void;
   senderOf: SosSenderOf;
 }) {
   const view = describeEvent(event, senderOf);
@@ -37,9 +43,13 @@ export function EventRow({
         <EventText segments={view.segments} />
       </td>
       <td>
-        {view.destination === 'map' && (
-          <Link className={styles.link} aria-label={`לוח מבצעי: ${plainText}`} onPress={onGoToMap}>
-            לוח מבצעי
+        {view.destination !== null && (
+          <Link
+            className={styles.link}
+            aria-label={`${DESTINATION_LABEL[view.destination]}: ${plainText}`}
+            onPress={() => onGo(view.destination ?? 'map')}
+          >
+            {DESTINATION_LABEL[view.destination]}
             <svg
               viewBox="0 0 24 24"
               fill="none"

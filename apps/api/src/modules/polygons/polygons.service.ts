@@ -5,6 +5,7 @@ import {
   type MissionPolygon,
   type SearcherOfflineDetails,
   type SearchersOutsideDetails,
+  type TimelineEvent,
   type UpdatePolygonBody,
 } from '@trace/schemas';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
@@ -111,7 +112,7 @@ export async function updatePolygon(
   const { db, realtime } = deps;
   if (input.geometry) await assertValid(db, input.geometry);
   const connected = input.geometry ? await realtime.connectedSearcherIds(missionId) : new Set<string>();
-  const { polygon, event, outside, alerts } = await db.transaction(async (tx) => {
+  const { polygon, events, outside, alerts } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
     const existing = await findPolygon(tx, missionId, polygonId);
 
@@ -154,26 +155,38 @@ export async function updatePolygon(
       .where(eq(polygons.id, polygonId));
     // A new boundary changes what part of the searched routes lies inside it (UC-S02).
     const coverage = input.geometry ? await refreshCoverage(tx, polygonId) : null;
-    // A rename alone is not a significant event (decision 54); only a new boundary is recorded.
-    const event = input.geometry
-      ? await recordEvent(tx, {
+    const events: TimelineEvent[] = [];
+    if (input.name !== undefined && input.name !== existing.name) {
+      events.push(
+        await recordEvent(tx, {
+          missionId,
+          actor,
+          type: 'polygon.renamed',
+          subject: { kind: 'polygon', id: polygonId, label: input.name },
+          details: { previousName: existing.name },
+        }),
+      );
+    }
+    if (input.geometry) {
+      events.push(
+        await recordEvent(tx, {
           missionId,
           actor,
           type: 'polygon.boundary_changed',
           subject: { kind: 'polygon', id: polygonId, label: input.name ?? existing.name },
           details: { searchersOutside: outside.length },
-        })
-      : null;
+        }),
+      );
+    }
     return {
       polygon: toPolygon(await findPolygon(tx, missionId, polygonId)),
-      event,
+      events,
       outside,
       alerts: coverage?.events ?? [],
     };
   });
   realtime.publish({ type: 'polygon.saved', missionId, polygon });
-  if (event) realtime.publish({ type: 'timeline.recorded', missionId, event });
-  for (const alert of alerts) realtime.publish({ type: 'timeline.recorded', missionId, event: alert });
+  for (const event of [...events, ...alerts]) realtime.publish({ type: 'timeline.recorded', missionId, event });
   await alertSearchersOutside(deps, { missionId, polygonName: polygon.name, outside, actor });
   return polygon;
 }

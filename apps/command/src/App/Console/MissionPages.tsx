@@ -157,7 +157,7 @@ export function MissionPages({
           events={data.timeline.data}
           loadFailed={data.timeline.isError}
           onRetry={() => void data.timeline.refetch()}
-          onGoToMap={() => nav.setView('map')}
+          onGo={nav.setView}
           sos={data.sos.data}
         />
       )}

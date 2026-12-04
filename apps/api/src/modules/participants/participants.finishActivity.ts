@@ -22,6 +22,10 @@ export async function finishActivity(
     .from(participations)
     .where(and(eq(participations.missionId, input.missionId), eq(participations.searcherId, input.searcherId)));
   if (!participation) throw notFound('Mission');
-  await endParticipation(deps, { missionId: input.missionId, participantId: participation.id });
+  await endParticipation(deps, {
+    missionId: input.missionId,
+    participantId: participation.id,
+    actor: { role: 'searcher', searcherId: input.searcherId },
+  });
   return getOwnParticipation(deps.db, input.missionId, input.searcherId);
 }

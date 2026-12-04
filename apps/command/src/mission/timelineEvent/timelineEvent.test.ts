@@ -37,7 +37,10 @@ describe('describeEvent', () => {
     expect(text(withTasks(1))).toBe('ואדי צפוני סומן כהושלם, משימת חיפוש אחת הסתיימה');
     expect(text(withTasks(0))).toBe('ואדי צפוני סומן כהושלם');
     expect(text(eventSamples['polygon.reactivated'])).toBe('ואדי צפוני הוחזר לפעיל');
-    expect(describeEvent(eventSamples['polygon.completed'])).toMatchObject({ badge: 'פוליגון', destination: null });
+    expect(describeEvent(eventSamples['polygon.completed'])).toMatchObject({
+      badge: 'פוליגון',
+      destination: 'polygons',
+    });
     expect(CATEGORY_OF['polygon.completed']).toBe('search');
     expect(CATEGORY_OF['polygon.reactivated']).toBe('search');
   });
@@ -130,9 +133,38 @@ describe('describeEvent', () => {
     }
   });
 
-  it('leads to the map only for LKP and polygon creation or reshaping', () => {
-    const toMap = TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === 'map');
-    expect(toMap).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
+  it('leads to the map for the LKP and polygon drawing, and to the screen of what the event is about otherwise', () => {
+    const to = (destination: string) =>
+      TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === destination);
+    expect(to('map')).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
+    expect(to('reports')).toEqual(['report.submitted']);
+    expect(to('messages')).toEqual(['message.sent']);
+    expect(to('sos')).toEqual(['sos.activated', 'sos.closed']);
+    expect(to('polygons')).toContain('polygon.renamed');
+    expect(to('searchers')).toContain('participant.assigned');
+    expect(describeEvent(eventSamples['mission.paused']).destination).toBeNull();
+  });
+
+  it('words finishing a search, a rename, an assignment, a join, an end of activity and a message', () => {
+    expect(text(eventSamples['search.finished'])).toBe('[7] אלון שגיא סיים חיפוש בחורשת אורנים');
+    expect(text(eventSamples['polygon.renamed'])).toBe('שם הפוליגון "פוליגון 1" שונה ל"ואדי צפוני"');
+    expect(text(eventSamples['participant.assigned'])).toBe('[7] אלון שגיא הועבר מחורשת אורנים לואדי צפוני');
+    const first = withDetails(eventSamples['participant.assigned'], {
+      polygonId: 'p',
+      polygonName: 'ואדי צפוני',
+      previousPolygonName: null,
+    });
+    expect(text(first)).toBe('[7] אלון שגיא שובץ לואדי צפוני');
+    expect(text(eventSamples['participant.joined'])).toBe('[7] אלון שגיא הצטרף למסע');
+    expect(text(withDetails(eventSamples['participant.joined'], { rejoined: true }))).toBe('[7] אלון שגיא חזר למסע');
+    expect(text(eventSamples['participant.ended'])).toBe('[7] אלון שגיא: סיום פעילות על ידי המנהל');
+    expect(text(eventSamples['message.sent'])).toBe('נשלחה הודעה קריטית ל-3 מחפשים');
+    const one = withDetails(eventSamples['message.sent'], { urgency: 'normal', recipients: 1 });
+    expect(text(one)).toBe('נשלחה הודעה רגילה למחפש אחד');
+    expect(describeEvent(eventSamples['message.sent']).warning).toBe(true);
+    expect(describeEvent(one).warning).toBe(false);
+    expect(CATEGORY_OF['participant.assigned']).toBe('people');
+    expect(CATEGORY_OF['message.sent']).toBe('messages');
   });
 });
 
@@ -178,6 +210,11 @@ describe('recentChanges', () => {
     ];
     expect(recentChanges(history).map((event) => event.type)).toEqual(['mission.details_changed', 'lkp.changed']);
     expect(history).toHaveLength(4);
+  });
+
+  it('shows a pause and a resume of the mission as changes', () => {
+    const history = [eventSamples['mission.created'], eventSamples['mission.paused'], eventSamples['mission.resumed']];
+    expect(recentChanges(history).map((event) => event.type)).toEqual(['mission.resumed', 'mission.paused']);
   });
 
   it('leaves out the LKP set when the mission was created', () => {

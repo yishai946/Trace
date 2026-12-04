@@ -14,7 +14,8 @@ import { missionAccess } from '../../auth/auth.access';
 import { actorOf } from '../../auth/auth.plugin';
 import { forbidden } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
-import { createSighting, decideLkp, listLkps, listSightings } from './sightings.service';
+import { listLkps } from './sightings.lkps';
+import { createSighting, decideLkp, listSightings } from './sightings.service';
 
 export const sightingRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
