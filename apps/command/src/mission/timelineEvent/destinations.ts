@@ -2,7 +2,7 @@ import type { TimelineEventType } from '@trace/domain';
 import type { MissionView } from '../MissionNav';
 
 /** A mission screen an event row can lead to. */
-export type EventDestination = Exclude<MissionView, 'timeline'>;
+export type EventDestination = Extract<MissionView, 'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos'>;
 
 export const DESTINATION_LABEL: Record<EventDestination, string> = {
   map: 'לוח מבצעי',
