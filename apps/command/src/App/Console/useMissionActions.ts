@@ -78,7 +78,7 @@ export function useSearcherActions(mission: Mission | undefined, operational: bo
             assign.mutate({ missionId: mission.id, participantId, polygonId });
           }
         : undefined,
-    // Tracking continues after the mission ended until Finish Activity, so ending stays possible then.
+    // Ending a searcher's activity is also what lets the mission end: it is refused while anyone is in the field (#391).
     onEnd:
       mission && operational
         ? (participantId: string) => {

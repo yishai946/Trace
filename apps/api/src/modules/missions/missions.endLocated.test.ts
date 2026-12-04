@@ -1,14 +1,7 @@
-import {
-  ApiError,
-  Mission,
-  OwnMessageList,
-  TimelineEventList,
-  type MissionEvent,
-  type Participant,
-} from '@trace/schemas';
+import { ApiError, Mission, TimelineEventList, type MissionEvent, type Participant } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { assignments, missions, participations, trackPoints } from '../../db/schema';
+import { assignments, missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -66,6 +59,7 @@ describe('end a mission: the missing person was located (UC-C16)', () => {
       searcherId: searcher.searcherId,
       polygonId,
       taskStatus: 'searching',
+      status: 'ended',
     });
     published = [];
     ctx.realtime.publish = ((event: MissionEvent) => {
@@ -156,21 +150,23 @@ describe('end a mission: the missing person was located (UC-C16)', () => {
         callsign: 4,
         polygonId,
         taskStatus: 'ready',
+        status: 'ended',
       });
       const paused = await addParticipant(ctx.db, {
         missionId,
         callsign: 5,
         polygonId,
         taskStatus: 'paused',
+        status: 'ended',
       });
-      const available = await addParticipant(ctx.db, { missionId, callsign: 6 });
+      const idle = await addParticipant(ctx.db, { missionId, callsign: 6, status: 'ended' });
       await end();
       const rows = await ctx.db.select().from(participations).where(eq(participations.missionId, missionId));
       const byId = new Map(rows.map((row) => [row.id, row]));
       for (const id of [participationId, waiting, paused]) {
-        expect(byId.get(id)).toMatchObject({ status: 'assigned', polygonId, taskStatus: 'finished' });
+        expect(byId.get(id)).toMatchObject({ status: 'ended', polygonId, taskStatus: 'finished' });
       }
-      expect(byId.get(available)).toMatchObject({ status: 'available', taskStatus: null });
+      expect(byId.get(idle)).toMatchObject({ taskStatus: null });
       const open = await ctx.db.select().from(assignments);
       expect(open.every((row) => row.endedAt === null)).toBe(true);
     });
@@ -186,42 +182,6 @@ describe('end a mission: the missing person was located (UC-C16)', () => {
       expect(published.find((e) => e.type === 'mission.updated')).toMatchObject({
         mission: { status: 'ended_located' },
       });
-    });
-
-    it('still takes GPS points from a searcher who is in the field, as safety points', async () => {
-      await end();
-      const res = await injectAs(
-        ctx,
-        searcher,
-      )({
-        method: 'POST',
-        url: `/api/missions/${missionId}/track-points`,
-        payload: {
-          points: [{ position: [35.13, 31.78], recordedAt: '2026-10-03T16:50:00+03:00', context: 'safety' }],
-        },
-      });
-      expect(res.statusCode).toBeLessThan(300);
-      expect(await ctx.db.select().from(trackPoints)).toHaveLength(1);
-    });
-
-    it('stops taking points once the searcher ended their activity', async () => {
-      await end();
-      const done = await injectAs(
-        ctx,
-        searcher,
-      )({ method: 'POST', url: `/api/missions/${missionId}/participation/finish-activity` });
-      expect(done.statusCode).toBe(200);
-      const res = await injectAs(
-        ctx,
-        searcher,
-      )({
-        method: 'POST',
-        url: `/api/missions/${missionId}/track-points`,
-        payload: {
-          points: [{ position: [35.13, 31.78], recordedAt: '2026-10-03T16:55:00+03:00', context: 'safety' }],
-        },
-      });
-      expect(res.statusCode).toBe(409);
     });
   });
 
@@ -287,36 +247,6 @@ describe('end a mission: the missing person was located (UC-C16)', () => {
   });
 
   describe('the searchers and the Timeline', () => {
-    it('sends every searcher in the field a message, offline ones read it when they are back', async () => {
-      const gone = await signInSearcher(ctx);
-      await addParticipant(ctx.db, { missionId, callsign: 8, searcherId: gone.searcherId, status: 'ended' });
-      await end();
-      const own = OwnMessageList.parse(
-        (
-          await injectAs(ctx, searcher)({ method: 'GET', url: `/api/missions/${missionId}/participation/messages` })
-        ).json(),
-      );
-      expect(own).toHaveLength(1);
-      expect(own[0]).toMatchObject({ urgency: 'important', target: { kind: 'mission' } });
-      expect(own[0]?.body).toContain('הנעדר אותר');
-      const none = OwnMessageList.parse(
-        (await injectAs(ctx, gone)({ method: 'GET', url: `/api/missions/${missionId}/participation/messages` })).json(),
-      );
-      expect(none).toEqual([]);
-      expect(published.filter((event) => event.type === 'message.received')).toHaveLength(1);
-    });
-
-    it('sends a push notification to the searchers in the field', async () => {
-      await injectAs(
-        ctx,
-        searcher,
-      )({ method: 'PUT', url: '/api/push-token', payload: { token: 'ExponentPushToken[c16]' } });
-      ctx.pushSender.sent.length = 0;
-      await end();
-      await expect.poll(() => ctx.pushSender.sent.length).toBe(1);
-      expect(ctx.pushSender.sent[0]?.tokens).toEqual(['ExponentPushToken[c16]']);
-    });
-
     it('records "mission ended, located" on the Timeline and tells the mission', async () => {
       await end();
       const timeline = TimelineEventList.parse(
@@ -329,13 +259,6 @@ describe('end a mission: the missing person was located (UC-C16)', () => {
         subject: { kind: 'mission' },
       });
       expect(published.some((event) => event.type === 'timeline.recorded')).toBe(true);
-    });
-
-    it('works with no searcher in the field: no message, the mission still ends', async () => {
-      await ctx.db.update(participations).set({ status: 'ended', taskStatus: null });
-      const res = await end();
-      expect(res.statusCode).toBe(200);
-      expect(published.filter((event) => event.type === 'message.received')).toEqual([]);
     });
   });
 });

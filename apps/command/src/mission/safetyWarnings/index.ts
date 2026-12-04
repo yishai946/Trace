@@ -21,7 +21,7 @@ interface Sources {
   events: TimelineEvent[];
   participants: Participant[];
   polygons: MissionPolygon[];
-  /** An ended mission has no Coverage left to act on; safety warnings still show until Finish Activity. */
+  /** An ended mission has no Coverage left to act on; safety warnings of searchers still listed show as before. */
   missionEnded?: boolean;
 }
 

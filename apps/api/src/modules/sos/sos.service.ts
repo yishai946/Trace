@@ -1,12 +1,12 @@
-import { canActivateSos, canCloseSos } from '@trace/domain';
+import { canActivateSos, canCloseSos, isMissionEnded } from '@trace/domain';
 import { PointGeometry, type CreateSosBody, type Sos, type TimelineEvent } from '@trace/schemas';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { participations, polygons, sosAlertRecipients, sosAlerts } from '../../db/schema';
-import { forbidden, notFound, participationEnded } from '../../errors';
+import { missions, participations, polygons, sosAlertRecipients, sosAlerts } from '../../db/schema';
+import { forbidden, missionEnded, notFound, participationEnded } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { readSos } from './sos.read';
@@ -52,6 +52,13 @@ function sosFix(
   };
 }
 
+/** An SOS is refused once the mission ended: nobody is in the field then (#391). */
+async function assertMissionOpen(tx: Tx, missionId: string) {
+  const [mission] = await tx.select({ status: missions.status }).from(missions).where(eq(missions.id, missionId));
+  if (!mission) throw notFound('Mission');
+  if (isMissionEnded(mission.status)) throw missionEnded('The mission has ended, so an SOS can no longer be sent');
+}
+
 interface ActivatedSos {
   sos: Sos;
   /** False when the searcher already had an active SOS: it is returned unchanged and nothing else happens. */
@@ -68,7 +75,7 @@ interface ActivatedSos {
  * Activates an SOS for the searcher (UC-F13). It goes to the commander and to the searchers assigned to the sender's
  * polygon, any task status, without the sender (decisions 98, 100); they are stored now and never recalculated. The
  * participation row is locked, so two requests at once leave one active SOS. A searcher whose activity ended cannot
- * activate one; the mission's state does not matter (safety continues until Finish Activity). Without a location the
+ * activate one, nor can anyone once the mission ended (a mission ends only when nobody is in the field). Without a location the
  * last known position is used; with none, the SOS is saved without one.
  */
 export async function activateSos(
@@ -76,6 +83,7 @@ export async function activateSos(
   { missionId, actor, message, location }: { missionId: string; actor: SosActor } & Body,
 ): Promise<{ sos: Sos; created: boolean }> {
   const result: ActivatedSos = await db.transaction(async (tx) => {
+    await assertMissionOpen(tx, missionId);
     const [participation] = await tx
       .select({
         id: participations.id,

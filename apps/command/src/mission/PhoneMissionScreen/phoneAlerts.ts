@@ -16,7 +16,7 @@ export function phoneAlerts(input: {
 }) {
   // An ended mission is read-only: the alert would lead to a report that cannot be handled.
   const critical = !isMissionEnded(input.mission.status) && (input.reports ?? []).some(isCriticalReport);
-  // Safety continues until Finish Activity, so an active SOS shows in an ended mission too.
+  // An SOS raised before the end can still be active, so it shows in an ended mission too.
   const activeSos = (input.sos ?? []).filter((s) => s.status === 'active').length;
   const count = [
     activeSos > 0,
