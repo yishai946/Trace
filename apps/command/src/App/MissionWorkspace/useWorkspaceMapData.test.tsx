@@ -30,16 +30,22 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe('useWorkspaceMapData draft marker', () => {
   it('draws a spot chosen for a new sighting as "תצפית חדשה"', () => {
-    const { result } = renderHook(() => useWorkspaceMapData({ ...input, draft: { position: [35, 31], kind: 'sighting' } }), {
-      wrapper,
-    });
+    const { result } = renderHook(
+      () => useWorkspaceMapData({ ...input, draft: { position: [35, 31], kind: 'sighting' } }),
+      {
+        wrapper,
+      },
+    );
     expect(result.current.data.sightings).toEqual([{ id: 'draft', position: [35, 31], label: 'תצפית חדשה' }]);
   });
 
   it('draws the place where the missing person was found as that place, not as a new sighting', () => {
-    const { result } = renderHook(() => useWorkspaceMapData({ ...input, draft: { position: [35, 31], kind: 'located' } }), {
-      wrapper,
-    });
+    const { result } = renderHook(
+      () => useWorkspaceMapData({ ...input, draft: { position: [35, 31], kind: 'located' } }),
+      {
+        wrapper,
+      },
+    );
     expect(result.current.data.sightings.map((s) => s.label)).not.toContain('תצפית חדשה');
     expect(result.current.data.sightings).toEqual([{ id: 'draft', position: [35, 31], label: 'מקום האיתור' }]);
   });

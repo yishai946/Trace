@@ -16,7 +16,8 @@ interface SosCardProps {
   closing: boolean;
 }
 
-const accuracyText = (accuracy: number | null) => (accuracy === null ? '' : ` · דיוק ${ltr(`±${Math.round(accuracy)}`)} מ׳`);
+const accuracyText = (accuracy: number | null) =>
+  accuracy === null ? '' : ` · דיוק ${ltr(`±${Math.round(accuracy)}`)} מ׳`;
 
 const recipientsText = (count: number) =>
   count === 0 ? 'נשלחה למנהל' : count === 1 ? 'נשלחה למנהל ולמחפש אחד' : `נשלחה למנהל ול-${count} מחפשים`;

@@ -7,6 +7,7 @@ import { TextField } from '../../components/TextField';
 import { useOnline } from '../../hooks/useOnline';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { TraceMark } from '../../components/TraceMark';
+import { LoginError } from './LoginError';
 
 /** Commander sign-in to TRACE Command (UC-C01, wireframes Cd01 and, on the phone, Cm01). */
 export function LoginPage() {
@@ -68,30 +69,7 @@ export function LoginPage() {
           isInvalid={signIn.isError || missing !== null}
           aria-describedby={error ? 'login-error' : undefined}
         />
-        {error && (
-          <p
-            className={[styles.error, phone && styles.phoneError].filter(Boolean).join(' ')}
-            id="login-error"
-            role="alert"
-          >
-            {phone && (
-              <svg
-                className={styles.errorIcon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v6M12 16h.01" />
-              </svg>
-            )}
-            <span>{error}</span>
-          </p>
-        )}
+        {error && <LoginError message={error} phone={phone} />}
         <Button
           type="submit"
           variant="primary"
