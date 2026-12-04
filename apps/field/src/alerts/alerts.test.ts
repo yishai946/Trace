@@ -35,4 +35,15 @@ describe('useAlerts', () => {
     dismissKind('lkp');
     expect(useAlerts.getState().alerts).toHaveLength(1);
   });
+
+  it('raises no message alert while the messages screen is open, and other kinds still', () => {
+    const { raise, setMessagesOpen } = useAlerts.getState();
+    setMessagesOpen(true);
+    raise({ ...alert('m1'), kind: 'message' });
+    raise(alert('d'));
+    expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['d']);
+    setMessagesOpen(false);
+    raise({ ...alert('m2'), kind: 'message' });
+    expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['m2', 'd']);
+  });
 });

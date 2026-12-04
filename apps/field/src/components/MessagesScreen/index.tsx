@@ -1,5 +1,6 @@
 import { spacing, typography } from '@trace/design';
-import { useEffect } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAlerts } from '../../alerts';
 import { countNeedingAttention } from '../../messages/messageList';
@@ -17,10 +18,16 @@ import { Screen } from '../Screen';
 export function MessagesScreen() {
   const { color } = useTheme().theme;
   const messages = useMissionMessages();
-  // The messages are on this screen: their pop-ups have done their job.
-  useEffect(() => {
-    useAlerts.getState().dismissKind('message');
-  }, []);
+  // The messages are on this screen: their pop-ups have done their job, now and each time the tab is shown again,
+  // and none is raised while it is in front (the tab stays mounted when the searcher leaves it).
+  useFocusEffect(
+    useCallback(() => {
+      const { dismissKind, setMessagesOpen } = useAlerts.getState();
+      setMessagesOpen(true);
+      dismissKind('message');
+      return () => setMessagesOpen(false);
+    }, []),
+  );
   const list = messages.data ?? [];
   const unread = countNeedingAttention(list);
   // `loading` or `error` only while nothing was read yet: a refresh in the background keeps the list.

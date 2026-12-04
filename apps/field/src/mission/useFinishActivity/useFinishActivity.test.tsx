@@ -88,6 +88,21 @@ describe('useFinishActivity (UC-F15)', () => {
     expect(useSession.getState().assignmentNotice).toEqual({ kind: 'ended', polygonId: null });
   });
 
+  it('keeps the end as the searcher’s own when the answer was lost on the network, as the server may have ended it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network down');
+      }),
+    );
+    const { result } = renderHook(() => useFinishActivity(), { wrapper });
+    act(() => result.current.finish());
+    await waitFor(() => expect(result.current.error).toMatch(/אין חיבור/));
+    expect(useSession.getState().selfFinishing).toBe(true);
+    act(() => useSession.getState().updateParticipation(ended));
+    expect(useSession.getState().assignmentNotice).toBeNull();
+  });
+
   it('ends the mission it was confirmed in, even if the session moves to another during the flush', async () => {
     const OTHER = '00000000-0000-4000-8000-0000000000ff';
     syncOutbox.mockImplementationOnce(async () => {
