@@ -20,6 +20,7 @@ import { useSession } from '../state/session';
 import { requestOfflineRefresh } from '../offline/refreshPackage';
 import { clearOfflinePackages } from '../offline/store';
 import { syncOutbox } from '../tracking';
+import { onForeground } from './foreground';
 
 /** The events that change what the offline package holds: the mission (details, LKP, rally point, photo) and the polygons. */
 const PACKAGE_EVENTS: ReadonlySet<MissionEvent['type']> = new Set([
@@ -174,6 +175,8 @@ export function useMissionLive(): void {
           later(join);
         }
       });
+    // A phone back from a pocket may not know yet that the connection is gone: read again without waiting for it.
+    const stopForeground = onForeground(download);
     socket.on('connect', join);
     // A refusal from the server is not retried by Socket.IO itself.
     socket.on('connect_error', (error) => {
@@ -194,6 +197,7 @@ export function useMissionLive(): void {
       closed = true;
       controller.abort();
       clearTimeout(retry);
+      stopForeground();
       socket.disconnect();
     };
   }, [token, missionId, queryClient]);
