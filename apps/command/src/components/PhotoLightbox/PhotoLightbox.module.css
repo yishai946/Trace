@@ -1,0 +1,62 @@
+.trigger {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.trigger[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.overlay {
+  /* Above the map's controls and attribution. */
+  z-index: 100;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The scrim: the map ground at 60%, as a layer so only it is translucent. */
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--map-ground);
+  opacity: 0.6;
+}
+
+.modal {
+  position: relative;
+  max-width: calc(100vw - var(--space-6) * 2);
+  max-height: calc(100dvh - var(--space-6) * 2);
+}
+
+.dialog {
+  position: relative;
+  display: flex;
+  outline: none;
+}
+
+.large {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - var(--space-6) * 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  box-shadow: var(--shadow-panel);
+  object-fit: contain;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  background-color: var(--surface);
+}

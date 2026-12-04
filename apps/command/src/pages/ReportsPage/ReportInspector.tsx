@@ -1,3 +1,4 @@
+import { PhotoLightbox } from '../../components/PhotoLightbox';
 import { REPORT_TYPE_LABELS } from '@trace/domain';
 import type { MissionPolygon, Report, UpdateReportBody } from '@trace/schemas';
 import { Button } from '../../components/Button';
@@ -68,9 +69,12 @@ export function ReportInspector({
 
       <div className={styles.body}>
         {report.photoUrl && (
-          <a href={report.photoUrl} target="_blank" rel="noreferrer" className={styles.photoLink}>
-            <img className={styles.photo} src={report.photoUrl} alt="תמונת הדיווח" />
-          </a>
+          <PhotoLightbox
+            src={report.photoUrl}
+            alt="תמונת הדיווח"
+            className={styles.photoLink}
+            imageClassName={styles.photo}
+          />
         )}
         {editing && onUpdate ? (
           <ReportEditForm

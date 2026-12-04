@@ -107,13 +107,23 @@ describe('PhoneReportsPage', () => {
     fireEvent.click(within(list()).getByRole('link', { name: /כפפה אפורה ליד השביל/ }));
     const c = card();
     expect(c.textContent).toContain('כפפה אפורה ליד השביל');
-    const photo = within(c).getByRole('img', { name: 'תמונת הדיווח' });
-    expect(photo.closest('a')?.getAttribute('href')).toBe(reportFinding.photoUrl);
+    expect(within(c).queryByRole('link')).toBeNull();
+    expect(within(c).getByRole('button', { name: 'תמונת הדיווח' })).toBeTruthy();
     expect(c).toHaveFocus();
     const links = within(list()).getAllByRole('link');
     expect(links).toHaveLength(2);
     expect(links.some((l) => l.textContent?.includes('כפפה אפורה ליד השביל'))).toBe(false);
     expect(links[0]?.textContent).toContain('הנעדר אותר');
+  });
+
+  it('PR4b: the photo enlarges in a dialog over the screen instead of a browser tab', () => {
+    renderPage();
+    fireEvent.click(within(list()).getByRole('link', { name: /כפפה אפורה ליד השביל/ }));
+    fireEvent.click(within(card()).getByRole('button', { name: 'תמונת הדיווח' }));
+    expect(screen.getByRole('dialog', { name: 'תמונת הדיווח' }).querySelector('img')).toHaveAttribute(
+      'src',
+      reportFinding.photoUrl,
+    );
   });
 
   it('PR5: a chip filters the rows and the card', () => {
