@@ -37,7 +37,7 @@ describe('ActivityEnded', () => {
       wrapper: TestProviders,
     });
 
-    expect(screen.getByRole('heading', { name: 'הוסרת מהפעילות' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ההשתתפות בפעילות הוסרה' })).toBeInTheDocument();
     expect(screen.getByText(/המנהל הסיר אותך מהמסע/)).toBeInTheDocument();
     expect(screen.getByText('נפסק')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הצטרף שוב' }));

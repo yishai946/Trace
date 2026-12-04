@@ -1,0 +1,93 @@
+import type { ThemeId } from '@trace/design';
+import type { MapProvider } from '@trace/map';
+import type { Mission } from '@trace/schemas';
+import type { Connection } from '../../components/ConnectionStatus';
+import { NotificationsPage } from '../../pages/NotificationsPage';
+import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
+import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
+import { SosPage } from '../../pages/SosPage';
+import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
+import type { MessageSending, ReportActions, SosActions } from './useMissionActions';
+import type { MissionData } from './useMissionData';
+
+interface PhoneScreensInput {
+  mission: Mission;
+  data: MissionData;
+  nav: ConsoleNav;
+  connection: Connection;
+  provider: MapProvider;
+  themeId: ThemeId;
+  notifications: ConsoleNotifications;
+  reportActions: ReportActions;
+  sosActions: SosActions;
+  messageSending: MessageSending;
+}
+
+/** The phone screens that take the place of the map: Reports (Cm10), Messages (Cm11), SOS (Cm12) and the notifications. */
+export function phoneScreens({
+  mission,
+  data,
+  nav,
+  connection,
+  provider,
+  themeId,
+  notifications,
+  reportActions,
+  sosActions,
+  messageSending,
+}: PhoneScreensInput) {
+  const polygons = data.polygons.data ?? [];
+  return {
+    notifications: (
+      <NotificationsPage
+        phone={{ connection }}
+        notifications={notifications.notifications}
+        onOpen={notifications.open}
+        onMarkAllRead={notifications.markAllRead}
+      />
+    ),
+    sos: (
+      <SosPage
+        phone
+        sos={data.sos.data}
+        loadFailed={data.sos.isError}
+        onRetry={() => void data.sos.refetch()}
+        participants={data.participants.data ?? []}
+        {...sosActions}
+      />
+    ),
+    messages: (
+      <PhoneMessagesPage
+        key={mission.id}
+        messages={data.messages.data}
+        loadFailed={data.messages.isError}
+        onRetry={() => void data.messages.refetch()}
+        participants={data.participants.data}
+        participantsFailed={data.participants.isError}
+        polygons={polygons}
+        connection={connection}
+        {...messageSending}
+      />
+    ),
+    reports: (
+      <PhoneReportsPage
+        key={mission.id}
+        reports={data.reports.data}
+        loadFailed={data.reports.isError}
+        onRetry={() => void data.reports.refetch()}
+        mission={mission}
+        polygons={polygons}
+        participants={data.participants.data ?? []}
+        sightings={data.sightings.data}
+        lkps={data.lkps.data}
+        provider={provider}
+        themeId={themeId}
+        connection={connection}
+        selectedId={nav.selectedReportId}
+        onSelect={nav.setSelectedReportId}
+        {...reportActions}
+      />
+    ),
+  };
+}

@@ -81,7 +81,7 @@ describe('ReportEditForm', () => {
     setup();
     fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: '   ' } });
     fireEvent.click(save());
-    expect(screen.getByText('כתוב מה ראית.')).toBeInTheDocument();
+    expect(screen.getByText('יש לתאר מה נצפה.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -90,9 +90,9 @@ describe('ReportEditForm', () => {
     const field = screen.getByRole('textbox', { name: 'פירוט' });
     fireEvent.change(field, { target: { value: '   ' } });
     fireEvent.click(save());
-    expect(screen.getByText('כתוב מה ראית.')).toBeInTheDocument();
+    expect(screen.getByText('יש לתאר מה נצפה.')).toBeInTheDocument();
     fireEvent.change(field, { target: { value: 'מדרון' } });
-    expect(screen.queryByText('כתוב מה ראית.')).toBeNull();
+    expect(screen.queryByText('יש לתאר מה נצפה.')).toBeNull();
   });
 
   it('says "שומר…" and disables the button while saving, so a second press sends nothing', async () => {
@@ -110,11 +110,11 @@ describe('ReportEditForm', () => {
   });
 
   it.each([
-    [0, 'NETWORK_ERROR', 'אין חיבור: השינויים לא נשמרו. נסה שוב כשיש חיבור.'],
+    [0, 'NETWORK_ERROR', 'אין חיבור: השינויים לא נשמרו. אפשר לנסות שוב כשיש חיבור.'],
     [409, 'MISSION_ENDED', 'הפעילות הסתיימה: אי אפשר לערוך את הדיווח.'],
-    [403, 'FORBIDDEN', 'אפשר לערוך רק דיווח שאתה שלחת.'],
+    [403, 'FORBIDDEN', 'אפשר לערוך רק דיווח שנשלח מהחשבון שלך.'],
     [404, 'NOT_FOUND', 'הדיווח כבר לא קיים.'],
-    [500, 'INTERNAL_ERROR', 'לא ניתן לשמור את השינויים. נסה שוב.'],
+    [500, 'INTERNAL_ERROR', 'לא ניתן לשמור את השינויים. אפשר לנסות שוב.'],
   ])('says what went wrong on %s %s and keeps what was typed', async (status, code, message) => {
     vi.stubGlobal(
       'fetch',

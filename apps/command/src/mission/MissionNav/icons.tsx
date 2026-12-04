@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import type { MissionView } from '.';
+import type { NavView } from '.';
 
 /** Icons of Trace Wireframes Cd14: 16px line icons in `currentColor`. */
-export const icons: Record<MissionView, ReactNode> = {
+export const icons: Record<NavView, ReactNode> = {
   map: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />

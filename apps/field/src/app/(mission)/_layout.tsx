@@ -7,8 +7,7 @@ import { useConnectivityWatch } from '../../connectivity';
 import { TabButton } from '../../components/TabButton';
 import { useMessagesInbox } from '../../messages/useMessagesInbox';
 import { useOfflineDownload } from '../../offline/useOfflineDownload';
-import { useLeaveWhenRemoved } from '../../navigation/useLeaveWhenRemoved';
-import { tabs } from '../../navigation/routes';
+import { useVisibleTabs } from '../../navigation/useVisibleTabs';
 import { useMissionLive } from '../../realtime';
 import { useLocationTracking } from '../../tracking';
 import { useGpsStatus } from '../../tracking/gpsStatus';
@@ -23,8 +22,8 @@ export default function MissionLayout() {
   useOfflineDownload();
   useLocationTracking();
   useGpsStatus();
-  useLeaveWhenRemoved();
   const { unread } = useMessagesInbox();
+  const tabs = useVisibleTabs();
 
   return (
     <Tabs style={styles.fill}>

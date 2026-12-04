@@ -47,8 +47,8 @@ export function toSighting(
 ): { sighting: QueuedSighting } | { errors: DraftErrors } {
   const observedAt = observedAtOf(draft.clock, now);
   const errors: DraftErrors = {};
-  if (!draft.position) errors.position = 'בחר את מקום התצפית במפה, או המתן למיקום שלך.';
-  if (!observedAt) errors.clock = 'הזן שעה כמו 16:58.';
+  if (!draft.position) errors.position = 'יש לבחור את מקום התצפית במפה, או להמתין למיקום.';
+  if (!observedAt) errors.clock = 'יש להזין שעה כמו 16:58.';
   if (!draft.position || !observedAt) return { errors };
   return {
     sighting: {

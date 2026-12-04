@@ -142,11 +142,15 @@ describe('timeline', () => {
       expect(changed[0]?.details).toEqual({ searchersOutside: 0 });
     });
 
-    it('does not record a rename: it is not a significant event', async () => {
+    it('records a rename with the previous name, so the old name in history is explained', async () => {
       const polygon = await draw();
-      const before = await timelineOf();
       expect((await patch(polygon.id, { name: 'ואדי צפוני' })).statusCode).toBe(200);
-      expect(await timelineOf()).toEqual(before);
+      const events = await timelineOf();
+      expect(events.at(-1)).toMatchObject({
+        type: 'polygon.renamed',
+        subject: { id: polygon.id, label: 'ואדי צפוני' },
+        details: { previousName: 'פוליגון 1' },
+      });
     });
 
     it('names a reshaped polygon by its name after the change', async () => {
@@ -289,6 +293,48 @@ describe('timeline', () => {
           type: 'search.started',
           subject: subject('polygon'),
           details: {},
+        },
+        'search.finished': {
+          missionId,
+          actor: bySearcher,
+          type: 'search.finished',
+          subject: subject('polygon'),
+          details: {},
+        },
+        'polygon.renamed': {
+          missionId,
+          actor: byCommander,
+          type: 'polygon.renamed',
+          subject: subject('polygon'),
+          details: { previousName: 'ישן' },
+        },
+        'participant.assigned': {
+          missionId,
+          actor: byCommander,
+          type: 'participant.assigned',
+          subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
+          details: { polygonId: '00000000-0000-4000-8000-000000000001', polygonName: 'A', previousPolygonName: null },
+        },
+        'participant.joined': {
+          missionId,
+          actor: bySearcher,
+          type: 'participant.joined',
+          subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
+          details: { rejoined: false },
+        },
+        'participant.ended': {
+          missionId,
+          actor: byCommander,
+          type: 'participant.ended',
+          subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
+          details: {},
+        },
+        'message.sent': {
+          missionId,
+          actor: byCommander,
+          type: 'message.sent',
+          subject: subject('message', null),
+          details: { urgency: 'critical', recipients: 3 },
         },
         'report.submitted': {
           missionId,

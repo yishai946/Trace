@@ -60,7 +60,7 @@ describe('OfflineDownload', () => {
 
   it('says the device is ready for Offline when everything is saved', () => {
     showing(['mission', 'photo', 'polygons', 'map']);
-    expect(screen.getByText('מוכן ל-Offline')).toBeInTheDocument();
+    expect(screen.getByText('מוכן לעבודה ללא חיבור')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 

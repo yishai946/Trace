@@ -1,6 +1,7 @@
 import type { MissionPolygon, Participant, Report } from '@trace/schemas';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import styles from './MissionSheet.module.css';
+import { Button as ActionButton } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { choose } from '../../choose';
 import type { OutsideSearcher } from '../outsideSearchers';
@@ -26,9 +27,9 @@ export interface MissionSheetProps {
   onOpenReport: (id: string) => void;
   /** Searchers outside their polygon now (UC-S04): their row says how far. */
   outside?: OutsideSearcher[];
+  /** The alerts tab says how many notifications wait and opens them; missing, it says there are none. */
+  notifications?: { unreadCount: number; onOpenPage: () => void };
 }
-
-/** Alerts have no phone screen yet (UC-C14, UC-C15): their tab shows no count and says so. */
 
 /**
  * The bottom sheet of the phone mission screen (Console "Command בטלפון", wireframe Cm04): alerts, searchers and
@@ -46,6 +47,7 @@ export function MissionSheet({
   reportsFailed,
   onOpenReport,
   outside = [],
+  notifications,
 }: MissionSheetProps) {
   const searchers = participants?.filter((p) => p.status !== 'ended').sort((a, b) => a.callsign - b.callsign);
 
@@ -124,7 +126,10 @@ export function MissionSheet({
             </Tab>
           </TabList>
           <TabPanel id="alerts" className={styles.body}>
-            <p className={styles.empty}>ההתראות יוצגו כאן בקרוב.</p>
+            <p className={styles.empty}>
+              {notifications?.unreadCount ? `${notifications.unreadCount} התראות שלא נקראו.` : 'אין התראות שלא נקראו.'}
+            </p>
+            {notifications && <ActionButton onPress={notifications.onOpenPage}>פתח את ההתראות</ActionButton>}
           </TabPanel>
           <TabPanel id="searchers" className={styles.body}>
             {searchersBody()}

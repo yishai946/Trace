@@ -46,8 +46,8 @@ export function useReportDraft(missionId: string) {
   async function submit() {
     if (sending.current || phase !== 'editing' || fix.state !== 'ready' || !fix.fix) return;
     const next = {
-      ...(type ? {} : { type: 'בחר קטגוריה.' }),
-      ...(text.trim() ? {} : { text: 'כתוב מה ראית.' }),
+      ...(type ? {} : { type: 'יש לבחור קטגוריה.' }),
+      ...(text.trim() ? {} : { text: 'יש לתאר מה נצפה.' }),
     };
     setErrors(next);
     if (!type || next.text) return;
@@ -73,7 +73,7 @@ export function useReportDraft(missionId: string) {
       setPhase(outcomePhase(delivery, type));
     } catch {
       // Nothing was saved on the phone: keep the form so the searcher can try again.
-      setSaveError('לא ניתן לשמור את הדיווח במכשיר. נסה שוב.');
+      setSaveError('לא ניתן לשמור את הדיווח במכשיר. אפשר לנסות שוב.');
       setPhase('editing');
     } finally {
       sending.current = false;

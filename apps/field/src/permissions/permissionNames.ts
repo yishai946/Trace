@@ -4,5 +4,5 @@ import type { RequiredPermission } from '@trace/domain';
 export const PERMISSION_NAMES: Record<RequiredPermission, string> = {
   location: 'מיקום',
   backgroundLocation: 'מיקום ברקע',
-  push: 'התראות Push',
+  push: 'התראות',
 };

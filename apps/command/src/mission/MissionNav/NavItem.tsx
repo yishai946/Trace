@@ -2,10 +2,10 @@ import { Link } from 'react-aria-components';
 import { Tip } from '../../components/Tip';
 import styles from './MissionNav.module.css';
 import { icons } from './icons';
-import type { MissionView } from '.';
+import type { NavView } from '.';
 
 interface NavItemProps {
-  view: MissionView;
+  view: NavView;
   label: string;
   current: boolean;
   /** A number after the label; null is "not known" and shows "?". Shown only above zero. */

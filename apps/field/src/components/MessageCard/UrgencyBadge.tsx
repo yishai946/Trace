@@ -11,7 +11,8 @@ const icons: Record<MessageUrgency, IconName | null> = { normal: null, important
 export function UrgencyBadge({ urgency }: { urgency: MessageUrgency }) {
   const { color } = useTheme().theme;
   const critical = urgency === 'critical';
-  const ink = critical ? color.onPrimary : color.ink;
+  const important = urgency === 'important';
+  const ink = critical ? color.onPrimary : important ? color.warning : color.ink;
   const icon = icons[urgency];
   return (
     <View
@@ -19,7 +20,7 @@ export function UrgencyBadge({ urgency }: { urgency: MessageUrgency }) {
         styles.badge,
         {
           backgroundColor: critical ? color.primary : urgency === 'normal' ? color.chip : 'transparent',
-          borderColor: urgency === 'important' ? color.inkMuted : 'transparent',
+          borderColor: important ? color.warning : 'transparent',
         },
       ]}
     >

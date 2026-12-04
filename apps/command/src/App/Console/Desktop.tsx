@@ -6,10 +6,12 @@ import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import type { MapFocus } from '../../map/MissionMap';
+import { SkipToPopups } from '../../mission/NotificationToast';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
 import { MissionPages } from './MissionPages';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
@@ -41,6 +43,7 @@ interface DesktopProps {
   searcherActions: SearcherActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;
+  notifications: ConsoleNotifications;
 }
 
 /**
@@ -64,12 +67,14 @@ export function Desktop({
   phone,
   onPlaceFound,
   onOpenPolygon,
+  notifications,
   ...actions
 }: DesktopProps) {
   const shared = { nav, provider, themeId };
 
   return (
     <>
+      <SkipToPopups show={!!mission && notifications.popups.length > 0} />
       {mission ? (
         workspace
       ) : (
@@ -96,6 +101,7 @@ export function Desktop({
           user={user}
           operational={operational}
           data={data}
+          notifications={notifications}
           onOpenPolygon={onOpenPolygon}
         />
       )}
@@ -112,6 +118,7 @@ export function Desktop({
           mission={mission}
           missions={missions ?? []}
           onPlaceFound={onPlaceFound}
+          notifications={notifications}
           connection={connection}
           profileMenu={profileMenu}
         />

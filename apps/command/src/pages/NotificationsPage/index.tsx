@@ -1,0 +1,55 @@
+import type { Connection } from '../../components/ConnectionStatus';
+import { Button } from '../../components/Button';
+import { ListState } from '../../components/ListState';
+import type { NotificationItem } from '../../notifications/useNotificationCenter';
+import { PhoneScreenBar } from '../../mission/PhoneScreenBar';
+import { NotificationRow } from './NotificationRow';
+import styles from './NotificationsPage.module.css';
+
+export interface NotificationsPageProps {
+  /** Newest first. */
+  notifications: NotificationItem[];
+  onOpen: (notification: NotificationItem) => void;
+  onMarkAllRead: () => void;
+  /** The phone layout (a bar with the title and the connection, no panel frame). */
+  phone?: { connection: Connection };
+}
+
+/** The commander's notifications of the open mission, newest first, each leading to what it is about; one button marks them all read. */
+export function NotificationsPage({ notifications, onOpen, onMarkAllRead, phone }: NotificationsPageProps) {
+  const unread = notifications.filter((n) => !n.read).length;
+  return (
+    <section className={styles.page} data-phone={phone ? true : undefined} aria-label="התראות">
+      {phone ? (
+        <PhoneScreenBar title="התראות" connection={phone.connection} />
+      ) : (
+        <h1 className={styles.title}>התראות</h1>
+      )}
+      <div className={styles.toolbar}>
+        <span className={styles.meta} role="status">
+          {unread > 0 ? `${unread} שלא נקראו` : 'הכל נקרא'}
+        </span>
+        <Button size="sm" isDisabled={unread === 0} onPress={onMarkAllRead}>
+          סמן הכל כנקרא
+        </Button>
+      </div>
+      <div className={styles.body}>
+        <ListState
+          items={notifications}
+          loadFailed={false}
+          onRetry={() => undefined}
+          className={styles.empty}
+          text={{ failed: '', loading: '', empty: 'אין התראות במסע הזה עדיין.' }}
+        >
+          {(items) => (
+            <ul className={styles.list} aria-label="רשימת התראות">
+              {items.map((n) => (
+                <NotificationRow key={n.id} notification={n} onOpen={onOpen} />
+              ))}
+            </ul>
+          )}
+        </ListState>
+      </div>
+    </section>
+  );
+}

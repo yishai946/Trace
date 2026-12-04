@@ -41,6 +41,7 @@ export const messageRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
         missionId,
         sentBy: actorOf(request).userId,
         message: request.body,
+        onTimeline: true,
       });
       return reply.status(201).send(message);
     },

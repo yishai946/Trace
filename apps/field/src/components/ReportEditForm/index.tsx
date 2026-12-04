@@ -17,11 +17,11 @@ export interface ReportEditFormProps {
 
 /** Why a save failed, in words for the searcher (shared with the route that cannot find the report). */
 export const EDIT_MESSAGES = {
-  offline: 'אין חיבור: השינויים לא נשמרו. נסה שוב כשיש חיבור.',
+  offline: 'אין חיבור: השינויים לא נשמרו. אפשר לנסות שוב כשיש חיבור.',
   ended: 'הפעילות הסתיימה: אי אפשר לערוך את הדיווח.',
-  notOwner: 'אפשר לערוך רק דיווח שאתה שלחת.',
+  notOwner: 'אפשר לערוך רק דיווח שנשלח מהחשבון שלך.',
   gone: 'הדיווח כבר לא קיים.',
-  other: 'לא ניתן לשמור את השינויים. נסה שוב.',
+  other: 'לא ניתן לשמור את השינויים. אפשר לנסות שוב.',
 } as const;
 
 function failureMessage(error: unknown): string {
@@ -50,7 +50,7 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
   function save() {
     if (saving || !changed) return;
     if (!trimmed) {
-      setTextError('כתוב מה ראית.');
+      setTextError('יש לתאר מה נצפה.');
       return;
     }
     setTextError(null);

@@ -1,7 +1,7 @@
-import { ApiError, Mission, OwnMessageList, TimelineEventList, type MissionEvent } from '@trace/schemas';
+import { ApiError, Mission, TimelineEventList, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions, participations, trackPoints } from '../../db/schema';
+import { missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -41,6 +41,7 @@ describe('end a mission: the search was stopped (UC-C17)', () => {
       callsign: 3,
       searcherId: searcher.searcherId,
       taskStatus: 'searching',
+      status: 'ended',
     });
     published = [];
     ctx.realtime.publish = ((event: MissionEvent) => {
@@ -112,31 +113,16 @@ describe('end a mission: the search was stopped (UC-C17)', () => {
   });
 
   it('finishes every open task and keeps the searchers, then tells the mission', async () => {
-    const paused = await addParticipant(ctx.db, { missionId, callsign: 5, taskStatus: 'paused' });
-    const available = await addParticipant(ctx.db, { missionId, callsign: 6 });
+    const paused = await addParticipant(ctx.db, { missionId, callsign: 5, taskStatus: 'paused', status: 'ended' });
+    const idle = await addParticipant(ctx.db, { missionId, callsign: 6, status: 'ended' });
     await end();
     const rows = await ctx.db.select().from(participations).where(eq(participations.missionId, missionId));
     const byId = new Map(rows.map((row) => [row.id, row]));
     expect(byId.get(participationId)?.taskStatus).toBe('finished');
     expect(byId.get(paused)?.taskStatus).toBe('finished');
-    expect(byId.get(available)).toMatchObject({ status: 'available', taskStatus: null });
+    expect(byId.get(idle)).toMatchObject({ taskStatus: null });
     expect(published.filter((e) => e.type === 'participant.updated')).toHaveLength(2);
     expect(published.find((e) => e.type === 'mission.updated')).toMatchObject({ mission: { status: 'ended_stopped' } });
-  });
-
-  it('keeps taking safety GPS points from a searcher in the field, until they end their activity', async () => {
-    await end();
-    const points = (at: string) => ({
-      points: [{ position: [35.13, 31.78], recordedAt: at, context: 'safety' }],
-    });
-    const url = `/api/missions/${missionId}/track-points`;
-    const as = injectAs(ctx, searcher);
-    expect((await as({ method: 'POST', url, payload: points('2026-10-03T16:50:00+03:00') })).statusCode).toBeLessThan(
-      300,
-    );
-    expect(await ctx.db.select().from(trackPoints)).toHaveLength(1);
-    await as({ method: 'POST', url: `/api/missions/${missionId}/participation/finish-activity` });
-    expect((await as({ method: 'POST', url, payload: points('2026-10-03T16:55:00+03:00') })).statusCode).toBe(409);
   });
 
   it('is read-only afterwards', async () => {
@@ -155,24 +141,6 @@ describe('end a mission: the search was stopped (UC-C17)', () => {
     expect(message.statusCode).toBe(409);
   });
 
-  it('sends the searchers in the field a message and a push; ones who left get none', async () => {
-    const gone = await signInSearcher(ctx);
-    await addParticipant(ctx.db, { missionId, callsign: 8, searcherId: gone.searcherId, status: 'ended' });
-    await injectAs(
-      ctx,
-      searcher,
-    )({ method: 'PUT', url: '/api/push-token', payload: { token: 'ExponentPushToken[c17]' } });
-    ctx.pushSender.sent.length = 0;
-    await end();
-    const messages = `/api/missions/${missionId}/participation/messages`;
-    const own = OwnMessageList.parse((await injectAs(ctx, searcher)({ method: 'GET', url: messages })).json());
-    expect(own).toHaveLength(1);
-    expect(own[0]).toMatchObject({ urgency: 'important', target: { kind: 'mission' } });
-    expect(own[0]?.body).toContain('הופסק');
-    expect(OwnMessageList.parse((await injectAs(ctx, gone)({ method: 'GET', url: messages })).json())).toEqual([]);
-    await expect.poll(() => ctx.pushSender.sent.length).toBe(1);
-  });
-
   it('records "mission ended, search stopped" with the reason on the Timeline', async () => {
     await end();
     const timeline = TimelineEventList.parse(
@@ -184,11 +152,5 @@ describe('end a mission: the search was stopped (UC-C17)', () => {
       actor: { kind: 'commander' },
     });
     expect(published.some((event) => event.type === 'timeline.recorded')).toBe(true);
-  });
-
-  it('works with no searcher in the field: no message, the mission still ends', async () => {
-    await ctx.db.update(participations).set({ status: 'ended', taskStatus: null });
-    expect((await end()).statusCode).toBe(200);
-    expect(published.filter((event) => event.type === 'message.received')).toEqual([]);
   });
 });

@@ -2,14 +2,15 @@ import type { Mission, MissionPolygon, Participant, Report, Sos } from '@trace/s
 import type { ReactNode } from 'react';
 import { Overlays } from './Overlays';
 import { PhoneBar } from './PhoneBar';
-import { phoneAlerts } from './phoneAlerts';
+import { barNotifications, type PhoneNotifications } from './phoneNotifications';
+import { usePhoneAlerts } from './usePhoneAlerts';
 import styles from './PhoneMissionScreen.module.css';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MissionSheet } from '../MissionSheet';
-import { useOpenWarnings } from '../SafetyAlert/useOpenWarnings';
 import type { OutsideSearcher } from '../outsideSearchers';
 import type { SafetyWarning } from '../safetyWarnings';
 import { OtherScreen } from './OtherScreen';
+import { tabCounts } from './tabCounts';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
@@ -36,9 +37,10 @@ interface PhoneMissionScreenProps {
   /** The map stage, or the Reports, Messages or SOS screen in its place. */
   screen: PhoneScreen;
   onScreenChange: (screen: PhoneScreen) => void;
-  reportsScreen: ReactNode;
-  messagesScreen: ReactNode;
-  sosScreen: ReactNode;
+  /** The screens that take the place of the map. */
+  screens: Record<Exclude<PhoneScreen, 'map'>, ReactNode>;
+  /** The bell and the popups; missing, neither shows. */
+  notifications?: PhoneNotifications;
   /** The mission's SOS, newest first. Undefined while they load. */
   sos: Sos[] | undefined;
   /** The SOS could not be loaded: the alert says the state is unknown. */
@@ -82,9 +84,8 @@ export function PhoneMissionScreen({
   renderSearch,
   screen,
   onScreenChange,
-  reportsScreen,
-  messagesScreen,
-  sosScreen,
+  screens,
+  notifications,
   sos,
   sosFailed,
   onRetrySos,
@@ -99,13 +100,8 @@ export function PhoneMissionScreen({
   arrivals,
 }: PhoneMissionScreenProps) {
   const { tab, setTab, expanded, setExpanded, navigate, current } = useSheetTabs(screen, onScreenChange);
-  const openWarnings = useOpenWarnings(warnings);
   const bar = useBarToggles(joinOpen, onJoinOpenChange, control);
-  const {
-    critical,
-    activeSos,
-    count: alerts,
-  } = phoneAlerts({ mission, reports, sos, sosFailed, warnings: openWarnings, arrivals: !!arrivals?.banner.length });
+  const alert = usePhoneAlerts({ mission, reports, sos, sosFailed, warnings, arrivals, notifications });
   const resume = control ? () => control.onOpenChange(true) : undefined;
 
   return (
@@ -114,7 +110,7 @@ export function PhoneMissionScreen({
         <div
           className={styles.stage}
           data-sheet={expanded ? 'expanded' : 'collapsed'}
-          data-alerts={alerts || undefined}
+          data-alerts={alert.count || undefined}
         >
           {workspace}
 
@@ -130,11 +126,12 @@ export function PhoneMissionScreen({
             reportsFailed={reportsFailed}
             onOpenReport={onOpenReport}
             outside={outside}
+            notifications={notifications}
           />
 
           <Overlays
             mission={mission}
-            critical={critical}
+            critical={alert.critical}
             sos={sos}
             sosFailed={sosFailed}
             onRetrySos={onRetrySos}
@@ -150,6 +147,7 @@ export function PhoneMissionScreen({
             onFinish={control?.canEnd ? () => control.onOpenChange(true) : undefined}
             arrivals={arrivals}
             onResume={resume}
+            popups={notifications?.popups}
           />
 
           <PhoneBar
@@ -163,12 +161,13 @@ export function PhoneMissionScreen({
             onToggleJoin={bar.toggleJoin}
             onToggleSearch={bar.toggleSearch}
             control={bar.control}
+            notifications={barNotifications(notifications)}
           />
         </div>
       ) : (
         <OtherScreen
           screen={screen}
-          content={{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
+          content={screens[screen]}
           sos={sos}
           sosFailed={sosFailed}
           onRetrySos={onRetrySos}
@@ -176,18 +175,11 @@ export function PhoneMissionScreen({
           status={mission.status}
           arrivals={arrivals}
           onResume={resume}
+          popups={notifications?.popups}
         />
       )}
 
-      <MissionTabBar
-        current={current}
-        onNavigate={navigate}
-        counts={{
-          board: arrivals?.unseenSightings,
-          reports: arrivals?.unseenReports ?? 0,
-          sos: sosFailed ? null : activeSos,
-        }}
-      />
+      <MissionTabBar current={current} onNavigate={navigate} counts={tabCounts(arrivals, sosFailed, alert.activeSos)} />
     </div>
   );
 }

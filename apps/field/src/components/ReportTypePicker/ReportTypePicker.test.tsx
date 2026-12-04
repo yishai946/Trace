@@ -40,8 +40,8 @@ describe('ReportTypePicker', () => {
   });
 
   it('shows the error under the group', () => {
-    render(<ReportTypePicker value={null} onChange={() => {}} error="בחר קטגוריה." />, { wrapper: ThemeProvider });
-    expect(screen.getByRole('alert')).toHaveTextContent('בחר קטגוריה.');
+    render(<ReportTypePicker value={null} onChange={() => {}} error="יש לבחור קטגוריה." />, { wrapper: ThemeProvider });
+    expect(screen.getByRole('alert')).toHaveTextContent('יש לבחור קטגוריה.');
   });
 
   it.each(['night', 'day'] as const)('marks the chosen option with the %s accent border', (id) => {

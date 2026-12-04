@@ -6,7 +6,8 @@ import { Icon } from './Icon';
 export type MissionTab = 'board' | 'searchers' | 'reports' | 'messages' | 'sos';
 
 interface MissionTabBarProps {
-  current: MissionTab;
+  /** The marked item; none on a screen that is not one of them, such as the notifications. */
+  current: MissionTab | null;
   onNavigate: (tab: MissionTab) => void;
   /** The count on an item: New reports on "דיווחים", active SOS on "SOS". Nothing shows for 0; null is "not known" and shows "?". */
   counts?: Partial<Record<MissionTab, number | null>>;

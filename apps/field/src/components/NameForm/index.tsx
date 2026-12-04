@@ -31,7 +31,7 @@ export function NameForm({ onSaved, onSignedOut }: NameFormProps) {
     if (save.isPending) return;
     const parsed = SearcherName.safeParse(name);
     if (!parsed.success) {
-      setClientError(name.trim() === '' ? 'הזן שם.' : 'השם לא תקין.');
+      setClientError(name.trim() === '' ? 'יש להזין שם.' : 'השם לא תקין.');
       return;
     }
     setClientError(null);
@@ -45,7 +45,7 @@ export function NameForm({ onSaved, onSignedOut }: NameFormProps) {
 
   return (
     <AuthLayout
-      heading="הזן את שמך"
+      heading="הזנת השם"
       footer={
         <Button
           label={save.isPending ? 'שומר…' : 'שמור והמשך'}

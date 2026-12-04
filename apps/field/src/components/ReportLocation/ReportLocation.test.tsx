@@ -21,6 +21,6 @@ describe('ReportLocation', () => {
 
   it('says there is no GPS and what to do', () => {
     render(<ReportLocation state="unavailable" fix={null} polygonName={null} />, { wrapper: ThemeProvider });
-    expect(screen.getByText('אין מיקום GPS. הפעל את שירותי המיקום בטלפון כדי לשלוח.')).toBeInTheDocument();
+    expect(screen.getByText('אין מיקום GPS. יש להפעיל את שירותי המיקום בטלפון כדי לשלוח.')).toBeInTheDocument();
   });
 });

@@ -118,13 +118,17 @@
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 4);
 }
 
-/* Five and six add what is new and the pause banner. */
+/* Five to seven add what is new, the pause banner and a popup of a new notification. */
 .stage[data-alerts='5'] {
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 5);
 }
 
 .stage[data-alerts='6'] {
   --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 6);
+}
+
+.stage[data-alerts='7'] {
+  --map-overlay-top: calc((var(--touch-target) + var(--space-4) * 3 + 2px) * 7);
 }
 
 /* The SOS alert above the Reports and Messages screens: in the flow, so the screen takes the rest. */

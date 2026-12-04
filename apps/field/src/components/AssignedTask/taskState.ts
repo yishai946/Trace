@@ -11,11 +11,11 @@ export interface TaskState {
 export function taskState(taskStatus: string | null, polygonName: string | undefined): TaskState {
   const suffix = polygonName ? `, ${isolate(polygonName)}` : '';
   if (taskStatus === 'paused') return { title: `מושהה${suffix}`, badge: 'מושהה', tone: 'warn' };
-  if (taskStatus === 'finished') return { title: `סיימת חיפוש${suffix}`, badge: 'סיים חיפוש', tone: 'neutral' };
+  if (taskStatus === 'finished') return { title: `החיפוש הסתיים${suffix}`, badge: 'הסתיים', tone: 'neutral' };
   if (taskStatus === 'searching') return { title: `בחיפוש${suffix}`, badge: 'בחיפוש', tone: 'ok' };
   return {
-    title: `שובצת ${polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון'}`,
-    badge: 'משובץ',
+    title: `שיבוץ ${polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון'}`,
+    badge: 'שיבוץ',
     tone: 'accent',
   };
 }

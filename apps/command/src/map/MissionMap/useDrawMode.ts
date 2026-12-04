@@ -20,6 +20,23 @@ interface DrawModeInput {
   onExitDrawing: () => void;
 }
 
+/** The Terra Draw mode of each tool. */
+const DRAW_MODE: Record<MapTool, string> = {
+  select: 'static',
+  polygon: 'polygon',
+  rectangle: 'rectangle',
+  circle: 'circle',
+  measure: 'linestring',
+};
+
+/** Removes the measuring line. */
+function clearMeasure(draw: TerraDraw) {
+  const ids = draw
+    .getSnapshot()
+    .flatMap((f) => (f.properties.mode === 'linestring' && f.id !== undefined ? [f.id] : []));
+  if (ids.length) draw.removeFeatures(ids);
+}
+
 const isTextField = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
 
 /** What Terra Draw does for the current tool: drawing, reshaping a boundary, or nothing; and the cursor to match. */
@@ -55,9 +72,11 @@ export function useDrawMode({
   useEffect(() => {
     const draw = drawRef.current;
     if (!draw || !ready || editingId) return;
-    draw.setMode(tool === 'polygon' ? 'polygon' : 'static');
+    draw.setMode(DRAW_MODE[tool]);
+    // The measuring line lives only while the tool is on.
+    if (tool !== 'measure') clearMeasure(draw);
     const canvas = mapRef.current?.getCanvas();
-    if (canvas) canvas.style.cursor = tool === 'polygon' ? 'crosshair' : '';
+    if (canvas) canvas.style.cursor = tool === 'select' ? '' : 'crosshair';
   }, [drawRef, mapRef, ready, tool, editingId]);
 
   // Placing a point shows a crosshair over the whole map.
@@ -67,9 +86,9 @@ export function useDrawMode({
     canvas.style.cursor = placing ? 'crosshair' : '';
   }, [mapRef, ready, placing, tool, editingId]);
 
-  // Escape while drawing removes the last point; with none left it ends the tool.
+  // Escape while drawing removes the last point; with none left it ends the tool (shapes have no point to remove).
   useEffect(() => {
-    if (!ready || editingId || tool !== 'polygon') return;
+    if (!ready || editingId || tool === 'select') return;
     const onKeyDown = (e: KeyboardEvent) => {
       const draw = drawRef.current;
       // Escape typed in a field belongs to the field.

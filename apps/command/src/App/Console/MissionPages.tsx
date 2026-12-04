@@ -4,7 +4,9 @@ import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { MissionLayout } from '../../mission/MissionLayout';
+import { NotificationToast } from '../../mission/NotificationToast';
 import { MessagesPage } from '../../pages/MessagesPage';
+import { NotificationsPage } from '../../pages/NotificationsPage';
 import { ReportsPage } from '../../pages/ReportsPage';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
@@ -13,6 +15,7 @@ import { DetailsSlot } from './DetailsSlot';
 import { PageAlerts } from './PageAlerts';
 import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
@@ -30,6 +33,7 @@ interface MissionPagesProps {
   searcherActions: SearcherActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;
+  notifications: ConsoleNotifications;
   onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
@@ -59,6 +63,7 @@ export function MissionPages({
   searcherActions,
   messageSending,
   arrivals,
+  notifications,
   onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
@@ -70,14 +75,22 @@ export function MissionPages({
       onNavigate={nav.setView}
       counts={navCounts(data, arrivals)}
       alert={
-        <PageAlerts
-          view={view}
-          sos={data.sos}
-          onOpenSos={nav.openSos}
-          arrivals={arrivals}
-          status={mission.status}
-          onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
-        />
+        <>
+          <PageAlerts
+            view={view}
+            sos={data.sos}
+            onOpenSos={nav.openSos}
+            arrivals={arrivals}
+            status={mission.status}
+            onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+          />
+          <NotificationToast
+            toasts={notifications.popups}
+            onOpen={notifications.open}
+            onDismiss={notifications.dismissPopup}
+            onOpenPage={notifications.openPage}
+          />
+        </>
       }
     >
       <DetailsSlot mission={mission} user={user} data={data} nav={nav} operational={operational} />
@@ -132,12 +145,19 @@ export function MissionPages({
           {...sosActions}
         />
       )}
+      {view === 'notifications' && (
+        <NotificationsPage
+          notifications={notifications.notifications}
+          onOpen={notifications.open}
+          onMarkAllRead={notifications.markAllRead}
+        />
+      )}
       {view === 'timeline' && (
         <TimelinePage
           events={data.timeline.data}
           loadFailed={data.timeline.isError}
           onRetry={() => void data.timeline.refetch()}
-          onGoToMap={() => nav.setView('map')}
+          onGo={nav.setView}
           sos={data.sos.data}
         />
       )}

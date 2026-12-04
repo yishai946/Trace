@@ -11,10 +11,12 @@ export function phoneAlerts(input: {
   warnings: SafetyWarning[];
   /** The arrival banner is showing. */
   arrivals?: boolean;
+  /** The popups of new notifications: showing any is one more alert under the bar. */
+  popups?: { toasts: unknown[] };
 }) {
   // An ended mission is read-only: the alert would lead to a report that cannot be handled.
   const critical = !isMissionEnded(input.mission.status) && (input.reports ?? []).some(isCriticalReport);
-  // Safety continues until Finish Activity, so an active SOS shows in an ended mission too.
+  // An SOS raised before the end can still be active, so it shows in an ended mission too.
   const activeSos = (input.sos ?? []).filter((s) => s.status === 'active').length;
   const count = [
     activeSos > 0,
@@ -23,6 +25,7 @@ export function phoneAlerts(input: {
     input.warnings.length > 0,
     input.arrivals,
     input.mission.status === 'paused',
+    !!input.popups?.toasts.length,
   ].filter(Boolean).length;
   return { critical, activeSos, count };
 }

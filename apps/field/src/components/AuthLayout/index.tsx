@@ -1,6 +1,6 @@
 import { spacing, typography } from '@trace/design';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { Steps } from '../Steps';
@@ -25,7 +25,7 @@ export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps
       edges={['top', 'bottom']}
       style={[styles.fill, { backgroundColor: color.surface }]}
     >
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <View style={styles.brand}>
             <TraceMark color={color.ink} />

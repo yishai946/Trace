@@ -44,12 +44,21 @@ describe('MissionSheet', () => {
     expect(screen.getByText('מחוץ לגבול, 80 מ׳')).toBeInTheDocument();
   });
 
-  it('shows the three tabs with their counts, on alerts, with a truthful empty state', () => {
+  it('shows the three tabs with their counts, on alerts, saying there are no unread notifications', () => {
     renderSheet();
     expect(screen.getByRole('tab', { name: 'התראות', selected: true })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'מחפשים 2' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'דיווחים 2' })).toBeInTheDocument();
-    expect(screen.getByText('ההתראות יוצגו כאן בקרוב.')).toBeInTheDocument();
+    expect(screen.getByText('אין התראות שלא נקראו.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'פתח את ההתראות' })).not.toBeInTheDocument();
+  });
+
+  it('says on the alerts tab how many notifications are unread and opens them', () => {
+    const onOpenPage = vi.fn();
+    renderSheet({ notifications: { unreadCount: 3, onOpenPage } });
+    expect(screen.getByText('3 התראות שלא נקראו.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'פתח את ההתראות' }));
+    expect(onOpenPage).toHaveBeenCalledOnce();
   });
 
   it('lists the searchers by callsign with their status and polygon', () => {

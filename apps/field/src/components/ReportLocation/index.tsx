@@ -27,7 +27,7 @@ export function ReportLocation({
       ? `${ltr(formatLatLng(fix.position))}, ${ltr(formatTime(new Date(fix.at).toISOString()))}`
       : state === 'locating'
         ? 'מאתר מיקום…'
-        : 'אין מיקום GPS. הפעל את שירותי המיקום בטלפון כדי לשלוח.';
+        : 'אין מיקום GPS. יש להפעיל את שירותי המיקום בטלפון כדי לשלוח.';
   return (
     <View style={[styles.card, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}>
       <Icon name="reports" large color={state === 'unavailable' ? color.warning : color.inkSecondary} />

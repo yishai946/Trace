@@ -12,7 +12,7 @@ import { taskState } from './taskState';
 
 /** What the commander's change of the assignment says; the end of the activity has its own screen. */
 function noticeText(kind: AssignmentNotice['kind'], to: string): string {
-  if (kind === 'moved') return `הועברת ${to}. המשימה הקודמת נשמרה.`;
+  if (kind === 'moved') return `השיבוץ שונה ${to}. המשימה הקודמת נשמרה.`;
   if (kind === 'resumed') return "המסע חודש. לחצו שוב על 'התחל חיפוש' כדי לחזור לחפש.";
   return `המנהל שיבץ אותך ${to}.`;
 }

@@ -22,7 +22,7 @@ export function SosNotDelivered({ failure }: { failure: SosSendFailure }) {
         <Text style={[typography.bodyStrong, { color: color.ink }]}>ה-SOS לא נמסר</Text>
         <Text style={[typography.body, { color: color.ink }]}>{SEND_REASON[failure]}</Text>
         <Text style={[typography.meta, { color: color.dangerInkSoft }]}>
-          {`התקשר לשירותי החירום (${ltr(EMERGENCY_NUMBER)}).${canRetry(failure) ? ' ההודעה נשמרה; לחיצה ארוכה נוספת תנסה לשלוח שוב.' : ''}`}
+          {`יש להתקשר לשירותי החירום (${ltr(EMERGENCY_NUMBER)}).${canRetry(failure) ? ' ההודעה נשמרה; לחיצה ארוכה נוספת תנסה לשלוח שוב.' : ''}`}
         </Text>
       </View>
     </View>

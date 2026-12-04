@@ -5,8 +5,8 @@ import {
   type Lkp,
   type LkpDecision,
   type LkpDecisionResult,
-  type LkpPoint,
   type Sighting,
+  type TimelineEvent,
 } from '@trace/schemas';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -16,6 +16,7 @@ import { lkpPoints, participations, searchers, sightings, users } from '../../db
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
+import { recordEvent } from '../timeline/timeline.service';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export type CreateSightingInput = z.output<typeof CreateSightingBody> & {
@@ -234,50 +235,43 @@ export async function decideLkp(
       .update(sightings)
       .set({ lkpDecision: input.decision, decidedAt: new Date() })
       .where(eq(sightings.id, found.id));
+    let lkpPointId: string | null = null;
     if (input.decision === 'accepted') {
-      await tx.insert(lkpPoints).values({
-        missionId: input.missionId,
-        position: PointGeometry.parse(JSON.parse(found.position)),
-        observedAt: found.observedAt,
-        sightingId: found.id,
-        setBy: input.userId,
-        createdAt: lockedAt,
-      });
+      const [point] = await tx
+        .insert(lkpPoints)
+        .values({
+          missionId: input.missionId,
+          position: PointGeometry.parse(JSON.parse(found.position)),
+          observedAt: found.observedAt,
+          sightingId: found.id,
+          setBy: input.userId,
+          createdAt: lockedAt,
+        })
+        .returning({ id: lkpPoints.id });
+      lkpPointId = point?.id ?? null;
     }
     const lkp = await currentLkp(tx, input.missionId);
     if (!lkp) throw new Error('The mission has no LKP');
     const updated = await findSighting(tx, input.missionId, found.id);
-    return { sighting: toSighting(updated, lkp), lkp: toLkp(lkp) };
+    const event: TimelineEvent | null =
+      input.decision === 'accepted' && lkpPointId
+        ? await recordEvent(tx, {
+            missionId: input.missionId,
+            actor: { role: 'commander', userId: input.userId },
+            type: 'lkp.changed',
+            subject: { kind: 'lkp', id: lkpPointId, label: null },
+            details: {
+              observedAt: found.observedAt.toISOString(),
+              previousObservedAt: current?.observedAt.toISOString() ?? null,
+            },
+          })
+        : null;
+    return { sighting: toSighting(updated, lkp), lkp: toLkp(lkp), event };
   });
   realtime.publish({ type: 'sighting.saved', missionId: input.missionId, sighting: result.sighting });
   if (input.decision === 'accepted') {
     realtime.publish({ type: 'lkp.changed', missionId: input.missionId, lkp: result.lkp });
   }
-  return result;
-}
-
-/** Every LKP the mission had, newest first. The first is the current one (decision 58). */
-export async function listLkps(db: Db, missionId: string): Promise<LkpPoint[]> {
-  const rows = await db
-    .select({
-      id: lkpPoints.id,
-      position: asGeoJson(lkpPoints.position),
-      observedAt: lkpPoints.observedAt,
-      sightingId: lkpPoints.sightingId,
-      setBy: users.name,
-      createdAt: lkpPoints.createdAt,
-    })
-    .from(lkpPoints)
-    .leftJoin(users, eq(users.id, lkpPoints.setBy))
-    .where(eq(lkpPoints.missionId, missionId))
-    .orderBy(desc(lkpPoints.createdAt));
-  return rows.map((row, index) => ({
-    id: row.id,
-    position: PointGeometry.parse(JSON.parse(row.position)),
-    observedAt: row.observedAt.toISOString(),
-    current: index === 0,
-    sightingId: row.sightingId,
-    setBy: row.setBy,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
+  return { sighting: result.sighting, lkp: result.lkp };
 }

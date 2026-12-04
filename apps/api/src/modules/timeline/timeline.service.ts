@@ -1,6 +1,5 @@
 import { TimelineEvent, type TimelineSubject } from '@trace/schemas';
 import { asc, eq, and } from 'drizzle-orm';
-import type { Actor } from '../../auth/auth.plugin';
 import type { Db, Tx } from '../../db';
 import { participations, searchers, timelineEvents, users } from '../../db/schema';
 
@@ -10,10 +9,14 @@ type EventBody = TimelineEvent extends infer E
     : never
   : never;
 
+/** Who performed an event. Only the searcher's profile is needed for one (a searcher's user id is not recorded). */
+export type EventActor =
+  { role: 'commander'; userId: string } | { role: 'searcher'; searcherId: string | null; userId?: string };
+
 export type RecordEventInput = EventBody & {
   missionId: string;
   /** Who performed it. A searcher must take part in the mission. */
-  actor: Actor | 'system';
+  actor: EventActor | 'system';
   subject: Omit<TimelineSubject, 'callsign'> & { callsign?: number | null };
   /** When it happened. Defaults to now (the transaction's time). Offline reports later pass their own time. */
   occurredAt?: Date;
@@ -21,7 +24,7 @@ export type RecordEventInput = EventBody & {
 
 type ActorSnapshot = TimelineEvent['actor'];
 
-async function snapshotOf(db: Db | Tx, missionId: string, actor: Actor | 'system'): Promise<ActorSnapshot> {
+async function snapshotOf(db: Db | Tx, missionId: string, actor: EventActor | 'system'): Promise<ActorSnapshot> {
   if (actor === 'system') return { kind: 'system' };
   if (actor.role === 'commander') {
     const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, actor.userId));

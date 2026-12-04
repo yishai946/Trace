@@ -36,7 +36,7 @@ export function PermissionRow({ label, caption, required, state, askLater, onGra
       <View style={styles.text}>
         <View style={styles.title}>
           <Text style={[typography.bodyStrong, { color: color.ink }]}>{label}</Text>
-          <Badge label={required ? 'חובה' : 'רשות'} />
+          <Badge label={required ? 'חובה' : 'אופציונלי'} />
         </View>
         <Text style={[typography.caption, { color: color.inkMuted }]}>{caption}</Text>
       </View>

@@ -9,6 +9,8 @@ export const ERROR_CODES = [
   'MISSION_ENDED',
   'MISSION_FULL',
   'PARTICIPATION_ENDED',
+  /** A mission cannot end while a searcher has not ended their activity; details.searchers lists them (#391). */
+  'SEARCHERS_IN_FIELD',
   'POLYGON_NOT_FOUND',
   /** Start Search needs an assignment (UC-F06). */
   'NOT_ASSIGNED',

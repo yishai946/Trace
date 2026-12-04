@@ -32,15 +32,17 @@ export function MissingPersonPhoto({
   const token = useSession((s) => s.token);
   const [failed, setFailed] = useState(false);
   const saved = useSavedPhoto(url);
-  const size = large ? styles.large : styles.small;
+  const frame = large ? styles.large : styles.small;
   const alt = 'תמונת הנעדר';
   const showSaved = !!url && !!saved && (fromPhone || failed || !apiBaseUrl || !token);
   if (showSaved) {
-    return <Image accessibilityLabel={alt} source={{ uri: saved }} resizeMode="cover" style={[size, styles.image]} />;
+    return <Image accessibilityLabel={alt} source={{ uri: saved }} resizeMode="cover" style={[frame, styles.image]} />;
   }
   if (!url || !apiBaseUrl || !token || failed) {
     return (
-      <View style={[size, styles.placeholder, { backgroundColor: color.surfaceRaised }]}>
+      <View
+        style={[large ? styles.emptyLarge : styles.small, styles.placeholder, { backgroundColor: color.surfaceRaised }]}
+      >
         <Text style={[typography.caption, { color: color.inkMuted }]}>תמונה</Text>
       </View>
     );
@@ -51,7 +53,7 @@ export function MissingPersonPhoto({
       source={{ uri: `${apiBaseUrl.replace(/\/$/, '')}${url}`, headers: { authorization: `Bearer ${token}` } }}
       onError={() => setFailed(true)}
       resizeMode="cover"
-      style={[size, styles.image]}
+      style={[frame, styles.image]}
     />
   );
 }
@@ -59,6 +61,8 @@ export function MissingPersonPhoto({
 const styles = StyleSheet.create({
   small: { width: size.photoW, height: size.photoH },
   large: { alignSelf: 'stretch', aspectRatio: size.photoW / size.photoH },
+  // No photo: a compact placeholder, not a full-width empty frame.
+  emptyLarge: { alignSelf: 'stretch', height: size.photoH },
   image: { borderRadius: radius.radiusMd },
   placeholder: {
     borderRadius: radius.radiusMd,

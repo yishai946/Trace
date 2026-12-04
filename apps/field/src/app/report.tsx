@@ -22,7 +22,7 @@ export default function ReportScreen() {
   if (!missionId) {
     return (
       <Screen title="דיווח חדש" leading={<Button label="ביטול" icon="close" onPress={back} />}>
-        <Text style={[typography.body, { color: color.inkSecondary }]}>לא הצטרפת למסע</Text>
+        <Text style={[typography.body, { color: color.inkSecondary }]}>לא בוצעה הצטרפות למסע</Text>
       </Screen>
     );
   }

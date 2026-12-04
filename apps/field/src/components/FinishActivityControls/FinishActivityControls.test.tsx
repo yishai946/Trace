@@ -31,7 +31,7 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it('warns without blocking when the searcher is far from the Rally Point', () => {
+  it('warns without blocking when the searcher is far from the נקודת הכינוס', () => {
     fix.current = at([35.14, 31.78]);
     const onFinish = vi.fn();
     renderControls({ onFinish });
@@ -41,13 +41,13 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it('does not warn near the Rally Point', () => {
+  it('does not warn near the נקודת הכינוס', () => {
     renderControls({ onFinish: () => {} });
     open();
     expect(screen.queryByText(/רחוק מנקודת הכינוס/)).not.toBeInTheDocument();
   });
 
-  it('recommends the Rally Point, never blocks, when the position is unknown', () => {
+  it('recommends the נקודת הכינוס, never blocks, when the position is unknown', () => {
     fix.current = { state: 'unavailable', fix: null };
     const onFinish = vi.fn();
     renderControls({ onFinish });
@@ -72,6 +72,20 @@ describe('FinishActivityControls (UC-F15)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(screen.getByRole('button', { name: 'סיימתי פעילות…' })).toBeInTheDocument();
     expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('shows the confirmation in a dialog of its own, so its buttons are never below the fold', () => {
+    renderControls({ onFinish: () => {} });
+    open();
+    const dialog = document.querySelector('[aria-modal="true"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog).toContainElement(screen.getByRole('button', { name: 'ביטול' }));
+  });
+
+  it('shows why it failed inside the dialog, which covers the screen behind it', () => {
+    renderControls({ onFinish: () => {}, error: 'אין חיבור לשרת.' });
+    open();
+    expect(document.querySelector('[aria-modal="true"]')).toContainElement(screen.getByText('אין חיבור לשרת.'));
   });
 
   it('blocks a second tap while it is on its way and shows why it failed', () => {
