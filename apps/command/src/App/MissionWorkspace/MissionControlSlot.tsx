@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import styles from '../App.module.css';
@@ -15,6 +16,9 @@ interface MissionControlSlotProps {
 
 /** The mission control panel in the corner of the map, where the commander ends the mission (UC-C16). */
 export function MissionControlSlot({ mission, provider, control, onPlaceFound, onClose }: MissionControlSlotProps) {
+  // The panel forgets its chosen way when it closes, so the found-at marker must not outlive it.
+  const { setWay } = control;
+  useEffect(() => () => setWay('stopped'), [setWay]);
   return (
     <div className={styles.rallyPanel}>
       <MissionControlPanel

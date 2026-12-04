@@ -1,7 +1,7 @@
 import { canEndMissionLocated } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { EndMissionLocatedBody, Mission, StopMissionBody } from '@trace/schemas';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { PlaceMode } from '../../map/PlacePicker';
 import { endLocatedErrorMessage } from '../../mission/endLocatedErrorMessage';
 import { pauseErrorMessage } from '../../mission/pauseErrorMessage';
@@ -18,12 +18,13 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const [locating, setLocating] = useState(false);
   const [mode, setMode] = useState<PlaceMode>('map');
   const [error, setError] = useState<string | null>(null);
+  const setWay = useCallback((way: 'located' | 'stopped') => setLocating(way === 'located'), []);
   const open = canEndMissionLocated(mission.status);
 
   return {
     point,
     locating,
-    setWay: (way: 'located' | 'stopped') => setLocating(way === 'located'),
+    setWay,
     setPoint,
     mode,
     setMode,
