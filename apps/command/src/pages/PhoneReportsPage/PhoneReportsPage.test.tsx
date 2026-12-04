@@ -108,7 +108,7 @@ describe('PhoneReportsPage', () => {
     const c = card();
     expect(c.textContent).toContain('כפפה אפורה ליד השביל');
     expect(within(c).queryByRole('link')).toBeNull();
-    expect(within(c).getByRole('button', { name: 'תמונת הדיווח' })).toBeTruthy();
+    expect(within(c).getByRole('button', { name: 'הגדל תמונת הדיווח' })).toBeTruthy();
     expect(c).toHaveFocus();
     const links = within(list()).getAllByRole('link');
     expect(links).toHaveLength(2);
@@ -119,7 +119,7 @@ describe('PhoneReportsPage', () => {
   it('PR4b: the photo enlarges in a dialog over the screen instead of a browser tab', () => {
     renderPage();
     fireEvent.click(within(list()).getByRole('link', { name: /כפפה אפורה ליד השביל/ }));
-    fireEvent.click(within(card()).getByRole('button', { name: 'תמונת הדיווח' }));
+    fireEvent.click(within(card()).getByRole('button', { name: 'הגדל תמונת הדיווח' }));
     expect(screen.getByRole('dialog', { name: 'תמונת הדיווח' }).querySelector('img')).toHaveAttribute(
       'src',
       reportFinding.photoUrl,

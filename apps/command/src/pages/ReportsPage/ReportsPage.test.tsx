@@ -99,8 +99,8 @@ describe('ReportsPage', () => {
     expect(within(panel).getByText('דנה כהן')).toBeTruthy();
     expect(within(panel).getByText('ואדי צפוני')).toBeTruthy();
     expect(within(panel).getByText('16:44')).toBeTruthy();
-    expect(within(panel).getByText(`31.7742, 35.1301, ${ltr('±5')} מ׳`)).toBeTruthy();
-    fireEvent.click(within(panel).getByRole('button', { name: 'תמונת הדיווח' }));
+    expect(within(panel).getByText(`${ltr('31.7742, 35.1301')}, ${ltr('±5')} מ׳`)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: 'הגדל תמונת הדיווח' }));
     expect(screen.getByRole('dialog', { name: 'תמונת הדיווח' }).querySelector('img')?.getAttribute('src')).toBe(
       reportFinding.photoUrl,
     );

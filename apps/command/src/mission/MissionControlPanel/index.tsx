@@ -22,6 +22,8 @@ interface MissionControlPanelProps {
   mode: PlaceMode;
   onModeChange: (mode: PlaceMode) => void;
   onPoint: (point: LngLat) => void;
+  /** Which way of ending the commander chose: the map shows the found spot only for "הנעדר אותר". */
+  onWayChange?: (way: 'located' | 'stopped') => void;
   onPlaceFound: (place: Place) => void;
   /** The mission is being ended. */
   busy: boolean;
@@ -56,6 +58,7 @@ export function MissionControlPanel({
   onStop,
   onPause,
   onResume,
+  onWayChange,
   ...form
 }: MissionControlPanelProps) {
   const { located, stopped } = mission;
@@ -116,7 +119,11 @@ export function MissionControlPanel({
               aria-label="אופן סיום המסע"
               orientation="horizontal"
               value={way}
-              onChange={(next) => setWay(next === 'stopped' ? 'stopped' : 'located')}
+              onChange={(next) => {
+                const chosen = next === 'stopped' ? 'stopped' : 'located';
+                setWay(chosen);
+                onWayChange?.(chosen);
+              }}
             >
               <Label className={styles.label}>איך המסע מסתיים</Label>
               <div className={styles.seg}>

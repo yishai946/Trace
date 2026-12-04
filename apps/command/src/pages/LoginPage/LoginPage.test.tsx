@@ -80,6 +80,17 @@ describe.each([
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('moves focus to the first field that needs filling after a failed attempt', async () => {
+    respond(401, {});
+    renderPage();
+
+    fill('', '');
+    await waitFor(() => expect(screen.getByLabelText(/אימייל/)).toHaveFocus());
+
+    fill('commander@trace.test', '');
+    await waitFor(() => expect(screen.getByLabelText(/סיסמה/)).toHaveFocus());
+  });
+
   it('uses a different message for a wrong password than for an empty field', async () => {
     respond(401, { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
     renderPage();

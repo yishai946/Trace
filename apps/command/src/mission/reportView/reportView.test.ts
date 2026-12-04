@@ -78,11 +78,11 @@ describe('list row', () => {
 
 describe('positionLabel', () => {
   it('writes latitude, longitude and the accuracy', () => {
-    expect(positionLabel(reportFinding)).toBe(`31.7742, 35.1301, ${ltr('±5')} מ׳`);
+    expect(positionLabel(reportFinding)).toBe(`${ltr('31.7742, 35.1301')}, ${ltr('±5')} מ׳`);
   });
 
   it('leaves the accuracy out when unknown', () => {
-    expect(positionLabel(reportHazard)).toBe('31.7721, 35.1252');
+    expect(positionLabel(reportHazard)).toBe(ltr('31.7721, 35.1252'));
   });
 });
 
