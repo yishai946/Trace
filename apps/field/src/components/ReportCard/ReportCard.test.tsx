@@ -95,9 +95,9 @@ describe('ReportCard expanded', () => {
     expect(screen.getByRole('button', { name: /מפגע, 16:44/ })).toHaveAttribute('aria-expanded', 'true');
     // The numbers are isolated left to right inside the Hebrew line; the isolate marks are not text to read.
     expect(
-      screen.getByText((text) => text.replace(/[\u2066\u2069]/g, '').startsWith('31.7421, 35.0152')),
+      screen.getByText((text) => text.replace(/[\u2066-\u2069]/g, '').startsWith('31.7421, 35.0152')),
     ).toBeInTheDocument();
-    expect(screen.getByText(/פוליגון A/)).toBeInTheDocument();
+    expect(screen.getByText(/פוליגון \u2068A\u2069/)).toBeInTheDocument();
     expect(screen.getByText('תמונה')).toBeInTheDocument();
   });
 

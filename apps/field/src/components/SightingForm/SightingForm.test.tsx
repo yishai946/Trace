@@ -88,7 +88,7 @@ const renderForm = (polygons: MissionPolygon[] = []) =>
     />,
     { wrapper: TestProviders },
   );
-const stripBidi = (text: string | null) => (text ?? '').replace(/[⁦⁩]/g, '');
+const stripBidi = (text: string | null) => (text ?? '').replace(/[\u2066-\u2069]/g, '');
 /** Presses the send button and returns it. */
 const send = () => {
   const button = screen.getByRole('button', { name: 'שלח תצפית' });

@@ -1,4 +1,5 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
+import { isolate } from '../../i18n/rtl';
 
 const isLowBattery = (level: number | null | undefined) => typeof level === 'number' && level < LOW_BATTERY_PERCENT;
 
@@ -46,7 +47,7 @@ export function mapWarning({
   }
   if (missionStopped) {
     return {
-      text: `החיפוש הופסק: ${missionStopped}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".`,
+      text: `החיפוש הופסק: ${isolate(missionStopped)}. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".`,
       action: null,
     };
   }

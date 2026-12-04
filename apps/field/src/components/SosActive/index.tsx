@@ -4,7 +4,7 @@ import { formatLatLng } from '@trace/geo';
 import type { Sos } from '@trace/schemas';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ltr } from '../../i18n/rtl';
+import { fixText, isolate, ltr } from '../../i18n/rtl';
 import { formatTime } from '../../mission/missionArea';
 import { canRetry, CLOSE_REASON } from '../../sos/sendFailure/sendFailureText';
 import type { SosSendFailure } from '../../sos/sendFailure';
@@ -26,9 +26,9 @@ export interface SosActiveProps {
 export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProps) {
   const { color } = useTheme().theme;
   const [confirming, setConfirming] = useState(false);
-  const sentTo = sos.polygon ? `נשלח למנהל ולמחפשים בפוליגון ${sos.polygon.name}.` : 'נשלח למנהל.';
+  const sentTo = sos.polygon ? `נשלח למנהל ולמחפשים בפוליגון ${isolate(sos.polygon.name)}.` : 'נשלח למנהל.';
   const where = sos.location
-    ? `${ltr(formatLatLng(sos.location.position.coordinates))}${sos.location.accuracy === null ? '' : ` ±${ltr(Math.round(sos.location.accuracy))} מ׳`}`
+    ? fixText(formatLatLng(sos.location.position.coordinates), sos.location.accuracy)
     : 'לא ידוע';
   return (
     <View style={styles.stack}>
@@ -50,7 +50,7 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
           </View>
           <SosFacts
             rows={[
-              { label: 'נשלח כ-', value: `${formatCallsign(sos.sender.callsign)} ${sos.sender.name}` },
+              { label: 'נשלח כ-', value: `${ltr(formatCallsign(sos.sender.callsign))} ${isolate(sos.sender.name)}` },
               { label: 'מיקום', value: where },
               ...(sos.message ? [{ label: 'הודעה', value: sos.message }] : []),
               { label: 'סטטוס', value: 'פעיל, נסגר רק על ידי המנהל או על ידך' },

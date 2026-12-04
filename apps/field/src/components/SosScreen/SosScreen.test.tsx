@@ -171,6 +171,11 @@ describe('SosScreen activation', () => {
     view();
     expect(screen.getByLabelText('הודעה קצרה (אופציונלי)')).toHaveAttribute('maxlength', '500');
   });
+
+  it('shows the character counter as one left-to-right run, used over the limit', () => {
+    view();
+    expect(screen.getByText('\u20660/500\u2069')).toBeInTheDocument();
+  });
 });
 
 describe('SosScreen close errors', () => {

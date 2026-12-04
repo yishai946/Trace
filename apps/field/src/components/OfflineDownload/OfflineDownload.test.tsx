@@ -40,7 +40,7 @@ describe('OfflineDownload', () => {
     showing(['mission']);
     expect(screen.getByText('הורדת מידע ללא חיבור')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'התקדמות ההורדה' })).toHaveAttribute('aria-valuenow', '25');
-    expect(screen.getByText(/25.%/)).toBeInTheDocument();
+    expect(screen.getByText('\u2066\u0032\u0035%\u2069')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'נסה שוב' })).not.toBeInTheDocument();
   });
 

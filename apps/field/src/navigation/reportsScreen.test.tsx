@@ -97,7 +97,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the reports screen (Fm10)', () => {
   it('names the polygon in the title and offers the list, the filter and a new report', async () => {
     show();
-    expect(await screen.findByRole('heading', { name: 'דיווחים, פוליגון A' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'דיווחים, פוליגון \u2068A\u2069' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'סינון דיווחים' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'בפוליגון שלי' })).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'דיווח חדש' }));
@@ -142,7 +142,7 @@ describe('the reports screen (Fm10)', () => {
     fireEvent.click(card);
     expect(card).toHaveAttribute('aria-expanded', 'true');
     expect(
-      screen.getAllByText((text) => text.replace(/[\u2066\u2069]/g, '').endsWith(', פוליגון A')).length,
+      screen.getAllByText((text) => text.replace(/[\u2066-\u2069]/g, '').endsWith(', פוליגון A')).length,
     ).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('radio', { name: 'מפה' }));
@@ -224,7 +224,7 @@ describe('the reports screen (Fm10)', () => {
     expect(await screen.findByText('בפוליגון B')).toBeInTheDocument();
     expect(screen.queryByText('בפוליגון A')).toBeNull();
     expect(screen.queryByText('שלי מ-A')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'דיווחים, פוליגון B' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'דיווחים, פוליגון \u2068B\u2069' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'שלי' }));
     expect(screen.getByText('שלי מ-A')).toBeInTheDocument();
   });
