@@ -13,7 +13,7 @@ import {
 } from '.';
 
 // Built from local parts, so the tests hold in any time zone.
-const disappearedAt = new Date(2026, 9, 3, 11, 20).toISOString();
+const disappearedAt = '2026-10-03T08:20:00.000Z';
 const mission: Mission = {
   ...savedMission,
   missingPerson: {
@@ -75,7 +75,7 @@ describe('toUpdateBody', () => {
       missingPerson: {
         name: null,
         age: 75,
-        disappearedAt: new Date('2026-10-03T11:20').toISOString(),
+        disappearedAt: '2026-10-03T08:20:00.000Z',
         description: 'מעיל חום',
         additionalInfo: null,
       },

@@ -1,5 +1,5 @@
-import { sameDay } from '../sameDay';
-import type { MissionStatus } from '@trace/domain';
+import { israelDateTimeOf, type MissionStatus } from '@trace/domain';
+import { timeLabel } from '../timeLabel';
 
 /** How each mission status reads in the list (wireframe Cd02): a word and the state of its dot. */
 export const MISSION_STATUS_LABELS: Record<MissionStatus, { label: string; tone: 'ok' | 'warn' | 'ended' }> = {
@@ -9,17 +9,19 @@ export const MISSION_STATUS_LABELS: Record<MissionStatus, { label: string; tone:
   ended_stopped: { label: 'הסתיים, הופסק', tone: 'ended' },
 };
 
-const time = new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
-const dayMonth = new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit' });
-const fullDate = new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+/** `YYYY-MM-DD` of a moment in Israel. */
+const dayOf = (date: Date) => israelDateTimeOf(date).slice(0, 10);
 
-/** When a mission was opened, as the list shows it: "היום 11:16", "אתמול 22:40", "01.10, 14:05" or "01.10.2025". */
+/** `YYYY-MM-DD` of the day before the given `YYYY-MM-DD`. */
+const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** When a mission was opened, as the list shows it, in Israel time: "היום 11:16", "אתמול 22:40", "01.10, 14:05" or "01.10.2025". */
 export function formatOpened(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (sameDay(date, now)) return `היום ${time.format(date)}`;
-  if (sameDay(date, yesterday)) return `אתמול ${time.format(date)}`;
-  if (date.getFullYear() === now.getFullYear()) return `${dayMonth.format(date)}, ${time.format(date)}`;
-  return fullDate.format(date);
+  const [year, month, day] = dayOf(date).split('-');
+  const clock = timeLabel(iso);
+  if (dayOf(date) === dayOf(now)) return `היום ${clock}`;
+  if (dayOf(date) === dayBefore(dayOf(now))) return `אתמול ${clock}`;
+  if (year === dayOf(now).slice(0, 4)) return `${day}.${month}, ${clock}`;
+  return `${day}.${month}.${year}`;
 }

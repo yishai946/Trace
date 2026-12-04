@@ -1,5 +1,5 @@
 import type { LkpPoint, Mission } from '@trace/schemas';
-import { timeLabel } from '../timeLabel';
+import { timeLabelWithDate } from '../timeLabel';
 import styles from './LkpPanel.module.css';
 import { coordinates } from './lkpText';
 
@@ -24,7 +24,7 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
       <dl className={styles.facts}>
         <div>
           <dt>שעה</dt>
-          <dd className={styles.num}>{timeLabel(current?.observedAt ?? mission.lkp?.observedAt ?? '')}</dd>
+          <dd className={styles.num}>{timeLabelWithDate(current?.observedAt ?? mission.lkp?.observedAt ?? '')}</dd>
         </div>
         <div>
           <dt>הוגדר על ידי</dt>
@@ -54,7 +54,7 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
                   {coordinates(point.position)}
                 </span>
               </span>
-              <span className={styles.meta}>{timeLabel(point.observedAt)}</span>
+              <span className={styles.meta}>{timeLabelWithDate(point.observedAt)}</span>
             </li>
           ))}
         </ul>

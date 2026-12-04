@@ -1,10 +1,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { formatLatLng } from '@trace/geo';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SosAlert } from '.';
 import { polygonA, sosActive, sosClosed } from '../fixtures';
 
 const second = { ...sosActive, id: '00000000-0000-4000-8000-0000000009b1', activatedAt: '2026-10-03T13:40:00.000Z' };
+
+// The fixtures are from 3 October 2026: on that day a time reads without its date.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-03T15:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('SosAlert', () => {
   it('shows nothing while no SOS is active', () => {
@@ -21,7 +29,23 @@ describe('SosAlert', () => {
     expect(alert.textContent).toContain(polygonA.name);
     expect(within(alert).getAllByText('16:58').length).toBeGreaterThan(0);
     expect(alert.textContent).toContain(formatLatLng(sosActive.location?.position.coordinates ?? [0, 0]));
-    expect(alert.textContent).toContain('עודכן');
+  });
+
+  it('shows the time once when the location was recorded in the same minute', () => {
+    render(<SosAlert sos={[sosActive]} onOpen={vi.fn()} />);
+    const alert = screen.getByRole('alert', { name: 'התראת SOS' });
+    expect(within(alert).getAllByText('16:58')).toHaveLength(1);
+    expect(alert.textContent).not.toContain('עודכן');
+  });
+
+  it('shows when an older location was recorded', () => {
+    const older = {
+      ...sosActive,
+      location: sosActive.location && { ...sosActive.location, recordedAt: '2026-10-03T13:50:00.000Z' },
+    };
+    render(<SosAlert sos={[older]} onOpen={vi.fn()} />);
+    const alert = screen.getByRole('alert', { name: 'התראת SOS' });
+    expect(alert.textContent).toContain('עודכן 16:50');
   });
 
   it('says when the location is not known', () => {

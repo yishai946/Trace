@@ -50,8 +50,8 @@ describe('toCreateBody', () => {
       disappearedAt: '2026-10-03T11:20',
     });
     expect(CreateMissionBody.safeParse(body).success).toBe(true);
-    expect(body.lkp?.observedAt).toBe(new Date('2026-10-02T13:05').toISOString());
-    expect(body.missingPerson?.disappearedAt).toBe(new Date('2026-10-03T11:20').toISOString());
+    expect(body.lkp?.observedAt).toBe('2026-10-02T10:05:00.000Z');
+    expect(body.missingPerson?.disappearedAt).toBe('2026-10-03T08:20:00.000Z');
   });
 });
 

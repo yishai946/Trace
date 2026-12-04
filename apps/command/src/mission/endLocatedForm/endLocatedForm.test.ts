@@ -18,8 +18,8 @@ describe('validate', () => {
 
 describe('validate: time', () => {
   it('refuses a time in the future', () => {
-    expect(validate(complete, new Date('2026-10-03T10:00'))).toEqual({ locatedAt: MESSAGES.future });
-    expect(validate(complete, new Date('2026-10-03T16:40'))).toEqual({});
+    expect(validate(complete, new Date('2026-10-03T10:00:00Z'))).toEqual({ locatedAt: MESSAGES.future });
+    expect(validate(complete, new Date('2026-10-03T13:40:00Z'))).toEqual({});
   });
 });
 
@@ -27,7 +27,7 @@ describe('toBody', () => {
   it('sends the place as a point, the time as an instant and the trimmed note', () => {
     expect(toBody(complete)).toEqual({
       position: { type: 'Point', coordinates: [35.14, 31.77] },
-      locatedAt: new Date('2026-10-03T16:40').toISOString(),
+      locatedAt: '2026-10-03T13:40:00.000Z',
       note: 'נמצא בהכרה',
     });
   });
@@ -39,7 +39,7 @@ describe('toBody', () => {
 
 describe('initialForm', () => {
   it('starts at the given time, with no place and no note', () => {
-    expect(initialForm(new Date(2026, 9, 3, 16, 40))).toEqual({
+    expect(initialForm(new Date('2026-10-03T13:40:00Z'))).toEqual({
       position: null,
       locatedAt: '2026-10-03T16:40',
       note: '',

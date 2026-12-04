@@ -1,4 +1,4 @@
-import { localDateTimeOf } from '@trace/domain';
+import { israelDateTimeOf, israelDateTimeToIso } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { EndMissionLocatedBody } from '@trace/schemas';
 
@@ -21,7 +21,7 @@ export const MESSAGES = {
 /** A form with the time of now, since the commander usually ends the mission just after the missing person is found. */
 export const initialForm = (now = new Date()): EndLocatedForm => ({
   position: null,
-  locatedAt: localDateTimeOf(now),
+  locatedAt: israelDateTimeOf(now),
   note: '',
 });
 
@@ -30,7 +30,8 @@ export function validate(form: EndLocatedForm, now = new Date()): EndLocatedErro
   const errors: EndLocatedErrors = {};
   if (!form.position) errors.position = MESSAGES.position;
   if (!form.locatedAt) errors.locatedAt = MESSAGES.locatedAt;
-  else if (new Date(form.locatedAt).getTime() > now.getTime() + 5 * 60_000) errors.locatedAt = MESSAGES.future;
+  else if (new Date(israelDateTimeToIso(form.locatedAt)).getTime() > now.getTime() + 5 * 60_000)
+    errors.locatedAt = MESSAGES.future;
   return errors;
 }
 
@@ -39,7 +40,7 @@ export function toBody(form: EndLocatedForm): EndMissionLocatedBody {
   if (!form.position || !form.locatedAt) throw new Error('Ending a mission as located needs a place and a time');
   return {
     position: { type: 'Point', coordinates: form.position },
-    locatedAt: new Date(form.locatedAt).toISOString(),
+    locatedAt: israelDateTimeToIso(form.locatedAt),
     note: form.note.trim(),
   };
 }
