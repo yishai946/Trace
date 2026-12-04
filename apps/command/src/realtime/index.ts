@@ -1,6 +1,6 @@
 import { MissionEvent, REALTIME_PATH, type ClientToServerEvents, type ServerToClientEvents } from '@trace/schemas';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { sessionKey } from '../auth';
 import { missionKeys } from '../mission/missionQueries';
@@ -13,10 +13,15 @@ type MissionSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 /**
  * Keeps the open mission live over the realtime channel: joins it, applies its events to the cached data, and after a
- * dropped connection joins again. Every successful join refetches what was missed before it. Socket.IO reconnects on its own.
+ * dropped connection joins again. Every successful join refetches what was missed before it. `onEvent` also gets each valid event of this mission, after it was applied. Socket.IO reconnects on its own.
  */
-export function useMissionLive(missionId: string | undefined): LiveState {
+export function useMissionLive(missionId: string | undefined, onEvent?: (event: MissionEvent) => void): LiveState {
   const queryClient = useQueryClient();
+  // The latest callback, so a new function on each render does not reconnect the socket.
+  const handler = useRef(onEvent);
+  useEffect(() => {
+    handler.current = onEvent;
+  }, [onEvent]);
   const [state, setState] = useState<{ missionId: string | undefined; live: LiveState }>({
     missionId,
     live: 'connecting',
@@ -43,7 +48,9 @@ export function useMissionLive(missionId: string | undefined): LiveState {
     });
     socket.on('mission:event', (raw) => {
       const event = MissionEvent.safeParse(raw);
-      if (event.success && event.data.missionId === missionId) applyEvent(queryClient, event.data);
+      if (!event.success || event.data.missionId !== missionId) return;
+      applyEvent(queryClient, event.data);
+      handler.current?.(event.data);
     });
     socket.on('disconnect', (reason) => {
       set('down');

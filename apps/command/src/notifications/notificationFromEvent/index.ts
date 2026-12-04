@@ -1,0 +1,77 @@
+import { formatCallsign, isCriticalReport } from '@trace/domain';
+import type { MissionEvent } from '@trace/schemas';
+import type { AppNotification } from '../types';
+
+const searcher = (callsign: number, name: string) => `${formatCallsign(callsign)} ${name}`;
+
+/**
+ * The notification a realtime event raises for the commander, or null when it raises none: a closed SOS, a report
+ * that is not a new "located" one, a sighting the commander entered or already decided, any other event. The id is
+ * the event's subject, so a repeated or edited event never makes a second notification. `receivedAt` stands in for
+ * the time of an event that carries none.
+ */
+export function notificationFromEvent(event: MissionEvent, receivedAt: string): AppNotification | null {
+  const { missionId } = event;
+  switch (event.type) {
+    case 'sos.saved': {
+      const { sos } = event;
+      if (sos.status !== 'active') return null;
+      const where = sos.polygon ? `, ${sos.polygon.name}` : '';
+      return {
+        id: `sos:${sos.id}`,
+        missionId,
+        kind: 'sos',
+        severity: 'critical',
+        title: `SOS מ-${searcher(sos.sender.callsign, sos.sender.name)}`,
+        detail: `${sos.message ?? 'ללא הודעה'}${where}`,
+        occurredAt: sos.activatedAt,
+        target: { view: 'sos' },
+      };
+    }
+    case 'report.saved': {
+      const { report } = event;
+      if (!isCriticalReport(report) || report.reportedBy.role === 'commander') return null;
+      const { callsign, name } = report.reportedBy;
+      return {
+        id: `report:${report.id}`,
+        missionId,
+        kind: 'located',
+        severity: 'critical',
+        title: 'דווח שהנעדר אותר',
+        detail: `${callsign === null ? name : searcher(callsign, name)}: ${report.text}`,
+        occurredAt: report.createdAt,
+        target: { view: 'reports', id: report.id },
+      };
+    }
+    case 'sighting.saved': {
+      const { sighting } = event;
+      if (sighting.reportedBy.role === 'commander' || sighting.lkpDecision !== null) return null;
+      const { callsign, name } = sighting.reportedBy;
+      return {
+        id: `sighting:${sighting.id}`,
+        missionId,
+        kind: 'sighting',
+        severity: 'info',
+        title: `תצפית חדשה מס׳ ${sighting.number}`,
+        detail: `${callsign === null ? name : searcher(callsign, name)}${sighting.description ? `: ${sighting.description}` : ''}`,
+        occurredAt: sighting.createdAt,
+        target: { view: 'map' },
+      };
+    }
+    case 'participant.joined': {
+      const { participant } = event;
+      return {
+        id: `joined:${participant.id}`,
+        missionId,
+        kind: 'joined',
+        severity: 'info',
+        title: 'מחפש הצטרף למסע',
+        detail: searcher(participant.callsign, participant.name),
+        occurredAt: receivedAt,
+        target: { view: 'searchers' },
+      };
+    }
+    default:
+      return null;
+  }
+}
