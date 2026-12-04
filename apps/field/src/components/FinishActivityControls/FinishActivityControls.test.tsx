@@ -74,6 +74,14 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  it('shows the confirmation in a dialog of its own, so its buttons are never below the fold', () => {
+    renderControls({ onFinish: () => {} });
+    open();
+    const dialog = document.querySelector('[aria-modal="true"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog).toContainElement(screen.getByRole('button', { name: 'ביטול' }));
+  });
+
   it('blocks a second tap while it is on its way and shows why it failed', () => {
     renderControls({ onFinish: () => {}, pending: true, error: 'אין חיבור לשרת.' });
     open();

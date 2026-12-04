@@ -1,6 +1,6 @@
 import { size, spacing, typography } from '@trace/design';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 
@@ -43,21 +43,27 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
         </Text>
         {action}
       </View>
-      {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, !footer && { paddingBottom: spacing.space7 + bottom }]}>
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={styles.fill}>{children}</View>
-      )}
-      {footer ? (
-        <View
-          testID="screen-footer"
-          style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
-        >
-          {footer}
-        </View>
-      ) : null}
+      {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        {scroll ? (
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.content, !footer && { paddingBottom: spacing.space7 + bottom }]}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.fill}>{children}</View>
+        )}
+        {footer ? (
+          <View
+            testID="screen-footer"
+            style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
+          >
+            {footer}
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
