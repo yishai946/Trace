@@ -10,6 +10,13 @@ import { CallsignChip } from '../CallsignChip';
 import { TaskActions } from './TaskActions';
 import { taskState } from './taskState';
 
+/** What the commander's change of the assignment says; the end of the activity has its own screen. */
+function noticeText(kind: AssignmentNotice['kind'], to: string): string {
+  if (kind === 'moved') return `הועברת ${to}. המשימה הקודמת נשמרה.`;
+  if (kind === 'resumed') return "המסע חודש. לחצו שוב על 'התחל חיפוש' כדי לחזור לחפש.";
+  return `המנהל שיבץ אותך ${to}.`;
+}
+
 export interface AssignedTaskProps {
   participation: OwnParticipation;
   polygons: MissionPolygon[];
@@ -77,9 +84,7 @@ export function AssignedTask({
           style={[styles.notice, { borderColor: color.accent }]}
         >
           <Text style={[typography.body, styles.grow, { color: color.ink }]}>
-            {notice.kind === 'moved'
-              ? `הועברת ${to(noticeName)}. המשימה הקודמת נשמרה.`
-              : `המנהל שיבץ אותך ${to(noticeName)}.`}
+            {noticeText(notice.kind, to(noticeName))}
           </Text>
           <Button label="הבנתי" variant="ghost" onPress={onDismissNotice} />
         </View>

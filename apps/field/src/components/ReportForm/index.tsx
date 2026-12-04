@@ -24,21 +24,13 @@ export interface ReportFormProps {
  * "הנעדר אותר" report that waits gets a prominent warning: the commander has not heard of it.
  */
 export function ReportForm({ missionId, polygonName, onCancel, onDone }: ReportFormProps) {
-  const { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, submit } = useReportDraft({
-    missionId,
-    onDone,
-  });
+  const { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, submit } =
+    useReportDraft(missionId);
   const leading = (
     <Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} disabled={phase === 'sending'} />
   );
 
-  if (
-    phase === 'sent' ||
-    phase === 'rejected' ||
-    phase === 'invalid' ||
-    phase === 'located-pending' ||
-    phase === 'located-retrying'
-  ) {
+  if (phase !== 'editing' && phase !== 'sending') {
     return <ReportOutcome outcome={phase} type={type} onDone={onDone} />;
   }
 

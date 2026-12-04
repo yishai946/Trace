@@ -7,17 +7,16 @@ import { uuidv7 } from '../../outbox/uuidv7';
 import { clockOf, toSighting, type DraftErrors, type LocationMode } from '../../sightings/draft';
 import { submitSighting } from '../../sightings/submit';
 
-export type SightingStatus = 'idle' | 'sending' | 'pending' | 'retrying' | 'rejected' | 'invalid' | 'save-failed';
+export type SightingStatus =
+  'idle' | 'sending' | 'sent' | 'pending' | 'retrying' | 'rejected' | 'invalid' | 'save-failed';
 
 interface Input {
   missionId: string;
   polygons: MissionPolygon[];
-  /** The sighting is sent or kept on the phone: back to the map. */
-  onDone: () => void;
 }
 
 /** The sighting form (UC-F10): what was entered, where it was seen, and sending it or keeping it on the phone. */
-export function useSightingDraft({ missionId, polygons, onDone }: Input) {
+export function useSightingDraft({ missionId, polygons }: Input) {
   const [source, setSource] = useState<SightingSource>('self');
   const [mode, setMode] = useState<LocationMode>('mine');
   const [picked, setPicked] = useState<LngLat | null>(null);
@@ -51,8 +50,7 @@ export function useSightingDraft({ missionId, polygons, onDone }: Input) {
     setStatus('sending');
     try {
       const delivery = await submitSighting({ missionId, sighting: result.sighting });
-      if (delivery === 'sent') onDone();
-      else setStatus(delivery);
+      setStatus(delivery);
     } catch {
       setStatus('save-failed');
     }

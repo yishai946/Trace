@@ -16,6 +16,8 @@ export function finishActivityError(error: unknown): string {
 async function postFinishActivity() {
   // The mission is the one the searcher confirmed in, whatever happens to the session during the flush.
   const { token, missionId } = useSession.getState();
+  // The live event that ends the participation may arrive before this answer: it is not the commander's doing.
+  useSession.getState().setSelfFinishing(true);
   // What the phone collected goes first: the server refuses points once the activity ended.
   await syncOutbox();
   const participation = await apiRequest(`/missions/${missionId}/participation/finish-activity`, {
@@ -35,6 +37,7 @@ async function postFinishActivity() {
 export function useFinishActivity() {
   const mutation = useMutation({
     mutationFn: postFinishActivity,
+    onSettled: () => useSession.getState().setSelfFinishing(false),
     // The answer belongs to the mission it was asked in: after a move to another mission it must not reach that session.
     onSuccess: ({ missionId, participation }) => {
       const session = useSession.getState();
