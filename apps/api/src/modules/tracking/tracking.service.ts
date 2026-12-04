@@ -165,6 +165,7 @@ export async function recordTrackPoints(
           participationId: participation.id,
           position: newest.position,
           at: newestAt,
+          context: newest.context,
           toleranceMeters: deps.outOfPolygonToleranceMeters ?? 0,
         })
       : null;
