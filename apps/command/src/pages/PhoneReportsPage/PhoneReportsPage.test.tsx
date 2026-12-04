@@ -1,3 +1,4 @@
+import { ltr } from '@trace/domain';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,7 +90,7 @@ describe('PhoneReportsPage', () => {
     expect(within(c).getByText('16:51')).toBeTruthy();
     expect(c.textContent).toContain('ממתין לאימות');
     expect(c.textContent).toContain('מיקום GPS:');
-    expect(c.textContent).toContain('±5 מ׳');
+    expect(c.textContent).toContain(`${ltr('±5')} מ׳`);
     expect(c.textContent).toContain('הדיווח אינו סוגר את המסע. רק המנהל מסיים אחרי אימות.');
     expect(within(list()).getAllByRole('link')).toHaveLength(2);
   });

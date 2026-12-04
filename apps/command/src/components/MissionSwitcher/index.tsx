@@ -1,7 +1,8 @@
+import { ltr } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, type Key } from 'react-aria-components';
 import styles from './MissionSwitcher.module.css';
-import { MISSION_STATUS_LABELS } from '../../mission/missionStatus';
+import { MISSION_STATUS_LABELS, formatOpened } from '../../mission/missionStatus';
 
 const ALL_MISSIONS = '__all__';
 
@@ -17,6 +18,13 @@ export interface MissionSwitcherProps {
 
 /** A mission is named by its missing person; a mission without one falls back to its own name. */
 const missionLabel = (mission: Mission) => mission.missingPerson.name ?? mission.name;
+
+/** The line under a mission's name; with a name shared by several missions it adds when it opened and its code. */
+function missionSub(mission: Mission, missions: Mission[]) {
+  const status = MISSION_STATUS_LABELS[mission.status].label;
+  const shared = missions.filter((m) => missionLabel(m) === missionLabel(mission)).length > 1;
+  return shared ? `${status} · ${formatOpened(mission.createdAt)} · ${ltr(mission.joinCode)}` : status;
+}
 
 /**
  * The AppBar mission selector (Trace Console AppBar, wireframe Cd17): the missing person's name, which opens
@@ -57,7 +65,7 @@ export function MissionSwitcher({ mission, missions, onSelect, onShowAll }: Miss
                 <MenuItem key={m.id} id={m.id} textValue={missionLabel(m)} className={styles.item}>
                   <span className={styles.dot} data-tone={s.tone} aria-hidden="true" />
                   <span className={styles.name}>{missionLabel(m)}</span>
-                  <span className={styles.sub}>{s.label}</span>
+                  <span className={styles.sub}>{missionSub(m, missions)}</span>
                 </MenuItem>
               );
             })}

@@ -1,3 +1,4 @@
+import { ltr } from '@trace/domain';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,7 +99,7 @@ describe('ReportsPage', () => {
     expect(within(panel).getByText('דנה כהן')).toBeTruthy();
     expect(within(panel).getByText('ואדי צפוני')).toBeTruthy();
     expect(within(panel).getByText('16:44')).toBeTruthy();
-    expect(within(panel).getByText('31.7742, 35.1301, ±5 מ׳')).toBeTruthy();
+    expect(within(panel).getByText(`31.7742, 35.1301, ${ltr('±5')} מ׳`)).toBeTruthy();
     expect(within(panel).getByRole('img', { name: 'תמונת הדיווח' }).getAttribute('src')).toBe(reportFinding.photoUrl);
   });
 
