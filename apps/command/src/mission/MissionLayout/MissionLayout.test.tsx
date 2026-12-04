@@ -9,6 +9,7 @@ function Harness() {
   return (
     <MissionLayout missionName="מסע 0412" view={view} onNavigate={setView}>
       {view === 'timeline' && <p>ציר הזמן</p>}
+      {view === 'details' && <button onClick={() => setView('map')}>בטל</button>}
     </MissionLayout>
   );
 }
@@ -48,5 +49,36 @@ describe('MissionLayout', () => {
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toHaveAttribute('data-collapsed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'הרחבת התפריט' }));
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).not.toHaveAttribute('data-collapsed');
+  });
+
+  it('marks the document while the navigation is collapsed, so panels beside it give the width back', () => {
+    const { unmount } = render(<Harness />);
+    expect(document.documentElement).not.toHaveAttribute('data-nav-collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'כיווץ התפריט' }));
+    expect(document.documentElement).toHaveAttribute('data-nav-collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'הרחבת התפריט' }));
+    expect(document.documentElement).not.toHaveAttribute('data-nav-collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'כיווץ התפריט' }));
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-nav-collapsed');
+  });
+
+  it('returns focus to the navigation when the page that held it closes', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('link', { name: 'פרטי מסע' }));
+    const cancel = screen.getByRole('button', { name: 'בטל' });
+    cancel.focus();
+    fireEvent.click(cancel);
+    expect(screen.queryByRole('button', { name: 'בטל' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'לוח מבצעי' }));
+  });
+
+  it('does not take focus when the view changes while focus is somewhere else', () => {
+    render(<Harness />);
+    const field = document.body.appendChild(document.createElement('input'));
+    field.focus();
+    fireEvent.click(screen.getByRole('link', { name: 'ציר זמן' }));
+    expect(document.activeElement).toBe(field);
+    field.remove();
   });
 });

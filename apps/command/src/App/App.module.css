@@ -99,6 +99,11 @@
   inset-inline-start: calc(var(--space-6) * 2 + var(--panel-end-w));
 }
 
+/* The navigation is collapsed to icons (MissionLayout marks the document): the panel moves beside the narrow column and gives the width back. */
+:global(:root[data-nav-collapsed]) .rallyPanel {
+  inset-inline-start: calc(var(--space-6) * 2 + var(--control-h) + var(--space-3) * 2 + var(--stroke-hairline) * 2);
+}
+
 .editBar {
   position: absolute;
   bottom: calc(var(--space-6) * 2 + var(--header-h));
