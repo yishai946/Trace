@@ -286,7 +286,7 @@ describe('SosScreen active state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
     expect(await screen.findByRole('button', { name: /הפעל SOS/ })).toBeInTheDocument();
     expect(posts('/close')).toHaveLength(1);
-    expect(screen.getByText(/נסגר על ידך/)).toBeInTheDocument();
+    expect(screen.getByText(/בוטל על ידך/)).toBeInTheDocument();
   });
 
   it('shows only the confirmation while closing, so its buttons are not pushed below the emergency calls', async () => {
@@ -302,6 +302,20 @@ describe('SosScreen active state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'השאר פעיל' }));
     expect(screen.getByText('פצוע')).toBeInTheDocument();
     expect(screen.getByLabelText('SOS פעיל')).toBeInTheDocument();
+  });
+
+  it('answers the confirm press at once with a live note while the close is in flight', async () => {
+    existing = [makeSos()];
+    fetchMock.mockImplementation((url: string, init?: { method?: string }) =>
+      String(url).endsWith('/close')
+        ? new Promise(() => undefined)
+        : Promise.resolve(String(url).endsWith('/sos') && init?.method !== 'POST' ? json(existing) : json([])),
+    );
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
+    expect(await screen.findByText('מבטל את ה-SOS ומעדכן את המנהל…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'סוגר…' })).toBeDisabled();
   });
 
   it('keeps the SOS active and says so when closing fails', async () => {
