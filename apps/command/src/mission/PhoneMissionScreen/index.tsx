@@ -9,11 +9,10 @@ import { MissionSheet } from '../MissionSheet';
 import { useOpenWarnings } from '../SafetyAlert/useOpenWarnings';
 import type { OutsideSearcher } from '../outsideSearchers';
 import type { SafetyWarning } from '../safetyWarnings';
-import { SosStrip } from './SosStrip';
+import { OtherScreen } from './OtherScreen';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
-import { PausedAlert } from '../PausedAlert';
 import type { ArrivalFeed } from '../SecondaryAlerts';
 import type { PhoneScreen } from '../phoneScreen';
 
@@ -167,17 +166,17 @@ export function PhoneMissionScreen({
           />
         </div>
       ) : (
-        <>
-          <SosStrip
-            screen={screen}
-            sos={sos}
-            failed={sosFailed}
-            onRetry={onRetrySos}
-            onOpen={() => onScreenChange('sos')}
-          />
-          <PausedAlert compact status={mission.status} onResume={resume} />
-          {{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
-        </>
+        <OtherScreen
+          screen={screen}
+          content={{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
+          sos={sos}
+          sosFailed={sosFailed}
+          onRetrySos={onRetrySos}
+          onOpenSos={() => onScreenChange('sos')}
+          status={mission.status}
+          arrivals={arrivals}
+          onResume={resume}
+        />
       )}
 
       <MissionTabBar
