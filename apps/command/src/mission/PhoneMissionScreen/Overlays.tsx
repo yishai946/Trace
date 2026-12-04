@@ -71,10 +71,16 @@ export function Overlays({
   if (!alerts && !notice && !joinOpen && !search) return null;
   return (
     <div className={styles.below}>
-      <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
-      {critical && <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />}
-      <SafetyAlert compact warnings={warnings} onOpen={onOpenSearcher} />
-      <SecondaryAlerts compact arrivals={arrivals} status={mission.status} onResume={onResume} />
+      {alerts && (
+        <div className={styles.alerts}>
+          <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
+          {critical && (
+            <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />
+          )}
+          <SafetyAlert compact warnings={warnings} onOpen={onOpenSearcher} />
+          <SecondaryAlerts compact arrivals={arrivals} status={mission.status} onResume={onResume} />
+        </div>
+      )}
       {notice && (
         <p className={styles.notice} role="alert">
           {notice}

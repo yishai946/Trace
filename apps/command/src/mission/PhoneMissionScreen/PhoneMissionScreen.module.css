@@ -72,6 +72,16 @@
   overflow-y: auto;
 }
 
+/* The alerts: they scroll inside a limit, so stacked banners do not cover half the map. */
+.alerts {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  max-height: 35dvh;
+  overflow-y: auto;
+}
+
 .search,
 .notice {
   align-self: stretch;
