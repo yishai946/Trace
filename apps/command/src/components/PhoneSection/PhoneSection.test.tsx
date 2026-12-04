@@ -22,6 +22,13 @@ describe('PhoneSection', () => {
     expect(screen.getByLabelText('מספר טלפון')).toHaveValue('052-340-1187');
   });
 
+  it('saves with an icon button on the same row as the field', () => {
+    renderSection();
+    const save = screen.getByRole('button', { name: 'שמירה' });
+    expect(save).toHaveTextContent('');
+    expect(save.parentElement).toContainElement(screen.getByLabelText('מספר טלפון'));
+  });
+
   it('saves a typed number and confirms', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ phoneNumber: '+972523401187' }));
     renderSection();
