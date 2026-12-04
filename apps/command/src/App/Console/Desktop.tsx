@@ -1,11 +1,10 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
-import { MissionDetailsPage } from '../../pages/MissionDetailsPage';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
 import { MissionPages } from './MissionPages';
@@ -65,7 +64,6 @@ export function Desktop({
   onOpenPolygon,
   ...actions
 }: DesktopProps) {
-  const detailsButton = useRef<HTMLButtonElement>(null);
   const shared = { nav, provider, themeId };
 
   return (
@@ -88,30 +86,17 @@ export function Desktop({
         />
       )}
 
-      {mission && nav.panel === 'details' && (
-        <MissionDetailsPage
-          key={`details-${mission.id}`}
+      {mission && (
+        <MissionPages
+          {...shared}
+          {...actions}
           mission={mission}
-          commanderName={user.name}
-          searcherCount={(data.participants.data ?? []).filter((p) => p.status !== 'ended').length}
-          online={operational}
-          changes={{
-            events: data.timeline.data,
-            loadFailed: data.timeline.isError,
-            onRetry: () => void data.timeline.refetch(),
-          }}
-          onOpenTimeline={() => {
-            nav.setPanelOpen('details', false);
-            nav.setView('timeline');
-          }}
-          onClose={() => {
-            nav.setPanelOpen('details', false);
-            detailsButton.current?.focus();
-          }}
+          user={user}
+          operational={operational}
+          data={data}
+          onOpenPolygon={onOpenPolygon}
         />
       )}
-
-      {mission && <MissionPages {...shared} {...actions} mission={mission} data={data} onOpenPolygon={onOpenPolygon} />}
 
       {mission && nav.createdNotice && (
         <p className={styles.notice} role="alert">
@@ -127,7 +112,6 @@ export function Desktop({
           onPlaceFound={onPlaceFound}
           connection={connection}
           profileMenu={profileMenu}
-          detailsButton={detailsButton}
         />
       )}
     </>

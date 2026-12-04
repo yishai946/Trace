@@ -7,7 +7,9 @@
   position: absolute;
   top: var(--space-6);
   inset-inline: var(--space-6);
-  display: flex;
+  /* The place search sits in the middle of the bar; the mission and the profile take what is left at each end. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-5);
   height: var(--header-h);
@@ -20,8 +22,20 @@
   z-index: 4;
 }
 
-/* Fixed parts keep their size; the mission name, search and status shrink as the window narrows. */
-.appbar > * {
+.barStart,
+.barEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.barEnd {
+  justify-content: flex-end;
+}
+
+.barStart > *,
+.barEnd > * {
   flex-shrink: 0;
 }
 
@@ -31,9 +45,8 @@
   font-weight: 700;
 }
 
-.appbar > .search {
+.search {
   display: flex;
-  flex: 1 1 0;
   justify-content: center;
   min-width: 0;
 }
@@ -55,39 +68,10 @@
 }
 
 /* The selector shrinks with the window; its name is cut with an ellipsis. */
-.appbar > .mission {
+.barStart > .mission {
   display: flex;
   flex-shrink: 1;
   min-width: 0;
-}
-
-.meta {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  white-space: nowrap;
-  color: var(--ink-muted);
-  font: var(--text-meta);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  outline: none;
-}
-
-.meta[data-hovered] {
-  color: var(--ink);
-}
-
-.meta[data-focus-visible] {
-  outline: var(--stroke-strong) solid var(--focus);
-  outline-offset: var(--stroke-strong);
-}
-
-/* Narrow windows: the join code gives way to the missing person's name and the search. */
-@media (width < 900px) {
-  .meta {
-    display: none;
-  }
 }
 
 .inspector {
@@ -108,7 +92,8 @@
   z-index: 1;
   /* Above the map's "+" button in this corner. */
   bottom: calc(var(--space-6) * 3 + var(--control-h) + var(--touch-target));
-  inset-inline-start: var(--space-6);
+  /* Beside the mission navigation, never over it. */
+  inset-inline-start: calc(var(--space-6) * 2 + var(--panel-end-w));
 }
 
 .editBar {

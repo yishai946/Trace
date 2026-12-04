@@ -2,16 +2,18 @@ import { useState } from 'react';
 import type { MissionView } from '../../../mission/MissionNav';
 
 /**
- * The panels opened from the app bar: the join code (UC-C02), the rally point (UC-C05) the mission details
- * (UC-C03) and the mission control (UC-C16). They share one corner, and the details cover the map, so only one is open at a time.
+ * The views opened from the mission navigation beside the pages: the join code (UC-C02), the rally point (UC-C05), the
+ * mission details (UC-C03) and the mission control (UC-C16). Each is a view of its own, so one is open at a time.
  */
-export type ConsolePanel = 'join' | 'rally' | 'details' | 'control';
+export type ConsolePanel = Extract<MissionView, 'join' | 'rally' | 'details' | 'control'>;
+
+const asPanel = (view: MissionView): ConsolePanel | null =>
+  view === 'join' || view === 'rally' || view === 'details' || view === 'control' ? view : null;
 
 /** Where the commander is in the console: which mission, which of its views, and which panel is open over it. */
 export function useConsoleNav() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [panel, setPanel] = useState<ConsolePanel | null>(null);
   const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */
   const [view, setViewState] = useState<MissionView>('map');
@@ -22,11 +24,8 @@ export function useConsoleNav() {
   /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
   const [selectedSearcherId, setSelectedSearcherId] = useState<string | null>(null);
 
-  /** The map's panels float over the map only: a page replaces them, so they would cover it (wireframes Cd13, Cd14). */
-  const setView = (next: MissionView) => {
-    setViewState(next);
-    if (next !== 'map') setPanel((current) => (current === 'details' ? current : null));
-  };
+  const setView = setViewState;
+  const panel = asPanel(view);
 
   return {
     openId,
@@ -49,24 +48,18 @@ export function useConsoleNav() {
       setSelectedReportId(null);
       setSelectedSearcherId(null);
       setSelectedPolygonId(null);
-      setPanel(null);
       setCreatedNotice(null);
     },
     /** A mission just created opens with its join code showing (UC-C02 step 4). */
     openCreated: (id: string, notice: string | null) => {
       setCreating(false);
       setOpenId(id);
-      setPanel('join');
+      setViewState('join');
       setCreatedNotice(notice);
     },
-    /** Opens the panel or closes it. The map panels float over the map, so opening one from a page shows the map. */
-    togglePanel: (target: ConsolePanel) => {
-      if (panel !== target && target !== 'details') setViewState('map');
-      setPanel(panel === target ? null : target);
-    },
-    /** Opens the panel in place of any other, or closes it if it is the open one. */
+    /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) =>
-      setPanel((current) => (open ? target : current === target ? null : current)),
+      setViewState((current) => (open ? target : current === target ? 'map' : current)),
     /** The alert opens the SOS page, or the SOS screen on the phone. */
     openSos: () => setView('sos'),
     /** Shows a searcher's panel on the map. */
@@ -80,11 +73,8 @@ export function useConsoleNav() {
       setSelectedSearcherId(null);
       setView('map');
     },
-    /** Opens the mission control over the map, where the commander verifies and ends the mission (UC-C16). */
-    openControl: () => {
-      setView('map');
-      setPanel('control');
-    },
+    /** Opens the mission control, where the commander verifies and ends the mission (UC-C16). */
+    openControl: () => setView('control'),
     openReport: (id: string) => {
       setSelectedReportId(id);
       setView('reports');
