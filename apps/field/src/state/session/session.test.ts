@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '.';
 import { enqueue, pendingCount } from '../../outbox';
 import { setItemAsync, secureStoreItems } from '../../test/secureStore';
+import { useNotificationCenter } from '../../notifications/center';
+import { forgetRestored, restoreNotifications, startPersisting } from '../../notifications/persistence';
 import { loadSavedMission, saveMission } from '../savedMission';
 import { taskStatusAt } from '../../tracking/taskIntervals';
 
@@ -296,6 +298,32 @@ describe('useSession', () => {
       useSession.getState().enterMission('m1', validId);
       await useSession.getState().signOut();
       expect(await loadSavedMission()).toBeNull();
+    });
+
+    it('forgets the saved notifications when the searcher leaves the mission or signs out', async () => {
+      const stop = startPersisting();
+      for (const leave of [() => useSession.getState().setMissionId(null), () => useSession.getState().signOut()]) {
+        useNotificationCenter.setState(useNotificationCenter.getInitialState());
+        forgetRestored();
+        useSession.getState().enterMission('m1', validId);
+        await restoreNotifications('m1');
+        const note = {
+          id: 'a',
+          kind: 'lkp',
+          title: 't',
+          text: 'x',
+          href: null,
+          occurredAt: '2026-12-04T10:00:00.000Z',
+        } as const;
+        useNotificationCenter.getState().add(note);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await leave();
+        useNotificationCenter.setState(useNotificationCenter.getInitialState());
+        forgetRestored();
+        await restoreNotifications('m1');
+        expect(useNotificationCenter.getState().items).toEqual([]);
+      }
+      stop();
     });
 
     it('does not suppose a participation for a mission without one', () => {
