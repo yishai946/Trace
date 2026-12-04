@@ -18,13 +18,21 @@ export interface FinishActivityConfirmProps {
   onConfirm?: () => void;
   onCancel: () => void;
   pending: boolean;
+  /** Why the last finish failed; shown inside the dialog, which covers the screen behind it. */
+  error?: string | null;
 }
 
 /**
  * The confirmation of "סיימתי פעילות" (UC-F15). It takes the phone's position once, only to warn when the searcher is
  * far from the Rally Point (decision 30); the warning never blocks, and without a position the button still works.
  */
-export function FinishActivityConfirm({ rallyPoint, onConfirm, onCancel, pending }: FinishActivityConfirmProps) {
+export function FinishActivityConfirm({
+  rallyPoint,
+  onConfirm,
+  onCancel,
+  pending,
+  error = null,
+}: FinishActivityConfirmProps) {
   const { color } = useTheme().theme;
   const { state, fix } = useCurrentFix({ prompt: false });
   const meters = fix && rallyPoint ? distanceMeters(fix.position, rallyPoint) : null;
@@ -47,6 +55,11 @@ export function FinishActivityConfirm({ rallyPoint, onConfirm, onCancel, pending
                 {ADVICE[advice]}
               </Notice>
             )}
+            {error ? (
+              <Text accessibilityRole="alert" style={[typography.caption, { color: color.dangerInk }]}>
+                {error}
+              </Text>
+            ) : null}
             <Button
               label="סיים פעילות"
               variant="primary"
