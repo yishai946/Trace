@@ -4,10 +4,12 @@ import type { ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import { MissionSwitcher } from '../../components/MissionSwitcher';
+import { NotificationBell } from '../../components/NotificationBell';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import type { MapFocus } from '../../map/MissionMap';
 import { PlaceSearch } from '../../map/PlaceSearch';
 import type { ConsoleNav } from './useConsoleNav';
+import type { ConsoleNotifications } from './useConsoleNotifications';
 
 interface AppBarProps {
   /** The open mission; undefined on the mission list and while creating a mission. */
@@ -17,6 +19,8 @@ interface AppBarProps {
   provider: MapProvider;
   /** The commander searched for a place: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
+  /** The bell shows with a mission open. */
+  notifications: ConsoleNotifications;
   connection: Connection;
   profileMenu: ReactNode;
 }
@@ -26,7 +30,16 @@ interface AppBarProps {
  * the connection and the profile. The mission's own views (rally point, control, details, join code) are in the
  * mission navigation, not here.
  */
-export function AppBar({ mission, missions, nav, provider, onPlaceFound, connection, profileMenu }: AppBarProps) {
+export function AppBar({
+  mission,
+  missions,
+  nav,
+  provider,
+  onPlaceFound,
+  notifications,
+  connection,
+  profileMenu,
+}: AppBarProps) {
   return (
     <header className={styles.appbar}>
       <div className={styles.barStart}>
@@ -55,6 +68,13 @@ export function AppBar({ mission, missions, nav, provider, onPlaceFound, connect
       </div>
       <div className={styles.barEnd}>
         <ThemeToggle />
+        {mission && (
+          <NotificationBell
+            unreadCount={notifications.unreadCount}
+            current={notifications.pageOpen}
+            onPress={notifications.openPage}
+          />
+        )}
         <ConnectionStatus connection={connection} />
         {profileMenu}
       </div>

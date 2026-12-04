@@ -11,6 +11,8 @@ export function phoneAlerts(input: {
   warnings: SafetyWarning[];
   /** The arrival banner is showing. */
   arrivals?: boolean;
+  /** The popups of new notifications: showing any is one more alert under the bar. */
+  popups?: { toasts: unknown[] };
 }) {
   // An ended mission is read-only: the alert would lead to a report that cannot be handled.
   const critical = !isMissionEnded(input.mission.status) && (input.reports ?? []).some(isCriticalReport);
@@ -23,6 +25,7 @@ export function phoneAlerts(input: {
     input.warnings.length > 0,
     input.arrivals,
     input.mission.status === 'paused',
+    !!input.popups?.toasts.length,
   ].filter(Boolean).length;
   return { critical, activeSos, count };
 }

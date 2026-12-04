@@ -1,4 +1,4 @@
-import type { JoinMissionAck, Mission, MissionEvent, MissionPolygon, Sighting, TimelineEvent } from '@trace/schemas';
+import type { Mission, MissionEvent, MissionPolygon, Sighting, TimelineEvent } from '@trace/schemas';
 import { QueryClient, QueryClientProvider, QueryObserver, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -18,37 +18,8 @@ import {
   sosClosed,
 } from '../mission/fixtures';
 import { missionKeys } from '../mission/missionQueries';
+import { FakeSocket } from './fixtures';
 import { useMissionLive } from '.';
-
-type Handler = (...args: never[]) => void;
-
-/** Stands in for a Socket.IO client: the test fires its events and answers its joins. */
-class FakeSocket {
-  handlers = new Map<string, Handler[]>();
-  joins: { missionId: string; ack: (result: JoinMissionAck) => void }[] = [];
-  disconnected = false;
-  connects = 0;
-
-  on(name: string, handler: Handler) {
-    this.handlers.set(name, [...(this.handlers.get(name) ?? []), handler]);
-    return this;
-  }
-  emit(name: string, payload: { missionId: string }, ack: (result: JoinMissionAck) => void) {
-    if (name === 'mission:join') this.joins.push({ missionId: payload.missionId, ack });
-    return this;
-  }
-  connect() {
-    this.connects++;
-    return this;
-  }
-  disconnect() {
-    this.disconnected = true;
-    return this;
-  }
-  fire(name: string, ...args: unknown[]) {
-    for (const handler of this.handlers.get(name) ?? []) (handler as (...a: unknown[]) => void)(...args);
-  }
-}
 
 const sockets: FakeSocket[] = [];
 vi.mock('socket.io-client', () => ({

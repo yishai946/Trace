@@ -19,6 +19,7 @@ import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
+import { useConsoleNotifications } from './useConsoleNotifications';
 import { useMessageSending, useReportActions, useSearcherActions, useSosActions } from './useMissionActions';
 import { useMissionData } from './useMissionData';
 
@@ -32,8 +33,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const missions = useMissions();
   const nav = useConsoleNav();
   const mission = missions.data?.find((m) => m.id === nav.openId);
-  const data = useMissionData(mission?.id, nav.view);
-  const live = useMissionLive(mission?.id);
+  const missionId = mission?.id;
+  const data = useMissionData(missionId, nav.view);
+  const notifications = useConsoleNotifications(missionId, nav);
+  const live = useMissionLive(missionId, notifications.onEvent);
   const operational = isOperational(connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const reportActions = useReportActions(mission, operational);
@@ -53,6 +56,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     reportActions,
     sosActions,
     arrivals,
+    notifications,
     onPlaceFound: setFocus,
   };
 

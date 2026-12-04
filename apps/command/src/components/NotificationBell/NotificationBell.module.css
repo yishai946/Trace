@@ -1,0 +1,21 @@
+.bell {
+  position: relative;
+}
+
+/* The unread count sits on the bell's top corner (wireframe tcx-tabbar__n). */
+.count {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--count-badge);
+  height: var(--count-badge);
+  padding-inline: var(--space-2);
+  border-radius: calc(var(--count-badge) / 2);
+  background-color: var(--danger);
+  color: var(--on-danger);
+  font: var(--text-callsign);
+  font-variant-numeric: tabular-nums;
+}

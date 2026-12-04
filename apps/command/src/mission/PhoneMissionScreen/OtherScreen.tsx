@@ -1,13 +1,15 @@
 import type { MissionStatus } from '@trace/domain';
 import type { Sos } from '@trace/schemas';
 import type { ReactNode } from 'react';
+import { NotificationToast } from '../NotificationToast';
 import { SecondaryAlerts, type ArrivalFeed } from '../SecondaryAlerts';
 import type { PhoneScreen } from '../phoneScreen';
+import type { PhoneNotifications } from './phoneNotifications';
 import styles from './PhoneMissionScreen.module.css';
 import { SosStrip } from './SosStrip';
 
 interface OtherScreenProps {
-  /** The Reports, Messages or SOS screen. */
+  /** The Reports, Messages, SOS or notifications screen. */
   screen: Exclude<PhoneScreen, 'map'>;
   content: ReactNode;
   sos: Sos[] | undefined;
@@ -17,9 +19,10 @@ interface OtherScreenProps {
   status: MissionStatus;
   arrivals?: ArrivalFeed;
   onResume?: () => void;
+  popups?: PhoneNotifications['popups'];
 }
 
-/** The screens that replace the map: the SOS strip, what is new and the pause banner over the screen. */
+/** The screens that replace the map: the SOS strip, what is new, the pause banner and the popups over the screen. */
 export function OtherScreen({
   screen,
   content,
@@ -30,6 +33,7 @@ export function OtherScreen({
   status,
   arrivals,
   onResume,
+  popups,
 }: OtherScreenProps) {
   const banner = screen !== 'reports' && !!arrivals?.banner.length;
   return (
@@ -39,6 +43,11 @@ export function OtherScreen({
       {(banner || status === 'paused') && (
         <div className={`${styles.strip} ${styles.alerts}`}>
           <SecondaryAlerts compact arrivals={banner ? arrivals : undefined} status={status} onResume={onResume} />
+        </div>
+      )}
+      {popups && popups.toasts.length > 0 && (
+        <div className={styles.strip}>
+          <NotificationToast compact {...popups} />
         </div>
       )}
       {content}

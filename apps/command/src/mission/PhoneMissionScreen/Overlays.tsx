@@ -2,6 +2,8 @@ import type { Mission, Report, Sos } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
+import { NotificationToast } from '../NotificationToast';
+import type { PhoneNotifications } from './phoneNotifications';
 import { SafetyAlert } from '../SafetyAlert';
 import type { SafetyWarning } from '../safetyWarnings';
 import { SecondaryAlerts, type ArrivalFeed } from '../SecondaryAlerts';
@@ -36,14 +38,26 @@ interface OverlaysProps {
   arrivals?: ArrivalFeed;
   /** Opens the mission control, where a paused search is resumed; missing when it cannot be. */
   onResume?: () => void;
+  /** The popups of new notifications, under the alerts. */
+  popups?: PhoneNotifications['popups'];
 }
 
-type AlertInputs = Pick<OverlaysProps, 'mission' | 'critical' | 'sos' | 'sosFailed' | 'warnings' | 'arrivals'>;
+type AlertInputs = Pick<
+  OverlaysProps,
+  'mission' | 'critical' | 'sos' | 'sosFailed' | 'warnings' | 'arrivals' | 'popups'
+>;
 
 /** Whether any of the alerts shows now. */
-function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals }: AlertInputs): boolean {
+function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals, popups }: AlertInputs): boolean {
   const sosActive = (sos ?? []).some((s) => s.status === 'active');
-  const open = [warnings.length > 0, arrivals?.banner.length, mission.status === 'paused', critical, sosActive];
+  const open = [
+    warnings.length > 0,
+    arrivals?.banner.length,
+    mission.status === 'paused',
+    critical,
+    sosActive,
+    popups?.toasts.length,
+  ];
   return sosFailed || open.some(Boolean);
 }
 
@@ -66,8 +80,9 @@ export function Overlays({
   onFinish,
   arrivals,
   onResume,
+  popups,
 }: OverlaysProps) {
-  const alerts = hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals });
+  const alerts = hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals, popups });
   if (!alerts && !notice && !joinOpen && !search) return null;
   return (
     <div className={styles.below}>
@@ -79,6 +94,7 @@ export function Overlays({
           )}
           <SafetyAlert compact warnings={warnings} onOpen={onOpenSearcher} />
           <SecondaryAlerts compact arrivals={arrivals} status={mission.status} onResume={onResume} />
+          {popups && <NotificationToast compact {...popups} />}
         </div>
       )}
       {notice && (

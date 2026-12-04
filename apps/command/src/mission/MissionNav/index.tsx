@@ -17,7 +17,12 @@ export type MissionView =
   | 'rally'
   | 'control'
   | 'details'
-  | 'join';
+  | 'join'
+  /** A page of the mission that the bell opens; it is not an item of the navigation. */
+  | 'notifications';
+
+/** The views that are items of the navigation: all but the notifications page. */
+export type NavView = Exclude<MissionView, 'notifications'>;
 
 /** The views that show the live map under the navigation. */
 export const MAP_VIEWS: readonly MissionView[] = ['map', 'rally', 'control'];
@@ -35,9 +40,9 @@ interface MissionNavProps {
 }
 
 /** What the number after a label counts, for screen readers: the New reports, the active SOS. */
-const countNoun: Partial<Record<MissionView, string>> = { sos: 'פעילות' };
+const countNoun: Partial<Record<NavView, string>> = { sos: 'פעילות' };
 
-const items: { view: MissionView; label: string; group: 'pages' | 'mission' }[] = [
+const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
   { view: 'map', label: 'לוח מבצעי', group: 'pages' },
   { view: 'polygons', label: 'אזורי חיפוש', group: 'pages' },
   { view: 'searchers', label: 'מחפשים', group: 'pages' },
