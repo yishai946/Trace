@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MapToolbar } from '.';
 
@@ -9,20 +9,16 @@ const base = {
   onTerrainChange: vi.fn(),
 };
 
-describe('MapToolbar sighting tool', () => {
-  it('is disabled without a handler, as when offline or after the mission ended', () => {
+describe('MapToolbar', () => {
+  it('has no add-sighting tool: adding is done from the map "+" menu', () => {
     render(<MapToolbar {...base} />);
-    expect(screen.getByRole('button', { name: 'הוסף תצפית' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
   });
 
-  it('starts adding a sighting and shows as pressed while active', () => {
-    const onSighting = vi.fn();
-    const { rerender } = render(<MapToolbar {...base} onSighting={onSighting} />);
-    const tool = screen.getByRole('button', { name: 'הוסף תצפית' });
-    expect(tool.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(tool);
-    expect(onSighting).toHaveBeenCalledOnce();
-    rerender(<MapToolbar {...base} onSighting={onSighting} sightingActive />);
-    expect(screen.getByRole('button', { name: 'הוסף תצפית' }).getAttribute('aria-pressed')).toBe('true');
+  it('keeps selection, drawing and the terrain layers', () => {
+    render(<MapToolbar {...base} />);
+    for (const name of ['בחירה', 'ציור פוליגון', 'הצללת תבליט', 'קווי גובה', 'תלת-ממד']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 });
