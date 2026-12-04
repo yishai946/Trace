@@ -10,6 +10,7 @@ import {
 } from '../../auth';
 import { toE164 } from '../../auth/phone';
 import { ApiRequestError } from '../../api';
+import { useBackTo } from '../../navigation/useBackTo';
 import { useSession } from '../../state/session';
 import { CodeStep } from './CodeStep';
 import { PhoneStep } from './PhoneStep';
@@ -60,6 +61,17 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       },
     });
   };
+
+  const backToPhone = () => {
+    setPhoneNumber(null);
+    send.reset();
+    resend.reset();
+    verify.reset();
+    setNotice(null);
+    startCountdown(0);
+  };
+  // On the code step "back" returns to the phone number instead of leaving the app.
+  useBackTo(backToPhone, phoneNumber !== null);
 
   if (phoneNumber === null) {
     return (
@@ -130,14 +142,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       onResend={onResend}
       resendPending={resend.isPending}
       countdown={countdown}
-      onChangeNumber={() => {
-        setPhoneNumber(null);
-        send.reset();
-        resend.reset();
-        verify.reset();
-        setNotice(null);
-        startCountdown(0);
-      }}
+      onChangeNumber={backToPhone}
       error={error}
       notice={notice}
     />

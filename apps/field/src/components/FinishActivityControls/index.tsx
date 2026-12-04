@@ -32,11 +32,12 @@ export function FinishActivityControls({ rallyPoint, onFinish, pending, error }:
           onConfirm={onFinish}
           onCancel={() => setConfirming(false)}
           pending={pending}
+          error={error}
         />
       ) : (
         <Button label="סיימתי פעילות…" size="lg" block onPress={() => setConfirming(true)} />
       )}
-      {error ? (
+      {error && !confirming ? (
         <Text accessibilityRole="alert" style={[typography.caption, styles.center, { color: color.dangerInk }]}>
           {error}
         </Text>

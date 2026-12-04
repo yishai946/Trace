@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { BackHandler } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignIn } from '.';
 import { useSession } from '../../state/session';
@@ -242,6 +243,19 @@ describe('SignIn', () => {
 
     expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
     expect(screen.getByLabelText('מספר טלפון')).toHaveValue('050-123 4567');
+  });
+
+  it('the Android back button on the code step returns to the phone step', async () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove: () => {} });
+    stubApi({});
+    render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
+    await toCodeStep();
+    const press = add.mock.calls.at(-1)?.[1];
+    act(() => {
+      press?.({ type: 'hardwareBackPress', timeStamp: 0 });
+    });
+    expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
+    add.mockRestore();
   });
 
   it('verifies only once while a request is pending', async () => {
