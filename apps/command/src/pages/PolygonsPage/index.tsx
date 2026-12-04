@@ -41,7 +41,7 @@ export function PolygonsPage({ polygons, participants, loadFailed, onRetry, onOp
         >
           {(rows) =>
             phone ? (
-              <ul className={styles.cards} aria-label="אזורי חיפוש">
+              <ul className={styles.cards} aria-label="רשימת אזורי חיפוש">
                 {rows.map((row) => (
                   <PolygonCard key={row.polygon.id} row={row} onOpen={onOpen} />
                 ))}

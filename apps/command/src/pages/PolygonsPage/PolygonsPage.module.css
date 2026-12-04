@@ -202,3 +202,11 @@
   align-items: center;
   gap: var(--space-4);
 }
+
+.cardHead .who {
+  min-width: 0;
+}
+
+.cardHead .who > :first-child {
+  flex-shrink: 0;
+}

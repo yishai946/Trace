@@ -65,7 +65,7 @@ describe('PolygonsPage', () => {
 
   describe('on the phone', () => {
     // The callsign chips are list items too, so take only the cards.
-    const cards = () => Array.from(screen.getByRole('list', { name: 'אזורי חיפוש' }).children);
+    const cards = () => Array.from(screen.getByRole('list', { name: 'רשימת אזורי חיפוש' }).children);
 
     it('lists each polygon as a card, not a table, with status, coverage and who is assigned', () => {
       render(<PolygonsPage {...props({ phone: true, polygons: [{ ...polygonA, coverage: 40.4 }, polygonB] })} />);
