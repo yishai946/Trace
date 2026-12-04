@@ -1,5 +1,5 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
-import { isolate, ltr } from '../../i18n/rtl';
+import { isolate } from '../../i18n/rtl';
 
 const isLowBattery = (level: number | null | undefined) => typeof level === 'number' && level < LOW_BATTERY_PERCENT;
 
@@ -52,7 +52,7 @@ export function mapWarning({
     };
   }
   if (missionPaused) {
-    return { text: `החיפוש הושהה, חזרו ל־${ltr('Rally Point')}.`, action: null };
+    return { text: 'החיפוש הושהה, חזרו לנקודת הכינוס.', action: null };
   }
   if (locatedWaiting) {
     return { text: 'דיווח "הנעדר אותר" עדיין לא הגיע למנהל. הוא יישלח אוטומטית כשהחיבור יחזור.', action: null };
