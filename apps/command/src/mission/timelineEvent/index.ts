@@ -126,7 +126,7 @@ const sosClosedSegments = (event: EventOf<'sos.closed'>, label: string, senderOf
   const closer = event.actor.kind === 'commander' ? [event.actor.name] : searcherOf(event);
   return [
     ...closer,
-    event.actor.kind === 'commander' ? ' סגר את ה-SOS' : ' ביטל את ה-SOS',
+    event.actor.kind === 'searcher' ? ' ביטל את ה-SOS' : ' סגר את ה-SOS',
     ...(sender ? [' של ', { callsign: sender.callsign }, ` ${sender.name}`] : []),
     ...(event.subject.label === null ? [] : [`, ${label}`]),
   ];

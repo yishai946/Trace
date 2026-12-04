@@ -69,6 +69,12 @@ describe('SosPage', () => {
     expect(dialog.textContent).toContain('דנה כהן ו-3 מחפשים בפוליגון ואדי צפוני יקבלו עדכון');
   });
 
+  it('names only the sender when the SOS went to nobody else', () => {
+    renderPage({ sos: [{ ...sosActive, recipientCount: 0 }] });
+    fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
+    expect(screen.getByRole('dialog').textContent).toContain('דנה כהן יקבל עדכון סגירה.');
+  });
+
   it('closes the SOS only after the commander confirms', () => {
     const { onClose } = renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));

@@ -314,7 +314,7 @@ describe('SosScreen active state', () => {
     view();
     fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
     fireEvent.click(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' }));
-    expect(await screen.findByText('מבטל את ה-SOS ומעדכן את המנהל…')).toBeInTheDocument();
+    expect(await screen.findByText('מבטל את ה-SOS ומעדכן את המקבלים…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סוגר…' })).toBeDisabled();
   });
 
