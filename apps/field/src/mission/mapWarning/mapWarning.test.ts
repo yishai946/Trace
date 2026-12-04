@@ -59,11 +59,7 @@ describe('mapWarning', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     const stopped = { ...base, missionStopped: 'מזג אוויר' };
     expect(mapWarning(stopped)?.text).toBe(
-<<<<<<< HEAD
-      'החיפוש הופסק: מזג אוויר. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
-=======
-      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
->>>>>>> origin/dev
+      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
     );
     expect(mapWarning({ ...stopped, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...stopped, missionLocated: true })?.text).toContain('הנעדר אותר');
