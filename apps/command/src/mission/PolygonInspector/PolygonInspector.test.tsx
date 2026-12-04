@@ -86,6 +86,23 @@ describe('PolygonInspector', () => {
     expect(screen.getByLabelText('שם הפוליגון').hasAttribute('disabled')).toBe(true);
   });
 
+  it('shows a row of three icon buttons named by their tooltip, and none when read-only', () => {
+    const { rerender } = render(
+      <PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...handlers()} />,
+    );
+    for (const name of ['סמן כהושלם', 'ערוך גבול', 'מחק']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    rerender(
+      <PolygonInspector polygon={polygonB} assigned={[]} canEdit={false} busy={false} error={null} {...handlers()} />,
+    );
+    for (const name of ['סמן כהושלם', 'ערוך גבול', 'מחק']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('shows the display status: a stored Active polygon with nobody assigned is unassigned', () => {
+    const stale = { ...polygonA, status: 'active' as const };
+    render(<PolygonInspector polygon={stale} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    expect(screen.getByText('לא משובץ, 0 מחפשים')).toBeTruthy();
+  });
+
   it('shows the last error', () => {
     render(
       <PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error="אין חיבור" {...handlers()} />,
@@ -186,6 +203,7 @@ describe('PolygonInspector', () => {
       const completed = { ...polygonB, status: 'completed' as const };
       render(<PolygonInspector polygon={completed} assigned={[]} canEdit busy={false} error={null} {...h} />);
       expect(screen.getByText('הושלם, 0 מחפשים')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'סמן כהושלם' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'החזר לפעיל' }));
       expect(h.onSetStatus).toHaveBeenCalledWith('active', false);
     });

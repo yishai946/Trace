@@ -1,7 +1,13 @@
 import type { PolygonStatus } from '@trace/schemas';
-import styles from './PolygonInspector.module.css';
+import styles from './PolygonMark.module.css';
 
-/** The polygon icon in the Inspector's head, tinted by the polygon's status. */
+export const POLYGON_STATUS_LABEL: Record<PolygonStatus, string> = {
+  unassigned: 'לא משובץ',
+  active: 'פעיל',
+  completed: 'הושלם',
+};
+
+/** The polygon icon, tinted by the polygon's display status. */
 export function PolygonMark({ status }: { status: PolygonStatus }) {
   return (
     <span className={styles.mark} data-status={status} aria-hidden="true">

@@ -1,19 +1,13 @@
-import type { MissionPolygon, Participant, PolygonStatus } from '@trace/schemas';
-import { useState } from 'react';
+import { polygonDisplayStatus } from '@trace/domain';
+import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
+import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import styles from './PolygonInspector.module.css';
 import { NameField } from './NameField';
-import { PolygonMark } from './PolygonMark';
-import { StatusActions } from './StatusActions';
+import { PolygonActions } from './PolygonActions';
 
 const hasOpenTask = (p: Participant) => p.taskStatus !== null && p.taskStatus !== 'finished';
-
-export const POLYGON_STATUS_LABEL: Record<PolygonStatus, string> = {
-  unassigned: 'לא משובץ',
-  active: 'פעיל',
-  completed: 'הושלם',
-};
 
 interface PolygonInspectorProps {
   polygon: MissionPolygon;
@@ -44,17 +38,16 @@ export function PolygonInspector({
   onDelete,
   onSetStatus,
 }: PolygonInspectorProps) {
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const hasActiveSearchers = polygon.activeSearchers > 0;
+  const status = polygonDisplayStatus(polygon.status, assigned.length);
 
   return (
     <section className={styles.panel} aria-label={polygon.name}>
       <div className={`${styles.section} ${styles.head}`}>
-        <PolygonMark status={polygon.status} />
+        <PolygonMark status={status} />
         <div className={styles.titles}>
           <div className={styles.name}>{polygon.name}</div>
           <div className={styles.sub}>
-            {POLYGON_STATUS_LABEL[polygon.status]}, {assigned.length} מחפשים
+            {POLYGON_STATUS_LABEL[status]}, {assigned.length} מחפשים
           </div>
         </div>
         <Button variant="icon" aria-label="סגור" onPress={onClose}>
@@ -90,44 +83,18 @@ export function PolygonInspector({
 
       {canEdit && (
         <div className={`${styles.section} ${styles.actions}`}>
-          <StatusActions
-            status={polygon.status}
+          <PolygonActions
             polygonName={polygon.name}
+            status={status}
             coverage={polygon.coverage}
-            activeSearchers={assigned.filter(hasOpenTask).length}
+            activeSearchers={polygon.activeSearchers}
+            openTasks={assigned.filter(hasOpenTask).length}
             finishedSearchers={assigned.filter((p) => p.taskStatus === 'finished').length}
             busy={busy}
+            onEditBoundary={onEditBoundary}
+            onDelete={onDelete}
             onSetStatus={onSetStatus}
           />
-          {confirmingDelete ? (
-            <div role="group" aria-label="אישור מחיקה" className={styles.confirm}>
-              <p className={styles.hint}>למחוק את "{polygon.name}"? היסטוריית Routes ודיווחים נשמרת.</p>
-              <div className={styles.row}>
-                <Button onPress={() => setConfirmingDelete(false)} isDisabled={busy}>
-                  בטל
-                </Button>
-                <Button variant="danger" onPress={onDelete} isDisabled={busy}>
-                  מחק פוליגון
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <Button variant="primary" onPress={onEditBoundary} isDisabled={busy}>
-                ערוך גבול
-              </Button>
-              <Button
-                variant="danger-outline"
-                onPress={() => setConfirmingDelete(true)}
-                isDisabled={busy || hasActiveSearchers}
-              >
-                מחק
-              </Button>
-              {hasActiveSearchers && (
-                <p className={styles.hint}>מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית Routes ודיווחים נשמרת.</p>
-              )}
-            </>
-          )}
           {error && (
             <p role="alert" className={styles.error}>
               {error}

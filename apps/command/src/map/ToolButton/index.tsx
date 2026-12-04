@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ToggleButton, type ToggleButtonProps } from 'react-aria-components';
-import { Tip } from './Tip';
+import { Tip } from '../../components/Tip';
 import styles from './ToolButton.module.css';
 
 export interface ToolButtonProps extends Omit<ToggleButtonProps, 'children' | 'className'> {

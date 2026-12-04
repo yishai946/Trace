@@ -37,7 +37,7 @@ describe('MissionNav', () => {
     const onNavigate = vi.fn();
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names).toEqual(['לוח מבצעי', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
+    expect(names).toEqual(['לוח מבצעי', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
     fireEvent.click(screen.getByRole('link', { name: 'דיווחים' }));
     expect(onNavigate).toHaveBeenLastCalledWith('reports');
   });
@@ -64,5 +64,13 @@ describe('MissionNav', () => {
   it('shows "?" on SOS when its state is not known', () => {
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} counts={{ sos: null }} />);
     expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' }).textContent).toContain('?');
+  });
+
+  it('opens the search areas page right after the map', () => {
+    const onNavigate = vi.fn();
+    render(<MissionNav missionName="מסע 0412" view="polygons" onNavigate={onNavigate} />);
+    expect(screen.getByRole('link', { name: 'אזורי חיפוש' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('link', { name: 'אזורי חיפוש' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('polygons');
   });
 });
