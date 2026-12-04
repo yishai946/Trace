@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   FieldError,
   Input,
@@ -22,6 +23,8 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, 'children'> {
   placeholder?: string;
   /** `lg` is the large phone input (48px). */
   size?: 'md' | 'lg';
+  /** A control on the same row as the input, at its end (an icon button). */
+  endAction?: ReactNode;
 }
 
 /** A labelled input: height `control-h`, border `border-field` (brand book §contrast). */
@@ -33,6 +36,7 @@ export function TextField({
   rows,
   placeholder,
   size = 'md',
+  endAction,
   className,
   ...props
 }: TextFieldProps) {
@@ -46,7 +50,16 @@ export function TextField({
   return (
     <AriaTextField {...props} className={[styles.field, className].filter(Boolean).join(' ')}>
       <Label className={styles.label}>{label}</Label>
-      {rows ? <TextArea {...control} rows={rows} data-multiline /> : <Input {...control} />}
+      {rows ? (
+        <TextArea {...control} rows={rows} data-multiline />
+      ) : endAction ? (
+        <div className={styles.row}>
+          <Input {...control} />
+          {endAction}
+        </div>
+      ) : (
+        <Input {...control} />
+      )}
       {description && (
         <Text slot="description" className={styles.description}>
           {description}
