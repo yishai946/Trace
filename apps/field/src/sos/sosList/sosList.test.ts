@@ -33,7 +33,7 @@ describe('endedSentence', () => {
   it('says who closed the SOS', () => {
     const base = { status: 'closed' as const, closedAt: '2026-10-03T17:10:00.000Z' };
     expect(endedSentence(makeSos({ ...base, closedBy: { role: 'commander', name: 'רן' } }))).toContain('על ידי המנהל');
-    expect(endedSentence(makeSos({ ...base, closedBy: { role: 'searcher', name: 'דנה' } }))).toContain('על ידך');
+    expect(endedSentence(makeSos({ ...base, closedBy: { role: 'searcher', name: 'דנה' } }))).toContain('בוטל על ידך');
     expect(endedSentence(makeSos())).toBeNull();
     expect(endedSentence(null)).toBeNull();
   });

@@ -19,11 +19,11 @@ export function ownClosedSos(list: Sos[], participantId: string | undefined): So
   return newest?.status === 'closed' ? newest : null;
 }
 
-/** How a closed SOS ended, as a sentence for its sender: by the commander or by themselves, and when. */
+/** How a closed SOS ended, as a sentence for its sender: closed by the commander, or cancelled by themselves, and when. */
 export function endedSentence(sos: Sos | null): string | null {
   if (!sos?.closedAt) return null;
-  const by = sos.closedBy?.role === 'commander' ? 'על ידי המנהל' : 'על ידך';
-  return `ה-SOS שהפעלת נסגר ${by} ב-${formatTime(sos.closedAt)}.`;
+  const ending = sos.closedBy?.role === 'commander' ? 'נסגר על ידי המנהל' : 'בוטל על ידך';
+  return `ה-SOS שהפעלת ${ending} ב-${formatTime(sos.closedAt)}.`;
 }
 
 /** The phone's fix as the SOS location; null when there is none, and the server uses the last known position. */

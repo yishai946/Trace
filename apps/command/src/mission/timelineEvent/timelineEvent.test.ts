@@ -75,11 +75,11 @@ describe('describeEvent', () => {
     expect(text(eventSamples['sos.activated'])).toBe('[7] אלון שגיא הפעיל SOS, חורשת אורנים');
   });
 
-  it('words a closed SOS with who closed it, and not as danger', () => {
+  it('words a closed SOS with who closed it (a sender cancels), and not as danger', () => {
     expect(describeEvent(eventSamples['sos.closed']).danger).toBe(false);
     expect(text(eventSamples['sos.closed'])).toBe('מנהל סגר את ה-SOS, חורשת אורנים');
     const bySender = { ...eventSamples['sos.activated'], type: 'sos.closed' as const, details: {} };
-    expect(text(bySender)).toBe('[7] אלון שגיא סגר את ה-SOS, חורשת אורנים');
+    expect(text(bySender)).toBe('[7] אלון שגיא ביטל את ה-SOS, חורשת אורנים');
   });
 
   it('names whose SOS the commander closed, when the sender is known', () => {

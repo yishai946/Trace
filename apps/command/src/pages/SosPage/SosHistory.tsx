@@ -4,6 +4,9 @@ import { CallsignChip } from '../../components/CallsignChip';
 import { timeLabel } from '../../mission/timeLabel';
 import styles from './SosPage.module.css';
 
+/** Only the sender or the commander can close an SOS (decision 99), so a searcher who closed it cancelled their own. */
+const cancelledBySender = (sos: Sos) => sos.closedBy?.role === 'searcher';
+
 /** The closed SOS, newest first: who sent it, what they wrote, and who closed it and when (wireframe Cd12 history). */
 export function SosHistory({ closed }: { closed: Sos[] }) {
   return (
@@ -25,9 +28,12 @@ export function SosHistory({ closed }: { closed: Sos[] }) {
             <span className={styles.meta}>{sos.polygon?.name ?? 'לא משובץ'}</span>
             <span className={styles.message}>{sos.message ?? 'ללא הודעה'}</span>
             <span className={styles.closed}>
-              <span className={styles.badge}>נסגר</span>{' '}
+              <span className={styles.badge}>{cancelledBySender(sos) ? 'בוטל' : 'נסגר'}</span>{' '}
               {sos.closedAt && <span className={styles.num}>{timeLabel(sos.closedAt)}</span>}
-              {sos.closedBy && `, ${sos.closedBy.name} (${ROLE_LABELS[sos.closedBy.role]})`}
+              {sos.closedBy &&
+                (cancelledBySender(sos)
+                  ? `, בוטל על ידי השולח`
+                  : `, ${sos.closedBy.name} (${ROLE_LABELS[sos.closedBy.role]})`)}
             </span>
           </li>
         ))}
