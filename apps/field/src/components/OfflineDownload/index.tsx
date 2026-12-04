@@ -40,7 +40,7 @@ export function OfflineDownload() {
     >
       <View style={styles.row}>
         <Text style={[typography.title, styles.grow, { color: color.ink }]}>הורדת מידע ללא חיבור</Text>
-        <Text style={[typography.title, { color: color.ink }]}>{`${ltr(progress.percent)}%`}</Text>
+        <Text style={[typography.title, { color: color.ink }]}>{ltr(`${progress.percent}%`)}</Text>
       </View>
       <Meter percent={progress.percent} label="התקדמות ההורדה" />
       <Text style={[typography.meta, { color: color.inkMuted }]}>

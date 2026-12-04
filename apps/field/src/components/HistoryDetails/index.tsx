@@ -1,3 +1,4 @@
+import { isolate } from '../../i18n/rtl';
 import { radius, spacing, typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -32,7 +33,7 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
     >
       <View style={styles.head}>
         <Text accessibilityRole="header" style={[typography.title, styles.title, { color: color.ink }]}>
-          {`המסע שלי, ${mission.name}`}
+          {`המסע שלי, ${isolate(mission.name)}`}
         </Text>
         <Badge icon="lock" label="קריאה בלבד" />
       </View>
@@ -41,7 +42,7 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
         {outcome.endedAt ? <DetailLine label="הסתיים" value={formatDateTime(outcome.endedAt)} /> : null}
         {mine ? <DetailLine label="סימן קריאה" value={String(mine.callsign)} /> : null}
         {mine ? <DetailLine label="הצטרפתי" value={formatDateTime(mine.joinedAt)} /> : null}
-        {mine?.polygon ? <DetailLine label="הפוליגון שלי" value={`פוליגון ${mine.polygon.name}`} /> : null}
+        {mine?.polygon ? <DetailLine label="הפוליגון שלי" value={`פוליגון ${isolate(mine.polygon.name)}`} /> : null}
       </View>
       {notes.map((note) => (
         <Text key={note} style={[typography.body, { color: color.inkSecondary }]}>
