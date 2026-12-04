@@ -288,7 +288,7 @@ describe('App on the phone: reports', () => {
     fireEvent.click(await screen.findByText(mission.name));
     fireEvent.click(await screen.findByRole('button', { name: 'בקרת מסע', expanded: false }));
     const panel = await screen.findByRole('region', { name: 'בקרת מסע' });
-    expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).toBeChecked();
+    expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'סגור' }));
     expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument();

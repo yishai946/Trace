@@ -21,11 +21,11 @@ export function PauseCard({ status, busy, offline, onPause, onResume }: PauseCar
       {canResumeMission(status) ? (
         <>
           <p className={styles.hint}>
-            החיפוש מושהה. השיבוצים נשמרים, ואחרי החידוש כל מחפש ילחץ שוב "התחל חיפוש". עריכת פוליגונים נחסמת בזמן
-            ההשהיה.
+            החיפוש מושהה. אחרי "חדש את החיפוש" המסע יחזור להיות פעיל, וכל מחפש ילחץ שוב "התחל חיפוש" באפליקציה שלו.
+            השיבוצים נשמרים. עריכת פוליגונים נחסמת בזמן ההשהיה.
           </p>
           <Button variant="primary" isDisabled={disabled} onPress={onResume}>
-            חדש חיפוש
+            חדש את החיפוש
           </Button>
         </>
       ) : (

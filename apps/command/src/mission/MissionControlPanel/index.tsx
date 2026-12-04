@@ -59,7 +59,8 @@ export function MissionControlPanel({
   ...form
 }: MissionControlPanelProps) {
   const { located, stopped } = mission;
-  const [way, setWay] = useState<Way>('located');
+  /** Neither way is chosen when the panel opens: pausing sits first, and ending is a decision the commander makes. */
+  const [way, setWay] = useState<Way | null>(null);
   const { heading, onKeyDown } = usePanelFocus(onClose);
   return (
     // The handler only catches Escape bubbling up from the panel's own controls.
@@ -127,9 +128,13 @@ export function MissionControlPanel({
                 </Radio>
               </div>
             </RadioGroup>
-            {way === 'located' ? (
-              <EndLocatedForm {...form} />
-            ) : (
+            {way === null && form.error && (
+              <p className={styles.error} role="alert">
+                {form.error}
+              </p>
+            )}
+            {way === 'located' && <EndLocatedForm {...form} />}
+            {way === 'stopped' && (
               <StopMissionForm
                 busy={form.busy}
                 error={form.error}
