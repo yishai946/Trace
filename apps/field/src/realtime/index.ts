@@ -17,6 +17,7 @@ import { announceMissionChanges, announceParticipationChange, handleClosedSos } 
 import { forgetRestored, restoreNotifications } from '../notifications/persistence';
 import { fetchOwnParticipation, missionKeys } from '../mission/queries';
 import { upsertMessage } from '../messages/messageList';
+import { fetchMissionSos } from '../sos/useMissionSos';
 import { useSession } from '../state/session';
 import { requestOfflineRefresh } from '../offline/refreshPackage';
 import { clearOfflinePackages } from '../offline/store';
@@ -152,9 +153,17 @@ export function useMissionLive(): void {
       // Edits made while the phone was offline are not replayed: bring the saved package up to date (UC-F03).
       refreshPackage();
       // An SOS sent or closed while away is not replayed either.
+      // The list is fetched here, not only invalidated: with no SOS screen open nothing would refetch it.
       void queryClient
-        .invalidateQueries({ queryKey: missionKeys.sos(missionId) })
-        .then(() => !closed && handleClosedSos(queryClient, missionId));
+        .fetchQuery({
+          queryKey: missionKeys.sos(missionId),
+          queryFn: ({ signal }) => fetchMissionSos(missionId, token, signal),
+          staleTime: 0,
+        })
+        .then(
+          () => !closed && handleClosedSos(queryClient, missionId),
+          () => undefined,
+        );
       // A message sent while away is not replayed either (decision 77).
       void queryClient.invalidateQueries({ queryKey: missionKeys.messages(missionId) });
       // An assignment made while away is not replayed either. The answer is dropped if the screen closed, the
