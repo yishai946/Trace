@@ -3,6 +3,7 @@ import type { Sos } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import { SecondaryAlerts, type ArrivalFeed } from '../SecondaryAlerts';
 import type { PhoneScreen } from '../phoneScreen';
+import styles from './PhoneMissionScreen.module.css';
 import { SosStrip } from './SosStrip';
 
 interface OtherScreenProps {
@@ -30,16 +31,16 @@ export function OtherScreen({
   arrivals,
   onResume,
 }: OtherScreenProps) {
+  const banner = screen !== 'reports' && !!arrivals?.banner.length;
   return (
     <>
       <SosStrip screen={screen} sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
       {/* The Reports screen lists what is new, so it does not announce it (as on the desktop). */}
-      <SecondaryAlerts
-        compact
-        arrivals={screen === 'reports' ? undefined : arrivals}
-        status={status}
-        onResume={onResume}
-      />
+      {(banner || status === 'paused') && (
+        <div className={`${styles.strip} ${styles.alerts}`}>
+          <SecondaryAlerts compact arrivals={banner ? arrivals : undefined} status={status} onResume={onResume} />
+        </div>
+      )}
       {content}
     </>
   );
