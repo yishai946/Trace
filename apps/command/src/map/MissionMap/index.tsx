@@ -96,7 +96,7 @@ export function MissionMap({
   const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
-  const { tool, toolRef, changeTool, measurePoints, onMeasureRef, onDrawnRef } = useMapTool(onPolygonDrawn);
+  const { tool, toolRef, changeTool, measurePoints, crossing, drawCallbacks } = useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   useLayoutEffect(() => {
@@ -135,7 +135,7 @@ export function MissionMap({
       });
 
       created.once('load', () => {
-        const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef });
+        const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, ...drawCallbacks });
         drawRef.current = draw;
         setReady(true);
       });
@@ -194,6 +194,7 @@ export function MissionMap({
         tool={tool}
         measurePoints={measurePoints}
         editing={!!editing}
+        crossing={crossing}
         satelliteFailed={satelliteFailed}
         locationFailed={locationFailed}
       />
