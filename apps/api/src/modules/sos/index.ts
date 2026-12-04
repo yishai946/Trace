@@ -15,11 +15,11 @@ export const sosRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) =
         tags: ['sos'],
         summary: 'Activate an SOS (UC-F13)',
         description:
-          'A searcher in the mission whose activity has not ended, in any mission state. It goes to the commander and ' +
+          'A searcher in the mission whose activity has not ended, in a mission that has not ended. It goes to the commander and ' +
           'to the searchers assigned to the sender’s polygon (decision 98). Without a location the last known position ' +
           'is used, and those searchers also get a push, so it reaches them with the app in the background. An SOS ' +
           'that is already active is returned with 200 and nothing is sent again. Returns 400 ' +
-          'VALIDATION_ERROR, 403 FORBIDDEN (the commander, or no profile), 404 NOT_FOUND, 409 PARTICIPATION_ENDED.',
+          'VALIDATION_ERROR, 403 FORBIDDEN (the commander, or no profile), 404 NOT_FOUND, 409 PARTICIPATION_ENDED or MISSION_ENDED.',
         params: MissionParams,
         body: CreateSosBody,
         response: { 200: Sos, 201: Sos, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },

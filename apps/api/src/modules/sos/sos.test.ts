@@ -292,14 +292,23 @@ describe('SOS (UC-F13)', () => {
     expect(published).toEqual([]);
   });
 
-  it('works in a paused or ended mission while the activity goes on', async () => {
+  it('works in a paused mission', async () => {
     await setMission('paused');
     expect((await activate()).statusCode).toBe(201);
-    await ctx.db.delete(sosAlerts);
-    await setMission('ended_stopped');
+  });
+
+  it.each(['ended_located', 'ended_stopped'] as const)('refuses it in a mission that ended (%s)', async (status) => {
+    await setMission(status);
     const res = await activate();
-    expect(res.statusCode).toBe(201);
-    const { id } = Sos.parse(res.json());
+    expect(res.statusCode).toBe(409);
+    expect(ApiError.parse(res.json()).error.code).toBe('MISSION_ENDED');
+    expect(await ctx.db.select().from(sosAlerts)).toEqual([]);
+    expect(published).toEqual([]);
+  });
+
+  it('lets the commander close an SOS that was open when the mission ended', async () => {
+    const { id } = Sos.parse((await activate()).json());
+    await setMission('ended_stopped');
     expect((await close(id, commanderUser)).statusCode).toBe(200);
     expect(await list()).toHaveLength(1);
   });

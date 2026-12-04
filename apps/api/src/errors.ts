@@ -23,6 +23,9 @@ export const forbidden = () => new AppError(403, 'FORBIDDEN', 'You are not allow
 export const missionEnded = (message: string) => new AppError(409, 'MISSION_ENDED', message);
 export const participationEnded = (message = 'The activity in this mission has ended') =>
   new AppError(409, 'PARTICIPATION_ENDED', message);
+/** The mission cannot end while these searchers have not ended their activity. */
+export const searchersInField = (searchers: Array<{ callsign: number; name: string }>) =>
+  new AppError(409, 'SEARCHERS_IN_FIELD', 'Searchers are still in the field', { searchers });
 export const unsupportedPhoto = (message = 'The photo must be a JPEG, PNG or WebP image') =>
   new AppError(415, 'UNSUPPORTED_PHOTO', message);
 

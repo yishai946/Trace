@@ -6,9 +6,6 @@ import { AppError } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
 import { endMission } from './missions.end';
 
-/** What the searchers read when the mission ends as located. */
-const LOCATED_MESSAGE = 'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש, וכשתסיימו לחזור מהשטח לחצו "סיימתי פעילות".';
-
 /** A phone clock may run a little ahead; a located time later than this from now is refused. */
 const CLOCK_SKEW_MS = 5 * 60_000;
 
@@ -31,7 +28,6 @@ export async function endMissionLocated(deps: ServiceDeps, input: EndInput): Pro
     missionId,
     commander,
     outcome: 'located',
-    message: LOCATED_MESSAGE,
     allowed: canEndMissionLocated,
     set: {
       status: 'ended_located',
