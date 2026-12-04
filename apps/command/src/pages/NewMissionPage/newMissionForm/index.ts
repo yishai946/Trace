@@ -1,4 +1,5 @@
 import type { LngLat } from '@trace/geo';
+import { israelDateTimeToIso } from '@trace/domain';
 import type { CreateMissionBody } from '@trace/schemas';
 import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
 
@@ -77,7 +78,7 @@ export function toCreateBody(form: NewMissionForm): CreateMissionBody {
     name: missionName(form),
     missingPerson: toMissingPerson(form),
     rallyPoint: { type: 'Point', coordinates: form.rally },
-    lkp: { position: { type: 'Point', coordinates: form.lkp }, observedAt: new Date(form.lkpObservedAt).toISOString() },
+    lkp: { position: { type: 'Point', coordinates: form.lkp }, observedAt: israelDateTimeToIso(form.lkpObservedAt) },
   };
 }
 

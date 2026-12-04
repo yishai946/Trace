@@ -1,4 +1,4 @@
-import { localDateTimeOf } from '@trace/domain';
+import { israelDateTimeOf, israelDateTimeToIso } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { CreateSightingBody, SightingSource } from '@trace/schemas';
 
@@ -22,8 +22,8 @@ export const MESSAGES = {
 
 export const emptyForm: SightingForm = { source: null, position: null, observedAt: '', description: '' };
 
-/** The local date and time as the date field holds it, to the minute. */
-export const nowLocal = (date = new Date()) => localDateTimeOf(date);
+/** The date and time in Israel as the date field holds it, to the minute. */
+export const nowLocal = (date = new Date()) => israelDateTimeOf(date);
 
 /** The fields to fix before the sighting can be saved. */
 export function validate(form: SightingForm): SightingFormErrors {
@@ -40,7 +40,7 @@ export function toCreateBody(form: SightingForm): CreateSightingBody {
     throw new Error('A sighting needs a location, time and source');
   return {
     position: { type: 'Point', coordinates: form.position },
-    observedAt: new Date(form.observedAt).toISOString(),
+    observedAt: israelDateTimeToIso(form.observedAt),
     source: form.source,
     description: form.description.trim(),
   };

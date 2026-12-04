@@ -12,6 +12,13 @@ describe('DateTimeField', () => {
     expect(onChange).toHaveBeenCalledWith('2026-10-03T11:21');
   });
 
+  it('reads the time left to right: hour first, then minute, so 22:09 is not shown as 09:22', () => {
+    render(<DateTimeField label="זמן היעלמות" value="2026-10-03T22:09" onChange={() => {}} />);
+    const time = within(screen.getByRole('group', { name: /^שעה,/ }));
+    expect(time.getAllByRole('spinbutton').map((s) => s.textContent)).toEqual(['22', '09']);
+    expect(screen.getByRole('group', { name: /^שעה,/ })).toHaveAttribute('dir', 'ltr');
+  });
+
   it('has a date field and a time field side by side, each with its own label', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} />);
     expect(screen.getByRole('group', { name: 'זמן היעלמות' })).toBeInTheDocument();

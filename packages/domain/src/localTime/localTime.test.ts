@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockOf, localDateTimeOf, padNumber } from './index';
+import { clockOf, israelDateTimeOf, israelDateTimeToIso, localDateTimeOf, padNumber } from './index';
 
 describe('padNumber', () => {
   it('pads to two digits by default', () => {
@@ -28,5 +28,29 @@ describe('localDateTimeOf', () => {
     const date = new Date(2026, 0, 1, 0, 0);
     date.setFullYear(99);
     expect(localDateTimeOf(date)).toBe('0099-01-01T00:00');
+  });
+});
+
+describe('israelDateTimeOf', () => {
+  it('gives the Israel wall clock whatever the device zone is', () => {
+    expect(israelDateTimeOf(new Date('2026-12-04T22:00:00Z'))).toBe('2026-12-05T00:00');
+    expect(israelDateTimeOf(new Date('2026-07-04T20:09:00Z'))).toBe('2026-07-04T23:09');
+  });
+});
+
+describe('israelDateTimeToIso', () => {
+  it('reads a wall clock as Israel time, winter and summer', () => {
+    expect(israelDateTimeToIso('2026-12-05T00:00')).toBe('2026-12-04T22:00:00.000Z');
+    expect(israelDateTimeToIso('2026-07-04T23:09')).toBe('2026-07-04T20:09:00.000Z');
+  });
+
+  it('round-trips with israelDateTimeOf', () => {
+    const iso = '2026-03-27T00:30:00.000Z';
+    expect(israelDateTimeToIso(israelDateTimeOf(new Date(iso)))).toBe(iso);
+  });
+
+  it('throws for an invalid value', () => {
+    expect(() => israelDateTimeToIso('')).toThrow(RangeError);
+    expect(() => israelDateTimeToIso('nope')).toThrow(RangeError);
   });
 });
