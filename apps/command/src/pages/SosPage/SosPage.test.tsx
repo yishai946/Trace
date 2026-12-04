@@ -53,6 +53,28 @@ describe('SosPage', () => {
     expect(history.textContent).toContain('מנהל (מנהל מסע)');
   });
 
+  it('shows an SOS the sender closed as cancelled, not as closed by a searcher', () => {
+    const cancelled = { ...sosClosed, closedBy: { role: 'searcher' as const, name: 'מיכל פרץ' } };
+    renderPage({ sos: [sosActive, cancelled] });
+    const history = screen.getByRole('region', { name: /היסטוריית SOS/ });
+    expect(within(history).getByText('בוטל')).toBeTruthy();
+    expect(history.textContent).toContain('בוטל על ידי השולח');
+    expect(history.textContent).not.toContain('(מחפש שטח)');
+  });
+
+  it('tells the commander who gets the closing update', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
+    const dialog = screen.getByRole('dialog', { name: 'אישור סגירת SOS של דנה כהן' });
+    expect(dialog.textContent).toContain('דנה כהן ו-3 מחפשים בפוליגון ואדי צפוני יקבלו עדכון');
+  });
+
+  it('names only the sender when the SOS went to nobody else', () => {
+    renderPage({ sos: [{ ...sosActive, recipientCount: 0 }] });
+    fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
+    expect(screen.getByRole('dialog').textContent).toContain('דנה כהן יקבל עדכון סגירה.');
+  });
+
   it('closes the SOS only after the commander confirms', () => {
     const { onClose } = renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'סגור SOS…' }));
