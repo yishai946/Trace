@@ -17,6 +17,8 @@ export function useConsoleNav() {
   const [view, setViewState] = useState<MissionView>('map');
   /** The report open in the Reports page; the alert and the map symbols open it. */
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  /** The polygon selected on the map (its Inspector is open); the search areas page opens it. */
+  const [selectedPolygonId, setSelectedPolygonId] = useState<string | null>(null);
   /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
   const [selectedSearcherId, setSelectedSearcherId] = useState<string | null>(null);
 
@@ -34,6 +36,8 @@ export function useConsoleNav() {
     view,
     selectedReportId,
     selectedSearcherId,
+    selectedPolygonId,
+    setSelectedPolygonId,
     setSelectedSearcherId,
     setView,
     setSelectedReportId,
@@ -44,6 +48,7 @@ export function useConsoleNav() {
       setViewState('map');
       setSelectedReportId(null);
       setSelectedSearcherId(null);
+      setSelectedPolygonId(null);
       setPanel(null);
       setCreatedNotice(null);
     },
@@ -63,6 +68,12 @@ export function useConsoleNav() {
     /** Shows a searcher's panel on the map. */
     openSearcher: (id: string) => {
       setSelectedSearcherId(id);
+      setView('map');
+    },
+    /** Selects a polygon on the map, in place of an open searcher panel. */
+    openPolygon: (id: string) => {
+      setSelectedPolygonId(id);
+      setSelectedSearcherId(null);
       setView('map');
     },
     /** Opens the mission control over the map, where the commander verifies and ends the mission (UC-C16). */

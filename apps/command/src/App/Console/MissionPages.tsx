@@ -1,7 +1,7 @@
 import { canEndMissionLocated } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { Mission } from '@trace/schemas';
+import type { Mission, MissionPolygon } from '@trace/schemas';
 import { JoinCodePanel } from '../../mission/JoinCodePanel';
 import { MissionLayout } from '../../mission/MissionLayout';
 import { MessagesPage } from '../../pages/MessagesPage';
@@ -12,6 +12,7 @@ import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
 import { PageSosAlert } from './PageSosAlert';
+import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
@@ -26,11 +27,18 @@ interface MissionPagesProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
 /** The number on the SOS item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
 const sosCount = (sos: MissionData['sos']) =>
   sos.isError ? null : (sos.data?.filter((s) => s.status === 'active').length ?? 0);
+
+/** The numbers after the navigation labels: New reports and active SOS. */
+const navCounts = (data: MissionData) => ({
+  reports: data.reports.data?.filter((r) => r.status === 'new').length ?? 0,
+  sos: sosCount(data.sos),
+});
 
 /** The searchers whose SOS is active. */
 const activeSosParticipantIds = (sos: MissionData['sos']['data']) =>
@@ -47,6 +55,7 @@ export function MissionPages({
   sosActions,
   searcherActions,
   messageSending,
+  onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
@@ -55,10 +64,7 @@ export function MissionPages({
       missionName={mission.name}
       view={view}
       onNavigate={nav.setView}
-      counts={{
-        reports: data.reports.data?.filter((r) => r.status === 'new').length ?? 0,
-        sos: sosCount(data.sos),
-      }}
+      counts={navCounts(data)}
       alert={<PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />}
       sidePanel={
         <SearchersByPolygon
@@ -75,6 +81,7 @@ export function MissionPages({
         nav.panel === 'join' && <JoinCodePanel mission={mission} onClose={() => nav.setPanelOpen('join', false)} />
       }
     >
+      {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersPage
           participants={data.participants.data}

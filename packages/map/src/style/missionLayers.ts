@@ -16,7 +16,7 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       type: 'fill',
       source: SOURCE.polygons,
       paint: {
-        'fill-color': ['match', status, 'active', c.accent, c.inkMuted],
+        'fill-color': ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
         'fill-opacity': ['match', status, 'active', 0.18, 'completed', 0.12, 0],
       },
     },
@@ -24,14 +24,14 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       id: 'mission-coverage',
       type: 'fill',
       source: SOURCE.coverage,
-      paint: { 'fill-color': ['match', status, 'completed', c.inkMuted, c.accent], 'fill-opacity': 0.32 },
+      paint: { 'fill-color': ['match', status, 'completed', c.success, c.accent], 'fill-opacity': 0.32 },
     },
     {
       id: 'mission-polygon-line',
       type: 'line',
       source: SOURCE.polygons,
       paint: {
-        'line-color': ['match', status, 'active', c.accent, 'completed', c.inkMuted, c.ink],
+        'line-color': ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
         'line-width': ['case', ['get', 'selected'], 2.8, ['match', status, 'active', 2.2, 1.6]],
         'line-dasharray': ['match', status, 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
       },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextPolygonName, polygonStatusChange } from '.';
+import { nextPolygonName, polygonDisplayStatus, polygonStatusChange } from '.';
 
 describe('nextPolygonName', () => {
   it('starts at פוליגון 1', () => {
@@ -29,5 +29,19 @@ describe('polygonStatusChange', () => {
   it('does nothing when the polygon is already there', () => {
     expect(polygonStatusChange('completed', 'completed')).toBe('unchanged');
     expect(polygonStatusChange('active', 'active')).toBe('unchanged');
+  });
+});
+
+describe('polygonDisplayStatus', () => {
+  it('keeps completed whatever the assignment', () => {
+    expect(polygonDisplayStatus('completed', 0)).toBe('completed');
+    expect(polygonDisplayStatus('completed', 2)).toBe('completed');
+  });
+
+  it('is active while someone is assigned and unassigned otherwise, whatever the stored status', () => {
+    expect(polygonDisplayStatus('active', 0)).toBe('unassigned');
+    expect(polygonDisplayStatus('unassigned', 1)).toBe('active');
+    expect(polygonDisplayStatus('active', 3)).toBe('active');
+    expect(polygonDisplayStatus('unassigned', 0)).toBe('unassigned');
   });
 });

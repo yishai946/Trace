@@ -4,9 +4,8 @@ import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, 
 import { isMissionEnded } from '@trace/domain';
 import type { ReactNode } from 'react';
 import { MissionMap, type MapFocus } from '../../map/MissionMap';
-import { usePolygonEdit } from './usePolygonEdit';
-import { RallyPointSlot } from './RallyPointSlot';
-import { MissionControlSlot } from './MissionControlSlot';
+import { CornerSlots } from './CornerSlots';
+import { usePolygonEdit, type PolygonSelection } from './usePolygonEdit';
 import { SearcherSlot } from './SearcherSlot';
 import { useSlotSelection } from './useSlotSelection';
 import { addActions } from './addActions';
@@ -37,6 +36,8 @@ interface MissionWorkspaceProps {
   onOpenReport: (id: string) => void;
   /** The searcher whose panel is open (UC-C10), or null; a click on a searcher symbol selects one. */
   selectedSearcherId: string | null;
+  /** The polygon whose Inspector is open, and how to select another or none. */
+  polygonSelection: PolygonSelection;
   onSelectSearcher: (id: string | null) => void;
   /** The alerts floating over the map; the phone shows its own under the top bar. */
   alerts: ReactNode;
@@ -74,6 +75,7 @@ export function MissionWorkspace({
   onOpenReport,
   selectedSearcherId,
   onSelectSearcher,
+  polygonSelection,
   alerts,
   summary,
   sightingsLoading,
@@ -88,7 +90,7 @@ export function MissionWorkspace({
   onControlClose,
   onPlaceFound,
 }: MissionWorkspaceProps) {
-  const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants });
+  const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
   const rally = useRallyPointEdit(mission, online);
   const control = useEndLocated(mission, online);
@@ -141,25 +143,17 @@ export function MissionWorkspace({
 
       {alerts}
 
-      {rallyOpen && (
-        <RallyPointSlot
-          mission={mission}
-          provider={provider}
-          rally={rally}
-          onPlaceFound={onPlaceFound}
-          onClose={onRallyClose}
-        />
-      )}
-
-      {controlOpen && (
-        <MissionControlSlot
-          mission={mission}
-          provider={provider}
-          control={control}
-          onPlaceFound={onPlaceFound}
-          onClose={onControlClose}
-        />
-      )}
+      <CornerSlots
+        mission={mission}
+        provider={provider}
+        rally={rally}
+        control={control}
+        rallyOpen={rallyOpen}
+        controlOpen={controlOpen}
+        onPlaceFound={onPlaceFound}
+        onRallyClose={onRallyClose}
+        onControlClose={onControlClose}
+      />
 
       <SearcherSlot
         panel={searcherPanel}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Tooltip, TooltipTrigger, type Placement } from 'react-aria-components';
-import styles from './ToolButton.module.css';
+import styles from './Tip.module.css';
 
 interface TipProps {
   /** What the button does, shown on hover and focus. */
@@ -10,7 +10,7 @@ interface TipProps {
   children: ReactNode;
 }
 
-/** A label that appears when a map tool is hovered or focused. */
+/** A label that appears when an icon button (a map tool, a panel action) is hovered or focused. */
 export function Tip({ label, placement = 'top', children }: TipProps) {
   return (
     <TooltipTrigger delay={300} closeDelay={0}>

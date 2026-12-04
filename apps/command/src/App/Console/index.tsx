@@ -5,6 +5,7 @@ import styles from '../App.module.css';
 import { useSignOut } from '../../auth';
 import { ProfileMenu } from '../../components/ProfileMenu';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
+import { geometryFocus } from '../../map/focusTargets';
 import type { MapFocus } from '../../map/MissionMap';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
@@ -80,6 +81,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           connected={connected}
           operational={operational}
           phone={phone}
+          onOpenPolygon={(polygon) => {
+            nav.openPolygon(polygon.id);
+            setFocus(geometryFocus(polygon.geometry));
+          }}
           searcherActions={searcherActions}
           messageSending={messageSending}
           profileMenu={

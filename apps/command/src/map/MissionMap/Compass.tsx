@@ -1,5 +1,5 @@
 import { Button } from 'react-aria-components';
-import { Tip } from '../ToolButton/Tip';
+import { Tip } from '../../components/Tip';
 import styles from './MissionMap.module.css';
 
 interface CompassProps {
