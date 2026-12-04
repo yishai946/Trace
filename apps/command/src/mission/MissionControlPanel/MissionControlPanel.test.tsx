@@ -206,6 +206,13 @@ describe('MissionControlPanel: pause and resume (UC-C15)', () => {
     expect(onPause).toHaveBeenCalledTimes(1);
   });
 
+  it('tells searchers to return to the rally point in Hebrew', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('לחזור לנקודת הכינוס');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Rally Point');
+  });
+
   it('does not pause when the commander cancels', () => {
     const { onPause } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));

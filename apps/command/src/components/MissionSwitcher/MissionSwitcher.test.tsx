@@ -54,7 +54,7 @@ describe('MissionSwitcher', () => {
     const items = screen.getAllByRole('menuitemradio');
     expect(items[0]).toHaveTextContent(mission.joinCode);
     expect(items[1]).toHaveTextContent('ZZ-999');
-    expect(items[0].textContent).not.toBe(items[1].textContent);
+    expect(items.map((item) => item.textContent)).toHaveLength(new Set(items.map((item) => item.textContent)).size);
   });
 
   it('keeps the list short when every missing person is different', () => {

@@ -39,7 +39,7 @@ export function PauseCard({ status, busy, offline, onPause, onResume }: PauseCar
                     להשהות את החיפוש?
                   </Heading>
                   <p className={styles.hint}>
-                    המחפשים יקבלו הודעה לחזור ל־Rally Point. המעקב הבטיחותי נמשך, ולא ניתן יהיה להצטרף או לערוך
+                    המחפשים יקבלו הודעה לחזור לנקודת הכינוס. המעקב הבטיחותי נמשך, ולא ניתן יהיה להצטרף או לערוך
                     פוליגונים עד החידוש.
                   </p>
                   <span className={styles.actions}>
