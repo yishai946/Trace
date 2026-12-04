@@ -1,49 +1,27 @@
-/* The veil, panel and join code column sit above the map and its controls (attribution), under the app bar. */
-
-/* Dims the live map behind the details, as in wireframe Cd05 (map-ground at 82%). It also keeps clicks off the map. */
-.veil {
-  position: absolute;
-  inset: 0;
-  background-color: var(--map-ground);
-  opacity: 0.82;
-  z-index: 2;
-}
-
-/* The details panel, between the start edge and the join code column (Cd05). */
+/* The details and the column beside them sit in the page beside the navigation, as every page does (wireframe Cd05). */
 .panel {
-  position: absolute;
-  top: calc(var(--space-6) * 2 + var(--header-h));
-  bottom: var(--space-6);
-  inset-inline-start: var(--space-6);
-  inset-inline-end: calc(var(--space-6) * 2 + var(--panel-end-w));
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
-  z-index: 3;
 }
 
 .side {
-  position: absolute;
-  top: calc(var(--space-6) * 2 + var(--header-h));
-  bottom: var(--space-6);
-  inset-inline-end: var(--space-6);
-  z-index: 3;
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--space-6);
   width: var(--panel-end-w);
+  min-height: 0;
   overflow-y: auto;
 }
 
 @media (width < 900px) {
-  .panel {
-    inset-inline-end: var(--space-6);
-  }
-
   .side {
     display: none;
   }

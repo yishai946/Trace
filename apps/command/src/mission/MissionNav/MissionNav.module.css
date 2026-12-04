@@ -10,11 +10,85 @@
   box-shadow: var(--shadow-panel);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .label {
+  flex: 1;
+  min-width: 0;
   padding-block: var(--space-5) var(--space-2);
   padding-inline: var(--space-5);
+  overflow: hidden;
   color: var(--ink-muted);
   font: var(--text-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The collapse toggle: an icon button at the end of the head. */
+.toggle {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.toggle[data-hovered] {
+  background-color: var(--surface-hover);
+  color: var(--ink);
+}
+
+.toggle[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Between the pages and the mission's own views. */
+.divider {
+  height: 1px;
+  margin-block: var(--space-2);
+  background-color: var(--border-subtle);
+}
+
+/* Collapsed: icons only; the count becomes a dot at the icon's corner. */
+.nav[data-collapsed] .item {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+  inline-size: var(--control-h);
+}
+
+.nav[data-collapsed] .text {
+  display: none;
+}
+
+.nav[data-collapsed] .count {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  margin: 0;
+  font-size: 10px;
+}
+
+.nav[data-collapsed] .head {
+  justify-content: center;
 }
 
 .item {

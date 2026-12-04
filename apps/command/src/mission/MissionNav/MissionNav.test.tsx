@@ -37,7 +37,7 @@ describe('MissionNav', () => {
     const onNavigate = vi.fn();
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names).toEqual(['לוח מבצעי', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
+    expect(names.slice(0, 7)).toEqual(['לוח מבצעי', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
     fireEvent.click(screen.getByRole('link', { name: 'דיווחים' }));
     expect(onNavigate).toHaveBeenLastCalledWith('reports');
   });
@@ -72,5 +72,42 @@ describe('MissionNav', () => {
     expect(screen.getByRole('link', { name: 'אזורי חיפוש' }).getAttribute('aria-current')).toBe('page');
     fireEvent.click(screen.getByRole('link', { name: 'אזורי חיפוש' }));
     expect(onNavigate).toHaveBeenLastCalledWith('polygons');
+  });
+
+  it('lists the rally point, control, details and join code after the pages, and opens them like pages', () => {
+    const onNavigate = vi.fn();
+    const { rerender } = render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
+    const names = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(names.slice(7)).toEqual(['נקודת כינוס', 'בקרת מסע', 'פרטי מסע', 'קוד הצטרפות']);
+    for (const [name, view] of [
+      ['נקודת כינוס', 'rally'],
+      ['בקרת מסע', 'control'],
+      ['פרטי מסע', 'details'],
+      ['קוד הצטרפות', 'join'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('link', { name }));
+      expect(onNavigate).toHaveBeenLastCalledWith(view);
+      rerender(<MissionNav missionName="מסע 0412" view={view} onNavigate={onNavigate} />);
+      expect(screen.getByRole('link', { name }).getAttribute('aria-current')).toBe('page');
+      expect(screen.getByRole('link', { name: 'לוח מבצעי' }).getAttribute('aria-current')).toBeNull();
+    }
+  });
+
+  it('collapses to icons: every link keeps its name and the toggle says what it does', () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(
+      <MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} collapsed={false} onToggleCollapsed={onToggle} />,
+    );
+    const collapse = screen.getByRole('button', { name: 'כיווץ התפריט' });
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(collapse);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} collapsed onToggleCollapsed={onToggle} />,
+    );
+    expect(screen.getByRole('button', { name: 'הרחבת התפריט' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('link', { name: 'ציר זמן' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toHaveAttribute('data-collapsed', 'true');
   });
 });
