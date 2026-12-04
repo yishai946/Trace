@@ -15,7 +15,10 @@ import { alertFromEvent } from '../alerts/fromEvent';
 import { useAlerts } from '../alerts';
 import { apiBaseUrl } from '../api';
 import { useNotificationCenter } from '../notifications/center';
+import { announceMissionChanges, announceParticipationChange } from '../notifications/catchUp';
 import { notificationsFromEvent } from '../notifications/fromEvent';
+import { missionBaseline } from '../notifications/missed';
+import { forgetRestored, restoreNotifications } from '../notifications/persistence';
 import { fetchOwnParticipation, missionKeys } from '../mission/queries';
 import { upsertMessage } from '../messages/messageList';
 import { useSession } from '../state/session';
@@ -72,7 +75,11 @@ function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, missionBef
   };
   const alert = alertFromEvent(event, context);
   if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);
-  else if (alert) useAlerts.getState().dismiss(alert.dismiss);
+  else if (alert) {
+    useAlerts.getState().dismiss(alert.dismiss);
+    // What the alert announced is over (a closed SOS): its notification is handled.
+    useNotificationCenter.getState().handle(alert.dismiss);
+  }
   const notifications = notificationsFromEvent(event, {
     ...context,
     now: new Date().toISOString(),
@@ -81,6 +88,10 @@ function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, missionBef
     missionStatus: missionBefore?.status,
   });
   for (const notification of notifications) useNotificationCenter.getState().add(notification);
+  // What the phone knows of the mission now: the next read tells what changed after this.
+  const missionAfter = queryClient.getQueryData<Mission>(missionKeys.mission(event.missionId));
+  if (missionAfter && MISSION_EVENTS.has(event.type))
+    useNotificationCenter.getState().setBaseline(missionBaseline(missionAfter));
 }
 
 /** Applies a mission event to the cached data, so the screens and the map change at once. */
@@ -138,13 +149,15 @@ export function useMissionLive(): void {
   const missionId = useSession((s) => s.missionId);
 
   // What was announced about a mission is not shown over another (a token refresh keeps it: nothing replays it).
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // The saved notifications are read again for the next mission, or when this one is shown again.
+    if (missionId) void restoreNotifications(missionId);
+    return () => {
       useAlerts.getState().clearMission();
+      forgetRestored();
       useNotificationCenter.getState().clearMission();
-    },
-    [missionId],
-  );
+    };
+  }, [missionId]);
 
   useEffect(() => {
     if (!token || !missionId || !apiBaseUrl) return;
@@ -166,7 +179,12 @@ export function useMissionLive(): void {
     // The updates the commander made while the phone was away; events sent meanwhile are not replayed.
     const download = () => {
       if (closed) return;
-      void queryClient.invalidateQueries({ queryKey: missionKeys.mission(missionId) });
+      const missionRead = queryClient.invalidateQueries({ queryKey: missionKeys.mission(missionId) });
+      // What the commander did while the phone was away (a pause, an end, a new LKP) is told once it is read.
+      void Promise.all([restoreNotifications(missionId), missionRead]).then(
+        () => !closed && announceMissionChanges(queryClient, missionId, new Date().toISOString()),
+        () => undefined,
+      );
       // Edits made while the phone was offline are not replayed: bring the saved package up to date (UC-F03).
       refreshPackage();
       // An SOS sent or closed while away is not replayed either.
@@ -179,7 +197,9 @@ export function useMissionLive(): void {
       fetchOwnParticipation(missionId, token).then(
         (own) => {
           const current = !closed && seen === participationEvents && useSession.getState().missionId === missionId;
-          if (current) useSession.getState().updateParticipation(own);
+          if (!current) return;
+          announceParticipationChange(queryClient, missionId, own, new Date().toISOString());
+          useSession.getState().updateParticipation(own);
         },
         () => undefined,
       );

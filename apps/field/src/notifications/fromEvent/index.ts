@@ -36,11 +36,14 @@ const ASSIGNMENT_TITLES: Record<AssignmentNotice['kind'], string> = {
 };
 
 /** The commander assigned, moved, resumed or ended the searcher (UC-C09, UC-C15, UC-C18). */
-function fromParticipation(event: MissionEvent, ctx: NotificationContext): FieldNotification[] {
-  if (event.type !== 'participant.updated') return [];
-  const { id, callsign, status, polygonId, taskStatus } = event.participant;
+export function participationNotifications(
+  before: OwnParticipation | null | undefined,
+  after: OwnParticipation,
+  ctx: Pick<NotificationContext, 'now' | 'selfFinishing' | 'cachedPolygons'>,
+): FieldNotification[] {
+  const { id, callsign, status, polygonId, taskStatus } = after;
   const notice = nextNotice({
-    before: ctx.participation ?? null,
+    before: before ?? null,
     after: { id, callsign, status, polygonId, taskStatus },
     current: null,
     selfFinishing: ctx.selfFinishing,
@@ -65,6 +68,12 @@ function fromParticipation(event: MissionEvent, ctx: NotificationContext): Field
   ];
 }
 
+function fromParticipation(event: MissionEvent, ctx: NotificationContext): FieldNotification[] {
+  return event.type === 'participant.updated'
+    ? participationNotifications(ctx.participation, event.participant, ctx)
+    : [];
+}
+
 const MISSION_CHANGES: Partial<Record<MissionStatus, { title: string; text: string }>> = {
   paused: { title: 'המסע הושהה', text: 'המנהל השהה את המסע. החיפוש יימשך כשיחודש.' },
   ended_located: { title: 'המסע הסתיים: הנעדר אותר', text: 'המנהל סיים את המסע כי הנעדר אותר.' },
@@ -72,13 +81,21 @@ const MISSION_CHANGES: Partial<Record<MissionStatus, { title: string; text: stri
 };
 
 /** The commander paused, resumed, ended or stopped the mission (UC-C15, UC-C16, UC-C17). */
-function fromMissionStatus(event: MissionEvent, ctx: NotificationContext): FieldNotification[] {
-  if (event.type !== 'mission.updated' || ctx.missionStatus === undefined) return [];
-  const { status } = event.mission;
-  if (status === ctx.missionStatus) return [];
+export function missionStatusNotifications(
+  before: MissionStatus | undefined,
+  status: MissionStatus,
+  now: string,
+): FieldNotification[] {
+  if (before === undefined || status === before) return [];
   const change = status === 'active' ? { title: 'המסע חודש', text: 'המנהל חידש את המסע.' } : MISSION_CHANGES[status];
   if (!change) return [];
-  return [{ id: `mission-${status}@${ctx.now}`, kind: 'mission', ...change, href: routes.map, occurredAt: ctx.now }];
+  return [{ id: `mission-${status}@${now}`, kind: 'mission', ...change, href: routes.map, occurredAt: now }];
+}
+
+function fromMissionStatus(event: MissionEvent, ctx: NotificationContext): FieldNotification[] {
+  return event.type === 'mission.updated'
+    ? missionStatusNotifications(ctx.missionStatus, event.mission.status, ctx.now)
+    : [];
 }
 
 /**
