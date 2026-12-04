@@ -54,7 +54,6 @@ export function MissionDetailsPage({
 
   return (
     <>
-      <div className={styles.veil} aria-hidden="true" />
       <Form className={styles.panel} aria-label="פרטי מסע ונעדר" onSubmit={submit} validationBehavior="aria">
         <DetailsHead
           readOnly={readOnly}
