@@ -147,7 +147,7 @@ describe('describeEvent', () => {
 
   it('words finishing a search, a rename, an assignment, a join, an end of activity and a message', () => {
     expect(text(eventSamples['search.finished'])).toBe('[7] אלון שגיא סיים חיפוש בחורשת אורנים');
-    expect(text(eventSamples['polygon.renamed'])).toBe('שם הפוליגון שונה מ-פוליגון 1 ל-ואדי צפוני');
+    expect(text(eventSamples['polygon.renamed'])).toBe('שם הפוליגון "פוליגון 1" שונה ל"ואדי צפוני"');
     expect(text(eventSamples['participant.assigned'])).toBe('[7] אלון שגיא הועבר מחורשת אורנים לואדי צפוני');
     const first = withDetails(eventSamples['participant.assigned'], {
       polygonId: 'p',

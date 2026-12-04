@@ -70,7 +70,7 @@ export function describeActivity(event: ActivityEvent): EventView {
       return view('חיפוש', [...by, `סיים חיפוש ב${event.subject.label ?? ''}`]);
     }
     case 'polygon.renamed':
-      return view('פוליגון', [`שם הפוליגון שונה מ-${event.details.previousName} ל-${event.subject.label ?? ''}`]);
+      return view('פוליגון', [`שם הפוליגון "${event.details.previousName}" שונה ל"${event.subject.label ?? ''}"`]);
     case 'message.sent': {
       const { urgency, recipients } = event.details;
       return view(
