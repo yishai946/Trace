@@ -111,8 +111,18 @@
   font: var(--text-meta);
 }
 
+.unit[data-tone='sos'] {
+  border: 2px solid var(--danger-border);
+  background-color: var(--danger-tint);
+}
+
+.unit[data-tone='sos'] .name {
+  font-weight: 700;
+}
+
 .unit[data-tone='sos'] .status {
-  color: var(--danger);
+  color: var(--danger-ink);
+  font-weight: 700;
 }
 
 .unit[data-tone='waiting'] .status {

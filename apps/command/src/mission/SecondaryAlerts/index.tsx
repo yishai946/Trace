@@ -26,7 +26,12 @@ export function SecondaryAlerts({ arrivals, status, onResume, compact }: Seconda
   return (
     <>
       {arrivals && (
-        <ArrivalAlert arrivals={arrivals.banner} onOpen={arrivals.onOpen} onDismiss={arrivals.onDismiss} compact={compact} />
+        <ArrivalAlert
+          arrivals={arrivals.banner}
+          onOpen={arrivals.onOpen}
+          onDismiss={arrivals.onDismiss}
+          compact={compact}
+        />
       )}
       {status && <PausedAlert status={status} onResume={onResume} compact={compact} />}
     </>

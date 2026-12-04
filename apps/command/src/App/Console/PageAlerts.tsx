@@ -26,7 +26,9 @@ export function PageAlerts({
   if (view === 'map') return null;
   return (
     <>
-      {view !== 'sos' && <SosAlert sos={sos.data} failed={sos.isError} onRetry={() => void sos.refetch()} onOpen={onOpenSos} />}
+      {view !== 'sos' && (
+        <SosAlert sos={sos.data} failed={sos.isError} onRetry={() => void sos.refetch()} onOpen={onOpenSos} />
+      )}
       {/* The Reports page lists what is new, so it does not announce it. */}
       <SecondaryAlerts arrivals={view === 'reports' ? undefined : arrivals} status={status} onResume={onResume} />
     </>

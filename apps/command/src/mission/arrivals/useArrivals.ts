@@ -1,7 +1,7 @@
 import type { Report, Sighting } from '@trace/schemas';
 import { useEffect, useMemo, useState } from 'react';
 import { arrivalsOf } from '.';
-import { readSeen, writeSeen } from './seenStore';
+import { useStoredIds } from '../storedIds/useStoredIds';
 
 interface Input {
   missionId: string | undefined;
@@ -17,29 +17,14 @@ interface Input {
  * banner read it. A report is seen once the Reports view shows it; the banner can be closed without that.
  */
 export function useArrivals({ missionId, reports, sightings, viewingReports }: Input) {
-  const [state, setState] = useState(() => ({ missionId, seen: missionId ? readSeen(missionId) : new Set<string>() }));
+  const { ids: seen, add: markSeen } = useStoredIds('seen', missionId);
   // The commander closed the banner at this instant: only newer arrivals show it again (this visit only).
   const [closedAt, setClosedAt] = useState(0);
-  const seen = state.missionId === missionId ? state.seen : new Set<string>();
-
-  const markSeen = (ids: string[]) => {
-    if (!missionId || ids.every((id) => seen.has(id))) return;
-    const next = new Set([...seen, ...ids]);
-    writeSeen(missionId, next);
-    setState({ missionId, seen: next });
-  };
-
-  // A different mission reads its own record.
-  useEffect(() => {
-    if (state.missionId !== missionId) setState({ missionId, seen: missionId ? readSeen(missionId) : new Set() });
-  }, [missionId, state.missionId]);
 
   // Viewing the Reports view is how a report is seen: this synchronizes the stored record with what is on screen.
   useEffect(() => {
-    if (viewingReports && reports && state.missionId === missionId) markSeen(reports.map((r) => r.id));
-    // markSeen is rebuilt on every render and reads the same state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewingReports, reports, missionId, state.missionId]);
+    if (viewingReports && reports) markSeen(reports.map((r) => r.id));
+  }, [viewingReports, reports, markSeen]);
 
   const arrivals = useMemo(
     () => arrivalsOf({ reports: reports ?? [], sightings: sightings ?? [], seen }),

@@ -6,7 +6,11 @@ const none = new Set<string>();
 
 describe('arrivalsOf', () => {
   it('lists New reports and the searchers sightings not yet seen, newest first', () => {
-    const arrivals = arrivalsOf({ reports: [reportLocated, reportFinding, reportHazard], sightings: [sightingC], seen: none });
+    const arrivals = arrivalsOf({
+      reports: [reportLocated, reportFinding, reportHazard],
+      sightings: [sightingC],
+      seen: none,
+    });
     expect(arrivals.map((a) => [a.kind, a.id])).toEqual([
       ['sighting', sightingC.id],
       ['report', reportLocated.id],

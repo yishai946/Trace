@@ -11,7 +11,9 @@ export function withSignsOfLife(participants: Participant[], reports: Report[], 
   let changed = false;
   const result = participants.map((p) => {
     const signs = [
-      ...reports.filter((r) => r.reportedBy.role === 'searcher' && r.reportedBy.callsign === p.callsign).map((r) => r.createdAt),
+      ...reports
+        .filter((r) => r.reportedBy.role === 'searcher' && r.reportedBy.callsign === p.callsign)
+        .map((r) => r.createdAt),
       ...sos.filter((s) => s.sender.participantId === p.id).map((s) => s.activatedAt),
     ];
     const lastUpdateAt = signs.reduce<string | null>(later, p.lastUpdateAt);

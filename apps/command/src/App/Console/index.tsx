@@ -8,9 +8,10 @@ import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import type { MapFocus } from '../../map/MissionMap';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
+import { SosDialog } from '../../mission/SosDialog';
 import { useMissionLive } from '../../realtime';
 import { useTheme } from '../../theme/theme';
-import { connectionOf, useNetwork } from './connection';
+import { connectionOf, isOperational, useNetwork } from './connection';
 import { Desktop } from './Desktop';
 import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
@@ -31,8 +32,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const mission = missions.data?.find((m) => m.id === nav.openId);
   const data = useMissionData(mission?.id, nav.view);
   const live = useMissionLive(mission?.id);
-  /** With a mission open, its map must also be live: actions on data that stopped updating are blocked too. */
-  const operational = connected && (!mission || live === 'live');
+  const operational = isOperational(connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const reportActions = useReportActions(mission, operational);
   const searcherActions = useSearcherActions(mission, operational);
@@ -106,6 +106,8 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           }
         />
       )}
+      {/* On every screen: an SOS must not wait for the commander to look at the right one (UC-C14). */}
+      <SosDialog missionId={shown?.id} sos={shown ? data.sos.data : undefined} onOpen={nav.openSos} />
     </main>
   );
 }

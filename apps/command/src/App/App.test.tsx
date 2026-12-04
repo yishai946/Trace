@@ -154,6 +154,8 @@ describe('App mission details', () => {
   it('keeps the SOS alert on the Messages and Timeline pages, not on the SOS page', async () => {
     renderApp([sosActive]);
     fireEvent.click(await screen.findByText(mission.name));
+    // The window that blocks the screen comes first; the alert stays after it is acknowledged.
+    fireEvent.click(await screen.findByRole('button', { name: 'ראיתי' }));
     fireEvent.click(await screen.findByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /ציר זמן/ }));

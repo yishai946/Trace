@@ -16,6 +16,13 @@ export function phoneAlerts(input: {
   const critical = !isMissionEnded(input.mission.status) && (input.reports ?? []).some(isCriticalReport);
   // Safety continues until Finish Activity, so an active SOS shows in an ended mission too.
   const activeSos = (input.sos ?? []).filter((s) => s.status === 'active').length;
-  const count = [activeSos > 0, input.sosFailed, critical, input.warnings.length > 0, input.arrivals, input.mission.status === 'paused'].filter(Boolean).length;
+  const count = [
+    activeSos > 0,
+    input.sosFailed,
+    critical,
+    input.warnings.length > 0,
+    input.arrivals,
+    input.mission.status === 'paused',
+  ].filter(Boolean).length;
   return { critical, activeSos, count };
 }

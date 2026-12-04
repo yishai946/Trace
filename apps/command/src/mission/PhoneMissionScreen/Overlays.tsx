@@ -38,6 +38,15 @@ interface OverlaysProps {
   onResume?: () => void;
 }
 
+type AlertInputs = Pick<OverlaysProps, 'mission' | 'critical' | 'sos' | 'sosFailed' | 'warnings' | 'arrivals'>;
+
+/** Whether any of the alerts shows now. */
+function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals }: AlertInputs): boolean {
+  const sosActive = (sos ?? []).some((s) => s.status === 'active');
+  const open = [warnings.length > 0, arrivals?.banner.length, mission.status === 'paused', critical, sosActive];
+  return sosFailed || open.some(Boolean);
+}
+
 /** What stacks under the top bar when there is something to say: the critical alert, the safety warning, a notice, the join code, the search. */
 export function Overlays({
   mission,
@@ -58,9 +67,8 @@ export function Overlays({
   arrivals,
   onResume,
 }: OverlaysProps) {
-  const sosActive = (sos ?? []).some((s) => s.status === 'active');
-  const paused = mission.status === 'paused';
-  if (warnings.length === 0 && !arrivals?.banner.length && !paused && !critical && !sosActive && !sosFailed && !notice && !joinOpen && !search) return null;
+  const alerts = hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals });
+  if (!alerts && !notice && !joinOpen && !search) return null;
   return (
     <div className={styles.below}>
       <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />

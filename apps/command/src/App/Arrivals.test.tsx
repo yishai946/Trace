@@ -24,8 +24,10 @@ const json = (body: unknown) => new Response(JSON.stringify(body));
 function renderApp(openMission = mission) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
-    if (url.endsWith('/health')) return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
-    if (url.endsWith('/polygons') || url.endsWith('/timeline') || url.endsWith('/sos')) return Promise.resolve(json([]));
+    if (url.endsWith('/health'))
+      return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
+    if (url.endsWith('/polygons') || url.endsWith('/timeline') || url.endsWith('/sos'))
+      return Promise.resolve(json([]));
     if (url.endsWith('/participants')) return Promise.resolve(json(participants));
     if (url.endsWith('/reports')) return Promise.resolve(json([reportFinding]));
     if (url.endsWith('/sightings')) return Promise.resolve(json([sightingC]));

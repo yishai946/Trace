@@ -25,7 +25,12 @@ export function ArrivalAlert({ arrivals, onOpen, onDismiss, compact }: ArrivalAl
   const latest = arrivals[0];
   if (!latest) return null;
   return (
-    <section className={styles.alert} data-compact={compact || undefined} role="alert" aria-label={`חדש: ${nameOf(latest)}`}>
+    <section
+      className={styles.alert}
+      data-compact={compact || undefined}
+      role="alert"
+      aria-label={`חדש: ${nameOf(latest)}`}
+    >
       <span className={styles.badge}>{arrivals.length > 1 ? `חדש · ${arrivals.length}` : 'חדש'}</span>
       <div className={styles.text}>
         <b>{nameOf(latest)}</b> מ-{latest.by.callsign !== null && <CallsignChip callsign={latest.by.callsign} />}{' '}

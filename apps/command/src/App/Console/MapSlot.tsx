@@ -1,13 +1,11 @@
-import { canEndMissionLocated, canResumeMission, isMissionEnded } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import styles from '../App.module.css';
 import type { MapFocus } from '../../map/MissionMap';
-import { FloatingAlerts } from '../../mission/FloatingAlerts';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
-import { safetyWarnings } from '../../mission/safetyWarnings';
 import { MissionWorkspace } from '../MissionWorkspace';
+import { MapAlerts } from './MapAlerts';
 import { MissionSummary } from './MissionSummary';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
@@ -58,29 +56,7 @@ export function MapSlot({
       onOpenReport={nav.openReport}
       selectedSearcherId={nav.selectedSearcherId}
       onSelectSearcher={nav.setSelectedSearcherId}
-      alerts={
-        alertOnMap && (
-          <FloatingAlerts
-            reports={data.reports.data ?? []}
-            sos={data.sos.data ?? []}
-            sosFailed={data.sos.isError}
-            onRetrySos={() => void data.sos.refetch()}
-            warnings={safetyWarnings({
-              events: data.timeline.data ?? [],
-              participants: data.participants.data ?? [],
-              polygons: data.polygons.data ?? [],
-              missionEnded: isMissionEnded(mission.status),
-            })}
-            onOpenSearcher={nav.setSelectedSearcherId}
-            onOpenReport={nav.openReport}
-            onFinish={canEndMissionLocated(mission.status) ? nav.openControl : undefined}
-            onOpenSos={nav.openSos}
-            arrivals={arrivals}
-            status={mission.status}
-            onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
-          />
-        )
-      }
+      alerts={alertOnMap && <MapAlerts mission={mission} data={data} nav={nav} arrivals={arrivals} />}
       summary={<MissionSummary mission={mission} data={data} nav={nav} />}
       sightingsLoading={sightings.isPending || lkps.isPending}
       sightingsFailed={sightings.isError || lkps.isError}
