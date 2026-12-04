@@ -252,6 +252,14 @@ describe('Out-of-polygon alert for a searcher who is not Searching', () => {
 
     expect(await alerts(s)).toEqual([]);
   });
+
+  it('ignores a late batch whose newest fix was recorded before the search started', async () => {
+    const s = await setup(ctx, 'searching');
+    await upload(s, fix(FAR_OUTSIDE, 'safety'));
+
+    expect(await alerts(s)).toEqual([]);
+    expect(await sentMessages(s)).toEqual([]);
+  });
 });
 
 describe('Out-of-polygon GPS tolerance (OUT_OF_POLYGON_TOLERANCE_METERS)', () => {
