@@ -92,6 +92,7 @@ describe('Finish the search (UC-F08)', () => {
       expect(OwnParticipation.parse(res.json())).toMatchObject({ id, status: 'assigned', taskStatus: 'finished' });
       expect(await rowOf()).toMatchObject({ status: 'assigned', polygonId: before?.polygonId, taskStatus: 'finished' });
       expect(published).toMatchObject([
+        { type: 'timeline.recorded', missionId: mission.id, event: { type: 'search.finished' } },
         { type: 'participant.updated', missionId: mission.id, participant: { id, taskStatus: 'finished' } },
       ]);
     },

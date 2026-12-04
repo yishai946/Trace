@@ -1,8 +1,12 @@
 import { detailChangesText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
+import { describeActivity, isActivityEvent } from './activity';
+import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
+export { recentChanges } from './recentChanges';
+export { DESTINATION_LABEL, type EventDestination } from './destinations';
 
 /** A piece of an event's text: plain text, or a searcher's callsign shown as a chip. */
 export type Segment = string | { callsign: number };
@@ -14,8 +18,8 @@ export interface EventView {
   /** A warning (UC-S04): an outlined warning badge (no row tint: there is no warning tint token), a step below the SOS. */
   warning: boolean;
   segments: Segment[];
-  /** Where "מעבר אל" leads; null when the screen does not exist yet. */
-  destination: 'map' | null;
+  /** Where "מעבר אל" leads; null when the event has no screen of its own. */
+  destination: EventDestination | null;
 }
 
 // The time zone of the rest of Command (`timeLabel`): a time reads the same on every commander's screen.
@@ -47,12 +51,12 @@ export function spansDays(events: TimelineEvent[]): boolean {
   return !!first && !!last && dayKey.format(new Date(first.occurredAt)) !== dayKey.format(new Date(last.occurredAt));
 }
 
-const plain = (badge: string, text: string, destination: EventView['destination'] = null): EventView => ({
+const plain = (badge: string, text: string): EventView => ({
   badge,
   danger: false,
   warning: false,
   segments: [text],
-  destination,
+  destination: null,
 });
 
 function boundaryText(label: string, outside: number): string {
@@ -156,9 +160,9 @@ function describePolygon(
 ): EventView {
   switch (event.type) {
     case 'polygon.created':
-      return plain('פוליגון', `${label} נוצר`, 'map');
+      return plain('פוליגון', `${label} נוצר`);
     case 'polygon.boundary_changed':
-      return plain('פוליגון', boundaryText(label, event.details.searchersOutside), 'map');
+      return plain('פוליגון', boundaryText(label, event.details.searchersOutside));
     case 'polygon.deleted':
       return plain('פוליגון', `${label} נמחק מהמפה`);
     case 'polygon.completed':
@@ -197,10 +201,16 @@ const describeRest = (
     | EventOf<'polygon.completed'>
     | EventOf<'polygon.reactivated'>
     | EventOf<'gps.lost_escalated'>
-    | EventOf<'contact.no_updates'>,
+    | EventOf<'contact.no_updates'>
+    | EventOf<'search.started'>
+    | EventOf<'report.submitted'>,
   label: string,
 ): EventView => {
   switch (event.type) {
+    case 'search.started':
+      return segmented('חיפוש', bySearcher(event, `התחיל חיפוש ב${label}`));
+    case 'report.submitted':
+      return segmented('דיווח', reportSegments(event, label));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);
@@ -242,7 +252,7 @@ function describeLifecycle(
     case 'mission.details_changed':
       return plain('פרטי מסע', detailChangesText(event.details.fields));
     case 'lkp.changed':
-      return plain('LKP', lkpText(event), 'map');
+      return plain('LKP', lkpText(event));
     default:
       return plain('השהיה', PAUSE_TEXT[event.type]);
   }
@@ -255,6 +265,11 @@ const labelOf = (event: TimelineEvent): string => event.subject.label ?? '';
  * the sender of a closed SOS, which the event does not carry.
  */
 export function describeEvent(event: TimelineEvent, senderOf?: SosSenderOf): EventView {
+  return { ...describeText(event, senderOf), destination: DESTINATION_OF[event.type] };
+}
+
+function describeText(event: TimelineEvent, senderOf?: SosSenderOf): EventView {
+  if (isActivityEvent(event)) return describeActivity(event);
   const label = labelOf(event);
   switch (event.type) {
     case 'mission.created':
@@ -264,10 +279,6 @@ export function describeEvent(event: TimelineEvent, senderOf?: SosSenderOf): Eve
     case 'mission.details_changed':
     case 'lkp.changed':
       return describeLifecycle(event, label);
-    case 'search.started':
-      return segmented('חיפוש', bySearcher(event, `התחיל חיפוש ב${label}`));
-    case 'report.submitted':
-      return segmented('דיווח', reportSegments(event, label));
     case 'coverage.threshold_reached':
     case 'contact.lost':
     case 'contact.restored':
@@ -279,18 +290,4 @@ export function describeEvent(event: TimelineEvent, senderOf?: SosSenderOf): Eve
     default:
       return describeRest(event, label);
   }
-}
-
-/** Whether an event is a change worth showing in "שינויים אחרונים" (Cd05): a details change, or an LKP that moved. */
-function isRecentChange(event: TimelineEvent): boolean {
-  if (event.type === 'lkp.changed') return event.details.previousObservedAt !== null;
-  return event.type === 'mission.details_changed';
-}
-
-/**
- * The recent changes, newest first, from the Timeline as the API orders it (oldest first). The first LKP is the
- * mission's creation, not a change.
- */
-export function recentChanges(events: TimelineEvent[]): TimelineEvent[] {
-  return events.filter(isRecentChange).reverse();
 }

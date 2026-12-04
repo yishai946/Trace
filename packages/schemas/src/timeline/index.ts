@@ -20,7 +20,7 @@ export const TimelineActor = z
 /** What the event affected, with its name at the time (polygons are renamed and deleted; history keeps the old name). */
 export const TimelineSubject = z
   .object({
-    kind: z.enum(['mission', 'lkp', 'polygon', 'participant', 'report', 'sos']),
+    kind: z.enum(['mission', 'lkp', 'polygon', 'participant', 'report', 'sos', 'message']),
     id: z.uuid(),
     label: z.string().nullable(),
     /** The searcher's callsign when the subject is a participant. */
@@ -94,6 +94,38 @@ export const TimelineEvent = z
     z.object({ ...base, type: z.literal('polygon.reactivated'), details: empty }),
     /** Subject: the polygon. Actor: a searcher. */
     z.object({ ...base, type: z.literal('search.started'), details: empty }),
+    /** Subject: the polygon. Actor: a searcher. "סיימתי חיפוש" (UC-F08): the searcher stays assigned. */
+    z.object({ ...base, type: z.literal('search.finished'), details: empty }),
+    /** Subject: the polygon (label = its new name). Actor: the commander. History rows keep the name they had then. */
+    z.object({ ...base, type: z.literal('polygon.renamed'), details: z.object({ previousName: z.string() }) }),
+    /**
+     * Subject: the participant. Actor: the commander (UC-C09). Assigned to a polygon, or moved from another one
+     * (`previousPolygonName` is null for a first assignment).
+     */
+    z.object({
+      ...base,
+      type: z.literal('participant.assigned'),
+      details: z.object({
+        polygonId: z.uuid(),
+        polygonName: z.string(),
+        previousPolygonName: z.string().nullable(),
+      }),
+    }),
+    /** Subject: the participant. Actor: the searcher (UC-F02). `rejoined`: they had ended their activity before. */
+    z.object({ ...base, type: z.literal('participant.joined'), details: z.object({ rejoined: z.boolean() }) }),
+    /**
+     * Subject: the participant. Actor: the commander (UC-C18) or the searcher who left (UC-F15): Activity Ended.
+     */
+    z.object({ ...base, type: z.literal('participant.ended'), details: empty }),
+    /**
+     * Subject: the message. Actor: the commander (UC-C12). `recipients`: how many searchers it was sent to; critical
+     * messages are on the Timeline like the rest.
+     */
+    z.object({
+      ...base,
+      type: z.literal('message.sent'),
+      details: z.object({ urgency: z.enum(['normal', 'important', 'critical']), recipients: z.number().int().min(1) }),
+    }),
     /** Subject: the report (label = its summary). Actor: a searcher or the commander. */
     z.object({ ...base, type: z.literal('report.submitted'), details: empty }),
     /** Subject: the polygon. Actor: the system. The thresholds are fixed in the MVP (decision 55). */

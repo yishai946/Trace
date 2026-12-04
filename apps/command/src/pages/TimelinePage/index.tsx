@@ -9,6 +9,7 @@ import {
   TIMELINE_CATEGORIES,
   formatEventTime,
   spansDays,
+  type EventDestination,
   type TimelineCategory,
 } from '../../mission/timelineEvent';
 import { EventRow } from './EventRow';
@@ -22,8 +23,8 @@ export interface TimelinePageProps {
   events: TimelineEvent[] | undefined;
   loadFailed: boolean;
   onRetry: () => void;
-  /** "מעבר אל" for events shown on the map. */
-  onGoToMap: () => void;
+  /** "מעבר אל": opens the screen that shows what the event is about. */
+  onGo: (destination: EventDestination) => void;
   /** The mission's SOS: a closed SOS in the Timeline names its sender. Undefined while they load. */
   sos?: Sos[];
 }
@@ -32,7 +33,7 @@ type Filter = TimelineCategory | 'all';
 const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
-export function TimelinePage({ events, loadFailed, onRetry, onGoToMap, sos }: TimelinePageProps) {
+export function TimelinePage({ events, loadFailed, onRetry, onGo, sos }: TimelinePageProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -116,13 +117,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGoToMap, sos }: Ti
               </thead>
               <tbody>
                 {visible.map((event) => (
-                  <EventRow
-                    key={event.id}
-                    event={event}
-                    withDate={withDate}
-                    onGoToMap={onGoToMap}
-                    senderOf={senderOf}
-                  />
+                  <EventRow key={event.id} event={event} withDate={withDate} onGo={onGo} senderOf={senderOf} />
                 ))}
               </tbody>
             </table>

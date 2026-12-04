@@ -63,7 +63,10 @@ describe('realtime', () => {
       });
       await settle();
 
-      expect(toCommander).toEqual([{ type: 'message.sent', missionId: mission.id, message }]);
+      expect(toCommander).toMatchObject([
+        { type: 'message.sent', missionId: mission.id, message },
+        { type: 'timeline.recorded', event: { type: 'message.sent' } },
+      ]);
       expect(toA).toHaveLength(1);
       const received = toA[0];
       if (received?.type !== 'message.received') throw new Error('Expected message.received');

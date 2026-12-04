@@ -271,9 +271,10 @@ describe('realtime', () => {
 
     const result = await decideAs(commander, mission.id, sighting.id, 'accepted');
     await settle();
-    expect(toCommander.slice(1)).toEqual([
+    expect(toCommander.slice(1)).toMatchObject([
       { type: 'sighting.saved', missionId: mission.id, sighting: result.sighting },
       { type: 'lkp.changed', missionId: mission.id, lkp: result.lkp },
+      { type: 'timeline.recorded', missionId: mission.id, event: { type: 'lkp.changed' } },
     ]);
     expect(toSearcher).toEqual([{ type: 'lkp.changed', missionId: mission.id, lkp: result.lkp }]);
     expect(toOther).toEqual([]);

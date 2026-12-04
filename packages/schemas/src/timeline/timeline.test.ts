@@ -48,6 +48,37 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('lkp', null),
     details: { observedAt: AT, previousObservedAt: null },
   },
+  'search.finished': { type: 'search.finished', actor: searcher, subject: subject('polygon', 'ואדי'), details: {} },
+  'polygon.renamed': {
+    type: 'polygon.renamed',
+    actor: commander,
+    subject: subject('polygon', 'ואדי'),
+    details: { previousName: 'פוליגון 1' },
+  },
+  'participant.assigned': {
+    type: 'participant.assigned',
+    actor: commander,
+    subject: subject('participant', 'אלון שגיא', 7),
+    details: { polygonId: ID, polygonName: 'ואדי', previousPolygonName: null },
+  },
+  'participant.joined': {
+    type: 'participant.joined',
+    actor: searcher,
+    subject: subject('participant', 'אלון שגיא', 7),
+    details: { rejoined: true },
+  },
+  'participant.ended': {
+    type: 'participant.ended',
+    actor: commander,
+    subject: subject('participant', 'אלון שגיא', 7),
+    details: {},
+  },
+  'message.sent': {
+    type: 'message.sent',
+    actor: commander,
+    subject: subject('message', null),
+    details: { urgency: 'critical', recipients: 3 },
+  },
   'polygon.created': { type: 'polygon.created', actor: commander, subject: subject('polygon', 'ואדי'), details: {} },
   'polygon.boundary_changed': {
     type: 'polygon.boundary_changed',

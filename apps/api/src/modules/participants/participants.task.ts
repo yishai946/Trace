@@ -1,9 +1,11 @@
 import type { MissionStatus, TaskStatus } from '@trace/domain';
-import type { OwnParticipation } from '@trace/schemas';
+import type { OwnParticipation, TimelineEvent } from '@trace/schemas';
 import { and, eq } from 'drizzle-orm';
-import { missions, participations } from '../../db/schema';
+import type { Tx } from '../../db';
+import { missions, participations, polygons } from '../../db/schema';
 import { notFound, type AppError } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
+import { recordEvent } from '../timeline/timeline.service';
 import { findParticipant, ownColumns } from './participants.read';
 
 export interface TaskMoveInput {
@@ -11,12 +13,35 @@ export interface TaskMoveInput {
   searcherId: string;
   /** The task status the move leads to. A task already there is returned as it is, without announcing anything. */
   target: TaskStatus;
+  /** The Timeline event this move records when it happens (UC-C19); `search.started` only from Ready. */
+  record?: 'search.started' | 'search.finished';
   /** The domain's verdict on the current state: an error to throw, or null to accept the move. */
   refuse: (state: {
     missionStatus: MissionStatus;
     participationStatus: OwnParticipation['status'];
     taskStatus: OwnParticipation['taskStatus'];
   }) => AppError | null;
+}
+
+async function recordSearchEvent(
+  tx: Tx,
+  input: {
+    missionId: string;
+    searcherId: string;
+    participation: Pick<OwnParticipation, 'polygonId'>;
+    type: 'search.started' | 'search.finished';
+  },
+): Promise<TimelineEvent | null> {
+  const { polygonId } = input.participation;
+  if (!polygonId) return null;
+  const [polygon] = await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.id, polygonId));
+  return recordEvent(tx, {
+    missionId: input.missionId,
+    actor: { role: 'searcher', searcherId: input.searcherId },
+    type: input.type,
+    subject: { kind: 'polygon', id: polygonId, label: polygon?.name ?? null },
+    details: {},
+  });
 }
 
 /**
@@ -26,7 +51,7 @@ export interface TaskMoveInput {
  */
 export async function moveTask(
   { db, realtime }: ServiceDeps,
-  { missionId, searcherId, target, refuse }: TaskMoveInput,
+  { missionId, searcherId, target, refuse, record }: TaskMoveInput,
 ): Promise<OwnParticipation> {
   const result = await db.transaction(async (tx) => {
     // A shared lock on the mission row first (the order a mission Pause or ending takes too), so a move waits for one
@@ -41,12 +66,17 @@ export async function moveTask(
     if (!participation) throw notFound('Mission');
     const { missionStatus, ...own } = participation;
     const unchanged = own.status === 'assigned' && own.taskStatus === target && missionStatus === 'active';
-    if (unchanged) return { own, moved: false };
+    if (unchanged) return { own, moved: false, event: null };
     const refusal = refuse({ missionStatus, participationStatus: own.status, taskStatus: own.taskStatus });
     if (refusal) throw refusal;
     await tx.update(participations).set({ taskStatus: target }).where(eq(participations.id, own.id));
-    return { own: { ...own, taskStatus: target }, moved: true };
+    const event =
+      record && (record === 'search.finished' || own.taskStatus === 'ready')
+        ? await recordSearchEvent(tx, { missionId, searcherId, participation: own, type: record })
+        : null;
+    return { own: { ...own, taskStatus: target }, moved: true, event };
   });
+  if (result.event) realtime.publish({ type: 'timeline.recorded', missionId, event: result.event });
   if (result.moved) {
     const participant = await findParticipant({ db, realtime }, missionId, result.own.id);
     if (participant) realtime.publish({ type: 'participant.updated', missionId, participant });

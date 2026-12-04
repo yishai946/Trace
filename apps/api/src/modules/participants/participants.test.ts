@@ -124,6 +124,7 @@ describe('joining a mission (UC-F02)', () => {
       status: 'available',
     });
     expect(published).toMatchObject([
+      { type: 'timeline.recorded', missionId: mission.id, event: { type: 'participant.joined' } },
       { type: 'participant.joined', missionId: mission.id, participant: { id: joined.participation.id, callsign: 2 } },
     ]);
     // The searcher is now a member: the mission and its map open for them.
@@ -441,7 +442,7 @@ describe('assigning a searcher (UC-C09)', () => {
     await assign(id, polygonA);
     ctx.realtime.publish = publish;
 
-    expect(published.map((e) => e.type)).toEqual(['participant.updated', 'polygon.saved']);
+    expect(published.map((e) => e.type)).toEqual(['participant.updated', 'polygon.saved', 'timeline.recorded']);
   });
 
   it('ends a participation, keeping the route, and lets the searcher join again as available (UC-C18)', async () => {
@@ -468,6 +469,7 @@ describe('assigning a searcher (UC-C09)', () => {
     ctx.realtime.publish = publish;
     expect(published).toMatchObject([
       { type: 'participant.updated', participant: { id, searcherId: user.searcherId, status: 'ended' } },
+      { type: 'timeline.recorded', event: { type: 'participant.ended', actor: { kind: 'commander' } } },
     ]);
 
     expect(res.statusCode).toBe(200);

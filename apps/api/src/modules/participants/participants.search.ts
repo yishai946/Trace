@@ -35,6 +35,7 @@ export function startSearch(deps: ServiceDeps, input: SearcherInput): Promise<Ow
   return moveTask(deps, {
     ...input,
     target: 'searching',
+    record: 'search.started',
     refuse: (state) => {
       const refusal = startSearchRefusal(state);
       return refusal && REFUSALS[refusal]();
@@ -71,6 +72,7 @@ export function finishSearch(deps: ServiceDeps, input: SearcherInput): Promise<O
   return moveTask(deps, {
     ...input,
     target: searchFinishTarget,
+    record: 'search.finished',
     refuse: (state) => {
       const refusal = searchFinishRefusal(state);
       return refusal && REFUSALS[refusal]();

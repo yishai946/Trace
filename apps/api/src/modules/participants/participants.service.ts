@@ -1,22 +1,24 @@
-import { acceptsTrackPoints, canJoinMission, crossedIntoLowBattery, isMissionEnded, nextCallsign } from '@trace/domain';
+import { acceptsTrackPoints, canJoinMission, crossedIntoLowBattery, nextCallsign } from '@trace/domain';
 import type { Mission, OwnParticipation, Participant, TimelineEvent } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
-import { assignments, missions, participations, polygons, searchers } from '../../db/schema';
-import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
+import { assignments, missions, participations, searchers } from '../../db/schema';
+import { AppError, notFound, participationEnded } from '../../errors';
 import { getMission } from '../missions/missions.read';
-import { listPolygons } from '../polygons/polygons.service';
 import { recordEvent } from '../timeline/timeline.service';
 import { scheduleGpsLossEscalation } from '../gpsLoss';
 import { lowBatteryPush } from './participants.lowBattery';
 import type { ServiceDeps } from '../serviceDeps';
 import { CLOCK_SKEW_MS } from '../tracking/tracking.service';
 import { findParticipant, ownColumns } from './participants.read';
+import { recordParticipantEvent } from './participants.timeline';
+import type { EventActor } from '../timeline/timeline.service';
 
 interface JoinResult {
   missionId: string;
   participation: OwnParticipation;
   /** True when the searcher became Available now: a new participation, or one that had ended. */
   joined: boolean;
+  event: TimelineEvent | null;
 }
 
 /**
@@ -44,7 +46,7 @@ export async function joinMission(
       .from(participations)
       .where(and(eq(participations.missionId, mission.id), eq(participations.searcherId, searcherId)));
     if (existing && existing.status !== 'ended') {
-      return { missionId: mission.id, participation: existing, joined: false };
+      return { missionId: mission.id, participation: existing, joined: false, event: null };
     }
 
     if (!canJoinMission(mission.status)) {
@@ -57,7 +59,14 @@ export async function joinMission(
         .where(eq(participations.id, existing.id))
         .returning(ownColumns);
       if (!rejoined) throw new Error('Participation update returned no row');
-      return { missionId: mission.id, participation: rejoined, joined: true };
+      const event = await recordParticipantEvent(tx, {
+        missionId: mission.id,
+        participationId: rejoined.id,
+        actor: { role: 'searcher', searcherId },
+        type: 'participant.joined',
+        details: { rejoined: true },
+      });
+      return { missionId: mission.id, participation: rejoined, joined: true, event };
     }
     const taken = await tx
       .select({ callsign: participations.callsign })
@@ -71,104 +80,22 @@ export async function joinMission(
       .values({ missionId: mission.id, searcherId, callsign })
       .returning(ownColumns);
     if (!participation) throw new Error('Participation insert returned no row');
-    return { missionId: mission.id, participation, joined: true };
+    const event = await recordParticipantEvent(tx, {
+      missionId: mission.id,
+      participationId: participation.id,
+      actor: { role: 'searcher', searcherId },
+      type: 'participant.joined',
+      details: { rejoined: false },
+    });
+    return { missionId: mission.id, participation, joined: true, event };
   });
   const { missionId, participation, joined } = result;
+  if (result.event) realtime.publish({ type: 'timeline.recorded', missionId, event: result.event });
   if (joined) {
     const participant = await findParticipant({ db, realtime }, missionId, participation.id);
     if (participant) realtime.publish({ type: 'participant.joined', missionId, participant });
   }
   return { joined, mission: await getMission(db, missionId), participation };
-}
-
-/**
- * Assigns a searcher to a polygon, or moves them to another one (UC-C09). Only the commander assigns (decision 7).
- * The searcher has one polygon and one search task at most (decision 40): a move ends the open assignment, which
- * stays in the history (decision 53), and starts a new task at Ready, so travelling between areas is not searching
- * and the searcher presses Start Search again (decision 28). An unassigned polygon becomes active. The participation
- * row is locked, so two assignments at once cannot both win.
- */
-export async function assignParticipant(
-  { db, realtime }: ServiceDeps,
-  input: { missionId: string; participantId: string; polygonId: string; commanderId: string },
-): Promise<Participant> {
-  // The polygon that became active with its first searcher, to send to the mission, and the Timeline event of a
-  // Completed one coming back.
-  const activated = await db.transaction(async (tx) => {
-    // Shared lock: polygon deletes and boundary changes lock the mission for update, so they wait for this assignment
-    // (and it for them); assignments in parallel do not block one another.
-    const [mission] = await tx
-      .select({ status: missions.status })
-      .from(missions)
-      .where(eq(missions.id, input.missionId))
-      .for('share');
-    if (!mission) throw notFound('Mission');
-    if (isMissionEnded(mission.status)) throw missionEnded('An ended mission is read-only');
-
-    const [participation] = await tx
-      .select({ id: participations.id, status: participations.status, polygonId: participations.polygonId })
-      .from(participations)
-      .where(and(eq(participations.id, input.participantId), eq(participations.missionId, input.missionId)))
-      .for('update');
-    if (!participation) throw notFound('Searcher');
-    if (participation.status === 'ended') {
-      throw participationEnded("The searcher's activity in this mission has ended");
-    }
-
-    const [polygon] = await tx
-      .select({ id: polygons.id, name: polygons.name, status: polygons.status })
-      .from(polygons)
-      .where(
-        and(eq(polygons.id, input.polygonId), eq(polygons.missionId, input.missionId), isNull(polygons.deletedAt)),
-      );
-    if (!polygon) throw new AppError(404, 'POLYGON_NOT_FOUND', 'The polygon is not on the mission map');
-    if (participation.status === 'assigned' && participation.polygonId === polygon.id) return null;
-
-    const now = new Date();
-    await tx
-      .update(assignments)
-      .set({ endedAt: now })
-      .where(and(eq(assignments.participationId, participation.id), isNull(assignments.endedAt)));
-    await tx.insert(assignments).values({
-      participationId: participation.id,
-      polygonId: polygon.id,
-      assignedBy: input.commanderId,
-      assignedAt: now,
-    });
-    await tx
-      .update(participations)
-      .set({ status: 'assigned', polygonId: polygon.id, taskStatus: 'ready' })
-      .where(eq(participations.id, participation.id));
-    // Assigning to a Completed polygon brings it back to Active (decision 57); an Active one stays as it is.
-    if (polygon.status === 'active') return null;
-    // Concurrent assignments both read Completed: only the update that changes it records the return.
-    const [reactivated] = await tx
-      .update(polygons)
-      .set({ status: 'active' })
-      .where(and(eq(polygons.id, polygon.id), eq(polygons.status, 'completed')))
-      .returning({ id: polygons.id });
-    if (!reactivated) {
-      await tx.update(polygons).set({ status: 'active' }).where(eq(polygons.id, polygon.id));
-      return { polygonId: polygon.id, event: null };
-    }
-    const event = await recordEvent(tx, {
-      missionId: input.missionId,
-      actor: { role: 'commander', userId: input.commanderId },
-      type: 'polygon.reactivated',
-      subject: { kind: 'polygon', id: polygon.id, label: polygon.name },
-      details: {},
-    });
-    return { polygonId: polygon.id, event };
-  });
-
-  const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
-  if (!participant) throw notFound('Searcher');
-  realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
-  const polygon = activated && (await listPolygons(db, input.missionId)).find((p) => p.id === activated.polygonId);
-  if (polygon) realtime.publish({ type: 'polygon.saved', missionId: input.missionId, polygon });
-  if (activated?.event)
-    realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: activated.event });
-  return participant;
 }
 
 /**
@@ -178,16 +105,16 @@ export async function assignParticipant(
  */
 export async function endParticipation(
   { db, realtime }: ServiceDeps,
-  input: { missionId: string; participantId: string },
+  input: { missionId: string; participantId: string; actor: EventActor },
 ): Promise<Participant> {
-  const changed = await db.transaction(async (tx) => {
+  const event = await db.transaction(async (tx) => {
     const [participation] = await tx
       .select({ id: participations.id, status: participations.status })
       .from(participations)
       .where(and(eq(participations.id, input.participantId), eq(participations.missionId, input.missionId)))
       .for('update');
     if (!participation) throw notFound('Searcher');
-    if (participation.status === 'ended') return false;
+    if (participation.status === 'ended') return null;
     await tx
       .update(assignments)
       .set({ endedAt: new Date() })
@@ -196,11 +123,20 @@ export async function endParticipation(
       .update(participations)
       .set({ status: 'ended', polygonId: null, taskStatus: null })
       .where(eq(participations.id, participation.id));
-    return true;
+    return recordParticipantEvent(tx, {
+      missionId: input.missionId,
+      participationId: participation.id,
+      actor: input.actor,
+      type: 'participant.ended',
+      details: {},
+    });
   });
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
   if (!participant) throw notFound('Searcher');
-  if (changed) realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
+  if (event) {
+    realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
+    realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
+  }
   return participant;
 }
 

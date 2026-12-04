@@ -7,7 +7,7 @@ import {
   type MessageTargetRule,
   type MessageUrgency,
 } from '@trace/domain';
-import type { Message, OwnMessage, SendMessageBody } from '@trace/schemas';
+import type { Message, OwnMessage, SendMessageBody, TimelineEvent } from '@trace/schemas';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { messageRecipients, messages, participations, polygons } from '../../db/schema';
@@ -15,6 +15,7 @@ import type { Tx } from '../../db';
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
+import { recordEvent } from '../timeline/timeline.service';
 import { loadMessages, toOwnMessage } from './messages.read';
 
 /** The push notification title per urgency. Sound and importance per urgency need real push, which is not set up (docs/TECH_STACK.md). */
@@ -103,14 +104,15 @@ export function publishMessage(
 
 /**
  * Sends a message (UC-C12). The recipients are fixed here: a searcher who joins later does not get it. Everything is
- * stored, so a searcher who is offline reads it when they are back (decision 77).
+ * stored, so a searcher who is offline reads it when they are back (decision 77). `onTimeline`: the commander wrote it
+ * (UC-C19), so it is recorded on the Timeline; the system's notices are not.
  */
 export async function sendMessage(
   { db, realtime, push }: ServiceDeps,
-  input: { missionId: string; sentBy: string; message: z.output<typeof SendMessageBody> },
+  input: { missionId: string; sentBy: string; message: z.output<typeof SendMessageBody>; onTimeline?: boolean },
 ): Promise<Message> {
   const { missionId, sentBy, message: request } = input;
-  const stored = await db.transaction(async (tx) => {
+  const { stored, event } = await db.transaction(async (tx) => {
     await lockMission(tx, missionId, {
       allowed: canSendMessage,
       refusal: () => missionEnded('Messages cannot be sent in an ended mission'),
@@ -154,7 +156,7 @@ export async function sendMessage(
       throw new AppError(409, 'NO_RECIPIENTS', 'No active searcher matches this target');
     }
 
-    return storeMessage(tx, {
+    const saved = await storeMessage(tx, {
       missionId,
       sentBy,
       urgency: request.urgency,
@@ -162,8 +164,19 @@ export async function sendMessage(
       target,
       recipientIds: recipients.map((recipient) => recipient.id),
     });
+    const event: TimelineEvent | null = input.onTimeline
+      ? await recordEvent(tx, {
+          missionId,
+          actor: { role: 'commander', userId: sentBy },
+          type: 'message.sent',
+          subject: { kind: 'message', id: saved.message.id, label: null },
+          details: { urgency: request.urgency, recipients: recipients.length },
+        })
+      : null;
+    return { stored: saved, event };
   });
   publishMessage({ realtime, push }, missionId, stored);
+  if (event) realtime.publish({ type: 'timeline.recorded', missionId, event });
   return stored.message;
 }
 

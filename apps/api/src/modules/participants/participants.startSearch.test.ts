@@ -94,6 +94,7 @@ describe('Start Search (UC-F06)', () => {
     });
     expect(await taskOf()).toBe('searching');
     expect(published).toMatchObject([
+      { type: 'timeline.recorded', missionId: mission.id, event: { type: 'search.started' } },
       { type: 'participant.updated', missionId: mission.id, participant: { id, taskStatus: 'searching' } },
     ]);
   });

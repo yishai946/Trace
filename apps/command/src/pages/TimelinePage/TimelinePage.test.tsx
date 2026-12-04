@@ -9,7 +9,7 @@ const props = (overrides: Partial<TimelinePageProps> = {}): TimelinePageProps =>
   events: timelineEvents,
   loadFailed: false,
   onRetry: vi.fn(),
-  onGoToMap: vi.fn(),
+  onGo: vi.fn(),
   ...overrides,
 });
 
@@ -112,16 +112,17 @@ describe('TimelinePage', () => {
     expect(screen.queryByRole('button', { name: 'טען אירועים קודמים' })).toBeNull();
   });
 
-  it('goes to the map from an event that is shown there', () => {
-    const onGoToMap = vi.fn();
-    render(<TimelinePage {...props({ onGoToMap })} />);
+  it('goes to the screen the event is about, named in its link', () => {
+    const onGo = vi.fn();
+    render(<TimelinePage {...props({ onGo })} />);
 
     fireEvent.click(within(rows()[2] as HTMLElement).getByRole('link', { name: /^לוח מבצעי: / }));
-    expect(onGoToMap).toHaveBeenCalled();
+    expect(onGo).toHaveBeenCalledWith('map');
     expect(screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toContain(
       'לוח מבצעי: הגבול של ואדי צפוני שונה',
     );
-    expect(within(rows()[0] as HTMLElement).queryByRole('link')).toBeNull();
+    // An event with no screen of its own has no link.
+    expect(within(rows().at(-1) as HTMLElement).queryByRole('link')).toBeNull();
   });
 
   it('shows the history of an ended mission: the page has no status gate', () => {
