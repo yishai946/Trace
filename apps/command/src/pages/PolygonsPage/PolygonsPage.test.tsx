@@ -39,7 +39,7 @@ describe('PolygonsPage', () => {
   it('jumps to the polygon on the map', () => {
     const onOpen = vi.fn();
     render(<PolygonsPage {...props({ onOpen })} />);
-    fireEvent.click(within(rows()[1] as HTMLElement).getByRole('button', { name: `הצג ${polygonB.name} במפה` }));
+    fireEvent.click(within(rows()[1] as HTMLElement).getByRole('button', { name: `הצג במפה: ${polygonB.name}` }));
     expect(onOpen).toHaveBeenCalledWith(polygonB);
   });
 

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId } from 'react';
 import { Button } from '../../components/Button';
 import { PencilIcon, TrashIcon } from '../../components/icons';
 import { Tip } from '../../components/Tip';
 import styles from './PolygonInspector.module.css';
 import { StatusActions } from './StatusActions';
+import { useConfirmFocus } from './useConfirmFocus';
 
 interface PolygonActionsProps {
   polygonName: string;
@@ -31,15 +32,16 @@ export function PolygonActions({
   onDelete,
   ...status
 }: PolygonActionsProps) {
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { confirming, cancelRef, triggerRef, open, cancel } = useConfirmFocus();
+  const blockedHintId = useId();
   const blocked = activeSearchers > 0;
 
-  if (confirmingDelete) {
+  if (confirming) {
     return (
       <div role="group" aria-label="אישור מחיקה" className={styles.confirm}>
         <p className={styles.hint}>למחוק את "{polygonName}"? היסטוריית מסלולים ודיווחים נשמרת.</p>
         <div className={styles.row}>
-          <Button onPress={() => setConfirmingDelete(false)} isDisabled={busy}>
+          <Button ref={cancelRef} onPress={cancel} isDisabled={busy}>
             בטל
           </Button>
           <Button variant="danger" onPress={onDelete} isDisabled={busy}>
@@ -66,17 +68,23 @@ export function PolygonActions({
         </Tip>
         <Tip label="מחק">
           <Button
+            ref={triggerRef}
             variant="icon"
             className={styles.delete}
             aria-label="מחק"
-            onPress={() => setConfirmingDelete(true)}
+            aria-describedby={blocked ? blockedHintId : undefined}
+            onPress={open}
             isDisabled={busy || blocked}
           >
             <TrashIcon />
           </Button>
         </Tip>
       </StatusActions>
-      {blocked && <p className={styles.hint}>מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית מסלולים ודיווחים נשמרת.</p>}
+      {blocked && (
+        <p id={blockedHintId} className={styles.hint}>
+          מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית מסלולים ודיווחים נשמרת.
+        </p>
+      )}
     </>
   );
 }
