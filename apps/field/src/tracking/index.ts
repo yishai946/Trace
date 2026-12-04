@@ -4,6 +4,7 @@ import {
   startLocationUpdatesAsync,
   stopLocationUpdatesAsync,
 } from 'expo-location';
+import { addBatteryLevelListener } from 'expo-battery';
 import { addNetworkStateListener } from 'expo-network';
 import { defineTask } from 'expo-task-manager';
 import { useEffect } from 'react';
@@ -95,7 +96,10 @@ export function useOutboxSync(): void {
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void syncOutbox();
     });
+    // The phone tells when the level changes, so a drop below the threshold warns at once, not at the next trigger (UC-S04).
+    const battery = addBatteryLevelListener(({ batteryLevel }) => void reportBattery(async () => batteryLevel));
     return () => {
+      battery.remove();
       network.remove();
       appState.remove();
     };

@@ -42,7 +42,22 @@ vi.mock('expo-network', () => ({
     };
   },
 }));
-vi.mock('expo-battery', () => ({ getBatteryLevelAsync: vi.fn(async () => 0.42) }));
+const battery = vi.hoisted(() => ({
+  listeners: new Set<(event: { batteryLevel: number }) => void>(),
+  removed: vi.fn(),
+}));
+vi.mock('expo-battery', () => ({
+  getBatteryLevelAsync: vi.fn(async () => 0.42),
+  addBatteryLevelListener: (listener: (event: { batteryLevel: number }) => void) => {
+    battery.listeners.add(listener);
+    return {
+      remove: () => {
+        battery.listeners.delete(listener);
+        battery.removed();
+      },
+    };
+  },
+}));
 vi.mock('expo-task-manager', () => ({ defineTask: vi.fn() }));
 const location = vi.hoisted(() => ({ stop: vi.fn(), started: vi.fn(async () => true) }));
 vi.mock('expo-location', () => ({
@@ -248,6 +263,8 @@ describe('useOutboxSync', () => {
   beforeEach(() => {
     network.listeners.clear();
     appState.listeners.clear();
+    battery.listeners.clear();
+    battery.removed.mockClear();
     network.removed.mockClear();
     appState.removed.mockClear();
     platform.OS = 'ios';
@@ -362,6 +379,23 @@ describe('useOutboxSync', () => {
     expect(appState.removed).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the battery when the level changes, not only on a sync trigger, and stops listening on unmount (#392)', async () => {
+    useSession.setState({ ...useSession.getInitialState(), ...session });
+    const fetch = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetch);
+    const { unmount } = renderHook(() => useOutboxSync());
+    await vi.waitFor(() => expect(battery.listeners.size).toBe(1));
+    await vi.waitFor(() => expect(useSession.getState().batteryLevel).toBe(42)); // the first sync's reading
+
+    await act(async () => {
+      for (const listener of battery.listeners) listener({ batteryLevel: 0.1 });
+    });
+    await vi.waitFor(() => expect(useSession.getState().batteryLevel).toBe(10));
+
+    unmount();
+    expect(battery.removed).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing without a token, or on the web', async () => {
     await leaveOnePoint();
     const fetch = vi.fn(async () => ok());
@@ -375,5 +409,6 @@ describe('useOutboxSync', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(network.listeners.size).toBe(0);
     expect(appState.listeners.size).toBe(0);
+    expect(battery.listeners.size).toBe(0);
   });
 });
