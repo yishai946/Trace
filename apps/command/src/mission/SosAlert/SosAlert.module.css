@@ -4,10 +4,19 @@
   gap: var(--space-6);
   padding-block: var(--space-5);
   padding-inline: var(--space-7);
-  border: 1px solid var(--danger-border);
+  border: 2px solid var(--danger-border);
   border-radius: var(--radius-xl);
   background-color: var(--danger-surface);
   box-shadow: var(--shadow-panel);
+}
+
+/* The SOS is the one alert that must be seen first: larger than the others. */
+.alert:not([data-compact]) {
+  padding-block: var(--space-6);
+}
+
+.alert:not([data-compact]) .text {
+  font: var(--text-body-lg);
 }
 
 .badge {

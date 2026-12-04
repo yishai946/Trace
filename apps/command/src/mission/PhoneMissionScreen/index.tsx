@@ -9,10 +9,11 @@ import { MissionSheet } from '../MissionSheet';
 import { useOpenWarnings } from '../SafetyAlert/useOpenWarnings';
 import type { OutsideSearcher } from '../outsideSearchers';
 import type { SafetyWarning } from '../safetyWarnings';
-import { SosStrip } from './SosStrip';
+import { OtherScreen } from './OtherScreen';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
+import type { ArrivalFeed } from '../SecondaryAlerts';
 import type { PhoneScreen } from '../phoneScreen';
 
 interface PhoneMissionScreenProps {
@@ -55,6 +56,8 @@ interface PhoneMissionScreenProps {
   warnings?: SafetyWarning[];
   /** The mission control (wireframe Cm13), opened from the bar; it floats over the map and shares it with the join code and the search. */
   control?: PhoneControl;
+  /** New reports and sightings: the banner and the numbers on the tabs (UC-C11, UC-C04). */
+  arrivals?: ArrivalFeed;
 }
 
 /**
@@ -93,6 +96,7 @@ export function PhoneMissionScreen({
   onOpenSearcher,
   warnings = [],
   control,
+  arrivals,
 }: PhoneMissionScreenProps) {
   const { tab, setTab, expanded, setExpanded, navigate, current } = useSheetTabs(screen, onScreenChange);
   const openWarnings = useOpenWarnings(warnings);
@@ -100,9 +104,9 @@ export function PhoneMissionScreen({
   const {
     critical,
     activeSos,
-    newReports,
     count: alerts,
-  } = phoneAlerts({ mission, reports, sos, sosFailed, warnings: openWarnings });
+  } = phoneAlerts({ mission, reports, sos, sosFailed, warnings: openWarnings, arrivals: !!arrivals?.banner.length });
+  const resume = control ? () => control.onOpenChange(true) : undefined;
 
   return (
     <div className={styles.phone}>
@@ -144,6 +148,8 @@ export function PhoneMissionScreen({
             warnings={warnings}
             onOpenSearcher={(id) => onOpenSearcher?.(id)}
             onFinish={control?.canEnd ? () => control.onOpenChange(true) : undefined}
+            arrivals={arrivals}
+            onResume={resume}
           />
 
           <PhoneBar
@@ -160,22 +166,27 @@ export function PhoneMissionScreen({
           />
         </div>
       ) : (
-        <>
-          <SosStrip
-            screen={screen}
-            sos={sos}
-            failed={sosFailed}
-            onRetry={onRetrySos}
-            onOpen={() => onScreenChange('sos')}
-          />
-          {{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
-        </>
+        <OtherScreen
+          screen={screen}
+          content={{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
+          sos={sos}
+          sosFailed={sosFailed}
+          onRetrySos={onRetrySos}
+          onOpenSos={() => onScreenChange('sos')}
+          status={mission.status}
+          arrivals={arrivals}
+          onResume={resume}
+        />
       )}
 
       <MissionTabBar
         current={current}
         onNavigate={navigate}
-        counts={{ reports: newReports, sos: sosFailed ? null : activeSos }}
+        counts={{
+          board: arrivals?.unseenSightings,
+          reports: arrivals?.unseenReports ?? 0,
+          sos: sosFailed ? null : activeSos,
+        }}
       />
     </div>
   );

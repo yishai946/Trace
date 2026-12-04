@@ -44,9 +44,13 @@ export function PlaceSearch({
       onInputChange={list.setFilterText}
       allowsEmptyCollection
       menuTrigger="input"
+      // A search is an action, not a value: the field empties after a choice, so a text left in it does not pull the map back.
+      selectedKey={null}
       onSelectionChange={(key) => {
         const place = list.items.find((p) => p.id === key);
-        if (place) onSelect(place);
+        if (!place) return;
+        onSelect(place);
+        list.setFilterText('');
       }}
     >
       <Label className={styles.label}>{label}</Label>

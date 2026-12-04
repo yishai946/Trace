@@ -3,7 +3,7 @@ import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { timeLabel } from '../timeLabel';
 import styles from './LkpPanel.module.css';
-import { lkpWord, sourceLabel } from './lkpText';
+import { sourceLabel } from './lkpText';
 
 interface SightingItemProps {
   sighting: Sighting;
@@ -38,12 +38,12 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide 
         <span className={`${styles.meta} ${styles.num}`}>{timeLabel(sighting.observedAt)}</span>
         {sighting.lkpCandidate && (
           <span className={styles.badge} data-tone="accent">
-            מוצע {lkpWord('כ-')}
+            מוצע כנראה לאחרונה
           </span>
         )}
         {sighting.lkpDecision === 'accepted' && (
           <span className={styles.badge} data-tone="neutral">
-            LKP
+            נראה לאחרונה
           </span>
         )}
         {sighting.lkpDecision === 'rejected' && <span className={styles.meta}>נדחה</span>}
@@ -51,7 +51,7 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide 
       {sighting.description && <p className={styles.description}>{sighting.description}</p>}
       {sighting.lkpCandidate && writable && (
         <Button size="sm" isDisabled={disabled} onPress={() => onDecide(sighting.id, 'accepted')}>
-          הפוך {lkpWord('ל-')}
+          הפוך לנראה לאחרונה
         </Button>
       )}
     </li>

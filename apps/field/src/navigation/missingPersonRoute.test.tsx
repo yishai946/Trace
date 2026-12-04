@@ -90,7 +90,7 @@ describe('the missing person route', () => {
     render(<MissingPersonScreen />, {
       wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
     });
-    const before = screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent;
+    const before = screen.getByText('נראה לאחרונה').nextSibling?.textContent;
 
     act(() =>
       applyEvent(client, {
@@ -99,7 +99,7 @@ describe('the missing person route', () => {
         lkp: { position: point, observedAt: '2026-11-06T09:45:00.000Z' },
       }),
     );
-    await waitFor(() => expect(screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent).not.toBe(before));
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה').nextSibling?.textContent).not.toBe(before));
   });
 
   it('keeps the new LKP when the details were being fetched while it changed (UC-C04)', async () => {
@@ -113,13 +113,13 @@ describe('the missing person route', () => {
     render(<MissingPersonScreen />, {
       wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
     });
-    const before = screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent;
+    const before = screen.getByText('נראה לאחרונה').nextSibling?.textContent;
 
     act(() => applyEvent(client, { type: 'lkp.changed', missionId, lkp: fresh }));
     await act(async () => answer(json(200, stale)));
 
     expect(client.getQueryData<Mission>(missionKeys.mission(missionId))?.lkp).toEqual(fresh);
-    await waitFor(() => expect(screen.getByText('נראה לאחרונה (LKP)').nextSibling?.textContent).not.toBe(before));
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה').nextSibling?.textContent).not.toBe(before));
   });
 
   it('does not cancel the first fetch of a mission that is not cached when an LKP change arrives', async () => {
@@ -133,6 +133,6 @@ describe('the missing person route', () => {
 
     act(() => applyEvent(client, { type: 'lkp.changed', missionId, lkp: fresh }));
 
-    expect(await screen.findByText('נראה לאחרונה (LKP)')).toBeInTheDocument();
+    expect(await screen.findByText('נראה לאחרונה')).toBeInTheDocument();
   });
 });

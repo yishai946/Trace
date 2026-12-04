@@ -28,7 +28,7 @@ export function MissingPersonDetails({ mission, closeAction, notUpToDate = false
   const rows: { label: string; value: string }[] = [
     person.age === null ? null : { label: 'גיל', value: ltr(person.age) },
     person.disappearedAt ? { label: 'נעלם', value: ltr(formatDateTime(person.disappearedAt)) } : null,
-    mission.lkp ? { label: 'נראה לאחרונה (LKP)', value: ltr(formatDateTime(mission.lkp.observedAt)) } : null,
+    mission.lkp ? { label: 'נראה לאחרונה', value: ltr(formatDateTime(mission.lkp.observedAt)) } : null,
     person.description ? { label: 'תיאור', value: person.description } : null,
     person.additionalInfo ? { label: 'מידע נוסף', value: person.additionalInfo } : null,
   ].filter((row) => row !== null);

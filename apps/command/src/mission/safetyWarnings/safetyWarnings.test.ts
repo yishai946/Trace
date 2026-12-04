@@ -20,10 +20,12 @@ const titles = (participant: Participant, events: TimelineEvent[] = [], polygons
   safetyWarnings({ events, participants: [participant], polygons }).map((w) => w.title);
 
 describe('safetyWarnings', () => {
-  it('warns of a lost GPS once escalated, and not after it came back', () => {
+  it('warns of a lost GPS at once, more urgently once escalated, and not after it came back', () => {
     const lost = { ...dana, gpsUnavailableSince: at };
-    expect(titles(lost)).toEqual([]);
-    expect(titles(lost, [event('gps.lost_escalated')])).toEqual(['GPS אבד']);
+    const warn = (events: TimelineEvent[] = []) =>
+      safetyWarnings({ events, participants: [lost], polygons: [] }).map((w) => [w.title, w.message, w.since]);
+    expect(warn()).toEqual([['GPS לא זמין', 'אין GPS', at]]);
+    expect(warn([event('gps.lost_escalated')])).toEqual([['GPS אבד', 'ללא GPS זמן רב', at]]);
     expect(titles(dana, [event('gps.lost_escalated')])).toEqual([]);
   });
 

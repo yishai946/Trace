@@ -44,3 +44,8 @@ export function connectionOf({ online, connected, checking }: Network, live: Liv
   }
   return { state: 'up', label: 'זמין', detail: live ? 'מחובר לשרת. המפה מתעדכנת בזמן אמת.' : 'מחובר לשרת.' };
 }
+
+/** With a mission open, its map must also be live: actions on data that stopped updating are blocked too. */
+export function isOperational(connected: boolean, mission: object | undefined, live: LiveState): boolean {
+  return connected && (!mission || live === 'live');
+}

@@ -43,7 +43,7 @@ export function WaitingForAssignment({
   const person = mission.missingPerson;
   const times = [
     person.disappearedAt ? `נעלם ${ltr(formatTime(person.disappearedAt))}` : null,
-    mission.lkp ? `LKP ${ltr(formatTime(mission.lkp.observedAt))}` : null,
+    mission.lkp ? `נראה לאחרונה ${ltr(formatTime(mission.lkp.observedAt))}` : null,
   ].filter(Boolean);
 
   return (

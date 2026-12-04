@@ -2,7 +2,7 @@ import type { LkpDecision, Sighting } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { timeLabel } from '../timeLabel';
 import styles from './LkpPanel.module.css';
-import { lkpWord, sourceLabel } from './lkpText';
+import { sourceLabel } from './lkpText';
 
 interface LkpSuggestionProps {
   /** The newest candidate: accepting it makes the older ones stop being candidates. */
@@ -20,8 +20,8 @@ export function LkpSuggestion({ sighting, disabled, onDecide }: LkpSuggestionPro
           הצעת TRACE
         </span>
         <p className={styles.cardText}>
-          תצפית {sighting.number} ({sourceLabel(sighting)}, {timeLabel(sighting.observedAt)}) מאוחרת מ{lkpWord('ה-')}{' '}
-          הנוכחי. להפוך אותה {lkpWord('ל-')}?
+          תצפית {sighting.number} ({sourceLabel(sighting)}, {timeLabel(sighting.observedAt)}) מאוחרת מנקודת נראה לאחרונה
+          הנוכחית. להפוך אותה לנראה לאחרונה?
         </p>
         <div className={styles.row}>
           <Button size="sm" variant="primary" isDisabled={disabled} onPress={() => onDecide(sighting.id, 'accepted')}>
