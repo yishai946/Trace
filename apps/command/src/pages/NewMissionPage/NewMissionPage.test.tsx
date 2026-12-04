@@ -94,6 +94,15 @@ describe('NewMissionPage', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('focuses the first field to fix, and marks the name as required', async () => {
+    renderPage();
+    expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toBeRequired();
+    placeLkpOnMap(false);
+    placeRallyOnMap();
+    fireEvent.click(createButton());
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveFocus());
+  });
+
   it('marks the LKP date and time as required', () => {
     renderPage();
     placeLkpOnMap(false);

@@ -16,7 +16,11 @@ export interface PhotoLightboxProps {
 export function PhotoLightbox({ src, alt, imageClassName, className }: PhotoLightboxProps) {
   return (
     <DialogTrigger>
-      <AriaButton className={[styles.trigger, className].filter(Boolean).join(' ')}>
+      <AriaButton
+        aria-haspopup="dialog"
+        aria-label={`הגדל ${alt}`}
+        className={[styles.trigger, className].filter(Boolean).join(' ')}
+      >
         <img className={imageClassName} src={src} alt={alt} />
       </AriaButton>
       <ModalOverlay className={styles.overlay} isDismissable>

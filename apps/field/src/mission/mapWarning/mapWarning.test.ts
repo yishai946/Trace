@@ -6,6 +6,12 @@ describe('mapWarning', () => {
     expect(mapWarning({ gpsLost: false, locatedWaiting: false })).toBeNull();
   });
 
+  it('says the mission ended, not that the battery is low, once the commander ended it', () => {
+    const base = { gpsLost: false, locatedWaiting: false, batteryLevel: 1 };
+    expect(mapWarning({ ...base, missionLocated: true })?.text).toContain('הנעדר אותר');
+    expect(mapWarning({ ...base, missionStopped: 'מזג אוויר' })?.text).toContain('החיפוש הופסק');
+  });
+
   it('warns of a low battery, after a lost GPS (UC-S04)', () => {
     const base = { locatedWaiting: false, batteryLevel: 19, notUpToDate: true };
     expect(mapWarning({ ...base, gpsLost: false })?.text).toContain('הסוללה נמוכה');

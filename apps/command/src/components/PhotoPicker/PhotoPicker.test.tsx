@@ -54,7 +54,7 @@ describe('PhotoPicker', () => {
 describe('PhotoPicker enlarging', () => {
   it('enlarges the missing person photo in a dialog, also when read only', () => {
     render(<PhotoPicker photo={null} onChange={() => {}} currentUrl={current} readOnly />);
-    fireEvent.click(screen.getByRole('button', { name: 'תמונת הנעדר' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הגדל תמונת הנעדר' }));
     expect(screen.getByRole('dialog', { name: 'תמונת הנעדר' })).toBeInTheDocument();
   });
 });

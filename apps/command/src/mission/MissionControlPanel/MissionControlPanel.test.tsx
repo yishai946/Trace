@@ -10,6 +10,7 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
   const handlers = {
     onModeChange: vi.fn(),
     onPoint: vi.fn(),
+    onWayChange: vi.fn(),
     onPlaceFound: vi.fn(),
     onEnd: vi.fn(),
     onStop: vi.fn(),
@@ -43,6 +44,14 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     expect(screen.getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     expect(screen.queryByRole('form', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'הפסק חיפוש' })).not.toBeInTheDocument();
+  });
+
+  it('tells which way of ending is chosen, so the map shows the found spot only for "הנעדר אותר"', () => {
+    const { onWayChange } = setup();
+    chooseLocated();
+    expect(onWayChange).toHaveBeenLastCalledWith('located');
+    fireEvent.click(screen.getByRole('radio', { name: 'הפסק חיפוש' }));
+    expect(onWayChange).toHaveBeenLastCalledWith('stopped');
   });
 
   it('shows the state of the mission and the form for "הנעדר אותר"', () => {
