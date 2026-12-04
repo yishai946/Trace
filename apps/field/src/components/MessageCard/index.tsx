@@ -1,3 +1,4 @@
+import { isolate, ltr } from '../../i18n/rtl';
 import { radius, spacing, stroke, typography } from '@trace/design';
 import type { OwnMessage } from '@trace/schemas';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,8 +12,8 @@ import { Notice } from '../Notice';
 import { UrgencyBadge, urgencyLabel } from './UrgencyBadge';
 
 function statusLine(message: OwnMessage): string | null {
-  if (message.acknowledgedAt) return `אושרה, ${formatTime(message.acknowledgedAt)}`;
-  if (message.readAt) return `נקראה, ${formatTime(message.readAt)}`;
+  if (message.acknowledgedAt) return `אושרה, ${ltr(formatTime(message.acknowledgedAt))}`;
+  if (message.readAt) return `נקראה, ${ltr(formatTime(message.readAt))}`;
   return null;
 }
 
@@ -49,7 +50,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
         {message.body}
       </Text>
       <Text style={[typography.meta, { color: color.inkMuted }]}>
-        {`${message.sender.name}, מנהל מסע, ${formatTime(message.sentAt)}`}
+        {`${isolate(message.sender.name)}, מנהל מסע, ${ltr(formatTime(message.sentAt))}`}
       </Text>
       {status ? <Text style={[typography.meta, { color: color.inkMuted }]}>{status}</Text> : null}
     </>

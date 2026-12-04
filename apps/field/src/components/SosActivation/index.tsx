@@ -4,7 +4,7 @@ import { formatLatLng } from '@trace/geo';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { typography, spacing } from '@trace/design';
-import { ltr } from '../../i18n/rtl';
+import { fixText, isolate, ltr } from '../../i18n/rtl';
 import type { CurrentFix } from '../../location/useCurrentFix';
 import type { SosSendFailure } from '../../sos/sendFailure';
 import { useTheme } from '../../theme';
@@ -40,7 +40,7 @@ export function SosActivation({
   const { color } = useTheme().theme;
   const [message, setMessage] = useState('');
   const sentTo = polygonName
-    ? `נשלח למנהל ולמחפשים בפוליגון ${polygonName}, עם זהות ומיקום.`
+    ? `נשלח למנהל ולמחפשים בפוליגון ${isolate(polygonName)}, עם זהות ומיקום.`
     : 'נשלח למנהל, עם זהות ומיקום.';
   return (
     <View style={styles.stack}>
@@ -54,9 +54,7 @@ export function SosActivation({
           { label: 'נשלח כ-', value: callsign === null ? 'לא ידוע' : formatCallsign(callsign) },
           {
             label: 'מיקום',
-            value: fix
-              ? `${ltr(formatLatLng(fix.position))}${fix.accuracy === null ? '' : ` ±${ltr(Math.round(fix.accuracy))} מ׳`}`
-              : 'לא זמין, יישלח המיקום האחרון הידוע',
+            value: fix ? fixText(formatLatLng(fix.position), fix.accuracy) : 'לא זמין, יישלח המיקום האחרון הידוע',
           },
         ]}
       />
@@ -68,9 +66,9 @@ export function SosActivation({
         maxLength={SOS_MESSAGE_MAX_LENGTH}
         editable={!sending}
       />
-      <Text
-        style={[typography.meta, { color: color.inkMuted }]}
-      >{`${ltr(message.length)}/${ltr(SOS_MESSAGE_MAX_LENGTH)}`}</Text>
+      <Text style={[typography.meta, { color: color.inkMuted }]}>
+        {ltr(`${message.length}/${SOS_MESSAGE_MAX_LENGTH}`)}
+      </Text>
       {failure ? <SosNotDelivered failure={failure} /> : null}
     </View>
   );

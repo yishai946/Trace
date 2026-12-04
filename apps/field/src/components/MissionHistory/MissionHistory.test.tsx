@@ -60,7 +60,7 @@ describe('MissionHistory', () => {
     expect(await screen.findByText('מדרון חלק')).toBeTruthy();
     expect(panel).toHaveTextContent('חולצה כחולה');
     expect(panel).toHaveTextContent(/סימן קריאה.*4/);
-    expect(panel).toHaveTextContent('פוליגון A');
+    expect(panel).toHaveTextContent('פוליגון \u2068A\u2069');
     expect(panel.querySelectorAll('button')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /עריכה|שלח|התחל|סיום/ })).toBeNull();
   });

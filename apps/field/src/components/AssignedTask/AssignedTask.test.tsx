@@ -1,4 +1,5 @@
 import { themes } from '@trace/design';
+import { isolate } from '../../i18n/rtl';
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,7 +87,7 @@ const renderTask = (props: Partial<Parameters<typeof AssignedTask>[0]> = {}) =>
 describe('AssignedTask', () => {
   it('shows the assigned polygon and waits for Start Search', () => {
     renderTask();
-    expect(screen.getByText('שובצת לפוליגון ואדי צפוני')).toBeInTheDocument();
+    expect(screen.getByText(`שובצת לפוליגון ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText('7 מחפשים בפוליגון')).toBeInTheDocument();
     expect(screen.getByText('04')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeDisabled();
@@ -124,7 +125,7 @@ describe('AssignedTask', () => {
 
   it('replaces Start Search with the searching state once the search started', () => {
     renderTask({ participation: { ...participation, taskStatus: 'searching' } });
-    expect(screen.getByText('בחיפוש, ואדי צפוני')).toBeInTheDocument();
+    expect(screen.getByText(`בחיפוש, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText('המסלול שלך נרשם והמנהל רואה אותך על המפה')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
   });
@@ -150,7 +151,7 @@ describe('AssignedTask', () => {
   it('shows a paused search with Resume and says safety tracking goes on', () => {
     const onResume = vi.fn();
     renderTask({ participation: { ...participation, taskStatus: 'paused' }, onResume });
-    expect(screen.getByText('מושהה, ואדי צפוני')).toBeInTheDocument();
+    expect(screen.getByText(`מושהה, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText(/מעקב הבטיחות ממשיך/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'המשך חיפוש' }));
@@ -207,7 +208,7 @@ describe('AssignedTask', () => {
 
   it('shows a finished search as still assigned, with nothing to press', () => {
     renderTask({ participation: { ...participation, taskStatus: 'finished' } });
-    expect(screen.getByText('סיימת חיפוש, ואדי צפוני')).toBeInTheDocument();
+    expect(screen.getByText(`סיימת חיפוש, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
     expect(screen.getByText(/המנהל יחליט מה הלאה/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'השהה' })).not.toBeInTheDocument();
@@ -247,7 +248,9 @@ describe('AssignedTask', () => {
       notice: { kind: 'moved', polygonId: polygons[1]?.id ?? '' },
       onDismissNotice,
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('הועברת לפוליגון מדרון דרומי. המשימה הקודמת נשמרה.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `הועברת לפוליגון ${isolate('מדרון דרומי')}. המשימה הקודמת נשמרה.`,
+    );
     expect(screen.getByText('מחפש אחד בפוליגון')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הבנתי' }));
     expect(onDismissNotice).toHaveBeenCalled();
