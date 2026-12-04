@@ -14,6 +14,7 @@ import {
 } from '../fixtures';
 import {
   missionKeys,
+  useActiveSos,
   useCloseSos,
   useReportMutations,
   useSosList,
@@ -217,5 +218,15 @@ describe('useSosList', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('useActiveSos', () => {
+  it('reads the active SOS across the commander’s missions', async () => {
+    const fetchMock = vi.fn((_url: string) => Promise.resolve(Response.json([sosActive])));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useActiveSos(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual([sosActive]));
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/sos/active');
   });
 });

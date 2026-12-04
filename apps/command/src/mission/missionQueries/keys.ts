@@ -4,6 +4,8 @@ import { ApiRequestError } from '../../api';
 
 export const missionKeys = {
   all: ['missions'] as const,
+  /** The active SOS of all the commander's missions. */
+  activeSos: ['sos', 'active'] as const,
   ...missionDataKeys,
   participants: (missionId: string) => ['missions', missionId, 'participants'] as const,
   track: (missionId: string, participantId: string) =>

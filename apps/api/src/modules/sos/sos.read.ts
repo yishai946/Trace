@@ -3,7 +3,7 @@ import { and, desc, eq, exists, or, sql } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { participations, polygons, searchers, sosAlertRecipients, sosAlerts, users } from '../../db/schema';
+import { missions, participations, polygons, searchers, sosAlertRecipients, sosAlerts, users } from '../../db/schema';
 
 const sosColumns = {
   id: sosAlerts.id,
@@ -87,6 +87,19 @@ export async function listSos(db: Db, { missionId, actor }: { missionId: string;
         );
   const rows = await selectSos(db)
     .where(and(eq(sosAlerts.missionId, missionId), visible))
+    .orderBy(desc(sosAlerts.activatedAt), desc(sosAlerts.id));
+  return rows.map(toSos);
+}
+
+/**
+ * The active SOS of every mission the commander runs, newest first (UC-C14), so the console can block the mission list
+ * on one. A mission that ended still counts: an SOS open at the end stays until it is closed. Only the commander's own
+ * missions are read, with the same rule as `checkMissionAccess`.
+ */
+export async function listActiveSos(db: Db, { commanderId }: { commanderId: string }): Promise<Sos[]> {
+  const rows = await selectSos(db)
+    .innerJoin(missions, eq(missions.id, sosAlerts.missionId))
+    .where(and(eq(missions.commanderId, commanderId), eq(sosAlerts.status, 'active')))
     .orderBy(desc(sosAlerts.activatedAt), desc(sosAlerts.id));
   return rows.map(toSos);
 }

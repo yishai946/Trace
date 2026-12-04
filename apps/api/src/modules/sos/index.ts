@@ -1,9 +1,9 @@
 import { ApiError, CreateSosBody, MissionParams, Sos, SosList, SosParams } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { missionAccess, searchersOnly } from '../../auth/auth.access';
+import { commandersOnly, missionAccess, searchersOnly } from '../../auth/auth.access';
 import { actorOf, searcherOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
-import { listSos } from './sos.read';
+import { listActiveSos, listSos } from './sos.read';
 import { activateSos, closeSos } from './sos.service';
 
 export const sosRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
@@ -76,5 +76,21 @@ export const sosRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) =
       preHandler: missionAccess(db, 'member'),
     },
     (request) => listSos(db, { missionId: request.params.missionId, actor: actorOf(request) }),
+  );
+
+  app.get(
+    '/sos/active',
+    {
+      schema: {
+        tags: ['sos'],
+        summary: 'List the active SOS of all the commander’s missions, newest first (UC-C14)',
+        description:
+          'Commanders only, and only missions they run. Lets the console show the SOS dialog on the mission list, ' +
+          'where no mission is open. An SOS still open in a mission that ended is included until it is closed.',
+        response: { 200: SosList, 401: ApiError, 403: ApiError },
+      },
+      preHandler: commandersOnly,
+    },
+    (request) => listActiveSos(db, { commanderId: actorOf(request).userId }),
   );
 };

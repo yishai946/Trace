@@ -10,13 +10,13 @@ import type { MapFocus } from '../../map/MissionMap';
 import { MAP_VIEWS } from '../../mission/MissionNav';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
-import { SosDialog } from '../../mission/SosDialog';
 import { useMissionLive } from '../../realtime';
 import { useTheme } from '../../theme/theme';
 import { connectionOf, isOperational, useNetwork } from './connection';
 import { Desktop } from './Desktop';
 import { MapSlot } from './MapSlot';
 import { PhoneMission } from './PhoneMission';
+import { SosDialogs } from './SosDialogs';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
 import { useConsoleNotifications } from './useConsoleNotifications';
@@ -119,7 +119,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
         />
       )}
       {/* On every screen: an SOS must not wait for the commander to look at the right one (UC-C14). */}
-      <SosDialog missionId={shown?.id} sos={shown ? data.sos.data : undefined} onOpen={nav.openSos} />
+      <SosDialogs shown={shown} sos={data.sos.data} missions={missions.data} nav={nav} />
     </main>
   );
 }
