@@ -1,3 +1,4 @@
+import { ltr } from '@trace/domain';
 import { describe, expect, it } from 'vitest';
 import {
   chipLabel,
@@ -77,7 +78,7 @@ describe('list row', () => {
 
 describe('positionLabel', () => {
   it('writes latitude, longitude and the accuracy', () => {
-    expect(positionLabel(reportFinding)).toBe('31.7742, 35.1301, ±5 מ׳');
+    expect(positionLabel(reportFinding)).toBe(`31.7742, 35.1301, ${ltr('±5')} מ׳`);
   });
 
   it('leaves the accuracy out when unknown', () => {

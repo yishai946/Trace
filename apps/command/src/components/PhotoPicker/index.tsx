@@ -2,6 +2,7 @@ import { isPhotoType, MAX_PHOTO_BYTES, PHOTO_TYPES } from '@trace/domain';
 import { useEffect, useState } from 'react';
 import { FileTrigger } from 'react-aria-components';
 import { Button } from '../Button';
+import { PhotoLightbox } from '../PhotoLightbox';
 import styles from './PhotoPicker.module.css';
 import { shrinkPhoto } from './shrinkPhoto';
 
@@ -58,7 +59,7 @@ export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = fal
   return (
     <div className={styles.photo}>
       {src ? (
-        <img className={styles.photoImage} src={src} alt="תמונת הנעדר" />
+        <PhotoLightbox src={src} alt="תמונת הנעדר" imageClassName={styles.photoImage} />
       ) : (
         <div className={styles.photoEmpty} aria-hidden="true">
           תמונה

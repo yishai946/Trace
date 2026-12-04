@@ -1,3 +1,4 @@
+import { PhotoLightbox } from '../../components/PhotoLightbox';
 import { isCriticalReport } from '@trace/domain';
 import type { MissionPolygon, Report, UpdateReportBody } from '@trace/schemas';
 import { useEffect, useRef } from 'react';
@@ -81,9 +82,12 @@ export function ReportCard({
       </p>
       <div className={styles.body}>
         {report.photoUrl && (
-          <a href={report.photoUrl} target="_blank" rel="noreferrer" className={styles.thumbLink}>
-            <img className={styles.thumb} src={report.photoUrl} alt="תמונת הדיווח" />
-          </a>
+          <PhotoLightbox
+            src={report.photoUrl}
+            alt="תמונת הדיווח"
+            className={styles.thumbLink}
+            imageClassName={styles.thumb}
+          />
         )}
         {editing && onUpdate ? (
           <div className={styles.edit}>
