@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import styles from './MissionLayout.module.css';
 import { MAP_VIEWS, MissionNav, type MissionView } from '../MissionNav';
 
@@ -21,6 +21,30 @@ function saveCollapsed(collapsed: boolean) {
   }
 }
 
+/**
+ * Marks the document while the navigation is collapsed, so the panels placed beside it (outside this component) take its
+ * narrower width. The mark leaves with the layout.
+ */
+function useNavCollapsedMark(collapsed: boolean) {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (collapsed) root.setAttribute('data-nav-collapsed', '');
+    return () => root.removeAttribute('data-nav-collapsed');
+  }, [collapsed]);
+}
+
+/** When the open view changes and the focused element left with the old page, focus moves to the navigation link of the new view. */
+function useReturnFocusToNav(view: MissionView, navRef: RefObject<HTMLDivElement | null>) {
+  const previous = useRef(view);
+  useEffect(() => {
+    if (previous.current === view) return;
+    previous.current = view;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    navRef.current?.querySelector<HTMLElement>('[role="link"][aria-current="page"]')?.focus();
+  }, [view, navRef]);
+}
+
 interface MissionLayoutProps {
   missionName: string;
   view: MissionView;
@@ -39,9 +63,12 @@ interface MissionLayoutProps {
  */
 export function MissionLayout({ missionName, view, onNavigate, counts, alert, children }: MissionLayoutProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const navRef = useRef<HTMLDivElement>(null);
+  useNavCollapsedMark(collapsed);
+  useReturnFocusToNav(view, navRef);
   return (
     <div className={MAP_VIEWS.includes(view) ? styles.start : styles.page}>
-      <div className={styles.startColumn}>
+      <div className={styles.startColumn} ref={navRef}>
         <MissionNav
           missionName={missionName}
           view={view}
