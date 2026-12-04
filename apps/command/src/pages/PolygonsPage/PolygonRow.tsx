@@ -1,22 +1,9 @@
-import type { MissionPolygon, Participant } from '@trace/schemas';
+import type { MissionPolygon } from '@trace/schemas';
 import { Button } from '../../components/Button';
-import { CallsignChip } from '../../components/CallsignChip';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
+import { Callsigns } from './Callsigns';
 import styles from './PolygonsPage.module.css';
-
-function Callsigns({ label, searchers, none }: { label: string; searchers: Participant[]; none: string }) {
-  if (searchers.length === 0) return <span className={styles.meta}>{none}</span>;
-  return (
-    <ul className={styles.chips} aria-label={label}>
-      {searchers.map((p) => (
-        <li key={p.id} title={p.name}>
-          <CallsignChip callsign={p.callsign} />
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** One search area in the table: its coverage, who searches it now, who is assigned, and the jump to the map. */
 export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (polygon: MissionPolygon) => void }) {

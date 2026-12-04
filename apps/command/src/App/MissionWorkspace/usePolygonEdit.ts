@@ -15,13 +15,16 @@ interface BoundaryEdit {
   serverOutside: OutsideSearcher[] | null;
 }
 
-interface PolygonEditInput {
+/** The selected polygon lives in the console's navigation, so the search areas page can select one. */
+export interface PolygonSelection {
+  selectedId: string | null;
+  onSelect: (polygonId: string | null) => void;
+}
+
+interface PolygonEditInput extends PolygonSelection {
   missionId: string;
   polygons: MissionPolygon[];
   participants: Participant[];
-  /** The selected polygon lives in the console's navigation, so the search areas page can select one. */
-  selectedId: string | null;
-  onSelect: (polygonId: string | null) => void;
 }
 
 /** The polygon the commander selected on the map, and drawing, renaming, deleting and moving its boundary. */
