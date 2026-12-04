@@ -8,18 +8,20 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   permission: { granted: false, canAskAgain: true } as { granted: boolean; canAskAgain: boolean } | null,
   take: vi.fn(),
+  available: vi.fn(),
 }));
 vi.mock('expo-image-picker', () => ({
   useCameraPermissions: () => [mocks.permission, mocks.request],
   launchCameraAsync: mocks.launch,
 }));
-vi.mock('../../reports/photo', () => ({ takeReportPhoto: mocks.take }));
+vi.mock('../../reports/photo', () => ({ takeReportPhoto: mocks.take, isCameraAvailable: mocks.available }));
 
 beforeEach(() => {
   mocks.permission = { granted: true, canAskAgain: true };
   mocks.request.mockReset();
   mocks.take.mockReset();
   mocks.launch.mockReset();
+  mocks.available.mockReset().mockResolvedValue(true);
 });
 
 const photo = { uri: 'file:///small.jpg', base64: 'QUJD' };
@@ -72,6 +74,17 @@ describe('ReportPhoto', () => {
     expect(await screen.findByText('אין הרשאה למצלמה. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
     expect(mocks.take).not.toHaveBeenCalled();
     expect(mocks.launch).not.toHaveBeenCalled();
+  });
+
+  it('says there is no camera, without asking for the permission or opening it', async () => {
+    mocks.permission = { granted: false, canAskAgain: true };
+    mocks.available.mockResolvedValue(false);
+    render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
+
+    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    expect(await screen.findByText('אין מצלמה במכשיר הזה. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
+    expect(mocks.request).not.toHaveBeenCalled();
+    expect(mocks.take).not.toHaveBeenCalled();
   });
 
   it('says so when the camera fails', async () => {
