@@ -1,6 +1,7 @@
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
 import { notificationsFromEvent, type NotificationContext } from '.';
+import { isolate } from '../../i18n/rtl';
 import { makeCritical } from '../../messages/fixtures';
 import { makeSos, OWN_PARTICIPANT_ID } from '../../sos/fixtures';
 
@@ -90,7 +91,12 @@ describe('notificationsFromEvent', () => {
       participant({ status: 'assigned', polygonId: POLYGON_ID, taskStatus: 'ready' }),
       ctx(),
     );
-    expect(n).toMatchObject({ kind: 'assignment', title: 'שובצת לפוליגון', text: 'פוליגון A', href: '/map' });
+    expect(n).toMatchObject({
+      kind: 'assignment',
+      title: 'שובצת לפוליגון',
+      text: `פוליגון ${isolate('A')}`,
+      href: '/map',
+    });
   });
 
   it('tells of a move to another polygon', () => {
@@ -98,7 +104,7 @@ describe('notificationsFromEvent', () => {
       participant({ status: 'assigned', polygonId: OTHER_POLYGON_ID, taskStatus: 'ready' }),
       ctx({ participation: own({ status: 'assigned', polygonId: POLYGON_ID, taskStatus: 'ready' }) }),
     );
-    expect(n).toMatchObject({ title: 'הועברת לפוליגון', text: 'פוליגון B' });
+    expect(n).toMatchObject({ title: 'הועברת לפוליגון', text: `פוליגון ${isolate('B')}` });
   });
 
   it('tells of a resumed search and of an end by the commander, but not of own finishing', () => {

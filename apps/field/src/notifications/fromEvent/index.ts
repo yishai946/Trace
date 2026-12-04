@@ -1,5 +1,6 @@
 import type { MissionStatus } from '@trace/domain';
 import type { MissionEvent, OwnParticipation } from '@trace/schemas';
+import { isolate } from '../../i18n/rtl';
 import { alertFromEvent, type AlertContext } from '../../alerts/fromEvent';
 import { routes } from '../../navigation/routes';
 import { nextNotice, type AssignmentNotice } from '../../state/session/notice';
@@ -47,8 +48,8 @@ function fromParticipation(event: MissionEvent, ctx: NotificationContext): Field
   if (!notice) return [];
   const polygon = ctx.cachedPolygons?.find((p) => p.id === notice.polygonId);
   const text = {
-    assigned: polygon ? `פוליגון ${polygon.name}` : 'פוליגון חדש',
-    moved: polygon ? `פוליגון ${polygon.name}` : 'פוליגון אחר',
+    assigned: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון חדש',
+    moved: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון אחר',
     resumed: 'לחצו על התחלת חיפוש כדי להמשיך.',
     ended: 'המנהל סיים את הפעילות שלך במסע.',
   }[notice.kind];

@@ -34,7 +34,7 @@ export function NotificationRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}: ${text}`}
+      accessibilityLabel={`${read ? '' : 'חדשה, '}${title}: ${text}, ${formatDateTime(occurredAt)}`}
       onPress={() => onOpen(notification)}
       style={[styles.row, { backgroundColor: color.surface, borderColor: read ? color.border : color.borderStrong }]}
     >

@@ -66,6 +66,14 @@ describe('NotificationsScreen', () => {
     expect(useNotificationCenter.getState().read.sort()).toEqual(['a', 'b']);
   });
 
+  it('announces the unread state and the time in the name of a row', () => {
+    useNotificationCenter.getState().add(note('a'));
+    show();
+    expect(screen.getByRole('button', { name: /^חדשה, כותרת a: טקסט a, / })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /כותרת a/ }));
+    expect(screen.getByRole('button', { name: /^כותרת a: טקסט a, / })).toBeTruthy();
+  });
+
   it('closes back to where it was opened from', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
