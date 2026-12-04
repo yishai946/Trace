@@ -127,10 +127,19 @@ def xlsx_sheets(path: Path) -> list[tuple[str, list[list[str]]]]:
     strings = [unescape(re.sub(r"<[^>]+>", "", s)) for s in re.findall(r"<(?:x:)?si>.*?</(?:x:)?si>", shared, re.S)]
     workbook = z.read("xl/workbook.xml").decode("utf-8")
     rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-    targets = dict(re.findall(r'Target="/?([^"]+)"[^>]*Id="([^"]+)"', rels))
-    targets = {rid: target for target, rid in targets.items()}
+    # The attributes of a Relationship come in any order (Excel and openpyxl differ).
+    targets = {}
+    for tag in re.findall(r"<Relationship\b[^>]*>", rels):
+        target, rid = re.search(r'Target="/?([^"]+)"', tag), re.search(r'\bId="([^"]+)"', tag)
+        if target and rid:
+            targets[rid.group(1)] = target.group(1)
     sheets = []
-    for name, rid in re.findall(r'<(?:x:)?sheet name="([^"]+)"[^>]*r:id="([^"]+)"', workbook):
+    sheet_tags = []
+    for tag in re.findall(r"<(?:x:)?sheet\b[^>]*>", workbook):
+        name, rid = re.search(r'\bname="([^"]+)"', tag), re.search(r'\br:id="([^"]+)"', tag)
+        if name and rid:
+            sheet_tags.append((name.group(1), rid.group(1)))
+    for name, rid in sheet_tags:
         target = targets[rid]
         target = target if target.startswith("xl/") else "xl/" + target
         xml = z.read(target).decode("utf-8")
