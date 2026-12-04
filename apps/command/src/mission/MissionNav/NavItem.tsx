@@ -22,12 +22,7 @@ export function NavItem({ view, label, current, count: raw, noun, collapsed, onO
   const count = raw ?? 0;
   const name = unknown ? `${label}, המצב לא ידוע` : count > 0 ? `${label}, ${count} ${noun}` : undefined;
   const link = (
-    <Link
-      className={styles.item}
-      aria-current={current ? 'page' : undefined}
-      aria-label={name}
-      onPress={onOpen}
-    >
+    <Link className={styles.item} aria-current={current ? 'page' : undefined} aria-label={name} onPress={onOpen}>
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -47,5 +42,11 @@ export function NavItem({ view, label, current, count: raw, noun, collapsed, onO
       )}
     </Link>
   );
-  return collapsed ? <Tip label={label} placement="left">{link}</Tip> : link;
+  return collapsed ? (
+    <Tip label={label} placement="left">
+      {link}
+    </Tip>
+  ) : (
+    link
+  );
 }

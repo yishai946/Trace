@@ -84,7 +84,6 @@
   inset-block-start: 2px;
   inset-inline-end: 2px;
   margin: 0;
-  font-size: 10px;
 }
 
 .nav[data-collapsed] .head {

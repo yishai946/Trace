@@ -55,7 +55,14 @@ const items: { view: MissionView; label: string; group: 'pages' | 'mission' }[] 
  * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages, then the mission's own views
  * (rally point, control, details, join code), which open as pages and not as dialogs. It collapses to icons.
  */
-export function MissionNav({ missionName, view, onNavigate, counts, collapsed = false, onToggleCollapsed }: MissionNavProps) {
+export function MissionNav({
+  missionName,
+  view,
+  onNavigate,
+  counts,
+  collapsed = false,
+  onToggleCollapsed,
+}: MissionNavProps) {
   const row = (item: (typeof items)[number]) => (
     <NavItem
       key={item.view}
@@ -79,7 +86,14 @@ export function MissionNav({ missionName, view, onNavigate, counts, collapsed = 
             aria-label={collapsed ? 'הרחבת התפריט' : 'כיווץ התפריט'}
             onPress={onToggleCollapsed}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <rect x="3" y="4" width="18" height="16" rx="2" />
               <path d="M9 4v16" />
             </svg>

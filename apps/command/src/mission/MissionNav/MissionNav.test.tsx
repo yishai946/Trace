@@ -96,7 +96,13 @@ describe('MissionNav', () => {
   it('collapses to icons: every link keeps its name and the toggle says what it does', () => {
     const onToggle = vi.fn();
     const { rerender } = render(
-      <MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} collapsed={false} onToggleCollapsed={onToggle} />,
+      <MissionNav
+        missionName="מסע 0412"
+        view="map"
+        onNavigate={vi.fn()}
+        collapsed={false}
+        onToggleCollapsed={onToggle}
+      />,
     );
     const collapse = screen.getByRole('button', { name: 'כיווץ התפריט' });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');

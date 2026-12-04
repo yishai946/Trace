@@ -37,14 +37,7 @@ interface MissionLayoutProps {
  * The start-side navigation of a mission, and beside it the page of the open view. One element serves both views, so the
  * navigation is not remounted when the view changes and keyboard focus stays on the link that was activated.
  */
-export function MissionLayout({
-  missionName,
-  view,
-  onNavigate,
-  counts,
-  alert,
-  children,
-}: MissionLayoutProps) {
+export function MissionLayout({ missionName, view, onNavigate, counts, alert, children }: MissionLayoutProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   return (
     <div className={MAP_VIEWS.includes(view) ? styles.start : styles.page}>
