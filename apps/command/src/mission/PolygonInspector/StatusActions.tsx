@@ -1,9 +1,10 @@
 import type { PolygonStatus } from '@trace/schemas';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '../../components/Button';
 import { CheckIcon, UndoIcon } from '../../components/icons';
 import { Tip } from '../../components/Tip';
 import styles from './PolygonInspector.module.css';
+import { useConfirmFocus } from './useConfirmFocus';
 
 interface StatusActionsProps {
   status: PolygonStatus;
@@ -31,24 +32,7 @@ export function StatusActions({
   children,
   onSetStatus,
 }: StatusActionsProps) {
-  const [confirming, setConfirming] = useState(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const cancelled = useRef(false);
-
-  // The confirmation replaces the trigger: focus goes into it, and back to the trigger when it is cancelled.
-  useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-    else if (cancelled.current) {
-      cancelled.current = false;
-      triggerRef.current?.focus();
-    }
-  }, [confirming]);
-
-  const cancel = () => {
-    cancelled.current = true;
-    setConfirming(false);
-  };
+  const { confirming, cancelRef, triggerRef, open, close, cancel } = useConfirmFocus();
 
   if (status === 'completed') {
     return (
@@ -107,7 +91,7 @@ export function StatusActions({
         <Button
           variant="primary"
           onPress={() => {
-            setConfirming(false);
+            close();
             onSetStatus('completed', activeSearchers > 0);
           }}
           isDisabled={busy}
@@ -127,7 +111,7 @@ export function StatusActions({
             variant="icon"
             className={styles.complete}
             aria-label="סמן כהושלם"
-            onPress={() => (activeSearchers > 0 || uncovered ? setConfirming(true) : onSetStatus('completed', false))}
+            onPress={() => (activeSearchers > 0 || uncovered ? open() : onSetStatus('completed', false))}
             isDisabled={busy || confirming}
           >
             <CheckIcon />
