@@ -92,7 +92,8 @@
   z-index: 1;
   /* Above the map's "+" button in this corner. */
   bottom: calc(var(--space-6) * 3 + var(--control-h) + var(--touch-target));
-  inset-inline-start: var(--space-6);
+  /* Beside the mission navigation, never over it. */
+  inset-inline-start: calc(var(--space-6) * 2 + var(--panel-end-w));
 }
 
 .editBar {

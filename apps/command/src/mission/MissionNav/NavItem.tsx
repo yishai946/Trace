@@ -20,7 +20,13 @@ interface NavItemProps {
 export function NavItem({ view, label, current, count: raw, noun, collapsed, onOpen }: NavItemProps) {
   const unknown = raw === null;
   const count = raw ?? 0;
-  const name = unknown ? `${label}, המצב לא ידוע` : count > 0 ? `${label}, ${count} ${noun}` : undefined;
+  const name = unknown
+    ? `${label}, המצב לא ידוע`
+    : count > 0
+      ? `${label}, ${count} ${noun}`
+      : collapsed
+        ? label
+        : undefined;
   const link = (
     <Link className={styles.item} aria-current={current ? 'page' : undefined} aria-label={name} onPress={onOpen}>
       <svg

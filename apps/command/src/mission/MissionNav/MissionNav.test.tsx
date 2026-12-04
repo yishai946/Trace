@@ -114,6 +114,7 @@ describe('MissionNav', () => {
     );
     expect(screen.getByRole('button', { name: 'הרחבת התפריט' }).getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByRole('link', { name: 'ציר זמן' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link').every((link) => link.getAttribute('aria-label'))).toBe(true);
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toHaveAttribute('data-collapsed', 'true');
   });
 });

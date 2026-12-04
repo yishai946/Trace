@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  inline-size: max-content;
+  /* As wide as the panels under it and the corner panels' offset, so none covers the navigation. */
+  inline-size: var(--panel-end-w);
+  max-inline-size: 100%;
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -68,6 +70,10 @@
 }
 
 /* Collapsed: icons only; the count becomes a dot at the icon's corner. */
+.nav[data-collapsed] {
+  inline-size: max-content;
+}
+
 .nav[data-collapsed] .item {
   position: relative;
   justify-content: center;
