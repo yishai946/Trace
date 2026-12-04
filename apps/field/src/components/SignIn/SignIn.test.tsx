@@ -254,7 +254,7 @@ describe('SignIn', () => {
     act(() => {
       press?.({ type: 'hardwareBackPress', timeStamp: 0 });
     });
-    expect(screen.getByRole('heading', { name: 'הזן מספר טלפון' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
     add.mockRestore();
   });
 

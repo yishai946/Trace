@@ -36,6 +36,25 @@ describe('PolygonInspector', () => {
     expect(screen.getByText(/היסטוריית מסלולים ודיווחים נשמרת/)).toBeTruthy();
   });
 
+  it('describes the disabled delete button by the reason it is blocked', () => {
+    render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    const button = screen.getByRole('button', { name: 'מחק' });
+    expect(button).toHaveAccessibleDescription(/מחיקה חסומה כל עוד יש מחפש פעיל/);
+  });
+
+  it('moves focus into the panel when it opens', () => {
+    render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: polygonB.name }));
+  });
+
+  it('moves focus into the delete confirmation and back to the trigger when it is cancelled', () => {
+    render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'בטל' }));
+    fireEvent.click(screen.getByRole('button', { name: 'בטל' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'מחק' }));
+  });
+
   it('asks for confirmation before deleting', () => {
     const h = handlers();
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);

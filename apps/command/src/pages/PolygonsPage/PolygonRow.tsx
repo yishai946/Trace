@@ -48,7 +48,7 @@ export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (po
         <Callsigns label={`משובצים ב${polygon.name}`} searchers={row.assigned} none="אין משובצים" />
       </td>
       <td>
-        <Button aria-label={`הצג ${polygon.name} במפה`} onPress={() => onOpen(polygon)}>
+        <Button aria-label={`הצג במפה: ${polygon.name}`} onPress={() => onOpen(polygon)}>
           הצג במפה
         </Button>
       </td>

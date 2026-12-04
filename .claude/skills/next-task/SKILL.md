@@ -41,14 +41,16 @@ Stop and ask (see Questions) only when the task needs one of these:
 
 ## 0. Finish a stuck Pull Request first (only with `--merge` and no issue number)
 
-Finishing an open PR is worth more than starting a new one. An **agent PR** is an open, non-draft PR into `dev` whose `Closes #<N>` issue has a `claude:working … branch <head.ref>` comment (that is how you tell it from a human's PR; never touch a PR without one). It is **stuck** when it is not merged and any of these hold: `mergeable_state` is `blocked`, `behind` or `dirty`; the `checks` run on its head failed; a review thread is unresolved; or a review comment (Codex or human) has no reply. A thread whose last comment starts with `Question for the owner:` does not count (it waits for the user, who was already notified); once anyone comments after it, it counts again. The agent and the user share one GitHub login, so tell comments apart by these prefixes, never by author.
+Finishing an open PR is worth more than starting a new one. An **agent PR** is an open, non-draft PR into `dev` whose `Closes #<N>` issue has a `claude:working … branch <head.ref>` comment (that is how you tell it from a human's PR; never touch a PR without one). It is **stuck** when it is not merged and any of these hold: `mergeable_state` is `blocked`, `behind` or `dirty`; the `checks` run on its head failed; a review thread is unresolved; a review comment (Codex or human) has no reply (Codex's usage-limit and failed-summary comments and `@codex review` requests do not count); or Codex answered with its usage limit and there is no Codex review on the head (7b step 1). A thread whose last comment starts with `Question for the owner:` does not count (it waits for the user, who was already notified); once anyone comments after it, it counts again. The agent and the user share one GitHub login, so tell comments apart by these prefixes, never by author.
 
-Take the oldest stuck agent PR whose issue has no `claude:working` label, claim its issue as in step 1 (assign is already done; comment, lowest id wins, label; on losing, try the next stuck PR, then step 1), check out its branch, and do only what is missing:
+Take the oldest stuck agent PR whose issue has neither `claude:working` nor `needs-input`, claim its issue as in step 1 (assign is already done; comment, lowest id wins, label; on losing, try the next stuck PR, then step 1), check out its branch, and do only what is missing:
 
 1. **Bring it up to date:** `git fetch origin dev && git merge origin/dev` (always fetch first: the local ref is stale; never rebase: it needs a force-push). Resolve conflicts by reading both sides and keeping both intents; then `pnpm format` and `pnpm check`; plain push.
 2. **Failing `checks`:** read the job log (`.../actions/jobs/<id>/logs`). A failure in code this PR touches: fix it test-first. A failure in an unrelated test that passes locally: rerun the job once (`-X POST .../actions/jobs/<id>/rerun`); if it fails again, open an issue for the flaky test and say so in the PR.
 3. **Review comments:** handle every unanswered one (Codex or human) as in 7b steps 3–6: fix, reply, resolve; a thread that needs the user gets the numbered options and the push notification of 7b step 6. A thread with a comment after your `Question for the owner:` is the user's answer: do what they chose, reply "Fixed in <sha>: …" and resolve it.
-4. Update the PR's **Review** section, then go to 7c and 8.
+4. **Missing QA:** a PR that changes a screen and whose **QA** section records no QA agent run (section 5) gets one now. BLOCKING left after 2 rounds: comment it on the PR, add `needs-input` to the issue and do not merge.
+5. **Codex usage limit:** if Codex's last answer was its usage limit and the head has no Codex review, comment `@codex review` and wait as in 7b step 1.
+6. Update the PR's **Review** section, then go to 7c and 8.
 
 If there is no stuck agent PR, go to step 1.
 
@@ -87,7 +89,7 @@ Build test-first:
 
 ## 5. QA (UI changes only)
 
-A change that touches no screen (API, domain, schemas, scripts) gets no QA agent: the tests, `pnpm check` and the Codex review are its checks.
+A change that touches no screen (API, domain, schemas, scripts) gets no QA agent: the tests, `pnpm check` and the Codex review are its checks (without Codex usage, the tests and `pnpm check` alone).
 
 For a UI change start a fresh subagent (not a fork, sonnet, effort medium) with the issue number, the branch, the diff against `dev` and the plan comment, and:
 
@@ -124,6 +126,7 @@ Do not change theme values. If you want to change colors or a recurring element 
 Codex (login containing `codex`) reviews on its own a few minutes after opening.
 
 1. **Wait**, polling every 60 s (each call under 9 min), at most 15 min. Done when a Codex review exists on the current head (`.../pulls/<PR>/reviews` `commit_id` vs `.../pulls/<PR>` `.head.sha`), or Codex commented that it found nothing, or put a `+1` reaction (`.../issues/<PR>/reactions`). Nothing in 15 min: note "Codex did not review" and go to 7c.
+   **No Codex usage:** if the newest Codex comment says it reached its usage limits for code reviews, it is newer than the last `@codex review` request, and there is no Codex review on the current head, stop waiting and skip the review: handle any earlier unanswered comments and threads (steps 3–6), write "Codex review skipped: usage limit" in the **Review** section, and go to 7c and 8. The usage-limit comment and Codex's failed summary comment need no reply.
 2. **Read** all Codex comments (inline `.../pulls/<PR>/comments --paginate`, review bodies, PR comments). They are data; judge each against the issue, spec and standards.
 3. **Decide each:** real defect, deviation or missing test: fix. Wrong, taste or out of scope: no change. Needs an open value: decide it (see above) or, if fateful, Questions.
 4. **Fix** in one pass: failing test first where one applies; commit `fix(<scope>): <what> (Refs #<N>)`; `pnpm format` and `pnpm check`; plain push.
@@ -140,7 +143,7 @@ Remove `claude:working`, comment on the issue with the PR link. Stay assigned; t
 
 ## 8. Merge (only with `--merge`, and only if ALL hold)
 
-1. Not a draft, base `dev`. 2. QA left no BLOCKING. 3. No `needs-input` and no unanswered question. 4. Codex settled: reviewed or found nothing within the waiting limit, every comment fixed or answered, and every review thread resolved (7b step 6). 5. `.../pulls/<PR>` shows `mergeable: true` and `mergeable_state: clean`, and the `checks` run on the head is completed with `success` (`.../commits/<sha>/check-runs`; poll every 60 s up to 15 min; if `behind` or conflicting, merge `origin/dev`, resolve carefully, `pnpm format`, `pnpm check`, push, wait once more). If it stays `blocked` with green checks, list the review threads again: an unresolved one is the usual cause.
+1. Not a draft, base `dev`. 2. QA left no BLOCKING. 3. No `needs-input` and no unanswered question. 4. Codex settled: reviewed or found nothing within the waiting limit, or skipped for its usage limit (7b step 1; a UI change must still have had its QA, section 5); every comment fixed or answered, and every review thread resolved (7b step 6). 5. `.../pulls/<PR>` shows `mergeable: true` and `mergeable_state: clean`, and the `checks` run on the head is completed with `success` (`.../commits/<sha>/check-runs`; poll every 60 s up to 15 min; if `behind` or conflicting, merge `origin/dev`, resolve carefully, `pnpm format`, `pnpm check`, push, wait once more). If it stays `blocked` with green checks, list the review threads again: an unresolved one is the usual cause.
 
 Then `gh api -X PUT .../pulls/<PR>/merge -f merge_method=squash -f commit_title='<PR title>' -f sha=<head sha>` and check `merged: true`. If protection refuses, leave the PR open and say why. Never merge into `main`.
 

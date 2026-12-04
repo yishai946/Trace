@@ -1,4 +1,5 @@
 import { polygonDisplayStatus } from '@trace/domain';
+import { useEffect, useRef } from 'react';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
@@ -39,9 +40,15 @@ export function PolygonInspector({
   onSetStatus,
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
+  const panelRef = useRef<HTMLElement>(null);
+
+  // Opening a polygon (from the map or "הצג במפה") moves focus into its panel, so the keyboard continues there.
+  useEffect(() => {
+    panelRef.current?.focus();
+  }, []);
 
   return (
-    <section className={styles.panel} aria-label={polygon.name}>
+    <section ref={panelRef} tabIndex={-1} className={styles.panel} aria-label={polygon.name}>
       <div className={`${styles.section} ${styles.head}`}>
         <PolygonMark status={status} />
         <div className={styles.titles}>
