@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 import styles from './LoginPage.module.css';
-import { signInErrorMessage, useSignIn } from '../../auth';
+import { missingSignInFieldsMessage, signInErrorMessage, useSignIn } from '../../auth';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { useOnline } from '../../hooks/useOnline';
@@ -16,18 +16,20 @@ export function LoginPage() {
   const size = phone ? 'lg' : 'md';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [missing, setMissing] = useState<string | null>(null);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!online || signIn.isPending) return;
+    const message = missingSignInFieldsMessage(email, password);
+    setMissing(message);
+    if (message) return;
     signIn.mutate({ email: email.trim(), password });
   };
 
   const error = !online
     ? 'אין חיבור לאינטרנט. אפשר להיכנס כשהחיבור יחזור.'
-    : signIn.isError
-      ? signInErrorMessage(signIn.error)
-      : null;
+    : (missing ?? (signIn.isError ? signInErrorMessage(signIn.error) : null));
 
   const form = (
     <>
@@ -43,8 +45,11 @@ export function LoginPage() {
           size={size}
           isRequired
           value={email}
-          onChange={setEmail}
-          isInvalid={signIn.isError}
+          onChange={(value) => {
+            setEmail(value);
+            setMissing(null);
+          }}
+          isInvalid={signIn.isError || missing !== null}
           aria-describedby={error ? 'login-error' : undefined}
         />
         <TextField
@@ -56,8 +61,11 @@ export function LoginPage() {
           size={size}
           isRequired
           value={password}
-          onChange={setPassword}
-          isInvalid={signIn.isError}
+          onChange={(value) => {
+            setPassword(value);
+            setMissing(null);
+          }}
+          isInvalid={signIn.isError || missing !== null}
           aria-describedby={error ? 'login-error' : undefined}
         />
         {error && (
