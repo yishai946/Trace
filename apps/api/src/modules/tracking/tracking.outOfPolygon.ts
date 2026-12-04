@@ -1,6 +1,6 @@
 import { isActiveInPolygon, isMissionEnded, nextPolygonPresence } from '@trace/domain';
 import { distanceOutsideMeters, type LngLat } from '@trace/geo';
-import { PolygonGeometry, type TimelineEvent } from '@trace/schemas';
+import { PolygonGeometry, type TimelineEvent, type TrackPointInput } from '@trace/schemas';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tx } from '../../db';
@@ -40,12 +40,20 @@ async function wasOutside(tx: Tx, input: { missionId: string; participantId: str
  * Records, on the Timeline, that a searcher who is Searching left the polygon they are assigned to, or came back
  * (UC-S04, decision 14). Judged by `position`, the searcher's newest position. Nothing repeats while the state
  * persists: the previous event decides. A searcher who is not Searching (travelling to the polygon, paused) or has no
- * polygon raises nothing. Call it inside the batch's transaction; the caller announces the result after the commit.
+ * polygon raises nothing, and neither does a fix recorded outside the search (`context` is not `search`), such as a late
+ * batch from the way to the polygon that arrives after the search started. Call it inside the batch's transaction; the caller announces the result after the commit.
  */
 export async function recordPolygonPresence(
   tx: Tx,
-  input: { participationId: string; position: LngLat; at: Date; toleranceMeters: number },
+  input: {
+    participationId: string;
+    position: LngLat;
+    at: Date;
+    context: TrackPointInput['context'];
+    toleranceMeters: number;
+  },
 ): Promise<PresenceAlert | null> {
+  if (input.context !== 'search') return null;
   const [row] = await tx
     .select({
       missionId: participations.missionId,
