@@ -9,6 +9,7 @@ import { useTheme } from '../../theme';
 import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/provider';
 import { MapControls } from './MapControls';
 import { reportLabel } from './reportLabel';
+import { framePadding } from './framePadding';
 import { useCameraControls } from './useCameraControls';
 
 const mapLibre = loadMapLibre();
@@ -45,7 +46,7 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId, theme } = useTheme();
-  const { camera, locateError, showArea, centerOnMe } = useCameraControls(area.bounds);
+  const { camera, locateError, showArea, centerOnMe } = useCameraControls(area.bounds, controls);
   const mapStyle = useMemo(
     () => (provider ? buildMapStyle({ themeId, provider, terrain, data: area.data }) : null),
     [themeId, area.data],
@@ -76,6 +77,7 @@ export function MissionMap({
         <View accessibilityRole="image" accessibilityLabel={label} style={styles.symbol}>
           <SvgXml xml={icon.svg} width={icon.size} height={icon.size} />
           <Text
+            numberOfLines={1}
             style={[typography.mapLabel, styles.tag, { color: theme.color.ink, backgroundColor: theme.color.surface }]}
           >
             {label}
@@ -107,6 +109,7 @@ export function MissionMap({
           <SvgXml xml={icon.svg} width={icon.size} height={icon.size} />
           {report.located && report.time ? (
             <Text
+              numberOfLines={1}
               style={[
                 typography.mapLabel,
                 styles.tag,
@@ -130,7 +133,7 @@ export function MissionMap({
         compass={false}
         onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
       >
-        <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding} duration={0} />
+        <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
         {area.data.rally ? symbol('rally', 'כינוס', area.data.rally) : null}
         {area.data.lkp
           ? symbol('lkp', `נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position)
@@ -145,17 +148,11 @@ export function MissionMap({
   );
 }
 
-const framePadding = {
-  top: spacing.space7,
-  bottom: spacing.space7,
-  left: spacing.space7,
-  right: spacing.space7,
-};
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   symbol: { alignItems: 'center', gap: spacing.space1 },
   report: { alignItems: 'center', gap: spacing.space1, borderRadius: radius.radiusSm },
-  tag: { paddingHorizontal: spacing.space2, borderRadius: radius.radiusSm, overflow: 'hidden' },
+  // A marker is measured before its text is laid out: without a fixed shrink the end of a label (the time) is cut.
+  tag: { paddingHorizontal: spacing.space2, borderRadius: radius.radiusSm, overflow: 'hidden', flexShrink: 0 },
   notice: { alignItems: 'center', justifyContent: 'center', padding: spacing.space7 },
 });
