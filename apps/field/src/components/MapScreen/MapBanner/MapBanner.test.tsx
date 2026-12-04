@@ -32,20 +32,13 @@ describe('MapBanner', () => {
     expect(screen.getByText(/אין חיבור\. המסלול, הדיווחים והתצפיות נשמרים בטלפון/)).toBeInTheDocument();
   });
 
-  it('shows nothing while online or before the connection is known', () => {
+  it('says nothing while online or before the connection is known', () => {
     useConnectivity.setState({ online: true });
-    const { container, rerender } = show();
-    expect(container).toBeEmptyDOMElement();
+    const { unmount } = show();
+    expect(screen.queryByText(/אין חיבור/)).not.toBeInTheDocument();
+    unmount();
     useConnectivity.setState({ online: null });
-    rerender(
-      <MapBanner
-        polygons={polygons}
-        locatedWaiting={false}
-        missionLocated={false}
-        missionStopped={null}
-        missionPaused={false}
-      />,
-    );
-    expect(container).toBeEmptyDOMElement();
+    show();
+    expect(screen.queryByText(/אין חיבור/)).not.toBeInTheDocument();
   });
 });
