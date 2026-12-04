@@ -41,7 +41,7 @@ describe('mapWarning', () => {
   it('says the mission ended because the missing person was located, after leaving the polygon (UC-C16)', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     expect(mapWarning({ ...base, missionLocated: true })?.text).toBe(
-      'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
+      'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
     );
     expect(mapWarning({ ...base, missionLocated: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionLocated: false })).toBeNull();
@@ -59,11 +59,20 @@ describe('mapWarning', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     const stopped = { ...base, missionStopped: 'מזג אוויר' };
     expect(mapWarning(stopped)?.text).toBe(
-      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות".',
+      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
     );
     expect(mapWarning({ ...stopped, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...stopped, missionLocated: true })?.text).toContain('הנעדר אותר');
     expect(mapWarning({ ...stopped, missionPaused: true })?.text).toContain('החיפוש הופסק');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionStopped: null })).toBeNull();
+  });
+
+  it('says nothing is lost while offline, after the battery and before saved information (UC-F04)', () => {
+    const base = { gpsLost: false, locatedWaiting: false, offline: true };
+    expect(mapWarning(base)?.text).toBe('אין חיבור. המסלול, הדיווחים והתצפיות נשמרים בטלפון ויישלחו כשהחיבור יחזור.');
+    expect(mapWarning({ ...base, batteryLevel: 10 })?.text).toContain('הסוללה נמוכה');
+    expect(mapWarning({ ...base, notUpToDate: true })?.text).toContain('אין חיבור');
+    expect(mapWarning({ ...base, gpsLost: true })?.text).toContain('ה-GPS לא זמין');
+    expect(mapWarning({ ...base, offline: false })).toBeNull();
   });
 });

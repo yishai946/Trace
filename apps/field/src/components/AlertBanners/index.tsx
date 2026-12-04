@@ -8,8 +8,8 @@ import { Button } from '../Button';
 import { Notice } from '../Notice';
 
 /**
- * The alerts the app raised while it is open, over the top of the mission screens: low battery, an SOS sent to the
- * searcher and a change of the missing person's details. Each announces itself, opens its screen when it has one, and
+ * The alerts the app raised while it is open, over the top of the mission screens: an SOS sent to the searcher, a
+ * message from the commander, a new LKP, and a change of the missing person's details or of the searcher's polygon. Each announces itself, opens its screen when it has one, and
  * can be closed.
  */
 export function AlertBanners() {
@@ -21,7 +21,7 @@ export function AlertBanners() {
     <SafeAreaView edges={['top']} style={styles.top} pointerEvents="box-none">
       {alerts.map(({ id, kind, title, text, href }) => (
         <View key={id} style={styles.alert}>
-          <Notice tone="warn" live icon={kind === 'sos' ? 'sos' : 'alert'}>
+          <Notice tone="warn" live icon={kind === 'sos' ? 'sos' : kind === 'message' ? 'messages' : 'alert'}>
             {`${title}: ${text}`}
           </Notice>
           <View style={styles.actions}>

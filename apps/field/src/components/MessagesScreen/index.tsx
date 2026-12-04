@@ -1,5 +1,7 @@
 import { spacing, typography } from '@trace/design';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useAlerts } from '../../alerts';
 import { countNeedingAttention } from '../../messages/messageList';
 import { newMessagesLabel } from '../../messages/newMessagesLabel';
 import { useMissionMessages } from '../../messages/useMissionMessages';
@@ -15,6 +17,10 @@ import { Screen } from '../Screen';
 export function MessagesScreen() {
   const { color } = useTheme().theme;
   const messages = useMissionMessages();
+  // The messages are on this screen: their pop-ups have done their job.
+  useEffect(() => {
+    useAlerts.getState().dismissKind('message');
+  }, []);
   const list = messages.data ?? [];
   const unread = countNeedingAttention(list);
   // `loading` or `error` only while nothing was read yet: a refresh in the background keeps the list.

@@ -58,9 +58,9 @@ function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
 
 async function openDetails() {
   fireEvent.click(await screen.findByText(mission.name));
-  const button = await screen.findByRole('button', { name: 'פרטי מסע' });
-  fireEvent.click(button);
-  return button;
+  const link = await screen.findByRole('link', { name: 'פרטי מסע' });
+  fireEvent.click(link);
+  return link;
 }
 
 describe('App ended mission', () => {
@@ -86,7 +86,7 @@ describe('App ended mission', () => {
   it('shows no summary on a live mission', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('button', { name: 'פרטי מסע' });
+    await screen.findByRole('link', { name: 'פרטי מסע' });
     expect(screen.queryByRole('complementary', { name: 'סיכום מסע' })).not.toBeInTheDocument();
   });
 });
@@ -130,11 +130,47 @@ describe('App mission details', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
-  it('returns focus to the details button when the screen is closed', async () => {
+  it('opens the details as a page of the navigation and returns to the map when it is closed', async () => {
     renderApp();
-    const button = await openDetails();
+    const link = await openDetails();
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'לוח מבצעי' })).not.toHaveAttribute('aria-current');
     fireEvent.click(await screen.findByRole('button', { name: 'בטל' }));
-    await waitFor(() => expect(button).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'פרטי מסע ונעדר' })).not.toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'לוח מבצעי' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens the rally point, the control and the join code from the navigation, not from the app bar', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByText(mission.name));
+    await screen.findByRole('link', { name: 'פרטי מסע' });
+    expect(screen.queryByRole('button', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'נקודת כינוס' }));
+    expect(await screen.findByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'נקודת כינוס' })).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(screen.getByRole('link', { name: 'בקרת מסע' }));
+    expect(await screen.findByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'קוד הצטרפות' }));
+    expect(await screen.findByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument();
+  });
+
+  it('shows no searchers panel on the operational map: the searchers have a page of their own', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByText(mission.name));
+    await screen.findByRole('link', { name: 'מחפשים' });
+    expect(screen.queryByRole('region', { name: 'מחפשים' })).not.toBeInTheDocument();
+  });
+
+  it('puts one color-scheme button in the app bar', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByText(mission.name));
+    await screen.findByRole('link', { name: 'פרטי מסע' });
+    expect(screen.getByRole('button', { name: /^ערכת צבעים: / })).toBeInTheDocument();
   });
 
   it('opens the messages screen from the mission navigation', async () => {
@@ -154,6 +190,8 @@ describe('App mission details', () => {
   it('keeps the SOS alert on the Messages and Timeline pages, not on the SOS page', async () => {
     renderApp([sosActive]);
     fireEvent.click(await screen.findByText(mission.name));
+    // The window that blocks the screen comes first; the alert stays after it is acknowledged.
+    fireEvent.click(await screen.findByRole('button', { name: 'ראיתי' }));
     fireEvent.click(await screen.findByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /ציר זמן/ }));
@@ -288,7 +326,7 @@ describe('App on the phone: reports', () => {
     fireEvent.click(await screen.findByText(mission.name));
     fireEvent.click(await screen.findByRole('button', { name: 'בקרת מסע', expanded: false }));
     const panel = await screen.findByRole('region', { name: 'בקרת מסע' });
-    expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).toBeChecked();
+    expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'סגור' }));
     expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument();

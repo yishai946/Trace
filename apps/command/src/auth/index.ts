@@ -56,6 +56,15 @@ export function signInErrorMessage(error: unknown): string {
   return (error instanceof ApiRequestError && SIGN_IN_MESSAGES[error.status]) || 'הכניסה נכשלה. נסו שוב.';
 }
 
+/** What is missing from the sign-in form, or null when both fields are filled. Checked before asking the server. */
+export function missingSignInFieldsMessage(email: string, password: string): string | null {
+  const noEmail = email.trim() === '';
+  const noPassword = password === '';
+  if (noEmail && noPassword) return 'יש למלא אימייל וסיסמה.';
+  if (noEmail) return 'יש למלא אימייל.';
+  return noPassword ? 'יש למלא סיסמה.' : null;
+}
+
 /** Saves the commander's phone number (or removes it with `null`), then reloads the session that carries it. */
 export function useSetOwnPhone() {
   const queryClient = useQueryClient();

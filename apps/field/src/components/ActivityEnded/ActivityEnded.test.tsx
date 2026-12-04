@@ -45,6 +45,17 @@ describe('ActivityEnded', () => {
     expect(screen.getByText('מסע 0412, נועם אברהם')).toBeInTheDocument();
   });
 
+  it('says who ended it: the commander, or the searcher themselves', () => {
+    const { rerender } = render(
+      <ActivityEnded mission={mission} removed onJoinAgain={() => {}} onOpenMyMissions={() => {}} />,
+      { wrapper: TestProviders },
+    );
+    expect(screen.getByText('הוסרת על ידי המנהל')).toBeInTheDocument();
+    rerender(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />);
+    expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(2);
+    expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
+  });
+
   it('does not offer to join a mission that is no longer active', () => {
     render(
       <ActivityEnded

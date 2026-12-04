@@ -256,6 +256,17 @@ describe('AssignedTask', () => {
     expect(onDismissNotice).toHaveBeenCalled();
   });
 
+  it('tells the searcher the commander resumed the search and that Start Search must be pressed again (UC-C15)', () => {
+    renderTask({ notice: { kind: 'resumed', polygonId: participation.polygonId ?? '' }, onStartSearch: vi.fn() });
+    expect(screen.getByRole('alert')).toHaveTextContent("המסע חודש. לחצו שוב על 'התחל חיפוש' כדי לחזור לחפש.");
+    expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeInTheDocument();
+  });
+
+  it('explains while the mission is paused that the assignment is kept and Start Search is pressed again', () => {
+    renderTask({ onStartSearch: vi.fn(), missionPaused: true });
+    expect(screen.getByText(/בחידוש המסע השיבוץ נשמר ויהיה צורך ללחוץ שוב על 'התחל חיפוש'\./)).toBeInTheDocument();
+  });
+
   it('says it without a name while the polygons load', () => {
     renderTask({ polygons: [], notice: { kind: 'moved', polygonId: participation.polygonId ?? '' } });
     expect(screen.getByText('שיבוץ לפוליגון')).toBeInTheDocument();

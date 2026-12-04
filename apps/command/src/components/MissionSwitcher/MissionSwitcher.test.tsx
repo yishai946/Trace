@@ -45,4 +45,20 @@ describe('MissionSwitcher', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'כל המסעות' }));
     expect(onShowAll).toHaveBeenCalledOnce();
   });
+
+  it('tells missions of the same missing person apart by when they opened and their join code', () => {
+    const twin: Mission = { ...other, missingPerson: mission.missingPerson, joinCode: 'ZZ-999', status: 'paused' };
+    render(<MissionSwitcher mission={mission} missions={[mission, twin]} onSelect={vi.fn()} onShowAll={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /מסע: נועם אברהם, פעיל/ }));
+
+    const items = screen.getAllByRole('menuitemradio');
+    expect(items[0]).toHaveTextContent(mission.joinCode);
+    expect(items[1]).toHaveTextContent('ZZ-999');
+    expect(items.map((item) => item.textContent)).toHaveLength(new Set(items.map((item) => item.textContent)).size);
+  });
+
+  it('keeps the list short when every missing person is different', () => {
+    renderSwitcher();
+    expect(screen.getByRole('menuitemradio', { name: /דנה לוי/ })).not.toHaveTextContent(other.joinCode);
+  });
 });

@@ -266,7 +266,7 @@ describe('MissionDetailsPage', () => {
       const items = within(region()).getAllByRole('listitem');
       expect(items).toHaveLength(2);
       expect(items[0]).toHaveTextContent('עודכנו: תיאור / לבוש, מידע רלוונטי');
-      expect(items[1]).toHaveTextContent('LKP');
+      expect(items[1]).toHaveTextContent('נראה לאחרונה');
       for (const item of items) expect(item).toHaveTextContent('שינוי משמעותי');
       expect(within(region()).queryByText(/המסע נוצר/)).not.toBeInTheDocument();
     });

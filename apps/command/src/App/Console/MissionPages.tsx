@@ -1,17 +1,16 @@
-import { canEndMissionLocated } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { Mission, MissionPolygon } from '@trace/schemas';
-import { JoinCodePanel } from '../../mission/JoinCodePanel';
+import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { MissionLayout } from '../../mission/MissionLayout';
 import { MessagesPage } from '../../pages/MessagesPage';
 import { ReportsPage } from '../../pages/ReportsPage';
-import { outsideSearchers } from '../../mission/outsideSearchers';
-import { SearchersByPolygon } from '../../mission/SearchersByPolygon';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
-import { PageSosAlert } from './PageSosAlert';
+import { DetailsSlot } from './DetailsSlot';
+import { PageAlerts } from './PageAlerts';
 import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
@@ -19,6 +18,9 @@ import type { MissionData } from './useMissionData';
 
 interface MissionPagesProps {
   mission: Mission;
+  user: SessionUser;
+  /** Connected, and the open mission is live. */
+  operational: boolean;
   data: MissionData;
   nav: ConsoleNav;
   provider: MapProvider;
@@ -27,6 +29,7 @@ interface MissionPagesProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
   onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
@@ -34,19 +37,19 @@ interface MissionPagesProps {
 const sosCount = (sos: MissionData['sos']) =>
   sos.isError ? null : (sos.data?.filter((s) => s.status === 'active').length ?? 0);
 
-/** The numbers after the navigation labels: New reports and active SOS. */
-const navCounts = (data: MissionData) => ({
-  reports: data.reports.data?.filter((r) => r.status === 'new').length ?? 0,
+/** The numbers after the navigation labels: the reports and sightings not yet seen, and the active SOS. */
+const navCounts = (data: MissionData, arrivals: ArrivalFeed) => ({
+  // The reports and sightings the commander has not seen: the number goes once the Reports view showed them.
+  reports: arrivals.unseenReports,
+  map: arrivals.unseenSightings,
   sos: sosCount(data.sos),
 });
-
-/** The searchers whose SOS is active. */
-const activeSosParticipantIds = (sos: MissionData['sos']['data']) =>
-  sos?.filter((s) => s.status === 'active').map((s) => s.sender.participantId) ?? [];
 
 /** The mission's navigation and, beside it, the page of the open view. The map view has no page: the map shows. */
 export function MissionPages({
   mission,
+  user,
+  operational,
   data,
   nav,
   provider,
@@ -55,6 +58,7 @@ export function MissionPages({
   sosActions,
   searcherActions,
   messageSending,
+  arrivals,
   onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
@@ -64,23 +68,19 @@ export function MissionPages({
       missionName={mission.name}
       view={view}
       onNavigate={nav.setView}
-      counts={navCounts(data)}
-      alert={<PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />}
-      sidePanel={
-        <SearchersByPolygon
-          participants={data.participants.data}
-          polygons={polygons}
-          loadFailed={data.participants.isError}
-          onRetry={() => void data.participants.refetch()}
-          activeSosParticipantIds={activeSosParticipantIds(data.sos.data)}
-          onOpen={nav.openSearcher}
-          outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
+      counts={navCounts(data, arrivals)}
+      alert={
+        <PageAlerts
+          view={view}
+          sos={data.sos}
+          onOpenSos={nav.openSos}
+          arrivals={arrivals}
+          status={mission.status}
+          onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
         />
       }
-      joinPanel={
-        nav.panel === 'join' && <JoinCodePanel mission={mission} onClose={() => nav.setPanelOpen('join', false)} />
-      }
     >
+      <DetailsSlot mission={mission} user={user} data={data} nav={nav} operational={operational} />
       {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersPage

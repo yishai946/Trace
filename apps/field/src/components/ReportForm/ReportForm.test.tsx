@@ -174,7 +174,7 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח למנהל.');
+    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -197,9 +197,13 @@ describe('ReportForm', () => {
     const { onDone } = setup();
     await ready();
     fill();
-    fireEvent.click(send());
+    const sendButton = send();
+    fireEvent.click(sendButton);
 
-    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/אין חיבור\. הדיווח נשמר בטלפון ויישלח אוטומטית/)).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(backToMap(sendButton));
+    expect(onDone).toHaveBeenCalledOnce();
     expect(fetch).not.toHaveBeenCalled();
     expect(await screen.findByText('דיווח ממתין לשליחה')).toBeInTheDocument();
     expect((await pending()).map((item) => item.kind)).toEqual(['report']);
@@ -260,7 +264,7 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח למנהל.');
+    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -280,7 +284,7 @@ describe('ReportForm', () => {
     expect(screen.getByLabelText('תצוגה מקדימה של התמונה המצורפת')).toBeInTheDocument();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח למנהל.');
+    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -357,7 +361,7 @@ describe('ReportForm', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('finishes the form without a warning when a normal report is kept for a retry after a server error', async () => {
+  it('says a normal report is kept for a retry after a server error, without a warning', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => json(500, { error: { code: 'INTERNAL_ERROR', message: 'boom' } })),
@@ -367,8 +371,9 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await screen.findByText(/השרת לא קיבל את הדיווח\. הוא נשמר בטלפון/)).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).not.toHaveTextContent('לא הגיע למנהל');
     expect((await pending()).map((item) => item.kind)).toEqual(['report']);
   });
 
@@ -381,7 +386,7 @@ describe('ReportForm', () => {
     fireEvent.click(button);
     fireEvent.click(button);
 
-    await screen.findByText('הדיווח נשלח למנהל.');
+    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
   });

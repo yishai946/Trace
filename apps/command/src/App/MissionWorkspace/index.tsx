@@ -15,7 +15,7 @@ import { useRallyPointEdit } from './useRallyPointEdit';
 import { useSearcherPanel } from './useSearcherPanel';
 import { useSightingPanel } from './useSightingPanel';
 import { useWorkspaceAccess } from './useWorkspaceAccess';
-import { useWorkspaceMapData } from './useWorkspaceMapData';
+import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
 import { WorkspacePanels } from './WorkspacePanels';
 
 interface MissionWorkspaceProps {
@@ -111,7 +111,7 @@ export function MissionWorkspace({
     sos,
     selectedPolygonId: polygon.selectedId,
     editingPolygonId: polygon.editing?.polygonId ?? null,
-    draftPosition: sighting.draftPosition ?? (controlOpen ? control.point : null),
+    draft: draftSpot(sighting.draftPosition, controlOpen ? control.point : null),
     route: searcherPanel.route,
   });
 

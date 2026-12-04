@@ -33,11 +33,11 @@ function renderPage(props: Partial<NewMissionPageProps> = {}) {
   return { onCreated };
 }
 
-const points = () => within(screen.getByRole('group', { name: 'LKP ונקודת כינוס' }));
+const points = () => within(screen.getByRole('group', { name: 'נראה לאחרונה ונקודת כינוס' }));
 const rallySection = () => within(points().getByRole('region', { name: 'נקודת כינוס' }));
 const createButton = () => screen.getByRole('button', { name: 'צור מסע' });
 
-const lkpSection = () => within(points().getByRole('region', { name: 'LKP, נקודה אחרונה שבה נראה' }));
+const lkpSection = () => within(points().getByRole('region', { name: 'נראה לאחרונה' }));
 
 /** The LKP follows map clicks when the screen opens. `withTime` fills its date and time with the current moment. */
 function placeLkpOnMap(withTime = true) {
@@ -92,6 +92,25 @@ describe('NewMissionPage', () => {
     expect(screen.getByText(MESSAGES.personName)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveAttribute('aria-invalid', 'true');
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('marks the LKP date and time as required', () => {
+    renderPage();
+    placeLkpOnMap(false);
+    expect(lkpSection().getByRole('group', { name: 'תאריך ושעה שבהם נראה (חובה)' })).toBeInTheDocument();
+  });
+
+  it('says next to the create button which required fields are missing', () => {
+    renderPage();
+    placeLkpOnMap(false);
+    placeRallyOnMap();
+    expect(screen.queryByText(/יש להשלים/)).not.toBeInTheDocument();
+    fireEvent.click(createButton());
+    const summary = screen.getByText(/יש להשלים/);
+    expect(summary).toHaveTextContent('שם הנעדר');
+    expect(summary).toHaveTextContent('תאריך ושעה שבהם נראה');
+    expect(summary.closest('form')?.contains(createButton())).toBe(true);
+    expect(summary.parentElement).toBe(createButton().closest('div')?.parentElement);
   });
 
   it('places the rally point by coordinates', () => {

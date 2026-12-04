@@ -1,3 +1,4 @@
+import { ltr } from '@trace/domain';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SosPage, type SosPageProps } from '.';
@@ -28,7 +29,7 @@ describe('SosPage', () => {
     expect(card.textContent).toContain('ואדי צפוני');
     expect(within(card).getByText('נפלתי, כאב ברגל')).toBeTruthy();
     expect(card.textContent).toContain('31.7733');
-    expect(card.textContent).toContain('דיוק ±8 מ׳');
+    expect(card.textContent).toContain(`דיוק ${ltr('±8')} מ׳`);
     expect(card.textContent).toContain('נשלחה למנהל ול-3 מחפשים');
     expect(within(card).getByText('16:58', { selector: 'time' })).toBeTruthy();
   });

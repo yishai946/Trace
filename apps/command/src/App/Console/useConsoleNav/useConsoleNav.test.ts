@@ -3,36 +3,41 @@ import { describe, expect, it } from 'vitest';
 import { useConsoleNav } from '.';
 
 describe('useConsoleNav panels', () => {
-  it('closes the join code, rally point and control panels when leaving the map', () => {
-    for (const panel of ['join', 'rally', 'control'] as const) {
-      const { result } = renderHook(() => useConsoleNav());
-      act(() => result.current.setPanelOpen(panel, true));
-      act(() => result.current.setView('timeline'));
-      expect(result.current.view).toBe('timeline');
-      expect(result.current.panel).toBeNull();
+  it('opens the rally point, control, details and join code as views of their own, one at a time', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    for (const view of ['rally', 'control', 'details', 'join'] as const) {
+      act(() => result.current.setView(view));
+      expect(result.current.view).toBe(view);
+      expect(result.current.panel).toBe(view);
     }
+    act(() => result.current.setView('timeline'));
+    expect(result.current.panel).toBeNull();
   });
 
-  it('closes the join code panel created with the mission when a page is opened', () => {
+  it('opens the join code view for a mission just created', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.openCreated('m1', null));
-    expect(result.current.panel).toBe('join');
+    expect(result.current.view).toBe('join');
     act(() => result.current.setView('searchers'));
     expect(result.current.panel).toBeNull();
   });
 
-  it('keeps a panel while the map stays open', () => {
+  it('toggles and closes a panel back to the map', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.setPanelOpen('join', true));
-    act(() => result.current.setView('map'));
-    expect(result.current.panel).toBe('join');
+    expect(result.current.view).toBe('join');
+    act(() => result.current.setPanelOpen('rally', false));
+    expect(result.current.view).toBe('join');
+    act(() => result.current.setPanelOpen('join', false));
+    expect(result.current.view).toBe('map');
+    expect(result.current.panel).toBeNull();
   });
 
-  it('opens the control panel over the map', () => {
+  it('opens the control view', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.setView('timeline'));
     act(() => result.current.openControl());
-    expect(result.current.view).toBe('map');
+    expect(result.current.view).toBe('control');
     expect(result.current.panel).toBe('control');
   });
 

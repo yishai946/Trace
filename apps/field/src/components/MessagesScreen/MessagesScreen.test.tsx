@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessagesScreen } from '.';
+import { useAlerts } from '../../alerts';
 import { missionKeys } from '../../mission/queries';
 import { makeCritical, makeMessage, makeMissionOf } from '../../messages/fixtures';
 import { MISSION_ID } from '../../reports/fixtures';
@@ -32,6 +33,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('MessagesScreen', () => {
+  it('closes the pop-ups of new messages, and leaves the other alerts', () => {
+    const alert = (id: string, kind: 'message' | 'lkp') => ({ id, kind, title: 't', text: 'x', href: null });
+    useAlerts.setState({ alerts: [alert('message-1', 'message'), alert('lkp', 'lkp'), alert('message-2', 'message')] });
+    show(() => new Promise(() => undefined));
+    expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['lkp']);
+  });
+
   it('says it is loading', () => {
     show(() => new Promise(() => undefined));
     expect(screen.getByRole('status')).toHaveTextContent('טוען הודעות…');
