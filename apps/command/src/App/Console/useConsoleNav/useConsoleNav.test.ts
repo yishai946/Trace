@@ -36,6 +36,27 @@ describe('useConsoleNav panels', () => {
     expect(result.current.panel).toBe('control');
   });
 
+  it('shows the map when a map panel is opened from the app bar while a page is open', () => {
+    for (const panel of ['join', 'rally', 'control'] as const) {
+      const { result } = renderHook(() => useConsoleNav());
+      act(() => result.current.setView('timeline'));
+      act(() => result.current.togglePanel(panel));
+      expect(result.current.view).toBe('map');
+      expect(result.current.panel).toBe(panel);
+    }
+  });
+
+  it('keeps the page open when the details panel is toggled, and when a panel is closed', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.setView('timeline'));
+    act(() => result.current.togglePanel('details'));
+    expect(result.current.view).toBe('timeline');
+    expect(result.current.panel).toBe('details');
+    act(() => result.current.togglePanel('details'));
+    expect(result.current.view).toBe('timeline');
+    expect(result.current.panel).toBeNull();
+  });
+
   it('opens a polygon selected on the map, replacing a searcher panel', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.setView('polygons'));

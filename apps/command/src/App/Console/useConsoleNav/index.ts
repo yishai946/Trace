@@ -59,7 +59,11 @@ export function useConsoleNav() {
       setPanel('join');
       setCreatedNotice(notice);
     },
-    togglePanel: (target: ConsolePanel) => setPanel((current) => (current === target ? null : target)),
+    /** Opens the panel or closes it. The map panels float over the map, so opening one from a page shows the map. */
+    togglePanel: (target: ConsolePanel) => {
+      if (panel !== target && target !== 'details') setViewState('map');
+      setPanel(panel === target ? null : target);
+    },
     /** Opens the panel in place of any other, or closes it if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) =>
       setPanel((current) => (open ? target : current === target ? null : current)),
