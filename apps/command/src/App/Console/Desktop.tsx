@@ -1,6 +1,6 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { Mission, SessionUser } from '@trace/schemas';
+import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import { useRef, type ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
@@ -35,6 +35,8 @@ interface DesktopProps {
   profileMenu: ReactNode;
   phone: boolean;
   onPlaceFound: (focus: MapFocus) => void;
+  /** Shows a polygon of the search areas page on the map, selected. */
+  onOpenPolygon: (polygon: MissionPolygon) => void;
   reportActions: ReportActions;
   sosActions: SosActions;
   searcherActions: SearcherActions;
@@ -62,6 +64,7 @@ export function Desktop({
   profileMenu,
   phone,
   onPlaceFound,
+  onOpenPolygon,
   ...actions
 }: DesktopProps) {
   const detailsButton = useRef<HTMLButtonElement>(null);
@@ -110,7 +113,7 @@ export function Desktop({
         />
       )}
 
-      {mission && <MissionPages {...shared} {...actions} mission={mission} data={data} />}
+      {mission && <MissionPages {...shared} {...actions} mission={mission} data={data} onOpenPolygon={onOpenPolygon} />}
 
       {mission && nav.createdNotice && (
         <p className={styles.notice} role="alert">

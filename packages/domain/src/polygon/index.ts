@@ -33,3 +33,12 @@ export function polygonStatusChange(
   if (target === 'active' && current !== 'completed') return 'refused';
   return 'allowed';
 }
+
+/**
+ * The status to show for a polygon. The stored status can lag (it stays Active after Completed is undone or after the
+ * last searcher leaves), so Completed is kept and the rest follows the assignment: Active with someone assigned.
+ */
+export function polygonDisplayStatus(status: PolygonStatus, assignedCount: number): PolygonStatus {
+  if (status === 'completed') return 'completed';
+  return assignedCount > 0 ? 'active' : 'unassigned';
+}

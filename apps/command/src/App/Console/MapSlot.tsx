@@ -56,6 +56,7 @@ export function MapSlot({
       onOpenReport={nav.openReport}
       selectedSearcherId={nav.selectedSearcherId}
       onSelectSearcher={nav.setSelectedSearcherId}
+      polygonSelection={{ selectedId: nav.selectedPolygonId, onSelect: nav.setSelectedPolygonId }}
       alerts={alertOnMap && <MapAlerts mission={mission} data={data} nav={nav} arrivals={arrivals} />}
       summary={<MissionSummary mission={mission} data={data} nav={nav} />}
       sightingsLoading={sightings.isPending || lkps.isPending}

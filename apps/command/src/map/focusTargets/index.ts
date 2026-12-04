@@ -8,12 +8,16 @@ function centerOf([west, south, east, north]: readonly [number, number, number, 
   return [(west + east) / 2, (south + north) / 2];
 }
 
+/** Fits a boundary on the map. */
+export function geometryFocus(geometry: Parameters<typeof boundsOf>[0]): MapFocus {
+  const bounds = boundsOf(geometry);
+  return { center: centerOf(bounds), bounds };
+}
+
 /** Fits one polygon, by its own boundary. */
 export function polygonFocus(data: MissionMapData, polygonId: string): MapFocus | null {
   const polygon = data.polygons.find((p) => p.id === polygonId);
-  if (!polygon) return null;
-  const bounds = boundsOf(polygon.geometry);
-  return { center: centerOf(bounds), bounds };
+  return polygon ? geometryFocus(polygon.geometry) : null;
 }
 
 /** Centers on a clicked LKP, sighting or report symbol. */

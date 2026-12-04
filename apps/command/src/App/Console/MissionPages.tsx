@@ -1,7 +1,7 @@
 import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { Mission } from '@trace/schemas';
+import type { Mission, MissionPolygon } from '@trace/schemas';
 import { JoinCodePanel } from '../../mission/JoinCodePanel';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { MissionLayout } from '../../mission/MissionLayout';
@@ -13,6 +13,7 @@ import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
 import { PageAlerts } from './PageAlerts';
+import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
@@ -28,6 +29,7 @@ interface MissionPagesProps {
   searcherActions: SearcherActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;
+  onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
 /** The number on the SOS item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
@@ -50,6 +52,7 @@ export function MissionPages({
   searcherActions,
   messageSending,
   arrivals,
+  onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
@@ -89,6 +92,7 @@ export function MissionPages({
         nav.panel === 'join' && <JoinCodePanel mission={mission} onClose={() => nav.setPanelOpen('join', false)} />
       }
     >
+      {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersPage
           participants={data.participants.data}
