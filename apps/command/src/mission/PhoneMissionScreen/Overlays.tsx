@@ -4,6 +4,7 @@ import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
 import { SafetyAlert } from '../SafetyAlert';
 import type { SafetyWarning } from '../safetyWarnings';
+import { SecondaryAlerts, type ArrivalFeed } from '../SecondaryAlerts';
 import { SosAlert } from '../SosAlert';
 import styles from './PhoneMissionScreen.module.css';
 
@@ -31,6 +32,19 @@ interface OverlaysProps {
   onOpenSearcher: (participantId: string) => void;
   /** Opens the mission control to verify and end the mission (UC-C16); missing when it cannot be ended now. */
   onFinish?: () => void;
+  /** New reports and sightings (UC-C11, UC-C04). */
+  arrivals?: ArrivalFeed;
+  /** Opens the mission control, where a paused search is resumed; missing when it cannot be. */
+  onResume?: () => void;
+}
+
+type AlertInputs = Pick<OverlaysProps, 'mission' | 'critical' | 'sos' | 'sosFailed' | 'warnings' | 'arrivals'>;
+
+/** Whether any of the alerts shows now. */
+function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals }: AlertInputs): boolean {
+  const sosActive = (sos ?? []).some((s) => s.status === 'active');
+  const open = [warnings.length > 0, arrivals?.banner.length, mission.status === 'paused', critical, sosActive];
+  return sosFailed || open.some(Boolean);
 }
 
 /** What stacks under the top bar when there is something to say: the critical alert, the safety warning, a notice, the join code, the search. */
@@ -50,14 +64,17 @@ export function Overlays({
   warnings,
   onOpenSearcher,
   onFinish,
+  arrivals,
+  onResume,
 }: OverlaysProps) {
-  const sosActive = (sos ?? []).some((s) => s.status === 'active');
-  if (warnings.length === 0 && !critical && !sosActive && !sosFailed && !notice && !joinOpen && !search) return null;
+  const alerts = hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals });
+  if (!alerts && !notice && !joinOpen && !search) return null;
   return (
     <div className={styles.below}>
       <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
       {critical && <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />}
       <SafetyAlert compact warnings={warnings} onOpen={onOpenSearcher} />
+      <SecondaryAlerts compact arrivals={arrivals} status={mission.status} onResume={onResume} />
       {notice && (
         <p className={styles.notice} role="alert">
           {notice}

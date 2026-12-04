@@ -43,17 +43,21 @@ function outsideWarnings({ events, participants }: Sources): SafetyWarning[] {
   }));
 }
 
-/** GPS lost long enough to be escalated (decision 42): gone once the GPS is back. */
+/**
+ * GPS unavailable (UC-S04, decision 42): the warning shows at once, like the battery; once the escalation event says
+ * it lasted too long the warning is more urgent. It is gone when the GPS is back.
+ */
 function gpsWarnings({ events, participants }: Sources): SafetyWarning[] {
   return participants.flatMap((p) => {
     const since = p.gpsUnavailableSince;
-    const escalated =
-      since !== null &&
-      events.some(
-        (e) =>
-          e.type === 'gps.lost_escalated' && e.subject.id === p.id && Date.parse(e.occurredAt) >= Date.parse(since),
-      );
-    return escalated ? [forSearcher(p, { kind: 'gps', title: 'GPS אבד', message: 'ללא GPS', since })] : [];
+    if (since === null) return [];
+    const escalated = events.some(
+      (e) => e.type === 'gps.lost_escalated' && e.subject.id === p.id && Date.parse(e.occurredAt) >= Date.parse(since),
+    );
+    const state = escalated
+      ? { kind: 'gps', title: 'GPS אבד', message: 'ללא GPS זמן רב', since }
+      : { kind: 'gps', title: 'GPS לא זמין', message: 'אין GPS', since };
+    return [forSearcher(p, state)];
   });
 }
 

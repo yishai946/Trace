@@ -4,6 +4,7 @@ import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import type { MapFocus } from '../../map/MissionMap';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
@@ -39,6 +40,7 @@ interface DesktopProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
 }
 
 /**

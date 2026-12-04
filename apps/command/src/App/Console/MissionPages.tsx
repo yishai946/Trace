@@ -1,7 +1,8 @@
-import { canEndMissionLocated } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
+import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { MissionLayout } from '../../mission/MissionLayout';
 import { MessagesPage } from '../../pages/MessagesPage';
 import { ReportsPage } from '../../pages/ReportsPage';
@@ -9,7 +10,7 @@ import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
 import { DetailsSlot } from './DetailsSlot';
-import { PageSosAlert } from './PageSosAlert';
+import { PageAlerts } from './PageAlerts';
 import { PolygonsSlot } from './PolygonsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
@@ -28,6 +29,7 @@ interface MissionPagesProps {
   sosActions: SosActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
+  arrivals: ArrivalFeed;
   onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
@@ -35,9 +37,11 @@ interface MissionPagesProps {
 const sosCount = (sos: MissionData['sos']) =>
   sos.isError ? null : (sos.data?.filter((s) => s.status === 'active').length ?? 0);
 
-/** The numbers after the navigation labels: New reports and active SOS. */
-const navCounts = (data: MissionData) => ({
-  reports: data.reports.data?.filter((r) => r.status === 'new').length ?? 0,
+/** The numbers after the navigation labels: the reports and sightings not yet seen, and the active SOS. */
+const navCounts = (data: MissionData, arrivals: ArrivalFeed) => ({
+  // The reports and sightings the commander has not seen: the number goes once the Reports view showed them.
+  reports: arrivals.unseenReports,
+  map: arrivals.unseenSightings,
   sos: sosCount(data.sos),
 });
 
@@ -54,6 +58,7 @@ export function MissionPages({
   sosActions,
   searcherActions,
   messageSending,
+  arrivals,
   onOpenPolygon,
 }: MissionPagesProps) {
   const { view } = nav;
@@ -63,8 +68,17 @@ export function MissionPages({
       missionName={mission.name}
       view={view}
       onNavigate={nav.setView}
-      counts={navCounts(data)}
-      alert={<PageSosAlert view={view} sos={data.sos} onOpenSos={nav.openSos} />}
+      counts={navCounts(data, arrivals)}
+      alert={
+        <PageAlerts
+          view={view}
+          sos={data.sos}
+          onOpenSos={nav.openSos}
+          arrivals={arrivals}
+          status={mission.status}
+          onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+        />
+      }
     >
       <DetailsSlot mission={mission} user={user} data={data} nav={nav} operational={operational} />
       {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}

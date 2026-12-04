@@ -1,0 +1,105 @@
+.overlay {
+  /* Above the map's controls, attribution and every panel. */
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+/* The scrim: the map ground at 60%, as a layer so only it is translucent. */
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--map-ground);
+  opacity: 0.6;
+}
+
+.modal {
+  position: relative;
+  width: var(--sos-card-w);
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  border: 2px solid var(--danger-border);
+  border-radius: var(--radius-xl);
+  background-color: var(--danger-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-7);
+  outline: none;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--text-title);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--danger);
+  color: var(--on-danger);
+  font: var(--text-caption);
+  font-weight: 700;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.name {
+  font: var(--text-body-lg);
+  font-weight: 700;
+}
+
+.facts {
+  margin: 0;
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.quote {
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.num {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sound choice is tapped on a phone: a full touch target. */
+.dialog .sound {
+  min-height: var(--touch-target);
+}
