@@ -89,6 +89,13 @@
   bottom: var(--map-controls-h);
 }
 
+/* A short window: keep a usable height for the panel instead of clamping it to its header above the navigation column. */
+@media (height <= 600px) {
+  .scrolling {
+    bottom: var(--space-6);
+  }
+}
+
 .rallyPanel {
   position: absolute;
   /* Above the searchers dock that shares this corner, so a tall panel is never covered. */
