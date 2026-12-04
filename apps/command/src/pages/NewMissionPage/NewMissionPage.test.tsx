@@ -94,6 +94,25 @@ describe('NewMissionPage', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('marks the LKP date and time as required', () => {
+    renderPage();
+    placeLkpOnMap(false);
+    expect(lkpSection().getByRole('group', { name: 'תאריך ושעה שבהם נראה (חובה)' })).toBeInTheDocument();
+  });
+
+  it('says next to the create button which required fields are missing', () => {
+    renderPage();
+    placeLkpOnMap(false);
+    placeRallyOnMap();
+    expect(screen.queryByText(/יש להשלים/)).not.toBeInTheDocument();
+    fireEvent.click(createButton());
+    const summary = screen.getByText(/יש להשלים/);
+    expect(summary).toHaveTextContent('שם הנעדר');
+    expect(summary).toHaveTextContent('תאריך ושעה שבהם נראה');
+    expect(summary.closest('form')?.contains(createButton())).toBe(true);
+    expect(summary.parentElement).toBe(createButton().closest('div')?.parentElement);
+  });
+
   it('places the rally point by coordinates', () => {
     renderPage();
     placeLkpOnMap();

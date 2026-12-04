@@ -16,10 +16,16 @@ interface WorkspaceMapInput {
   sos: Sos[];
   selectedPolygonId: string | null;
   editingPolygonId: string | null;
-  /** The spot chosen for a new sighting: it shows on the map before it is saved. */
-  draftPosition: LngLat | null;
+  /** A spot chosen on the map and not saved yet: a new sighting, or where the missing person was found. */
+  draft: { position: LngLat; kind: 'sighting' | 'located' } | null;
   /** The route of the searcher whose panel is open. */
   route: { participantId: string; positions: LngLat[] } | null;
+}
+
+/** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
+export function draftSpot(sightingAt: LngLat | null, locatedAt: LngLat | null): WorkspaceMapInput['draft'] {
+  if (sightingAt) return { position: sightingAt, kind: 'sighting' };
+  return locatedAt ? { position: locatedAt, kind: 'located' } : null;
 }
 
 /** What the mission's map draws, and where it opens. */
@@ -33,7 +39,7 @@ export function useWorkspaceMapData({
   sos,
   selectedPolygonId,
   editingPolygonId,
-  draftPosition,
+  draft,
   route,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
@@ -92,10 +98,16 @@ export function useWorkspaceMapData({
   );
   const data = useMemo(
     () =>
-      draftPosition
-        ? { ...saved, sightings: [...saved.sightings, { id: 'draft', position: draftPosition, label: 'תצפית חדשה' }] }
+      draft
+        ? {
+            ...saved,
+            sightings: [
+              ...saved.sightings,
+              { id: 'draft', position: draft.position, label: draft.kind === 'located' ? 'מקום האיתור' : 'תצפית חדשה' },
+            ],
+          }
         : saved,
-    [saved, draftPosition],
+    [saved, draft],
   );
 
   return { initialView, data };

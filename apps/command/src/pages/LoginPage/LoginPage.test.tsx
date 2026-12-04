@@ -65,6 +65,31 @@ describe.each([
     expect(screen.getByLabelText(/אימייל/)).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('asks for the missing field, without calling the server, when the form is empty', () => {
+    const fetch = respond(401, {});
+    renderPage();
+
+    fill('', '');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש למלא אימייל וסיסמה');
+
+    fill('commander@trace.test', '');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש למלא סיסמה');
+
+    fill('', 'secret');
+    expect(screen.getByRole('alert')).toHaveTextContent('יש למלא אימייל');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('uses a different message for a wrong password than for an empty field', async () => {
+    respond(401, { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
+    renderPage();
+
+    fill('commander@trace.test', 'wrong');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('האימייל או הסיסמה שגויים');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('יש למלא');
+  });
+
   it('lets the commander try again after a failed attempt', async () => {
     const fetch = respond(401, { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
     renderPage();

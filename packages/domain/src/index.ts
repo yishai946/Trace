@@ -1,3 +1,4 @@
+export * from './bidi';
 export * from './callsign';
 export * from './connectivity';
 export * from './finishActivity';

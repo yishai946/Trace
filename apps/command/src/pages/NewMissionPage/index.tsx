@@ -8,7 +8,7 @@ import { DateTimeField } from '../../components/DateTimeField';
 import { BackIcon } from '../../components/icons';
 import { MissionMap } from '../../map/MissionMap';
 import styles from './NewMissionPage.module.css';
-import { MESSAGES, missionName } from './newMissionForm';
+import { MESSAGES, errorsSummary, missionName } from './newMissionForm';
 import { MissingPersonFields } from './MissingPersonFields';
 import { useNewMissionForm } from './useNewMissionForm';
 import { MissionNameTitle } from './MissionNameTitle';
@@ -85,7 +85,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
             >
               {form.lkp && (
                 <DateTimeField
-                  label="תאריך ושעה שבהם נראה"
+                  label="תאריך ושעה שבהם נראה (חובה)"
                   value={form.lkpObservedAt}
                   onChange={(lkpObservedAt) => update({ lkpObservedAt })}
                   isInvalid={!!errors.lkpObservedAt}
@@ -112,6 +112,11 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
           {!form.lkp && <p className={styles.meta}>{MESSAGES.lkp}</p>}
           {!form.rally && <p className={styles.meta}>{MESSAGES.rally}</p>}
           {!online && <p className={styles.meta}>אין חיבור לשרת. אפשר ליצור מסע כשהחיבור יחזור.</p>}
+          {errorsSummary(errors) && (
+            <p className={styles.fieldError} role="alert">
+              {errorsSummary(errors)}
+            </p>
+          )}
           {failure && (
             <p className={styles.fieldError} role="alert">
               {failure}
