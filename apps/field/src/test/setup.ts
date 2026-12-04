@@ -14,7 +14,10 @@ vi.mock('expo-crypto', () => ({
 vi.mock('expo-sqlite', () => import('./sqlite'));
 
 // expo-battery is native only; by default the level is unknown (-1), so nothing is reported.
-vi.mock('expo-battery', () => ({ getBatteryLevelAsync: async () => -1 }));
+vi.mock('expo-battery', () => ({
+  getBatteryLevelAsync: async () => -1,
+  addBatteryLevelListener: () => ({ remove: () => undefined }),
+}));
 
 // expo-network is native only; by default the phone is online. A test that needs another state mocks it itself.
 vi.mock('expo-network', () => ({
