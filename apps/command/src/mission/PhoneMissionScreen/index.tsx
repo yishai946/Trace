@@ -13,8 +13,7 @@ import { SosStrip } from './SosStrip';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
-import { PausedAlert } from '../PausedAlert';
-import type { ArrivalFeed } from '../SecondaryAlerts';
+import { SecondaryAlerts, type ArrivalFeed } from '../SecondaryAlerts';
 import type { PhoneScreen } from '../phoneScreen';
 
 interface PhoneMissionScreenProps {
@@ -175,7 +174,13 @@ export function PhoneMissionScreen({
             onRetry={onRetrySos}
             onOpen={() => onScreenChange('sos')}
           />
-          <PausedAlert compact status={mission.status} onResume={resume} />
+          {/* The Reports screen lists what is new, so it does not announce it (as on the desktop). */}
+          <SecondaryAlerts
+            compact
+            arrivals={screen === 'reports' ? undefined : arrivals}
+            status={mission.status}
+            onResume={resume}
+          />
           {{ reports: reportsScreen, messages: messagesScreen, sos: sosScreen }[screen]}
         </>
       )}

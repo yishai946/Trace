@@ -33,7 +33,7 @@
   unicode-bidi: isolate;
 }
 
-/* The phone: one line under the top bar. */
+/* The phone: under the top bar, up to two lines, so the text is not cut on a narrow screen. */
 .alert[data-compact] {
   gap: var(--space-4);
   padding-block: var(--space-4);
@@ -41,8 +41,9 @@
 }
 
 .alert[data-compact] .text {
+  display: -webkit-box;
   overflow: hidden;
   font: var(--text-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
