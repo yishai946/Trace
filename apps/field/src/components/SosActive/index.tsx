@@ -32,36 +32,42 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
     : 'לא ידוע';
   return (
     <View style={styles.stack}>
-      <View
-        accessibilityLabel="SOS פעיל"
-        style={[styles.card, { backgroundColor: color.dangerSurface, borderColor: color.dangerBorder }]}
-      >
-        <View style={styles.head}>
-          <View style={[styles.tag, { backgroundColor: color.danger }]}>
-            <Text style={[typography.caption, styles.tagText, { color: color.onDanger }]}>SOS פעיל</Text>
+      {confirming ? null : (
+        <>
+          <View
+            accessibilityLabel="SOS פעיל"
+            style={[styles.card, { backgroundColor: color.dangerSurface, borderColor: color.dangerBorder }]}
+          >
+            <View style={styles.head}>
+              <View style={[styles.tag, { backgroundColor: color.danger }]}>
+                <Text style={[typography.caption, styles.tagText, { color: color.onDanger }]}>SOS פעיל</Text>
+              </View>
+              <Text
+                style={[typography.meta, { color: color.dangerInkSoft }]}
+              >{`הופעל ${ltr(formatTime(sos.activatedAt))}`}</Text>
+            </View>
+            <Text style={[typography.body, { color: color.ink }]}>{sentTo}</Text>
           </View>
-          <Text
-            style={[typography.meta, { color: color.dangerInkSoft }]}
-          >{`הופעל ${ltr(formatTime(sos.activatedAt))}`}</Text>
-        </View>
-        <Text style={[typography.body, { color: color.ink }]}>{sentTo}</Text>
-      </View>
-      <SosFacts
-        rows={[
-          { label: 'נשלח כ-', value: `${formatCallsign(sos.sender.callsign)} ${sos.sender.name}` },
-          { label: 'מיקום', value: where },
-          ...(sos.message ? [{ label: 'הודעה', value: sos.message }] : []),
-          { label: 'סטטוס', value: 'פעיל, נסגר רק על ידי המנהל או על ידך' },
-        ]}
-      />
-      <Text style={[typography.meta, { color: color.inkMuted }]}>כשהמנהל סוגר את האירוע, עדכון הסגירה יופיע כאן.</Text>
-      {closeFailure ? (
-        <Notice icon="alert" tone="warn" live>
-          {CLOSE_REASON[closeFailure]}
-        </Notice>
-      ) : null}
+          <SosFacts
+            rows={[
+              { label: 'נשלח כ-', value: `${formatCallsign(sos.sender.callsign)} ${sos.sender.name}` },
+              { label: 'מיקום', value: where },
+              ...(sos.message ? [{ label: 'הודעה', value: sos.message }] : []),
+              { label: 'סטטוס', value: 'פעיל, נסגר רק על ידי המנהל או על ידך' },
+            ]}
+          />
+          <Text style={[typography.meta, { color: color.inkMuted }]}>
+            כשהמנהל סוגר את האירוע, עדכון הסגירה יופיע כאן.
+          </Text>
+          {closeFailure ? (
+            <Notice icon="alert" tone="warn" live>
+              {CLOSE_REASON[closeFailure]}
+            </Notice>
+          ) : null}
+        </>
+      )}
       {confirming ? (
-        <View style={styles.stack}>
+        <>
           <Notice icon="alert" tone="warn">
             לסגור את ה-SOS? המנהל והמחפשים שקיבלו אותו יקבלו עדכון סגירה.
           </Notice>
@@ -74,8 +80,9 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
             onPress={() => onClose(() => setConfirming(false))}
           />
           <Button label="השאר פעיל" size="lg" block disabled={closing} onPress={() => setConfirming(false)} />
-        </View>
-      ) : closeFailure && !canRetry(closeFailure) ? null : (
+        </>
+      ) : null}
+      {confirming ? null : closeFailure && !canRetry(closeFailure) ? null : (
         <Button label="בטל SOS…" size="lg" block onPress={() => setConfirming(true)} />
       )}
     </View>
