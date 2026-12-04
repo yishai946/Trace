@@ -16,16 +16,17 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
   // The state setter is stable, so Terra Draw can be handed it once.
   const onMeasureRef = useRef<(points: LngLat[]) => void>(setMeasurePoints);
   // The last point was refused for crossing a line; the message fades by itself.
-  const [crossing, setCrossing] = useState(false);
-  const onCrossingRef = useRef<() => void>(() => setCrossing(true));
+  // A counter, so each refusal restarts the fade.
+  const [crossings, setCrossings] = useState(0);
+  const onCrossingRef = useRef<() => void>(() => setCrossings((n) => n + 1));
   useEffect(() => {
-    if (!crossing) return;
-    const timer = setTimeout(() => setCrossing(false), CROSSING_NOTICE_MS);
+    if (!crossings) return;
+    const timer = setTimeout(() => setCrossings(0), CROSSING_NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [crossing]);
+  }, [crossings]);
   const changeTool = (next: MapTool) => {
     setMeasurePoints([]);
-    setCrossing(false);
+    setCrossings(0);
     setTool(next);
   };
   useLayoutEffect(() => {
@@ -42,7 +43,7 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     toolRef,
     changeTool,
     measurePoints,
-    crossing,
+    crossing: crossings > 0,
     drawCallbacks: { onMeasureRef, onDrawnRef, onCrossingRef },
   };
 }

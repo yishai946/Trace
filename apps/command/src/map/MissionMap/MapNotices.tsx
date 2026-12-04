@@ -47,10 +47,10 @@ export function MapNotices({
       {tool === 'measure' && <MeasureNotice points={measurePoints} />}
       {tool === 'polygon' && !editing && crossing && (
         <p className={styles.hint} role="status">
-          אי אפשר להוסיף נקודה כאן: הקו היה חוצה קו אחר. בחר נקודה אחרת או לחץ Escape להסרת הנקודה האחרונה.
+          הקו היה חוצה קו אחר, ולכן לא נוספה נקודה. בחר מקום אחר או לחץ Escape להסרת הנקודה האחרונה.
         </p>
       )}
-      {tool === 'polygon' && !editing && (
+      {tool === 'polygon' && !editing && !crossing && (
         <p className={styles.hint}>
           לחץ על המפה להוספת נקודות. לחץ על הנקודה הראשונה או על Enter לסגירה. Escape מבטל את הנקודה האחרונה.
         </p>

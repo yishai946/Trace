@@ -24,5 +24,6 @@ describe('MapNotices', () => {
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<MapNotices {...base} tool="polygon" crossing />);
     expect(screen.getByRole('status').textContent).toMatch(/חוצה/);
+    expect(screen.queryByText(/לחץ על המפה להוספת נקודות/)).toBeNull();
   });
 });
