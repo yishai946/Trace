@@ -35,8 +35,8 @@ export type FormErrors = Partial<Record<'personName' | 'age' | 'lkp' | 'lkpObser
 export const MESSAGES = {
   personName: 'חסר שם הנעדר. הוא גם שם המסע, ואפשר לשנות אותו בכותרת.',
   age: AGE_MESSAGE,
-  lkp: 'חסר LKP — חובה לפני יצירת המסע.',
-  lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה ב-LKP.',
+  lkp: 'חסר נראה לאחרונה — חובה לפני יצירת המסע.',
+  lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה לאחרונה.',
   rally: 'חסרה נקודת כינוס — חובה לפני יצירת המסע.',
 } as const;
 

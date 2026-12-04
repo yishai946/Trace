@@ -33,11 +33,11 @@ function renderPage(props: Partial<NewMissionPageProps> = {}) {
   return { onCreated };
 }
 
-const points = () => within(screen.getByRole('group', { name: 'LKP ונקודת כינוס' }));
+const points = () => within(screen.getByRole('group', { name: 'נראה לאחרונה ונקודת כינוס' }));
 const rallySection = () => within(points().getByRole('region', { name: 'נקודת כינוס' }));
 const createButton = () => screen.getByRole('button', { name: 'צור מסע' });
 
-const lkpSection = () => within(points().getByRole('region', { name: 'LKP, נקודה אחרונה שבה נראה' }));
+const lkpSection = () => within(points().getByRole('region', { name: 'נראה לאחרונה' }));
 
 /** The LKP follows map clicks when the screen opens. `withTime` fills its date and time with the current moment. */
 function placeLkpOnMap(withTime = true) {

@@ -70,11 +70,11 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
 
         <div className={styles.scroll}>
           <MissingPersonFields form={form} errors={errors} photo={photo} onPhoto={setPhoto} onChange={update} />
-          <div className={styles.points} aria-label="LKP ונקודת כינוס" role="group">
+          <div className={styles.points} aria-label="נראה לאחרונה ונקודת כינוס" role="group">
             <PointPicker
               provider={provider}
-              title="LKP, נקודה אחרונה שבה נראה"
-              pointName="LKP"
+              title="נראה לאחרונה"
+              pointName="נקודת נראה לאחרונה"
               point={form.lkp}
               status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
               mode={modes.lkp}

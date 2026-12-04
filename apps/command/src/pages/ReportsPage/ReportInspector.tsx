@@ -122,7 +122,9 @@ export function ReportInspector({
             <InfoIcon />
             <div>
               <b>דיווח אותר אינו סוגר את המסע</b>
-              <p className={styles.bannerText}>המסע מסתיים רק אחרי אימות של המנהל. תצפיות על הנעדר מנוהלות ב-LKP.</p>
+              <p className={styles.bannerText}>
+                המסע מסתיים רק אחרי אימות של המנהל. תצפיות על הנעדר מנוהלות בנראה לאחרונה.
+              </p>
               {onOpenControl && (
                 <div className={styles.bannerAction}>
                   <Button onPress={onOpenControl}>פתח בקרת מסע</Button>

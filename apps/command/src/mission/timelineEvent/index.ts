@@ -84,8 +84,8 @@ function endedText({ details }: EventOf<'mission.ended'>): string {
 }
 
 function lkpText({ details: { observedAt, previousObservedAt } }: EventOf<'lkp.changed'>): string {
-  if (previousObservedAt === null) return 'LKP נקבע ראשונית';
-  return `LKP עודכן ל-${formatEventTime(observedAt, false)}, קודם ${formatEventTime(previousObservedAt, false)}`;
+  if (previousObservedAt === null) return 'נראה לאחרונה נקבע ראשונית';
+  return `נראה לאחרונה עודכן ל-${formatEventTime(observedAt, false)}, קודם ${formatEventTime(previousObservedAt, false)}`;
 }
 
 function reportSegments(event: EventOf<'report.submitted'>, label: string): Segment[] {
@@ -252,7 +252,7 @@ function describeLifecycle(
     case 'mission.details_changed':
       return plain('פרטי מסע', detailChangesText(event.details.fields));
     case 'lkp.changed':
-      return plain('LKP', lkpText(event));
+      return plain('נראה לאחרונה', lkpText(event));
     default:
       return plain('השהיה', PAUSE_TEXT[event.type]);
   }

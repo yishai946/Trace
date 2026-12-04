@@ -16,7 +16,7 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
   return (
     <div className={styles.section}>
       <div className={styles.titleRow}>
-        <h2 className={styles.title}>LKP נוכחי</h2>
+        <h2 className={styles.title}>נראה לאחרונה נוכחי</h2>
         <span className={styles.badge} data-tone="neutral">
           פעיל
         </span>
@@ -40,7 +40,7 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
 
       <h3 className={styles.label}>היסטוריה</h3>
       {history.length === 0 ? (
-        <p className={styles.hint}>אין LKP קודמים.</p>
+        <p className={styles.hint}>אין נקודות נראה לאחרונה קודמות.</p>
       ) : (
         <ul className={styles.history} aria-label="היסטוריה">
           {history.map((point) => (
@@ -49,7 +49,7 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
                 <circle cx="8" cy="8" r="5" />
               </svg>
               <span className={styles.historyText}>
-                LKP קודם,{' '}
+                נראה לאחרונה קודם,{' '}
                 <span className={styles.num} dir="ltr">
                   {coordinates(point.position)}
                 </span>

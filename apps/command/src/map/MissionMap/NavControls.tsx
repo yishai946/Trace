@@ -64,7 +64,7 @@ export function NavControls({
           </>,
         )}
       </ActionButton>
-      <ActionButton large tipPlacement="start" aria-label="נקודת LKP אחרונה" isDisabled={!onLkp} onPress={onLkp}>
+      <ActionButton large tipPlacement="start" aria-label="נראה לאחרונה" isDisabled={!onLkp} onPress={onLkp}>
         {icon(
           <>
             <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
