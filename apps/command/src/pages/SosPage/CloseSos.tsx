@@ -10,6 +10,13 @@ interface CloseSosProps {
   busy: boolean;
 }
 
+/** Who gets the closing update: the sender and the searchers the SOS was sent to (decision 99). */
+function closeNotice({ sender, polygon, recipientCount }: Sos): string {
+  if (recipientCount === 0) return `${sender.name} יקבל עדכון סגירה.`;
+  const others = recipientCount === 1 ? 'מחפש אחד' : `${recipientCount} מחפשים`;
+  return `${sender.name} ו-${others}${polygon ? ` בפוליגון ${polygon.name}` : ''} יקבלו עדכון סגירה.`;
+}
+
 /** "סגור SOS", confirmed in a popover first: the close goes to everyone the SOS was sent to (UC-C14, decision 99). */
 export function CloseSos({ sos, onClose, busy }: CloseSosProps) {
   return (
@@ -24,7 +31,7 @@ export function CloseSos({ sos, onClose, busy }: CloseSosProps) {
               <Heading slot="title" className={styles.confirmTitle}>
                 לסגור את ה-SOS של {sos.sender.name}?
               </Heading>
-              <p className={styles.meta}>הסגירה שולחת עדכון לכל מי שקיבל את הקריאה והיא נשמרת בהיסטוריה.</p>
+              <p className={styles.meta}>{closeNotice(sos)} הסגירה נשמרת בהיסטוריה.</p>
               <span className={styles.actions}>
                 <Button size="sm" onPress={close}>
                   ביטול
