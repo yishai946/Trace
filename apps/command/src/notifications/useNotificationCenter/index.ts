@@ -74,7 +74,9 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
   const markRead = useCallback(
     (id: string) =>
       update((notes) =>
-        notes.read.includes(id) ? notes : { ...notes, read: [...notes.read, id], toasted: notes.toasted.filter((t) => t !== id) },
+        notes.read.includes(id)
+          ? notes
+          : { ...notes, read: [...notes.read, id], toasted: notes.toasted.filter((t) => t !== id) },
       ),
     [update],
   );
