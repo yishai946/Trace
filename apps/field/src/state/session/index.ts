@@ -4,7 +4,10 @@ import { clearOutbox } from '../../outbox';
 import { clearOfflinePackages } from '../../offline/store';
 import { recordTaskStatus, resetTaskIntervals } from '../../tracking/taskIntervals';
 import { clearSavedMission, loadSavedMission, saveMission } from '../savedMission';
+import { nextNotice, type AssignmentNotice } from './notice';
 import { deleteToken, loadToken, saveToken } from './tokenStore';
+
+export type { AssignmentNotice };
 
 interface SessionState {
   /** Better Auth session token from the phone sign-in (UC-F01), sent as `Authorization: Bearer`. */
@@ -29,6 +32,9 @@ interface SessionState {
   setBatteryLevel: (level: number) => void;
   /** Set when the commander assigned or moved the searcher while the app was open (UC-F05); cleared once seen. */
   assignmentNotice: AssignmentNotice | null;
+  /** The searcher pressed "סיימתי פעילות" and the answer is not in yet: the end that follows is theirs, not the commander's. */
+  selfFinishing: boolean;
+  setSelfFinishing: (finishing: boolean) => void;
   /** The code of a join link opened before the join screen could show it, e.g. while signed out (UC-F02). */
   pendingJoinCode: string | null;
   /** True once the token saved on the device was read at launch; the start screen waits for it. */
@@ -46,11 +52,6 @@ interface SessionState {
   /** The participation as the server sent it now; notes an assignment or a move. */
   updateParticipation: (participation: OwnParticipation, changedAt?: number) => void;
   dismissAssignmentNotice: () => void;
-}
-
-export interface AssignmentNotice {
-  kind: 'assigned' | 'moved' | 'ended';
-  polygonId: string | null;
 }
 
 /** A search that started (searching, paused or finished) is tracked until the activity ends (decision 20). */
@@ -71,6 +72,7 @@ export const useSession = create<SessionState>()((set, get) => ({
   outsidePolygon: false,
   batteryLevel: null,
   assignmentNotice: null,
+  selfFinishing: false,
   pendingJoinCode: null,
   restored: false,
   restore: async () => {
@@ -107,6 +109,7 @@ export const useSession = create<SessionState>()((set, get) => ({
       outsidePolygon: false,
       batteryLevel: null,
       assignmentNotice: null,
+      selfFinishing: false,
     });
   },
   setMissionId: (missionId) => {
@@ -120,6 +123,7 @@ export const useSession = create<SessionState>()((set, get) => ({
       outsidePolygon: false,
       batteryLevel: null,
       assignmentNotice: null,
+      selfFinishing: false,
     });
   },
   enterMission: (missionId, participation) => {
@@ -133,6 +137,7 @@ export const useSession = create<SessionState>()((set, get) => ({
       outsidePolygon: false,
       batteryLevel: null,
       assignmentNotice: null,
+      selfFinishing: false,
       pendingJoinCode: null,
     });
   },
@@ -143,13 +148,12 @@ export const useSession = create<SessionState>()((set, get) => ({
     recordTaskStatus(participation.taskStatus, changedAt);
     set((s) => {
       const before = s.participation;
-      const changed = participation.status === 'assigned' && participation.polygonId !== before?.polygonId;
-      const ended = participation.status === 'ended' && before !== null && before.status !== 'ended';
-      const notice: AssignmentNotice | null = ended
-        ? { kind: 'ended', polygonId: null }
-        : changed && participation.polygonId
-          ? { kind: before?.status === 'assigned' ? 'moved' : 'assigned', polygonId: participation.polygonId }
-          : s.assignmentNotice;
+      const notice = nextNotice({
+        before,
+        after: participation,
+        current: s.assignmentNotice,
+        selfFinishing: s.selfFinishing,
+      });
       const tracking = isTracking(participation) || (s.tracking && participation.status !== 'ended');
       // A warning belongs to the polygon and the Searching state it was judged in.
       const outsidePolygon =
@@ -158,6 +162,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     });
   },
   dismissAssignmentNotice: () => set({ assignmentNotice: null }),
+  setSelfFinishing: (selfFinishing) => set({ selfFinishing }),
   setGpsAvailable: (gpsAvailable) => set({ gpsAvailable }),
   setOutsidePolygon: (outsidePolygon) => set({ outsidePolygon }),
   setBatteryLevel: (batteryLevel) => set({ batteryLevel }),

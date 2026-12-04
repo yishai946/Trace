@@ -23,6 +23,7 @@ export function ActivityEnded({ mission, removed, onJoinAgain, onOpenMyMissions 
   const person = mission?.missingPerson.name;
   const canJoinAgain = mission?.status === 'active';
   const lines = [
+    { key: 'סיבה', value: removed ? 'הוסרת על ידי המנהל' : 'סיימת את הפעילות' },
     { key: 'מעקב בטיחות', value: 'נפסק' },
     ...(mission ? [{ key: 'מסע', value: person ? `${mission.name}, ${person}` : mission.name }] : []),
   ];
