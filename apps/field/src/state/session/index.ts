@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { clearOutbox } from '../../outbox';
 import { clearOfflinePackages } from '../../offline/store';
 import { recordTaskStatus, resetTaskIntervals } from '../../tracking/taskIntervals';
+import { clearSavedNotifications, forgetRestored } from '../../notifications/persistence';
 import { clearSavedMission, loadSavedMission, saveMission } from '../savedMission';
 import { nextNotice, type AssignmentNotice } from './notice';
 import { deleteToken, loadToken, saveToken } from './tokenStore';
@@ -100,6 +101,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     // The missing person's details saved for Offline belong to this searcher's mission only.
     await clearOfflinePackages().catch(() => undefined);
     await clearSavedMission();
+    forgetRestored();
+    await clearSavedNotifications();
     resetTaskIntervals();
     set({
       token: null,
@@ -115,6 +118,8 @@ export const useSession = create<SessionState>()((set, get) => ({
   setMissionId: (missionId) => {
     // The participation is unknown now, so what was saved for the earlier mission no longer applies.
     void clearSavedMission();
+    forgetRestored();
+    void clearSavedNotifications();
     resetTaskIntervals();
     set({
       missionId,

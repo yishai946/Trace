@@ -3,8 +3,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEvent } from '.';
 import { useAlerts } from '../alerts';
-import { useNotificationCenter } from '../notifications/center';
+import { unreadCount, useNotificationCenter } from '../notifications/center';
 import { makeCritical } from '../messages/fixtures';
+import { makeSos } from '../sos/fixtures';
 import { missionKeys } from '../mission/queries';
 import { useSession } from '../state/session';
 
@@ -103,5 +104,23 @@ describe('the alerts applyEvent raises', () => {
     applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
     applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
     expect(useNotificationCenter.getState().items.map((n) => n.title)).toEqual(['המסע הושהה']);
+  });
+
+  it('marks the notification of an SOS as handled when it is closed, and not one that was never raised', () => {
+    const sos = makeSos({ sender: { ...makeSos().sender, participantId: 'p9' } });
+    applyEvent(queryClient, { type: 'sos.saved', missionId, sos });
+    expect(unreadCount(useNotificationCenter.getState())).toBe(1);
+    applyEvent(queryClient, { type: 'sos.saved', missionId, sos: { ...sos, status: 'closed' } });
+    expect(unreadCount(useNotificationCenter.getState())).toBe(0);
+    expect(useNotificationCenter.getState().items).toHaveLength(1);
+    applyEvent(queryClient, { type: 'sos.saved', missionId, sos: { ...sos, id: 'other', status: 'closed' } });
+    expect(useNotificationCenter.getState().read).toEqual([`sos-${sos.id}`]);
+  });
+
+  it('remembers the mission after an event, to tell later what changed while the phone is away', () => {
+    queryClient.setQueryData(missionKeys.mission(missionId), { id: missionId, status: 'active', lkp: null });
+    const paused = { id: missionId, status: 'paused', lkp: null } as never;
+    applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
+    expect(useNotificationCenter.getState().baseline).toEqual({ status: 'paused', lkp: null });
   });
 });

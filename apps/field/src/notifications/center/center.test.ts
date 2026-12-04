@@ -50,4 +50,35 @@ describe('useNotificationCenter', () => {
     expect(state().items).toEqual([]);
     expect(state().read).toEqual([]);
   });
+
+  it('marks a notification as handled only when it exists', () => {
+    state().add(note('a'));
+    state().handle('a');
+    state().handle('missing');
+    expect(state().read).toEqual(['a']);
+  });
+
+  it('puts the saved notifications back without doubling the ones raised meanwhile, newest first', () => {
+    state().add(note('live', '2026-01-01T12:00:00.000Z'));
+    state().restore({
+      items: [note('old', '2026-01-01T09:00:00.000Z'), note('live', '2026-01-01T12:00:00.000Z')],
+      read: ['old', 'gone'],
+      baseline: { status: 'active', lkp: null },
+    });
+    expect(state().items.map((n) => n.id)).toEqual(['live', 'old']);
+    expect(state().read).toEqual(['old']);
+    expect(state().baseline).toEqual({ status: 'active', lkp: null });
+  });
+
+  it('keeps the baseline the phone already has when a saved one is restored', () => {
+    state().setBaseline({ status: 'paused', lkp: null });
+    state().restore({ items: [], read: [], baseline: { status: 'active', lkp: null } });
+    expect(state().baseline).toEqual({ status: 'paused', lkp: null });
+  });
+
+  it('forgets the baseline with the mission', () => {
+    state().setBaseline({ status: 'active', lkp: null });
+    state().clearMission();
+    expect(state().baseline).toBeNull();
+  });
 });
