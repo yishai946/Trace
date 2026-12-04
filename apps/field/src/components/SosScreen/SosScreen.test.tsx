@@ -289,6 +289,21 @@ describe('SosScreen active state', () => {
     expect(screen.getByText(/נסגר על ידך/)).toBeInTheDocument();
   });
 
+  it('shows only the confirmation while closing, so its buttons are not pushed below the emergency calls', async () => {
+    existing = [makeSos({ message: 'פצוע' })];
+    fetchMock.mockImplementation(async (url: string, init?: { method?: string }) =>
+      String(url).endsWith('/sos') && init?.method !== 'POST' ? json(existing) : json([]),
+    );
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'בטל SOS…' }));
+    expect(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeInTheDocument();
+    expect(screen.queryByText('פצוע')).toBeNull();
+    expect(screen.queryByLabelText('SOS פעיל')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'השאר פעיל' }));
+    expect(screen.getByText('פצוע')).toBeInTheDocument();
+    expect(screen.getByLabelText('SOS פעיל')).toBeInTheDocument();
+  });
+
   it('keeps the SOS active and says so when closing fails', async () => {
     existing = [makeSos()];
     fetchMock.mockImplementation(async (url: string, init?: { method?: string }) =>
