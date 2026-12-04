@@ -3,7 +3,7 @@ import { PointGeometry, type CreateSosBody, type Sos, type TimelineEvent } from 
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Actor } from '../../auth/auth.plugin';
-import type { Tx } from '../../db';
+import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { missions, participations, polygons, sosAlertRecipients, sosAlerts } from '../../db/schema';
 import { forbidden, missionEnded, notFound, participationEnded } from '../../errors';
@@ -50,6 +50,15 @@ function sosFix(
     recordedAt: participation.lastPositionAt,
     accuracy: null,
   };
+}
+
+/** The mission's commander, so a live SOS reaches them on every screen, not only in the open mission. */
+async function commanderOf(db: Db, missionId: string): Promise<string | undefined> {
+  const [mission] = await db
+    .select({ commanderId: missions.commanderId })
+    .from(missions)
+    .where(eq(missions.id, missionId));
+  return mission?.commanderId;
 }
 
 /** An SOS is refused once the mission ended: nobody is in the field then (#391). */
@@ -148,7 +157,10 @@ export async function activateSos(
   });
   const { sos, created, event } = result;
   if (created) {
-    realtime.publish({ type: 'sos.saved', missionId, sos }, { searcherIds: result.searcherIds });
+    realtime.publish(
+      { type: 'sos.saved', missionId, sos },
+      { searcherIds: result.searcherIds, commanderId: await commanderOf(db, missionId) },
+    );
     if (event) realtime.publish({ type: 'timeline.recorded', missionId, event });
     void push.notifySearchers({
       missionId,
@@ -223,7 +235,10 @@ export async function closeSos(
   });
   const { sos, changed, searcherIds, event } = result;
   if (changed) {
-    realtime.publish({ type: 'sos.saved', missionId, sos }, { searcherIds });
+    realtime.publish(
+      { type: 'sos.saved', missionId, sos },
+      { searcherIds, commanderId: await commanderOf(db, missionId) },
+    );
     if (event) realtime.publish({ type: 'timeline.recorded', missionId, event });
     void push.notifySearchers({
       missionId,
