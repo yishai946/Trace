@@ -1,5 +1,5 @@
-# Fails a Pull Request into dev whose title, description or commit messages carry Claude attribution:
-# GitHub copies them into the squash commit.
+# Removes Claude attribution from the title and description of a Pull Request into dev, then fails the Pull Request
+# if any is left, in them or in its commits: GitHub copies them into the squash commit.
 name: Attribution
 
 on:
@@ -9,7 +9,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   attribution:
@@ -17,15 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The token of a fork's Pull Request cannot edit it; the check below then fails instead.
+      - run: node .github/scripts/cleanAttribution/index.mjs
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ github.event.pull_request.title }}
-          BODY: ${{ github.event.pull_request.body }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
           {
-            printf '%s\0%s\0' "$TITLE" "$BODY"
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.title + "\u0000" + (.body // "") + "\u0000"'
             # A commit authored by Claude gets a co-author trailer from GitHub on squash, so it counts as one.
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[] | .commit.message + (if .commit.author.email == "noreply@anthropic.com" then "\nCo-authored-by: Claude <noreply@anthropic.com> (commit author)" else "" end) + "\u0000"'
           } | node .github/scripts/attribution/index.mjs
