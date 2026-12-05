@@ -15,6 +15,9 @@ describe('RallyPointSlot', () => {
       pending: [35.2, 31.8] as [number, number],
       confirm: vi.fn(),
       cancel: vi.fn(),
+      editing: true,
+      startEditing: vi.fn(),
+      stopEditing: vi.fn(),
       busy: false,
       error: null,
       saved: false,
@@ -30,8 +33,8 @@ describe('RallyPointSlot', () => {
         onClose={vi.fn()}
       />,
     );
-    expect(rally.cancel).not.toHaveBeenCalled();
+    expect(rally.stopEditing).not.toHaveBeenCalled();
     unmount();
-    expect(rally.cancel).toHaveBeenCalledOnce();
+    expect(rally.stopEditing).toHaveBeenCalledOnce();
   });
 });

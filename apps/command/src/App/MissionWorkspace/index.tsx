@@ -51,8 +51,6 @@ interface MissionWorkspaceProps {
   online: boolean;
   /** The rally point panel is open. */
   rallyOpen: boolean;
-  /** Opens the rally point panel (the "+" menu). */
-  onRallyOpen: () => void;
   onRallyClose: () => void;
   /** The mission control panel is open (UC-C16). */
   controlOpen: boolean;
@@ -84,7 +82,6 @@ export function MissionWorkspace({
   themeId,
   online,
   rallyOpen,
-  onRallyOpen,
   onRallyClose,
   controlOpen,
   onControlClose,
@@ -136,7 +133,7 @@ export function MissionWorkspace({
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}
         onPolygonSelect={selectPolygon}
         onPointSelect={selectPoint}
-        add={addActions({ access, rally, sighting, startAddSighting, onRallyOpen, onRallyClose })}
+        add={addActions({ access, startAddSighting, onRallyClose })}
         editing={polygon.editing}
         onEditChange={polygon.changeBoundary}
       />

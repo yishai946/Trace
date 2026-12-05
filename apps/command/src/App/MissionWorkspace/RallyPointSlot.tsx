@@ -16,17 +16,20 @@ interface RallyPointSlotProps {
 
 /** The rally point panel in the corner of the map (UC-C05). */
 export function RallyPointSlot({ mission, provider, rally, onPlaceFound, onClose }: RallyPointSlotProps) {
-  // A point chosen but not confirmed does not outlive the panel.
-  const cancel = useRef(rally.cancel);
+  // Editing, and a point chosen but not confirmed, do not outlive the panel.
+  const stopEditing = useRef(rally.stopEditing);
   useEffect(() => {
-    cancel.current = rally.cancel;
+    stopEditing.current = rally.stopEditing;
   });
-  useEffect(() => () => cancel.current(), []);
+  useEffect(() => () => stopEditing.current(), []);
   return (
     <div className={styles.rallyPanel}>
       <RallyPointPanel
         provider={provider}
         point={mission.rallyPoint.coordinates}
+        editing={rally.editing}
+        onEdit={rally.startEditing}
+        onDoneEditing={rally.stopEditing}
         mode={rally.mode}
         onModeChange={rally.setMode}
         onChange={rally.change}
