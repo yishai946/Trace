@@ -74,8 +74,17 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
       'fill-opacity': ['match', ['get', 'status'], 'active', 0.18, 'completed', 0.12, 0],
     });
     expect(layer('mission-coverage')?.paint).toMatchObject({
-      'fill-color': ['match', ['get', 'status'], 'completed', c.success, c.accent],
+      'fill-color': [
+        'interpolate',
+        ['linear'],
+        ['get', 'visitors'],
+        1,
+        ['match', ['get', 'status'], 'completed', c.success, c.accent],
+        4,
+        c.danger,
+      ],
     });
+    expect(layer('mission-grid')).toMatchObject({ type: 'line', minzoom: 16 });
   });
 
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {

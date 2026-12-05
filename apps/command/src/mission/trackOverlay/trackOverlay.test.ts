@@ -1,6 +1,6 @@
-import type { AssignmentRecord, CoverageArea, TrackPoint } from '@trace/schemas';
+import type { AssignmentRecord, TrackPoint } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { coverageOverlay, trackOverlay } from '.';
+import { trackOverlay } from '.';
 import { participants, polygonA, polygonB } from '../fixtures';
 
 const [dana] = participants;
@@ -55,22 +55,5 @@ describe('trackOverlay', () => {
     expect(tracks).toHaveLength(2);
     expect(inA).toHaveLength(1);
     expect(inA[0]?.positions).toHaveLength(4);
-  });
-});
-
-describe('coverageOverlay', () => {
-  const geometry: CoverageArea['geometry'] = polygonA.geometry;
-
-  it("draws the server's searched ground in the status color of its polygon", () => {
-    const coverage = coverageOverlay([polygonA, polygonB], [{ polygonId: polygonA.id, geometry }]);
-    expect(coverage).toEqual([{ polygonId: polygonA.id, status: polygonA.status, geometry }]);
-  });
-
-  it('skips ground of a polygon that is no longer on the map', () => {
-    expect(coverageOverlay([polygonB], [{ polygonId: polygonA.id, geometry }])).toEqual([]);
-  });
-
-  it('is empty without any searched ground', () => {
-    expect(coverageOverlay([polygonA], [])).toEqual([]);
   });
 });

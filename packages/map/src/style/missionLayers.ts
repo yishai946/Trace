@@ -7,6 +7,11 @@ import type { ThemeColors } from './types';
 
 const labelSize = typography.mapLabel.fontSize;
 
+/** The hex grid is drawn from this zoom: a 4 m cell is a few pixels below it. */
+const GRID_MIN_ZOOM = 16;
+/** From this many different searchers in a cell, it is fully red. */
+const HEAT_FULL_VISITORS = 4;
+
 /** Polygons, tracks and the LKP history. */
 function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
@@ -24,7 +29,26 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       id: 'mission-coverage',
       type: 'fill',
       source: SOURCE.coverage,
-      paint: { 'fill-color': ['match', status, 'completed', c.success, c.accent], 'fill-opacity': 0.32 },
+      paint: {
+        // One searcher: the polygon's color; the more different searchers passed through a cell, the redder it is.
+        'fill-color': [
+          'interpolate',
+          ['linear'],
+          ['get', 'visitors'],
+          1,
+          ['match', status, 'completed', c.success, c.accent],
+          HEAT_FULL_VISITORS,
+          c.danger,
+        ],
+        'fill-opacity': 0.4,
+      },
+    },
+    {
+      id: 'mission-grid',
+      type: 'line',
+      source: SOURCE.grid,
+      minzoom: GRID_MIN_ZOOM,
+      paint: { 'line-color': c.inkFaint, 'line-width': 0.6, 'line-opacity': 0.5 },
     },
     {
       id: 'mission-polygon-line',

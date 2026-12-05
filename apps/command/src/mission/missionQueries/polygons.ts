@@ -1,7 +1,7 @@
 import {
-  CoverageAreaList,
   MissionPolygon,
   MissionPolygonList,
+  PolygonCoverageCellsList,
   type CreatePolygonBody,
   type SetPolygonStatusBody,
   type UpdatePolygonBody,
@@ -18,11 +18,12 @@ export function usePolygons(missionId: string | undefined) {
   });
 }
 
-/** The ground searched so far in each polygon, counted by the server; `participant.tracked` refreshes it. */
-export function useCoverageAreas(missionId: string | undefined) {
+/** The hex cells covered so far in each polygon, counted by the server; `polygon.saved` refreshes them. */
+export function useCoverageCells(missionId: string | undefined) {
   return useQuery({
-    queryKey: missionKeys.coverageAreas(missionId ?? ''),
-    queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/coverage-areas`, { schema: CoverageAreaList, signal }),
+    queryKey: missionKeys.coverageCells(missionId ?? ''),
+    queryFn: ({ signal }) =>
+      apiRequest(`/missions/${missionId}/coverage-cells`, { schema: PolygonCoverageCellsList, signal }),
     enabled: !!missionId,
   });
 }

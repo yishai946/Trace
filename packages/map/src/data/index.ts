@@ -1,6 +1,6 @@
 import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
-import type { Feature, FeatureCollection, Geometry, MultiPolygon } from 'geojson';
+import type { Feature, FeatureCollection, Geometry } from 'geojson';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -32,11 +32,23 @@ export interface MapTrack {
   positions: LngLat[];
 }
 
-/** The ground searched so far in one polygon (UC-S02), drawn under the polygon's outline. */
+/** One covered hex cell: its closed ring, and how many different searchers covered it (the heat). */
+export interface MapCoverageCell {
+  ring: LngLat[];
+  visitors: number;
+}
+
+/** The cells covered so far in one polygon (UC-S02), drawn under the polygon's outline, redder the more searchers. */
 export interface MapCoverage {
   polygonId: string;
   status: PolygonStatus;
-  geometry: Polygon | MultiPolygon;
+  cells: MapCoverageCell[];
+}
+
+/** The hex grid of one polygon: the closed ring of every cell, drawn faintly when zoomed in. */
+export interface MapGrid {
+  polygonId: string;
+  rings: LngLat[][];
 }
 
 export interface MapPoint {
@@ -72,6 +84,7 @@ export interface MissionMapData {
   units: MapUnit[];
   tracks: MapTrack[];
   coverage: MapCoverage[];
+  grid: MapGrid[];
   lkp: MapPoint | null;
   lkpHistory: MapPoint[];
   sightings: MapSighting[];
@@ -85,6 +98,7 @@ export const emptyMissionMapData: MissionMapData = {
   units: [],
   tracks: [],
   coverage: [],
+  grid: [],
   lkp: null,
   lkpHistory: [],
   sightings: [],
@@ -97,6 +111,7 @@ export const SOURCE = {
   polygons: 'trace-polygons',
   tracks: 'trace-tracks',
   coverage: 'trace-coverage',
+  grid: 'trace-grid',
   units: 'trace-units',
   lkp: 'trace-lkp',
   lkpHistory: 'trace-lkp-history',
@@ -144,10 +159,19 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
       })),
     ),
     [SOURCE.coverage]: collection(
-      data.coverage.map((c) => ({
+      data.coverage.flatMap((c) =>
+        c.cells.map((cell): Feature => ({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [cell.ring] },
+          properties: { polygonId: c.polygonId, status: c.status, visitors: cell.visitors },
+        })),
+      ),
+    ),
+    [SOURCE.grid]: collection(
+      data.grid.map((g): Feature => ({
         type: 'Feature',
-        geometry: c.geometry,
-        properties: { polygonId: c.polygonId, status: c.status },
+        geometry: { type: 'MultiPolygon', coordinates: g.rings.map((ring) => [ring]) },
+        properties: { polygonId: g.polygonId },
       })),
     ),
     [SOURCE.tracks]: collection(

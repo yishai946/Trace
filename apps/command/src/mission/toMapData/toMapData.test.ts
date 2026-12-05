@@ -124,9 +124,18 @@ describe('toMapData', () => {
     expect(alone.tracks).toEqual([{ unitId: 'x', status: 'active', positions }]);
   });
 
-  it('passes the searched ground through', () => {
-    const coverage = [{ polygonId: polygonA.id, status: 'active' as const, geometry: polygonA.geometry }];
-    expect(toMapData({ ...base, coverage }).coverage).toEqual(coverage);
+  it('passes the covered cells and the grid through', () => {
+    const ring: [number, number][] = [
+      [35.1, 31.7],
+      [35.1001, 31.7],
+      [35.1001, 31.7001],
+      [35.1, 31.7],
+    ];
+    const coverage = [{ polygonId: polygonA.id, status: 'active' as const, cells: [{ ring, visitors: 2 }] }];
+    const grid = [{ polygonId: polygonA.id, rings: [ring] }];
+    const data = toMapData({ ...base, coverage, grid });
+    expect(data.coverage).toEqual(coverage);
+    expect(data.grid).toEqual(grid);
   });
 
   it('draws a polygon by its display status: no searcher is unassigned even when stored active', () => {

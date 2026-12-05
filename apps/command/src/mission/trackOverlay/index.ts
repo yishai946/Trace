@@ -1,5 +1,5 @@
-import type { MapCoverage, MapTrack } from '@trace/map';
-import type { AssignmentRecord, CoverageArea, MissionPolygon, TrackPoint } from '@trace/schemas';
+import type { MapTrack } from '@trace/map';
+import type { AssignmentRecord, MissionPolygon, TrackPoint } from '@trace/schemas';
 
 interface TrackOverlayInput {
   polygons: MissionPolygon[];
@@ -35,17 +35,4 @@ export function trackOverlay({ polygons, assignments, points }: TrackOverlayInpu
     }
   }
   return { tracks };
-}
-
-/**
- * The ground searched so far in every polygon that has some (UC-S02), in the polygon's status color. The server
- * counts it (see `GET /coverage-areas`); the browser only draws it.
- */
-export function coverageOverlay(polygons: readonly MissionPolygon[], areas: readonly CoverageArea[]): MapCoverage[] {
-  const coverage: MapCoverage[] = [];
-  for (const area of areas) {
-    const polygon = polygons.find((p) => p.id === area.polygonId);
-    if (polygon) coverage.push({ polygonId: polygon.id, status: polygon.status, geometry: area.geometry });
-  }
-  return coverage;
 }

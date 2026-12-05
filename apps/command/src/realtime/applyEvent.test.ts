@@ -102,7 +102,7 @@ describe('applyEvent: searchers', () => {
 describe('applyEvent: searched ground', () => {
   it('fetches the searched ground again when the server sends a polygon, as its ground may have grown', async () => {
     const queryClient = new QueryClient();
-    const key = missionKeys.coverageAreas(missionId);
+    const key = missionKeys.coverageCells(missionId);
     queryClient.setQueryData(key, []);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygonA });

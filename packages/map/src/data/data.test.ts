@@ -1,19 +1,7 @@
-import type { Polygon } from '@trace/geo';
+import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
 import { SOURCE, toMissionSources } from '.';
 import { sampleData } from '../fixtures';
-
-const square: Polygon = {
-  type: 'Polygon',
-  coordinates: [
-    [
-      [35, 31.7],
-      [35.01, 31.7],
-      [35.01, 31.71],
-      [35, 31.7],
-    ],
-  ],
-};
 
 describe('mission sources', () => {
   it('labels polygons and formats callsigns', () => {
@@ -62,13 +50,40 @@ describe('mission sources', () => {
     expect(sources[SOURCE.sos].features.map((f) => f.properties)).toEqual([{ id: 'sos1', label: 'SOS 07' }]);
   });
 
-  it('draws each track in its polygon status and the searched ground per polygon', () => {
+  it('draws each track in its polygon status', () => {
     const sources = toMissionSources({
       ...sampleData,
       tracks: [{ unitId: 'u7', status: 'active', positions: sampleData.tracks[0]?.positions ?? [] }],
-      coverage: [{ polygonId: 'a', status: 'active', geometry: square }],
     });
     expect(sources[SOURCE.tracks].features[0]?.properties).toEqual({ unitId: 'u7', status: 'active' });
-    expect(sources[SOURCE.coverage].features.map((f) => f.properties)).toEqual([{ polygonId: 'a', status: 'active' }]);
+  });
+
+  it('draws one feature per covered cell with its visitors, and one multi-polygon grid per polygon', () => {
+    const ring: LngLat[] = [
+      [35.1, 31.7],
+      [35.1001, 31.7],
+      [35.1001, 31.7001],
+      [35.1, 31.7],
+    ];
+    const sources = toMissionSources({
+      ...sampleData,
+      coverage: [
+        {
+          polygonId: 'a',
+          status: 'active',
+          cells: [
+            { ring, visitors: 1 },
+            { ring, visitors: 3 },
+          ],
+        },
+      ],
+      grid: [{ polygonId: 'a', rings: [ring, ring] }],
+    });
+    expect(sources[SOURCE.coverage].features.map((f) => f.properties)).toEqual([
+      { polygonId: 'a', status: 'active', visitors: 1 },
+      { polygonId: 'a', status: 'active', visitors: 3 },
+    ]);
+    expect(sources[SOURCE.grid].features).toHaveLength(1);
+    expect(sources[SOURCE.grid].features[0]?.geometry).toMatchObject({ type: 'MultiPolygon' });
   });
 });

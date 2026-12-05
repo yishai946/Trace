@@ -1,6 +1,13 @@
 import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
-import { emptyMissionMapData, type MapCoverage, type MapTrack, type MapUnit, type MissionMapData } from '@trace/map';
+import {
+  emptyMissionMapData,
+  type MapCoverage,
+  type MapGrid,
+  type MapTrack,
+  type MapUnit,
+  type MissionMapData,
+} from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { timeLabel } from '../timeLabel';
 
@@ -19,9 +26,11 @@ interface MapDataSource {
   editingPolygonId: string | null;
   /** The route of the searcher whose panel is open (UC-C10); drawn on the map. */
   route?: { participantId: string; positions: LngLat[] } | null;
-  /** Every searcher's route in the color of their polygon, and the ground searched in each polygon (UC-S02). */
+  /** Every searcher's route in the color of their polygon, and the covered cells in each polygon (UC-S02). */
   tracks?: MapTrack[];
   coverage?: MapCoverage[];
+  /** The hex grid of each polygon, faint when zoomed in. */
+  grid?: MapGrid[];
 }
 
 const unitState = (p: Participant): MapUnit['state'] =>
@@ -41,6 +50,7 @@ export function toMapData({
   route = null,
   tracks = [],
   coverage = [],
+  grid = [],
 }: MapDataSource): MissionMapData {
   return {
     ...emptyMissionMapData,
@@ -66,6 +76,7 @@ export function toMapData({
         ? [...tracks, { unitId: route.participantId, status: 'active', positions: route.positions }]
         : tracks,
     coverage,
+    grid,
     lkp: mission.lkp
       ? {
           id: 'lkp',
