@@ -26,6 +26,7 @@ export function makeSos(overrides: Partial<Sos> = {}): Sos {
     activatedAt: '2026-10-03T16:59:00.000Z',
     closedAt: null,
     closedBy: null,
+    track: [],
     ...overrides,
   };
 }

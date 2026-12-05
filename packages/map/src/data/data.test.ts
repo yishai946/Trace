@@ -50,6 +50,23 @@ describe('mission sources', () => {
     expect(sources[SOURCE.sos].features.map((f) => f.properties)).toEqual([{ id: 'sos1', label: 'SOS 07' }]);
   });
 
+  it('draws the route an SOS phone sent as a line, and none for a single point', () => {
+    const track: [number, number][] = [
+      [35.1, 31.7],
+      [35.101, 31.701],
+    ];
+    const sources = toMissionSources({
+      ...sampleData,
+      sos: [
+        { id: 'sos1', position: [35.1, 31.7], callsign: 7, track },
+        { id: 'sos2', position: [35.2, 31.7], callsign: 8, track: [[35.2, 31.7]] },
+      ],
+    });
+    expect(sources[SOURCE.sosTracks].features).toEqual([
+      { type: 'Feature', geometry: { type: 'LineString', coordinates: track }, properties: { id: 'sos1' } },
+    ]);
+  });
+
   it('draws each track in its polygon status', () => {
     const sources = toMissionSources({
       ...sampleData,

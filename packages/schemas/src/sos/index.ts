@@ -1,7 +1,7 @@
 import { SOS_STATUSES, USER_ROLES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
-import { PointGeometry } from '../geo';
+import { LngLat, PointGeometry } from '../geo';
 
 export const SosStatus = z.enum(SOS_STATUSES).meta({ id: 'SosStatus' });
 
@@ -17,6 +17,12 @@ export const SosLocation = z
     accuracy: z.number().nullable(),
   })
   .meta({ id: 'SosLocation' });
+
+/** The most points of the route an SOS carries; the phone thins its route down to this. */
+export const SOS_TRACK_MAX_POINTS = 500;
+
+/** One point of the searcher's route during the active search, kept on their phone and sent with the SOS (decision 103). */
+export const SosTrackPoint = z.object({ position: LngLat, recordedAt: IsoDateTime }).meta({ id: 'SosTrackPoint' });
 
 // Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
 
@@ -40,6 +46,8 @@ export const CreateSosBody = z.object({
     })
     .nullable()
     .default(null),
+  /** The route walked in the active search, oldest first, to help find the searcher. Empty when the phone has none. */
+  track: z.array(SosTrackPoint).max(SOS_TRACK_MAX_POINTS).default([]),
 });
 
 export const Sos = z
@@ -57,6 +65,8 @@ export const Sos = z
     polygon: z.object({ id: z.uuid(), name: z.string() }).nullable(),
     message: z.string().nullable(),
     location: SosLocation.nullable(),
+    /** The route the sender walked before sending, oldest first; empty when none was sent. */
+    track: z.array(SosTrackPoint),
     /** How many searchers it was sent to (the sender's polygon, without the sender); the commander always gets it. */
     recipientCount: z.number().int().min(0),
     activatedAt: IsoDateTime,
@@ -70,6 +80,7 @@ export const SosList = z.array(Sos).meta({ id: 'SosList' });
 export const SosParams = z.object({ missionId: z.uuid(), sosId: z.uuid() });
 
 export type SosStatus = z.infer<typeof SosStatus>;
+export type SosTrackPoint = z.infer<typeof SosTrackPoint>;
 export type SosLocation = z.infer<typeof SosLocation>;
 export type CreateSosBody = z.input<typeof CreateSosBody>;
 export type Sos = z.infer<typeof Sos>;

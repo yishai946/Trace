@@ -19,6 +19,7 @@ const sosColumns = {
   position: asGeoJson(sosAlerts.position),
   positionRecordedAt: sosAlerts.positionRecordedAt,
   positionAccuracy: sosAlerts.positionAccuracy,
+  track: sosAlerts.track,
   recipientCount: sql<number>`(select count(*) from ${sosAlertRecipients} where ${sosAlertRecipients.sosId} = ${sosAlerts.id})::int`,
   activatedAt: sosAlerts.activatedAt,
   closedAt: sosAlerts.closedAt,
@@ -53,6 +54,7 @@ function toSos(row: SosRow): Sos {
             accuracy: row.positionAccuracy,
           }
         : null,
+    track: row.track,
     recipientCount: row.recipientCount,
     activatedAt: row.activatedAt.toISOString(),
     closedAt: row.closedAt?.toISOString() ?? null,

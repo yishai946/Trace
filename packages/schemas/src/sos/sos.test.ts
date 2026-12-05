@@ -61,6 +61,7 @@ const sos = {
   activatedAt: '2026-10-03T14:22:00.000Z',
   closedAt: null,
   closedBy: null,
+  track: [],
 };
 
 describe('Sos', () => {

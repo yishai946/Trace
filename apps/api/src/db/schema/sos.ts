@@ -40,6 +40,8 @@ export const sosAlerts = pgTable(
     positionRecordedAt: timestamp('position_recorded_at', { withTimezone: true }),
     /** Meters, as the phone reported it. */
     positionAccuracy: doublePrecision('position_accuracy'),
+    /** The route the searcher walked in the active search, sent from their phone with the SOS (decision 103). */
+    track: jsonb().$type<{ position: [number, number]; recordedAt: string }[]>().notNull().default([]),
     status: sosStatus().notNull().default('active'),
     activatedAt: timestamp('activated_at', { withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp('closed_at', { withTimezone: true }),

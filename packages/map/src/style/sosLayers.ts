@@ -5,9 +5,16 @@ import type { ThemeColors } from './types';
 
 const labelSize = typography.mapLabel.fontSize;
 
-/** An open SOS: a red ring, a dot and its label, above the units. */
+/** An open SOS: the route its phone sent, a red ring, a dot and its label, above the units. */
 export function sosLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   return [
+    {
+      id: 'mission-sos-track',
+      type: 'line',
+      source: SOURCE.sosTracks,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': c.danger, 'line-width': 2.5, 'line-dasharray': [2, 1.5] },
+    },
     {
       id: 'mission-sos-ring',
       type: 'circle',

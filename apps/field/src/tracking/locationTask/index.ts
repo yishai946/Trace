@@ -1,6 +1,7 @@
 import { MAX_TRACK_POINTS, TrackPointInput, TrackPointsResult } from '@trace/schemas';
 import { ApiRequestError, apiBaseUrl, apiRequest } from '../../api';
 import { enqueue, type OutboxSender } from '../../outbox';
+import { appendRoute } from '../../routeLog';
 import { useSession } from '../../state/session';
 import { toTrackPoints, type Fix } from '../trackPoints';
 
@@ -16,7 +17,11 @@ export const LOCATION_TASK = 'trace-location';
 export async function recordFixes(fixes: Fix[]): Promise<void> {
   const { missionId, participation, token } = useSession.getState();
   if (fixes.length === 0 || !token || !missionId || !participation || participation.status === 'ended') return;
-  await enqueue({ kind: 'track-point', missionId, payloads: toTrackPoints(fixes, participation) });
+  const points = toTrackPoints(fixes, participation);
+  await enqueue({ kind: 'track-point', missionId, payloads: points });
+  // The route stays on the phone for an SOS (decision 103): only fixes taken while searching.
+  const searching = fixes.filter((_, i) => points[i]?.context === 'search');
+  await appendRoute(missionId, searching).catch(() => undefined);
 }
 
 /**

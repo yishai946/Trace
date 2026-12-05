@@ -4,6 +4,7 @@ import { upsertSos } from '@trace/mission-cache';
 import { getNetworkStateAsync } from 'expo-network';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../../api';
 import { missionKeys } from '../../mission/queries';
+import { routeForSos } from '../../routeLog';
 import { useSession } from '../../state/session';
 
 /**
@@ -24,11 +25,13 @@ export function useActivateSos() {
       if (!network.isConnected || network.isInternetReachable === false) {
         throw new ApiRequestError(0, 'NETWORK_ERROR', 'No connection');
       }
+      // The route kept on this phone goes with the call (decision 103); without it the SOS is still sent.
+      const track = missionId ? await routeForSos(missionId).catch(() => []) : [];
       return apiRequest(`/missions/${missionId}/sos`, {
         baseUrl: apiBaseUrl,
         token,
         method: 'POST',
-        body,
+        body: { ...body, track },
         schema: Sos,
       });
     },

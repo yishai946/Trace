@@ -151,6 +151,28 @@ describe('SOS (UC-F13)', () => {
     expect(await list()).toEqual([sos]);
   });
 
+  it('keeps the route the device sent, and defaults to an empty one', async () => {
+    const track = [
+      { position: [34.8, 31.9], recordedAt: '2026-01-01T10:00:00.000Z' },
+      { position: [34.8001, 31.9001], recordedAt: '2026-01-01T10:00:05.000Z' },
+    ];
+    const withTrack = Sos.parse((await activate(sender, { location, track })).json());
+    expect(withTrack.track.map((p) => p.position)).toEqual([
+      [34.8, 31.9],
+      [34.8001, 31.9001],
+    ]);
+    expect(await list()).toEqual([withTrack]);
+    await close(withTrack.id);
+    const without = Sos.parse((await activate()).json());
+    expect(without.track).toEqual([]);
+  });
+
+  it('rejects a route longer than the limit', async () => {
+    const point = { position: [34.8, 31.9], recordedAt: '2026-01-01T10:00:00.000Z' };
+    const res = await activate(sender, { location, track: Array.from({ length: 501 }, () => point) });
+    expect(res.statusCode).toBe(400);
+  });
+
   it('sends it to the sender and the searchers of the sender polygon, and counts them', async () => {
     const sos = Sos.parse((await activate()).json());
     expect(sos.recipientCount).toBe(1);

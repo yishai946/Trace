@@ -115,7 +115,14 @@ export function toMapData({
     })),
     sos: sos.flatMap((s) =>
       s.status === 'active' && s.location
-        ? [{ id: s.id, position: s.location.position.coordinates, callsign: s.sender.callsign }]
+        ? [
+            {
+              id: s.id,
+              position: s.location.position.coordinates,
+              callsign: s.sender.callsign,
+              track: s.track.map((p) => p.position),
+            },
+          ]
         : [],
     ),
   };

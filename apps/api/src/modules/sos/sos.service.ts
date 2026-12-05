@@ -89,7 +89,7 @@ interface ActivatedSos {
  */
 export async function activateSos(
   { db, realtime, push }: ServiceDeps,
-  { missionId, actor, message, location }: { missionId: string; actor: SosActor } & Body,
+  { missionId, actor, message, location, track }: { missionId: string; actor: SosActor } & Body,
 ): Promise<{ sos: Sos; created: boolean }> {
   const result: ActivatedSos = await db.transaction(async (tx) => {
     await assertMissionOpen(tx, missionId);
@@ -133,6 +133,7 @@ export async function activateSos(
         position: fix?.position ?? null,
         positionRecordedAt: fix?.recordedAt ?? null,
         positionAccuracy: fix?.accuracy ?? null,
+        track,
       })
       .returning({ id: sosAlerts.id });
     if (!row) throw new Error('SOS insert returned no row');
