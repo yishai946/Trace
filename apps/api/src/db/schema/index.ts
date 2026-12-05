@@ -5,3 +5,4 @@ export * from './participants';
 export * from './sos';
 export * from './messages';
 export * from './reports';
+export * from './coverage';
