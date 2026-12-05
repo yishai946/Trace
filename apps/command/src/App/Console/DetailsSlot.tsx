@@ -1,6 +1,8 @@
+import type { MapProvider } from '@trace/map';
 import type { Mission, SessionUser } from '@trace/schemas';
-import { JoinCodePanel } from '../../mission/JoinCodePanel';
+import { MissionControlPanel } from '../../mission/MissionControlPanel';
 import { MissionDetailsPage } from '../../pages/MissionDetailsPage';
+import { useEndLocated } from '../MissionWorkspace/useEndLocated';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
 
@@ -9,14 +11,21 @@ interface DetailsSlotProps {
   user: SessionUser;
   data: MissionData;
   nav: ConsoleNav;
+  provider: MapProvider;
   /** Connected, and the open mission is live: the details can be saved. */
   operational: boolean;
 }
 
-/** The mission details page (UC-C03) and the join code page (UC-C02), the two views of the navigation that hold no map. */
-export function DetailsSlot({ mission, user, data, nav, operational }: DetailsSlotProps) {
-  if (nav.view === 'join') return <JoinCodePanel mission={mission} />;
-  if (nav.view !== 'details') return null;
+/** The views the mission details page answers: the join code (UC-C02) and the mission control (UC-C16) are parts of it. */
+const DETAILS_VIEWS = ['details', 'join', 'control'];
+
+/**
+ * The mission details page (UC-C03) with the join code (UC-C02) and the mission control, where the commander pauses
+ * and ends the mission (UC-C15 to UC-C17), beside it. The control has no map here, so the place is searched or typed.
+ */
+export function DetailsSlot({ mission, user, data, nav, provider, operational }: DetailsSlotProps) {
+  const control = useEndLocated(mission, operational);
+  if (!DETAILS_VIEWS.includes(nav.view)) return null;
   return (
     <MissionDetailsPage
       key={`details-${mission.id}`}
@@ -31,6 +40,26 @@ export function DetailsSlot({ mission, user, data, nav, operational }: DetailsSl
       }}
       onOpenTimeline={() => nav.setView('timeline')}
       onClose={() => nav.setView('map')}
+      control={
+        <MissionControlPanel
+          mission={mission}
+          provider={provider}
+          point={control.point}
+          mode={control.mode}
+          onModeChange={control.setMode}
+          onPoint={control.setPoint}
+          onWayChange={control.setWay}
+          onPlaceFound={() => undefined}
+          busy={control.busy}
+          error={control.error}
+          offline={control.offline}
+          onEnd={control.end}
+          onStop={control.stop}
+          onPause={control.pause}
+          onResume={control.resume}
+          onEdit={control.clearError}
+        />
+      }
     />
   );
 }
