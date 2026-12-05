@@ -1,13 +1,13 @@
 import { formatPhone } from '@trace/domain';
 import type { MissionPolygon, Participant } from '@trace/schemas';
+import { Button as AriaButton } from 'react-aria-components';
 import styles from './SearchersPage.module.css';
-import { Button } from '../../components/Button';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
-import { timeLabel } from '../../mission/timeLabel';
 import { statusLabel } from '../../mission/participantStatus';
-import { AssignMenu } from './AssignMenu';
-import { EndParticipation } from './EndParticipation';
+import { DeviceCell } from './DeviceCell';
+import { PolygonCell } from './PolygonCell';
+import { RowMenu } from './RowMenu';
 
 interface SearcherRowProps {
   participant: Participant;
@@ -19,57 +19,54 @@ interface SearcherRowProps {
   onEnd?: (participantId: string) => void;
 }
 
-/** One searcher in the pool table (wireframe Cd08). */
-export function SearcherRow({ participant: p, polygonName, polygons, onOpen, onAssign, onEnd }: SearcherRowProps) {
-  const updatedAt = p.lastUpdateAt ?? p.positionAt;
+/** A click on the row itself, not on a control in it, nor one bubbling up from a menu or dialog (those render elsewhere). */
+function isRowClick(event: React.MouseEvent<HTMLElement>): boolean {
+  const { target, currentTarget } = event;
   return (
-    <tr>
+    target instanceof Element &&
+    currentTarget.contains(target) &&
+    !target.closest('button, a, [role="menu"], [role="dialog"]')
+  );
+}
+
+/** One searcher in the pool table (wireframe Cd08). The row opens the searcher; its other actions are the polygon cell, call and "⋯". */
+export function SearcherRow({ participant: p, polygonName, polygons, onOpen, onAssign, onEnd }: SearcherRowProps) {
+  const name = onOpen ? (
+    <AriaButton className={styles.name} onPress={() => onOpen(p.id)}>
+      {p.name}
+    </AriaButton>
+  ) : (
+    <span className={styles.name}>{p.name}</span>
+  );
+  return (
+    <tr
+      className={onOpen ? styles.openable : undefined}
+      onClick={(event) => {
+        if (onOpen && isRowClick(event)) onOpen(p.id);
+      }}
+    >
       <td>
         <span className={styles.who}>
           <CallsignChip callsign={p.callsign} state={p.status === 'available' ? 'waiting' : 'normal'} />
-          <span>{p.name}</span>
+          <span className={styles.identity}>
+            {name}
+            <span className={[styles.num, styles.meta].join(' ')}>{formatPhone(p.phone)}</span>
+          </span>
         </span>
-      </td>
-      <td>
-        <a className={styles.num} href={`tel:${p.phone}`}>
-          {formatPhone(p.phone)}
-        </a>
       </td>
       <td>
         <span className={styles.badge}>{statusLabel(p)}</span>
       </td>
-      <td>{p.status === 'assigned' ? polygonName : '—'}</td>
-      <td className={p.offline ? styles.warn : styles.ok}>{p.offline ? 'לא מקוון' : 'מקוון'}</td>
-      <td className={styles.num}>{p.battery ? `${p.battery.level}%` : '—'}</td>
       <td>
-        {p.gpsUnavailableSince ? (
-          <span className={styles.warning}>
-            GPS לא זמין מ-
-            <time dateTime={p.gpsUnavailableSince} className={styles.num}>
-              {timeLabel(p.gpsUnavailableSince)}
-            </time>{' '}
-          </span>
-        ) : null}
-        {updatedAt ? (
-          <time dateTime={updatedAt} className={styles.num}>
-            {timeLabel(updatedAt)}
-          </time>
-        ) : (
-          <span className={styles.meta}>אין עדיין</span>
-        )}
+        <PolygonCell participant={p} polygonName={polygonName} polygons={polygons} onAssign={onAssign} />
+      </td>
+      <td>
+        <DeviceCell participant={p} />
       </td>
       <td>
         <span className={styles.actions}>
           <CallButton phone={p.phone} name={p.name} display="icon" />
-          <AssignMenu participant={p} polygons={polygons} onAssign={onAssign} />
-          {onOpen && (
-            <Button variant="icon" aria-label={`פרטי ${p.name}`} onPress={() => onOpen(p.id)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="m15 6-6 6 6 6" />
-              </svg>
-            </Button>
-          )}
-          <EndParticipation participant={p} onEnd={onEnd} />
+          <RowMenu participant={p} onOpen={onOpen} onEnd={onEnd} />
         </span>
       </td>
     </tr>
