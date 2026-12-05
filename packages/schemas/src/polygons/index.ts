@@ -1,7 +1,7 @@
 import { POLYGON_STATUSES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
-import { MultiPolygonGeometry, PolygonGeometry } from '../geo';
+import { LngLat, MultiPolygonGeometry, PolygonGeometry } from '../geo';
 
 export const PolygonStatus = z.enum(POLYGON_STATUSES).meta({ id: 'PolygonStatus' });
 
@@ -34,6 +34,22 @@ export const CoverageArea = z
     geometry: z.union([PolygonGeometry, MultiPolygonGeometry]),
   })
   .meta({ id: 'CoverageArea' });
+
+/** A cell of a polygon's hex grid (axial coordinates) and how many different searchers covered it. */
+export const CoverageCell = z
+  .object({ q: z.number().int(), r: z.number().int(), visitors: z.number().int().min(1) })
+  .meta({ id: 'CoverageCell' });
+
+/**
+ * The covered cells of one polygon (UC-S02). The grid is not sent: it is computed from the polygon and `origin` (cell
+ * 0,0 is centered there, 4 m circumradius), so only covered cells cost storage and transfer.
+ */
+export const PolygonCoverageCells = z
+  .object({ polygonId: z.uuid(), origin: LngLat, cells: z.array(CoverageCell) })
+  .meta({ id: 'PolygonCoverageCells' });
+
+export const PolygonCoverageCellsList = z.array(PolygonCoverageCells).meta({ id: 'PolygonCoverageCellsList' });
+export type PolygonCoverageCells = z.infer<typeof PolygonCoverageCells>;
 
 export const CoverageAreaList = z.array(CoverageArea).meta({ id: 'CoverageAreaList' });
 export type CoverageArea = z.infer<typeof CoverageArea>;

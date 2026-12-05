@@ -1,0 +1,147 @@
+import {
+  cellKey,
+  cellsAlongPath,
+  cellsOfPolygon,
+  filterTrack,
+  type CoveragePoint,
+  type HexCell,
+  type LngLat,
+  type Polygon,
+} from '@trace/geo';
+import { PointGeometry, PolygonGeometry, type PolygonCoverageCells } from '@trace/schemas';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { Db, Tx } from '../../db';
+import { asGeoJson } from '../../db/geometry';
+import { polygonCells, polygons } from '../../db/schema';
+
+/** A polygon's hex grid: where it is anchored, and the keys of the cells inside it (only those can be covered). */
+export interface Grid {
+  origin: LngLat;
+  inside: ReadonlySet<string>;
+}
+
+/** A covered cell with the first and last time (ms) a searcher was seen moving through it. */
+export interface CoveredCell {
+  cell: HexCell;
+  firstAt: number;
+  lastAt: number;
+}
+
+/** The grid of a polygon: anchored at its saved origin, or its first vertex before one was saved. */
+export function gridOf(polygon: Polygon, storedOrigin: string | null): Grid {
+  const origin = originOf(polygon, storedOrigin);
+  return { origin, inside: new Set(cellsOfPolygon(origin, polygon).map(cellKey)) };
+}
+
+export function originOf(polygon: Polygon, storedOrigin: string | null): LngLat {
+  if (storedOrigin) return PointGeometry.parse(JSON.parse(storedOrigin)).coordinates;
+  const [lng, lat] = polygon.coordinates[0]?.[0] ?? [0, 0];
+  return [lng ?? 0, lat ?? 0];
+}
+
+/** The consecutive Searching points of a route; a safety point ends the stretch before it. */
+function searchStretches(points: readonly CoveragePoint[]): CoveragePoint[][] {
+  const stretches: CoveragePoint[][] = [];
+  let stretch: CoveragePoint[] = [];
+  for (const point of [...points].sort((a, b) => a.recordedAt - b.recordedAt)) {
+    if (point.context === 'search') {
+      stretch.push(point);
+    } else if (stretch.length > 0) {
+      stretches.push(stretch);
+      stretch = [];
+    }
+  }
+  if (stretch.length > 0) stretches.push(stretch);
+  return stretches;
+}
+
+/**
+ * The cells of the polygon the points cover (UC-S02): the Searching points are filtered into the runs the searcher
+ * really moved along (`filterTrack`), and each step of a run covers the cells near it. Standing still covers nothing
+ * new. Cells beyond the polygon's edge are returned too and only counted while they lie inside it, so reshaping the
+ * polygon later needs no recount.
+ */
+export function coveredCells(grid: Grid, points: readonly CoveragePoint[]): CoveredCell[] {
+  const found = new Map<string, CoveredCell>();
+  for (const stretch of searchStretches(points)) {
+    for (const run of filterTrack(stretch)) {
+      run.forEach((from, i) => {
+        const to = run[i + 1];
+        if (!to) return;
+        for (const cell of cellsAlongPath(grid.origin, [from.position, to.position])) {
+          const key = cellKey(cell);
+          const known = found.get(key);
+          found.set(key, {
+            cell,
+            firstAt: Math.min(known?.firstAt ?? from.recordedAt, from.recordedAt),
+            lastAt: Math.max(known?.lastAt ?? to.recordedAt, to.recordedAt),
+          });
+        }
+      });
+    }
+  }
+  return [...found.values()];
+}
+
+const CHUNK = 1000;
+
+/** Saves the cells a searcher covered; a cell already theirs only widens its first and last time. */
+export async function saveCells(
+  tx: Tx,
+  { polygonId, participationId, cells }: { polygonId: string; participationId: string; cells: readonly CoveredCell[] },
+): Promise<void> {
+  for (let i = 0; i < cells.length; i += CHUNK) {
+    await tx
+      .insert(polygonCells)
+      .values(
+        cells.slice(i, i + CHUNK).map(({ cell, firstAt, lastAt }) => ({
+          polygonId,
+          participationId,
+          q: cell.q,
+          r: cell.r,
+          firstAt: new Date(firstAt),
+          lastAt: new Date(lastAt),
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [polygonCells.polygonId, polygonCells.q, polygonCells.r, polygonCells.participationId],
+        set: {
+          firstAt: sql`least(${polygonCells.firstAt}, excluded.first_at)`,
+          lastAt: sql`greatest(${polygonCells.lastAt}, excluded.last_at)`,
+        },
+      });
+  }
+}
+
+/** How many different cells inside the polygon were covered, by anyone. */
+export async function countCoveredCells(tx: Tx, polygonId: string, grid: Grid): Promise<number> {
+  const rows = await tx
+    .selectDistinct({ q: polygonCells.q, r: polygonCells.r })
+    .from(polygonCells)
+    .where(eq(polygonCells.polygonId, polygonId));
+  return rows.filter((row) => grid.inside.has(cellKey(row))).length;
+}
+
+/** Each of the mission's polygons with its grid origin and the cells covered so far, with how many searchers each had. */
+export async function listCoverageCells(db: Db, missionId: string): Promise<PolygonCoverageCells[]> {
+  const rows = await db
+    .select({ id: polygons.id, geometry: asGeoJson(polygons.geometry), gridOrigin: asGeoJson(polygons.gridOrigin) })
+    .from(polygons)
+    .where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)));
+  const covered = await db
+    .select({
+      polygonId: polygonCells.polygonId,
+      q: polygonCells.q,
+      r: polygonCells.r,
+      visitors: sql<number>`count(*)::int`,
+    })
+    .from(polygonCells)
+    .innerJoin(polygons, eq(polygons.id, polygonCells.polygonId))
+    .where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)))
+    .groupBy(polygonCells.polygonId, polygonCells.q, polygonCells.r);
+  return rows.map((row) => ({
+    polygonId: row.id,
+    origin: originOf(PolygonGeometry.parse(JSON.parse(row.geometry)), row.gridOrigin),
+    cells: covered.filter((c) => c.polygonId === row.id).map(({ q, r, visitors }) => ({ q, r, visitors })),
+  }));
+}

@@ -1,4 +1,4 @@
-import { coveragePercentOfArea } from '@trace/geo';
+import { areaSquareMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import { PolygonGeometry, type TimelineEvent } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db';
@@ -6,6 +6,7 @@ import { asGeoJson } from '../../db/geometry';
 import { assignments, polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordCoverageThresholds } from './polygons.coverageAlerts';
+import { countCoveredCells, gridOf } from './polygons.coverageCells';
 import { countPoints } from './polygons.coverageCount';
 import { loadCoverageState, saveCoverageState } from './polygons.coverageState';
 import { selectPolygons, toPolygon } from './polygons.read';
@@ -14,6 +15,16 @@ import { selectPolygons, toPolygon } from './polygons.read';
 export interface CoverageUpdate {
   polygonIds: string[];
   events: TimelineEvent[];
+}
+
+/**
+ * Coverage in whole percent from the covered hex cells (decisions 11, 39, 41, 57, 72): the area they make up divided by
+ * the polygon's area, capped at 100 and rounded down.
+ */
+function coveragePercentOfCells(polygon: Parameters<typeof areaSquareMeters>[0], covered: number): number {
+  const total = areaSquareMeters(polygon);
+  if (total <= 0) return 0;
+  return Math.min(100, Math.floor(((covered * HEX_AREA_SQUARE_METERS) / total) * 100 + 1e-6));
 }
 
 /**
@@ -33,20 +44,27 @@ export async function refreshCoverage(
       missionId: polygons.missionId,
       name: polygons.name,
       geometry: asGeoJson(polygons.geometry),
+      gridOrigin: asGeoJson(polygons.gridOrigin),
       coverage: polygons.coverage,
     })
     .from(polygons)
     .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)))
     .for('update');
   if (!polygon) return { changed: false, counted: false, events: [] };
+  const geometry = PolygonGeometry.parse(JSON.parse(polygon.geometry));
+  const grid = gridOf(geometry, polygon.gridOrigin);
+  if (!polygon.gridOrigin) {
+    await tx
+      .update(polygons)
+      .set({ gridOrigin: { type: 'Point', coordinates: grid.origin } })
+      .where(eq(polygons.id, polygonId));
+  }
   const stored = await loadCoverageState(tx, polygonId);
-  const state = await countPoints(tx, polygonId, stored);
+  const state = await countPoints(tx, polygonId, stored, grid);
   await saveCoverageState(tx, polygonId, state);
   // The searched ground grew when points were counted, even if the whole percent did not move.
   const counted = JSON.stringify(state.cursors) !== JSON.stringify(stored?.cursors ?? {});
-  const next = state.searched
-    ? coveragePercentOfArea(PolygonGeometry.parse(JSON.parse(polygon.geometry)), state.area)
-    : null;
+  const next = state.searched ? coveragePercentOfCells(geometry, await countCoveredCells(tx, polygonId, grid)) : null;
   if (next === polygon.coverage) return { changed: false, counted, events: [] };
   await tx.update(polygons).set({ coverage: next }).where(eq(polygons.id, polygonId));
   const events = await recordCoverageThresholds(tx, {
