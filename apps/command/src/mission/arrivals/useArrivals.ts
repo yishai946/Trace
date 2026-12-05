@@ -1,7 +1,7 @@
 import type { Report, Sighting } from '@trace/schemas';
 import { useEffect, useMemo, useRef } from 'react';
 import { arrivalsOf } from '.';
-import { useStoredIds } from '../storedIds/useStoredIds';
+import { useSeenIds } from '../seenIds';
 
 interface Input {
   missionId: string | undefined;
@@ -20,7 +20,7 @@ interface Input {
  * closing the banner marks what it showed.
  */
 export function useArrivals({ missionId, reports, sightings, viewingReports, viewingMap }: Input) {
-  const { ids: seen, add: markSeen } = useStoredIds('seen', missionId);
+  const { ids: seen, ready, add: markSeen } = useSeenIds('seen', missionId);
 
   // Viewing the Reports view is how a report is seen: this synchronizes the stored record with what is on screen.
   useEffect(() => {
@@ -35,8 +35,9 @@ export function useArrivals({ missionId, reports, sightings, viewingReports, vie
   }, [viewingMap, sightings, markSeen]);
 
   const arrivals = useMemo(
-    () => arrivalsOf({ reports: reports ?? [], sightings: sightings ?? [], seen }),
-    [reports, sightings, seen],
+    // Until the server says what was seen, nothing is new: a reload must not show the whole history as arrivals.
+    () => arrivalsOf({ reports: ready ? (reports ?? []) : [], sightings: ready ? (sightings ?? []) : [], seen }),
+    [reports, sightings, seen, ready],
   );
   const banner = arrivals.filter((a) => !a.critical);
   return {

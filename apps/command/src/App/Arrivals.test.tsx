@@ -24,6 +24,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body));
 function renderApp(openMission = mission) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
+    if (url.endsWith('/seen') || url.endsWith('/me/sos-acks')) return Promise.resolve(json({ ids: [] }));
     if (url.endsWith('/health'))
       return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
     if (url.endsWith('/polygons') || url.endsWith('/timeline') || url.endsWith('/sos'))
@@ -68,7 +69,7 @@ describe('App: what is new', () => {
     expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /דיווחים, .* חדשים/ })).not.toBeInTheDocument();
     // Coming back to the map is how the sighting is seen.
-    expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument());
   });
 
   it('marks a sighting seen when the commander opens it from the banner', async () => {
