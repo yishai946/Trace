@@ -1,7 +1,7 @@
 import { POLYGON_STATUSES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
-import { PolygonGeometry } from '../geo';
+import { MultiPolygonGeometry, PolygonGeometry } from '../geo';
 
 export const PolygonStatus = z.enum(POLYGON_STATUSES).meta({ id: 'PolygonStatus' });
 
@@ -26,6 +26,17 @@ export const MissionPolygon = z
   .meta({ id: 'MissionPolygon' });
 
 export const MissionPolygonList = z.array(MissionPolygon).meta({ id: 'MissionPolygonList' });
+
+/** The ground searched so far in one polygon, cut to the polygon's boundary (UC-S02), for the map to draw. */
+export const CoverageArea = z
+  .object({
+    polygonId: z.uuid(),
+    geometry: z.union([PolygonGeometry, MultiPolygonGeometry]),
+  })
+  .meta({ id: 'CoverageArea' });
+
+export const CoverageAreaList = z.array(CoverageArea).meta({ id: 'CoverageAreaList' });
+export type CoverageArea = z.infer<typeof CoverageArea>;
 
 // Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
 // A blank name on create means "give it the default name".

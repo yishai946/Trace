@@ -2,9 +2,9 @@ import { boundsOf, type LngLat } from '@trace/geo';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { missionKeys, useAssignments, useParticipantTracks } from '../../mission/missionQueries';
+import { missionKeys, useAssignments, useCoverageAreas, useParticipantTracks } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
-import { trackOverlay } from '../../mission/trackOverlay';
+import { coverageOverlay, trackOverlay } from '../../mission/trackOverlay';
 
 interface WorkspaceMapInput {
   mission: Mission;
@@ -52,7 +52,8 @@ export function useWorkspaceMapData({
     return { center: mission.rallyPoint.coordinates, zoom: 14, bounds };
   });
 
-  // Every assigned searcher's route and the ground searched so far, live: `participant.tracked` extends the routes.
+  // Every assigned searcher's route, live: `participant.tracked` extends the routes. The ground searched so far is
+  // counted by the server and only drawn here.
   const assigned = useMemo(() => participants.filter((p) => p.polygonId !== null).map((p) => p.id), [participants]);
   const points = useParticipantTracks(mission.id, assigned);
   // The assignment history says which polygon each point belongs to; it is read again whenever someone is moved.
@@ -62,9 +63,13 @@ export function useWorkspaceMapData({
     void queryClient.invalidateQueries({ queryKey: missionKeys.assignments(mission.id) });
   }, [queryClient, mission.id, assignmentKey]);
   const { data: assignments } = useAssignments(mission.id, true);
+  const { data: areas } = useCoverageAreas(mission.id);
   const overlay = useMemo(
-    () => trackOverlay({ polygons, assignments: assignments ?? [], points }),
-    [polygons, assignments, points],
+    () => ({
+      ...trackOverlay({ polygons, assignments: assignments ?? [], points }),
+      coverage: coverageOverlay(polygons, areas ?? []),
+    }),
+    [polygons, assignments, points, areas],
   );
 
   const saved = useMemo(
