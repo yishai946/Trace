@@ -2,9 +2,10 @@ import { boundsOf, type LngLat } from '@trace/geo';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { missionKeys, useAssignments, useCoverageAreas, useParticipantTracks } from '../../mission/missionQueries';
+import { missionKeys, useAssignments, useCoverageCells, useParticipantTracks } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
-import { coverageOverlay, trackOverlay } from '../../mission/trackOverlay';
+import { coverageOverlay, gridOverlay } from '../../mission/hexOverlay';
+import { trackOverlay } from '../../mission/trackOverlay';
 
 interface WorkspaceMapInput {
   mission: Mission;
@@ -63,13 +64,14 @@ export function useWorkspaceMapData({
     void queryClient.invalidateQueries({ queryKey: missionKeys.assignments(mission.id) });
   }, [queryClient, mission.id, assignmentKey]);
   const { data: assignments } = useAssignments(mission.id, true);
-  const { data: areas } = useCoverageAreas(mission.id);
+  const { data: covered } = useCoverageCells(mission.id);
   const overlay = useMemo(
     () => ({
       ...trackOverlay({ polygons, assignments: assignments ?? [], points }),
-      coverage: coverageOverlay(polygons, areas ?? []),
+      coverage: coverageOverlay(polygons, covered ?? []),
+      grid: gridOverlay(polygons, covered ?? []),
     }),
-    [polygons, assignments, points, areas],
+    [polygons, assignments, points, covered],
   );
 
   const saved = useMemo(
