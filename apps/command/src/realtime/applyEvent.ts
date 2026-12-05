@@ -74,6 +74,8 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
   switch (event.type) {
     case 'polygon.saved':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), upsertById(event.polygon));
+      // The server sends the polygon again whenever its searched ground grew: draw the new ground.
+      void queryClient.invalidateQueries({ queryKey: missionKeys.coverageAreas(missionId) });
       return;
     case 'polygon.deleted':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), removeById(event.polygonId));

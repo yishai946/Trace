@@ -65,7 +65,10 @@ describe('extendSearchedArea', () => {
       const area = extendAll(points, size);
       // Buffering a run in pieces rounds its joins a little differently: well under 0.1 % of the area.
       expect(Math.abs((area ? turfArea(area) : 0) - wholeSize) / wholeSize).toBeLessThan(0.001);
-      expect(coveragePercentOfArea(polygon, area)).toBe(coveragePercent(polygon, [{ points }]));
+      // A whole percent is a floor, so a hair of rounding can move it by one.
+      expect(
+        Math.abs(coveragePercentOfArea(polygon, area) - coveragePercent(polygon, [{ points }])),
+      ).toBeLessThanOrEqual(1);
     }
   });
 
@@ -77,7 +80,9 @@ describe('extendSearchedArea', () => {
     const first = extendSearchedArea(null, null, [a]);
     expect(first.area).toBeNull();
     const second = extendSearchedArea(first.area, first.cursor, [b]);
-    expect(coveragePercentOfArea(polygon, second.area)).toBe(coveragePercent(polygon, [{ points: [a, b] }]));
+    expect(
+      Math.abs(coveragePercentOfArea(polygon, second.area) - coveragePercent(polygon, [{ points: [a, b] }])),
+    ).toBeLessThanOrEqual(1);
     expect(second.area).not.toBeNull();
   });
 

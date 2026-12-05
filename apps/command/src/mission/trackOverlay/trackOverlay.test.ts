@@ -1,6 +1,6 @@
-import type { AssignmentRecord, TrackPoint } from '@trace/schemas';
+import type { AssignmentRecord, CoverageArea, TrackPoint } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { trackOverlay } from '.';
+import { coverageOverlay, trackOverlay } from '.';
 import { participants, polygonA, polygonB } from '../fixtures';
 
 const [dana] = participants;
@@ -32,7 +32,7 @@ describe('trackOverlay', () => {
   const base = { polygons: [polygonA, polygonB], assignments: [assign(polygonA.id, 0, null)] };
 
   it('is empty before any route arrives', () => {
-    expect(trackOverlay({ ...base, points: new Map() })).toEqual({ tracks: [], coverage: [] });
+    expect(trackOverlay({ ...base, points: new Map() })).toEqual({ tracks: [] });
   });
 
   it("draws a searcher's route in the status of their polygon", () => {
@@ -56,20 +56,21 @@ describe('trackOverlay', () => {
     expect(inA).toHaveLength(1);
     expect(inA[0]?.positions).toHaveLength(4);
   });
+});
 
-  it('gives no ground to a polygon the searcher left before walking', () => {
-    const assignments = [assign(polygonA.id, 0, 1), assign(polygonB.id, 1, null)];
-    const { coverage } = trackOverlay({ ...base, assignments, points: new Map([[dana!.id, walk(8)]]) });
-    expect(coverage.map((c) => c.polygonId)).not.toContain(polygonA.id);
+describe('coverageOverlay', () => {
+  const geometry: CoverageArea['geometry'] = polygonA.geometry;
+
+  it("draws the server's searched ground in the status color of its polygon", () => {
+    const coverage = coverageOverlay([polygonA, polygonB], [{ polygonId: polygonA.id, geometry }]);
+    expect(coverage).toEqual([{ polygonId: polygonA.id, status: polygonA.status, geometry }]);
   });
 
-  it('shows the searched ground of the polygon the route belongs to', () => {
-    const { coverage } = trackOverlay({ ...base, points: new Map([[dana!.id, walk(8)]]) });
-    expect(coverage).toHaveLength(1);
-    expect(coverage[0]).toMatchObject({ polygonId: polygonA.id, status: 'active' });
+  it('skips ground of a polygon that is no longer on the map', () => {
+    expect(coverageOverlay([polygonB], [{ polygonId: polygonA.id, geometry }])).toEqual([]);
   });
 
-  it('shows no ground for a route that is too short to count', () => {
-    expect(trackOverlay({ ...base, points: new Map([[dana!.id, walk(1)]]) }).coverage).toEqual([]);
+  it('is empty without any searched ground', () => {
+    expect(coverageOverlay([polygonA], [])).toEqual([]);
   });
 });

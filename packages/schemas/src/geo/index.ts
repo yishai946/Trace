@@ -21,6 +21,11 @@ export const PolygonGeometry = z
   .object({ type: z.literal('Polygon'), coordinates: z.array(LinearRing).min(1) })
   .meta({ id: 'PolygonGeometry' });
 
+export const MultiPolygonGeometry = z
+  .object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(LinearRing).min(1)).min(1) })
+  .meta({ id: 'MultiPolygonGeometry' });
+
+export type MultiPolygonGeometry = z.infer<typeof MultiPolygonGeometry>;
 export type LngLat = z.infer<typeof LngLat>;
 export type PointGeometry = z.infer<typeof PointGeometry>;
 export type PolygonGeometry = z.infer<typeof PolygonGeometry>;
