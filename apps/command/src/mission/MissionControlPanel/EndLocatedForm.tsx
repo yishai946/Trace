@@ -23,6 +23,8 @@ interface EndLocatedFormProps {
   offline: boolean;
   onEnd: (body: EndMissionLocatedBody) => void;
   onEdit: () => void;
+  /** No map beside the form: the place is found by search or typed, never clicked. */
+  mapless?: boolean;
 }
 
 /** "הנעדר אותר": where, when and an optional note; the end is confirmed in a popover first (UC-C16, decision 97). */
@@ -38,6 +40,7 @@ export function EndLocatedForm({
   offline,
   onEnd,
   onEdit,
+  mapless = false,
 }: EndLocatedFormProps) {
   const [locatedAt, setLocatedAt] = useState(() => initialForm().locatedAt);
   const [note, setNote] = useState('');
@@ -61,7 +64,8 @@ export function EndLocatedForm({
         provider={provider}
         pointName="האיתור"
         point={point}
-        mode={mode}
+        mode={mapless && mode === 'map' ? 'search' : mode}
+        mapless={mapless}
         onModeChange={onModeChange}
         onChange={(next) => {
           onEdit();

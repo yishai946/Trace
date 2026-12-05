@@ -280,3 +280,20 @@ describe('MissionControlPanel: keyboard', () => {
     opener.remove();
   });
 });
+
+describe('MissionControlPanel: inside the mission details (no map)', () => {
+  it('has no close button and does not take focus, because it is part of the page', () => {
+    setup({ onClose: undefined });
+    expect(screen.getByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'סגור' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'בקרת מסע' })).not.toHaveFocus();
+  });
+
+  it('offers the place by search or coordinates only, since there is no map to click', () => {
+    setup({ onClose: undefined });
+    chooseLocated();
+    expect(screen.queryByRole('tab', { name: 'מפה' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'חיפוש' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'קואורדינטות' })).toBeInTheDocument();
+  });
+});
