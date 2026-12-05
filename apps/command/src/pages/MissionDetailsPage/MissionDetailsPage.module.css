@@ -21,8 +21,13 @@
   overflow-y: auto;
 }
 
+.side > * {
+  flex-shrink: 0;
+}
+
+/* The mission control (the actions) stays at every width; the join code and the recent changes give way on a narrow window. */
 @media (width < 1280px) {
-  .side {
+  .extras {
     display: none;
   }
 }

@@ -74,16 +74,14 @@ describe('MissionNav', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('polygons');
   });
 
-  it('lists the rally point, control, details and join code after the pages, and opens them like pages', () => {
+  it('lists the rally point and the details after the pages, with no control or join code tab, and opens them like pages', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names.slice(7)).toEqual(['נקודת כינוס', 'בקרת מסע', 'פרטי מסע', 'קוד הצטרפות']);
+    expect(names.slice(7)).toEqual(['נקודת כינוס', 'פרטי מסע']);
     for (const [name, view] of [
       ['נקודת כינוס', 'rally'],
-      ['בקרת מסע', 'control'],
       ['פרטי מסע', 'details'],
-      ['קוד הצטרפות', 'join'],
     ] as const) {
       fireEvent.click(screen.getByRole('link', { name }));
       expect(onNavigate).toHaveBeenLastCalledWith(view);
@@ -91,6 +89,13 @@ describe('MissionNav', () => {
       expect(screen.getByRole('link', { name }).getAttribute('aria-current')).toBe('page');
       expect(screen.getByRole('link', { name: 'לוח מבצעי' }).getAttribute('aria-current')).toBeNull();
     }
+  });
+
+  it('marks the details as the open page while the control or the join code view shows them', () => {
+    const { rerender } = render(<MissionNav missionName="מסע 0412" view="control" onNavigate={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'פרטי מסע' }).getAttribute('aria-current')).toBe('page');
+    rerender(<MissionNav missionName="מסע 0412" view="join" onNavigate={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'פרטי מסע' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('collapses to icons: every link keeps its name and the toggle says what it does', () => {

@@ -39,7 +39,8 @@ interface MissionControlPanelProps {
   onPause: () => void;
   onResume: () => void;
   onEdit: () => void;
-  onClose: () => void;
+  /** Closes the panel that floats over the map. Without it the panel is a part of the mission details: no close button, no map. */
+  onClose?: () => void;
 }
 
 const STATUS_LABELS = {
@@ -73,11 +74,13 @@ export function MissionControlPanel({
           בקרת מסע
         </h2>
         <span className={styles.badge}>מצב: {STATUS_LABELS[mission.status]}</span>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </Button>
+        {onClose && (
+          <Button variant="icon" aria-label="סגור" onPress={onClose}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </Button>
+        )}
       </div>
       <div className={styles.body}>
         <PauseCard
@@ -140,7 +143,7 @@ export function MissionControlPanel({
                 {form.error}
               </p>
             )}
-            {way === 'located' && <EndLocatedForm {...form} />}
+            {way === 'located' && <EndLocatedForm {...form} mapless={!onClose} />}
             {way === 'stopped' && (
               <StopMissionForm
                 busy={form.busy}
