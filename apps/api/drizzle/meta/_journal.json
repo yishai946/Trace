@@ -218,6 +218,13 @@
       "when": 1796477865205,
       "tag": "0030_polygon_coverage_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796493029593,
+      "tag": "0031_plain_sphinx",
+      "breakpoints": true
     }
   ]
 }
