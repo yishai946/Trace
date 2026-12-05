@@ -1,4 +1,4 @@
-import { areaSquareMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
+import { areaSquareMeters, HEX_AREA_SQUARE_METERS, type Polygon } from '@trace/geo';
 import { PolygonGeometry, type TimelineEvent } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db';
@@ -21,10 +21,10 @@ export interface CoverageUpdate {
  * Coverage in whole percent from the covered hex cells (decisions 11, 39, 41, 57, 72): the area they make up divided by
  * the polygon's area, capped at 100 and rounded down.
  */
-function coveragePercentOfCells(polygon: Parameters<typeof areaSquareMeters>[0], covered: number): number {
+function coveragePercentOfCells(polygon: Polygon, covered: number): number {
   const total = areaSquareMeters(polygon);
   if (total <= 0) return 0;
-  return Math.min(100, Math.floor(((covered * HEX_AREA_SQUARE_METERS) / total) * 100 + 1e-6));
+  return Math.min(100, Math.floor(((covered * HEX_AREA_SQUARE_METERS) / total) * 100 + 1e-6)); // 1e-6: float noise must not round an exact percent down
 }
 
 /**

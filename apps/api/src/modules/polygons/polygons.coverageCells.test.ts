@@ -7,7 +7,8 @@ import {
 } from '@trace/schemas';
 import type { Polygon } from 'geojson';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { assignments } from '../../db/schema';
+import { eq } from 'drizzle-orm';
+import { assignments, polygonCells, polygonCoverage, polygons } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -152,6 +153,64 @@ describe('Coverage cells (UC-S02)', () => {
     const [entry] = await cells();
     expect(entry?.cells).toEqual([]);
     expect(await coverage()).toBe(0);
+  });
+
+  it('gives the same cells for a track sent in two batches as in one', async () => {
+    const whole = await addSearcher(1);
+    const split = await addSearcher(2);
+    const points = walk(31.78001, 16);
+    await upload(whole, points);
+    await upload(split, points.slice(0, 8));
+    await upload(split, points.slice(8));
+
+    const [entry] = await cells();
+    const byPolygon = await ctx.db.select().from(polygonCells);
+    const keys = (id: string) =>
+      byPolygon
+        .filter((c) => c.participationId === id)
+        .map((c) => `${c.q},${c.r}`)
+        .sort();
+    expect(keys(split.participationId)).toEqual(keys(whole.participationId));
+    expect(entry?.cells.every((c) => c.visitors === 2)).toBe(true);
+  });
+
+  it('counts a batch that arrives late, dated before the last one, without a duplicate cell', async () => {
+    const first = await addSearcher(1);
+    const points = walk(31.78001, 16);
+    await upload(first, points.slice(8));
+    await upload(first, points.slice(0, 8));
+
+    const rows = await ctx.db.select().from(polygonCells);
+    expect(new Set(rows.map((c) => `${c.q},${c.r}`)).size).toBe(rows.length);
+    const whole = await addSearcher(2);
+    await upload(whole, points);
+    const wholeCells = (await ctx.db.select().from(polygonCells)).filter(
+      (c) => c.participationId === whole.participationId,
+    );
+    expect(rows.length).toBe(wholeCells.length);
+  });
+
+  it('ignores points recorded before the searcher was assigned', async () => {
+    const first = await addSearcher(1);
+    await ctx.db
+      .update(assignments)
+      .set({ assignedAt: new Date(T0 + 3_600_000) })
+      .where(eq(assignments.participationId, first.participationId));
+    await upload(first, walk(31.78001, 12));
+
+    expect((await cells())[0]?.cells).toEqual([]);
+  });
+
+  it('counts again from the stored points when the polygon was counted before cells existed', async () => {
+    const first = await addSearcher(1);
+    await upload(first, walk(31.78001, 12));
+    const expected = await coverage();
+    await ctx.db.delete(polygonCells);
+    await ctx.db.update(polygonCoverage).set({ cellsCounted: false }).where(eq(polygonCoverage.polygonId, polygonId));
+    await ctx.db.update(polygons).set({ coverage: 1 }).where(eq(polygons.id, polygonId));
+    await upload(first, walk(31.78001, 12, { start: 600 }));
+
+    expect(await coverage()).toBe(expected);
   });
 
   it('answers 404 for a mission the caller is not in', async () => {

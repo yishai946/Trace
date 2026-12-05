@@ -3,7 +3,7 @@ import { PointGeometry } from '@trace/schemas';
 import { and, asc, eq, gt, gte, lt, type SQL } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { assignments, trackPoints } from '../../db/schema';
+import { assignments, polygonCells, trackPoints } from '../../db/schema';
 import { coveredCells, saveCells, type Grid } from './polygons.coverageCells';
 import { EMPTY_STATE, type CoverageState, type Cursor } from './polygons.coverageState';
 
@@ -98,7 +98,7 @@ export async function countPoints(
   grid: Grid,
 ): Promise<CoverageState> {
   const own = await tx.select().from(assignments).where(eq(assignments.polygonId, polygonId));
-  let state = stored ?? EMPTY_STATE;
+  let state = stored?.cellsCounted ? stored : EMPTY_STATE;
   for (const assignment of own) {
     const cursor = state.cursors[assignment.id];
     if (cursor && (await hasLatePoint(tx, assignment, cursor))) {
@@ -106,6 +106,8 @@ export async function countPoints(
       break;
     }
   }
+  // Counting again from the points: the cells are rebuilt too, so none stays from a window that no longer holds.
+  if (state === EMPTY_STATE) await tx.delete(polygonCells).where(eq(polygonCells.polygonId, polygonId));
   for (const assignment of own) state = await countAssignment(tx, assignment, state, grid);
   return state;
 }

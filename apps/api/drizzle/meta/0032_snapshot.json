@@ -1,5 +1,5 @@
 {
-  "id": "4a77b062-0069-417f-a560-3a8dcccd1775",
+  "id": "3203a990-1d1c-4ffd-b1eb-fd78f7b549a0",
   "prevId": "5a844227-4463-44c0-89d5-843e46b9d7e1",
   "version": "7",
   "dialect": "postgresql",
@@ -2355,6 +2355,13 @@
         },
         "searched": {
           "name": "searched",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "cells_counted": {
+          "name": "cells_counted",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

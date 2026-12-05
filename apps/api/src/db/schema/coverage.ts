@@ -15,6 +15,8 @@ export const polygonCoverage = pgTable('polygon_coverage', {
   area: jsonb(),
   cursors: jsonb().notNull().default({}),
   searched: boolean().notNull().default(false),
+  /** Whether the polygon's hex cells were counted along with the ground; false on rows from before them: counted again. */
+  cellsCounted: boolean('cells_counted').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

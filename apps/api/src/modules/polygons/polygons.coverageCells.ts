@@ -139,9 +139,13 @@ export async function listCoverageCells(db: Db, missionId: string): Promise<Poly
     .innerJoin(polygons, eq(polygons.id, polygonCells.polygonId))
     .where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)))
     .groupBy(polygonCells.polygonId, polygonCells.q, polygonCells.r);
+  const byPolygon = new Map<string, { q: number; r: number; visitors: number }[]>();
+  for (const { polygonId, q, r, visitors } of covered) {
+    byPolygon.set(polygonId, [...(byPolygon.get(polygonId) ?? []), { q, r, visitors }]);
+  }
   return rows.map((row) => ({
     polygonId: row.id,
     origin: originOf(PolygonGeometry.parse(JSON.parse(row.geometry)), row.gridOrigin),
-    cells: covered.filter((c) => c.polygonId === row.id).map(({ q, r, visitors }) => ({ q, r, visitors })),
+    cells: byPolygon.get(row.id) ?? [],
   }));
 }
