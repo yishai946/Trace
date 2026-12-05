@@ -3,4 +3,17 @@
   align-self: center;
   width: var(--icon-md);
   height: var(--icon-md);
+  stroke: var(--ink-muted);
+}
+
+.fillMuted {
+  fill: var(--ink-muted);
+}
+
+.fillWarning {
+  fill: var(--warning);
+}
+
+.fillSuccess {
+  fill: var(--success);
 }
