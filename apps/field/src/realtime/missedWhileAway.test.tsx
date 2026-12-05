@@ -1,4 +1,4 @@
-import type { JoinMissionAck, Mission, OwnParticipation } from '@trace/schemas';
+import type { JoinMissionAck, Mission, OwnParticipation, Sos } from '@trace/schemas';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { missionKeys } from '../mission/queries';
 import { useNotificationCenter } from '../notifications/center';
 import { missionBaseline } from '../notifications/missed';
 import { forgetRestored } from '../notifications/persistence';
+import { makeSos } from '../sos/fixtures';
 import { useSession } from '../state/session';
 
 vi.mock('../tracking', () => ({ syncOutbox: vi.fn().mockResolvedValue(undefined) }));
@@ -72,7 +73,7 @@ const before: Mission = {
 const own: OwnParticipation = { id: ownId, callsign: 7, status: 'assigned', polygonId, taskStatus: 'searching' };
 
 /** Joins the mission with the server answering the refetches as given. */
-async function joinWith(answers: { mission: Mission; participation: OwnParticipation }) {
+async function joinWith(answers: { mission: Mission; participation: OwnParticipation; sos?: Sos[] }) {
   const queryClient = new QueryClient();
   queryClient.setQueryData(missionKeys.mission(missionId), before);
   queryClient.setQueryData(missionKeys.polygons(missionId), []);
@@ -85,8 +86,10 @@ async function joinWith(answers: { mission: Mission; participation: OwnParticipa
   vi.stubGlobal(
     'fetch',
     vi.fn(
-      async () =>
-        new Response(JSON.stringify(answers.participation), { headers: { 'content-type': 'application/json' } }),
+      async (url: string) =>
+        new Response(JSON.stringify(url.endsWith('/sos') ? (answers.sos ?? []) : answers.participation), {
+          headers: { 'content-type': 'application/json' },
+        }),
     ),
   );
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -141,5 +144,19 @@ describe('what happened while the phone was away, told after the join', () => {
     await joinWith({ mission: before, participation: own });
     await vi.waitFor(() => expect(useSession.getState().participation).toEqual(own));
     expect(titles()).toEqual([]);
+  });
+
+  it('marks an SOS closed while away as handled, with no SOS screen open', async () => {
+    const closed = makeSos({ status: 'closed' });
+    useNotificationCenter.getState().add({
+      id: `sos-${closed.id}`,
+      kind: 'sos',
+      title: 't',
+      text: 'x',
+      href: null,
+      occurredAt: '2026-11-06T10:00:00.000Z',
+    });
+    await joinWith({ mission: before, participation: own, sos: [closed] });
+    await vi.waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`sos-${closed.id}`]));
   });
 });
