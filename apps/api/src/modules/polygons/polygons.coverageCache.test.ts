@@ -1,4 +1,4 @@
-import { Mission, MissionPolygon, MissionPolygonList, type TrackPointInput } from '@trace/schemas';
+import { CoverageAreaList, Mission, MissionPolygon, MissionPolygonList, type TrackPointInput } from '@trace/schemas';
 import type { Polygon } from 'geojson';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -163,5 +163,34 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     } finally {
       ctx.deps.coverageScheduler = undefined;
     }
+  });
+
+  it('lists the searched ground for the map, only for polygons that have some', async () => {
+    const areas = async () => {
+      const res = await commander({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
+      expect(res.statusCode).toBe(200);
+      return CoverageAreaList.parse(res.json());
+    };
+    expect(await areas()).toEqual([]);
+
+    await upload(walk(31.7805));
+    const [area] = await areas();
+    expect(area?.polygonId).toBe(polygonId);
+    expect(['Polygon', 'MultiPolygon']).toContain(area?.geometry.type);
+    expect(area?.geometry.coordinates.length).toBeGreaterThan(0);
+  });
+
+  it('counts the ground of a polygon searched before it was kept, and says so when it is ready', async () => {
+    await upload(walk(31.7805));
+    await ctx.db.delete(polygonCoverage);
+    const res = await commander({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
+    expect(CoverageAreaList.parse(res.json()).map((a) => a.polygonId)).toEqual([polygonId]);
+  });
+
+  it('is closed to someone who is not in the mission', async () => {
+    const stranger = await signInSearcher(ctx);
+    const res = await injectAs(ctx, stranger)({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(res.statusCode).toBeLessThan(500);
   });
 });

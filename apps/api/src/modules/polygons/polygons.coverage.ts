@@ -27,7 +27,7 @@ export interface CoverageUpdate {
 export async function refreshCoverage(
   tx: Tx,
   polygonId: string,
-): Promise<{ changed: boolean; events: TimelineEvent[] }> {
+): Promise<{ changed: boolean; counted: boolean; events: TimelineEvent[] }> {
   const [polygon] = await tx
     .select({
       missionId: polygons.missionId,
@@ -38,13 +38,16 @@ export async function refreshCoverage(
     .from(polygons)
     .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)))
     .for('update');
-  if (!polygon) return { changed: false, events: [] };
-  const state = await countPoints(tx, polygonId, await loadCoverageState(tx, polygonId));
+  if (!polygon) return { changed: false, counted: false, events: [] };
+  const stored = await loadCoverageState(tx, polygonId);
+  const state = await countPoints(tx, polygonId, stored);
   await saveCoverageState(tx, polygonId, state);
+  // The searched ground grew when points were counted, even if the whole percent did not move.
+  const counted = JSON.stringify(state.cursors) !== JSON.stringify(stored?.cursors ?? {});
   const next = state.searched
     ? coveragePercentOfArea(PolygonGeometry.parse(JSON.parse(polygon.geometry)), state.area)
     : null;
-  if (next === polygon.coverage) return { changed: false, events: [] };
+  if (next === polygon.coverage) return { changed: false, counted, events: [] };
   await tx.update(polygons).set({ coverage: next }).where(eq(polygons.id, polygonId));
   const events = await recordCoverageThresholds(tx, {
     missionId: polygon.missionId,
@@ -52,7 +55,7 @@ export async function refreshCoverage(
     name: polygon.name,
     coverage: next,
   });
-  return { changed: true, events };
+  return { changed: true, counted, events };
 }
 
 /**
@@ -100,8 +103,9 @@ export async function updatePolygonCoverage(deps: ServiceDeps, polygonId: string
       .from(polygons)
       .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)));
     if (!polygon) return null;
-    const { changed, events } = await refreshCoverage(tx, polygonId);
-    return { missionId: polygon.missionId, update: { polygonIds: changed ? [polygonId] : [], events } };
+    const { changed, counted, events } = await refreshCoverage(tx, polygonId);
+    // The map draws the searched ground too, so a polygon whose ground grew is sent again even at the same percent.
+    return { missionId: polygon.missionId, update: { polygonIds: changed || counted ? [polygonId] : [], events } };
   });
   if (result) await publishCoverage(deps, result.missionId, result.update);
 }
