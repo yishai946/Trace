@@ -31,8 +31,6 @@ interface MapControlsProps {
   cursor: LngLat | null;
 }
 
-const isCreating = (tool: MapTool) => tool === 'polygon' || tool === 'rectangle' || tool === 'circle';
-
 /** The map's tools, navigation column and the coordinates under the pointer. */
 export function MapControls({
   tool,
@@ -51,7 +49,7 @@ export function MapControls({
 }: MapControlsProps) {
   return (
     <>
-      {isCreating(tool) && (
+      {tool !== 'select' && (
         <div className={styles.toolbar}>
           <MapToolbar tool={tool} onToolChange={onToolChange} />
         </div>

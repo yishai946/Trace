@@ -73,7 +73,9 @@
   height: var(--space-6);
 }
 
-.item[data-disabled] {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .item {
+    min-height: var(--touch-target);
+  }
 }

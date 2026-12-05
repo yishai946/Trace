@@ -17,33 +17,36 @@ const MODES = [
 ] as const;
 
 /**
- * Trace Console MapToolbar while a search area is being created: how to draw it, and cancel.
+ * Trace Console MapToolbar while a search area is being created (how to draw it, and cancel) or a distance is
+ * measured (cancel only, so a touch user can leave).
  * Not shown in any other mode; the area is started from the map's "+" menu.
  */
 export function MapToolbar({ tool, onToolChange }: MapToolbarProps) {
-  if (!MODES.some((mode) => mode.tool === tool)) return null;
+  const drawing = MODES.some((mode) => mode.tool === tool);
+  if (!drawing && tool !== 'measure') return null;
 
   return (
-    <Toolbar aria-label="ציור אזור חיפוש" className={styles.toolbar}>
-      {MODES.map((mode) => (
-        <ToolButton
-          key={mode.tool}
-          aria-label={mode.label}
-          isSelected={tool === mode.tool}
-          onChange={(on) => on && onToolChange(mode.tool)}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
+    <Toolbar aria-label={drawing ? 'ציור אזור חיפוש' : 'מדידת מרחק'} className={styles.toolbar}>
+      {drawing &&
+        MODES.map((mode) => (
+          <ToolButton
+            key={mode.tool}
+            aria-label={mode.label}
+            isSelected={tool === mode.tool}
+            onChange={(on) => on && onToolChange(mode.tool)}
           >
-            <path d={mode.path} />
-          </svg>
-        </ToolButton>
-      ))}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            >
+              <path d={mode.path} />
+            </svg>
+          </ToolButton>
+        ))}
       <ToolButton aria-label="ביטול" isSelected={false} onChange={() => onToolChange('select')}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />

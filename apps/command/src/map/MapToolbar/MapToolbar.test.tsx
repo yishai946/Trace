@@ -4,11 +4,16 @@ import { MapToolbar } from '.';
 
 describe('MapToolbar', () => {
   it('is not shown when no area is being created', () => {
-    for (const tool of ['select', 'measure'] as const) {
-      const { container, unmount } = render(<MapToolbar tool={tool} onToolChange={vi.fn()} />);
-      expect(container).toBeEmptyDOMElement();
-      unmount();
-    }
+    const { container } = render(<MapToolbar tool="select" onToolChange={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('while measuring offers only cancel, so a touch user can leave', () => {
+    const onToolChange = vi.fn();
+    render(<MapToolbar tool="measure" onToolChange={onToolChange} />);
+    expect(screen.queryByRole('button', { name: 'ציור חופשי' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onToolChange).toHaveBeenCalledWith('select');
   });
 
   it('offers freehand, rectangle and circle drawing, with the current one pressed', () => {
