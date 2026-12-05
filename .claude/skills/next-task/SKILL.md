@@ -106,14 +106,16 @@ Report each finding as BLOCKING (bug, deviation from the spec, broken accessibil
 
 BLOCKING findings go to the implementer, then QA verifies once more. At most **2 rounds**; BLOCKING left after round 2 makes the PR a draft. NOTES go in the PR.
 
-## 5b. Field checks on the Android emulator
+## 5b. Field checks in the cloud (phone-test Actions)
 
-An issue that asks for a check of Field on a device ("needs a real device or emulator") is not skipped and not left for the user. Start the Android emulator (on the user's computer through Remote Control if the run has no emulator itself; `pnpm --filter @trace/field` for the app) and check there:
+An issue that asks for a check of Field on a device ("needs a real device or emulator") is not skipped and not left for the user. Never start an emulator on the user's computer (it is too heavy for it) and there is none in the cloud sandbox. Use the GitHub Actions of `yishai946/trace-field-testers` (see `docs/FIELD_TESTING.md`): they build the app from a branch of this repo and give each tester agent an Android emulator.
 
-- **UI:** look at every touched screen on the emulator (375x812, night and day, RTL, 44px touch targets), with screenshots, and compare to the issue's checklist.
-- **Logic:** drive the real taps and flows the issue names (for example a tab that must dismiss pop-ups each time it is shown) and confirm the required behaviour happens.
+1. Write a brief for the issue in `trace-field-testers` on a branch `claude/<issue>-brief` (`briefs/issue-<N>.md`, modelled on `briefs/field.md`): UI items as screenshots at 375x812 in night and day with RTL and 44px targets, logic items as the real taps and the expected result. Push it.
+2. Start the run on that branch: `gh api -X POST repos/yishai946/trace-field-testers/actions/workflows/agent-testers.yml/dispatches -f ref=<brief branch> -f 'inputs[brief]=briefs/issue-<N>.md' -f 'inputs[source_repo]=yishai946/Trace' -f 'inputs[ref]=<your branch>' -f 'inputs[android_personas]=noa' -f 'inputs[ios_personas]=none'`.
+3. The reports are encrypted with the key on the user's computer (`bash scripts/collect.sh <run id>`), so an agent cannot read them. Read only what is public: the run's conclusion and job logs. Give the user the run link and ask for the decrypted `SUMMARY.md` only if the run failed; otherwise the checks that cannot be read are listed in the PR as "checked in run <id>, report with the user".
+4. Fix what the logs or the user's summary show failing, test-first when a unit test can express it.
 
-Fix what fails, test-first when a unit test can express it. Then open the Pull Request and merge it as in sections 7 and 8; a check that no emulator can do (a physical sensor, push from a real network) is listed in the PR under Follow-ups as its own issue and never holds the PR or the merge. If no emulator can be started, say so in the PR and continue.
+The run is never waited for: open the Pull Request and merge it as in sections 7 and 8. A check that no emulator can do (a physical sensor, push from a real network) is listed in the PR under Follow-ups as its own issue.
 
 ## 6. Design deviations
 
