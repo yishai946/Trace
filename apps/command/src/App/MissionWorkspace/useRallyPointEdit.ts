@@ -36,6 +36,7 @@ export function useRallyPointEdit(mission: Mission, online: boolean) {
     /** Back to the read-only view; a point chosen but not confirmed is dropped. */
     stopEditing: () => {
       setPending(null);
+      setError(null);
       setEditing(false);
     },
     saved,

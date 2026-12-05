@@ -62,7 +62,17 @@ export function RallyPointPanel({
   onClose,
 }: RallyPointPanelProps) {
   return (
-    <section className={styles.panel} aria-label="נקודת כינוס">
+    <section
+      className={styles.panel}
+      aria-label="נקודת כינוס"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        // Esc steps back one level: drop the chosen point, then leave editing, then close the panel.
+        if (pending && editing) onCancelChange?.();
+        else if (editing) onDoneEditing();
+        else onClose();
+      }}
+    >
       <div className={styles.head}>
         <h2 className={styles.title}>נקודת כינוס</h2>
         <span className={styles.badge}>

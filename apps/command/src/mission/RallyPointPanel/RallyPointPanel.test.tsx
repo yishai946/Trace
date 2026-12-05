@@ -153,6 +153,27 @@ describe('RallyPointPanel', () => {
     });
   });
 
+  describe('Escape', () => {
+    const panel = () => screen.getByRole('region', { name: 'נקודת כינוס' });
+
+    it('steps back: drops the chosen point, then leaves editing, then closes', () => {
+      const onCancelChange = vi.fn();
+      const handlers = setup({ pending: [35.2, 31.8], onCancelChange });
+      fireEvent.keyDown(panel(), { key: 'Escape' });
+      expect(onCancelChange).toHaveBeenCalledOnce();
+      expect(handlers.onDoneEditing).not.toHaveBeenCalled();
+      cleanup();
+      const next = setup();
+      fireEvent.keyDown(panel(), { key: 'Escape' });
+      expect(next.onDoneEditing).toHaveBeenCalledOnce();
+      expect(next.onClose).not.toHaveBeenCalled();
+      cleanup();
+      const last = setup({ editing: false });
+      fireEvent.keyDown(panel(), { key: 'Escape' });
+      expect(last.onClose).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('confirming a new point', () => {
     const chosen: LngLat = [35.2, 31.8];
 
