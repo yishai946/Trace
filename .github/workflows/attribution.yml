@@ -1,0 +1,31 @@
+# Fails a Pull Request into dev whose title, description or commit messages carry Claude attribution:
+# GitHub copies them into the squash commit.
+name: Attribution
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  attribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          {
+            printf '%s\0%s\0' "$TITLE" "$BODY"
+            # A commit authored by Claude gets a co-author trailer from GitHub on squash, so it counts as one.
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[] | .commit.message + (if .commit.author.email == "noreply@anthropic.com" then "\nCo-authored-by: Claude <noreply@anthropic.com> (commit author)" else "" end) + "\u0000"'
+          } | node .github/scripts/attribution/index.mjs
