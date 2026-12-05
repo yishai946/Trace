@@ -14,6 +14,8 @@ const OPEN_AFTER_END: Record<string, string> = {
   'POST /api/missions': 'creates a new mission, not a change to the ended one',
   'PUT /api/searchers/me': 'the searcher profile, not mission data',
   'PUT /api/me/phone': 'the commander profile, not mission data',
+  'POST /api/missions/:missionId/seen':
+    'what the commander has seen is theirs, not mission data; the reports are still read',
   'PUT /api/push-token': 'the device of the user, not mission data',
   'DELETE /api/push-token': 'the device of the user, not mission data',
   'POST /api/join/:code': 'a searcher joins a mission by code; the join itself refuses an ended mission (decision 82)',

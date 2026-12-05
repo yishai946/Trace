@@ -8,6 +8,7 @@ import {
   REPORT_STATUSES,
   REPORT_TYPES,
   SIGHTING_SOURCES,
+  SEEN_KINDS,
   SOS_STATUSES,
   TASK_STATUSES,
   TIMELINE_EVENT_TYPES,
@@ -31,3 +32,5 @@ export const sosStatus = pgEnum('sos_status', SOS_STATUSES);
 
 export const messageUrgency = pgEnum('message_urgency', MESSAGE_URGENCIES);
 export const messageTargetKind = pgEnum('message_target_kind', MESSAGE_TARGET_KINDS);
+
+export const seenKind = pgEnum('seen_kind', SEEN_KINDS);

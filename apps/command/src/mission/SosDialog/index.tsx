@@ -4,7 +4,7 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { Checkbox } from '../../components/Checkbox';
-import { useStoredIds } from '../storedIds/useStoredIds';
+import { useSeenIds } from '../seenIds';
 import { timeLabel } from '../timeLabel';
 import styles from './SosDialog.module.css';
 import { useSosAlarm } from './useSosAlarm';
@@ -18,25 +18,25 @@ export interface SosDialogProps {
   onOpen: () => void;
   /** Names the mission when the SOS is not of the one on screen. */
   missionName?: string;
-  /** Called with the ids just acknowledged. */
-  onAcknowledge?: (ids: string[]) => void;
 }
 
 /**
  * The window that blocks the screen when an SOS comes in (UC-C14, decision 24): it says who and where, sounds the
  * beeps and stays until the commander acknowledges it, so an SOS is not missed on any screen. Acknowledging does not
- * close the SOS; the alert stays until it is closed. An SOS acknowledged is not asked about again after a reload.
+ * close the SOS; the alert stays until it is closed. An SOS acknowledged is kept on the server for the commander, so it is not asked about again on a reload or in another browser.
  */
-export function SosDialog({ missionId, sos, onOpen, missionName, onAcknowledge }: SosDialogProps) {
-  const acknowledged = useStoredIds('sosAck', missionId);
-  const waiting = (sos ?? []).filter((s) => s.status === 'active' && !acknowledged.ids.has(s.id));
+export function SosDialog({ missionId, sos, onOpen, missionName }: SosDialogProps) {
+  const acknowledged = useSeenIds('sos_ack', missionId);
+  // Until the server says which were acknowledged, none is shown, so an answered SOS does not sound again; a failed read shows them all.
+  const waiting = acknowledged.ready
+    ? (sos ?? []).filter((s) => s.status === 'active' && !acknowledged.ids.has(s.id))
+    : [];
   const latest = waiting[0];
   const alarm = useSosAlarm(latest?.id);
   if (!latest) return null;
   const { callsign, name } = latest.sender;
   const acknowledge = () => {
     acknowledged.add([latest.id]);
-    onAcknowledge?.([latest.id]);
   };
 
   return (

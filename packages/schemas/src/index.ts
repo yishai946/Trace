@@ -13,6 +13,7 @@ export * from './realtime';
 export * from './reports';
 export * from './sightings';
 export * from './searchers';
+export * from './seen';
 export * from './sos';
 export * from './timeline';
 export * from './tracking';

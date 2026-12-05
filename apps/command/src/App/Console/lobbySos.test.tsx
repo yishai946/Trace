@@ -26,6 +26,7 @@ const sosElsewhere = { ...sosActive, id: '00000000-0000-4000-8000-0000000009b2',
 function renderApp(active: unknown[] | 'fail') {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
+    if (url.endsWith('/seen') || url.endsWith('/me/sos-acks')) return Promise.resolve(json({ ids: [] }));
     if (url.endsWith('/health'))
       return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
     if (url.endsWith('/sos/active'))
