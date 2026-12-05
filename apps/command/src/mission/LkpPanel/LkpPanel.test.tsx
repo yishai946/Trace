@@ -44,19 +44,26 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** The sightings on the timeline, newest first. */
+const timelineRows = () => within(screen.getByRole('list', { name: 'תצפיות' })).getAllByRole('listitem');
+
 describe('LkpPanel', () => {
   it('shows the current LKP with its time, who set it and its coordinates', () => {
     renderPanel();
     const panel = screen.getByRole('complementary', { name: 'נראה לאחרונה ותצפיות' });
     expect(within(panel).getByText('נקודה אחת פעילה, 2 תצפיות')).toBeTruthy();
     expect(within(panel).getByText('13:05')).toBeTruthy();
-    expect(within(panel).getByText('ישי')).toBeTruthy();
+    expect(within(panel).getByText('הוגדר על ידי ישי')).toBeTruthy();
     const coordinates = within(panel).getByText('31.7690, 35.1370');
     expect(coordinates.getAttribute('dir')).toBe('ltr');
   });
 
-  it('lists past LKPs with their time', () => {
+  it('folds the past LKPs under the current one and opens them on demand', () => {
     renderPanel();
+    expect(screen.queryByRole('list', { name: 'היסטוריה' })).toBeNull();
+    const toggle = screen.getByRole('button', { name: /היסטוריית נקודות/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
     const history = screen.getByRole('list', { name: 'היסטוריה' });
     // The coordinates read left to right inside the right-to-left sentence.
     expect(within(history).getByText('31.7398, 35.1398').getAttribute('dir')).toBe('ltr');
@@ -65,62 +72,44 @@ describe('LkpPanel', () => {
 
   it('says so when there are no past LKPs', () => {
     renderPanel({ lkps: [lkps[0]!] });
+    fireEvent.click(screen.getByRole('button', { name: /היסטוריית נקודות \(0\)/ }));
     expect(screen.getByText('אין נקודות נראה לאחרונה קודמות.')).toBeTruthy();
   });
 
-  it('suggests the candidate sighting, and approving or rejecting calls back', () => {
+  it('puts the decision on the candidate row: make it the LKP, or reject it', () => {
     const h = renderPanel();
-    expect(screen.getByText('הצעת TRACE')).toBeTruthy();
-    expect(
-      screen.getByText(
-        (_, el) =>
-          el?.tagName === 'P' &&
-          el.textContent === 'תצפית 1 (עד ראייה, 14:22) מאוחרת מנקודת נראה לאחרונה הנוכחית. להפוך אותה לנראה לאחרונה?',
-      ),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'אשר' }));
+    const first = timelineRows()[1]!;
+    expect(within(first).getByText('מוצע כנראה לאחרונה')).toBeTruthy();
+    expect(within(first).getByText('עד ראייה')).toBeTruthy();
+    expect(within(first).getByText('מטייל ראה אדם עם כובע אפור')).toBeTruthy();
+    fireEvent.click(within(first).getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'accepted');
-    fireEvent.click(screen.getByRole('button', { name: 'דחה' }));
+    fireEvent.click(within(first).getByRole('button', { name: 'דחה' }));
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'rejected');
   });
 
-  it('shows no suggestion once no sighting is a candidate', () => {
+  it('lists the sightings newest first', () => {
+    renderPanel({ sightings: [sightingA, sightingC, sightingB] });
+    const numbers = timelineRows().map((row) => row.querySelector('span[aria-hidden="true"] > span')?.textContent);
+    expect(numbers).toEqual(['3', '2', '1']);
+  });
+
+  it('shows no decision buttons once no sighting is a candidate', () => {
     renderPanel({ sightings: [sightingB] });
-    expect(screen.queryByText('הצעת TRACE')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'אשר' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'הפוך לנראה לאחרונה' })).toBeNull();
+    const [row] = timelineRows();
+    expect(within(row!).getByText('נדחה')).toBeTruthy();
+    expect(within(row!).getByText('מנהל')).toBeTruthy();
+    expect(within(row!).queryByRole('button')).toBeNull();
   });
 
-  it('marks a candidate row, and a rejected row has no promote button', () => {
-    const h = renderPanel();
-    const [first, second] = screen.getAllByRole('listitem').filter((li) => li.closest('[aria-label="תצפיות"]'));
-    expect(
-      within(first!).getByText((_, el) => el?.textContent === 'מוצע כנראה לאחרונה' && el.tagName === 'SPAN'),
-    ).toBeTruthy();
-    expect(within(first!).getByText('עד ראייה')).toBeTruthy();
-    expect(within(first!).getByText('מטייל ראה אדם עם כובע אפור')).toBeTruthy();
-    fireEvent.click(within(first!).getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
-    expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'accepted');
-    expect(within(second!).getByText('נדחה')).toBeTruthy();
-    expect(within(second!).getByText('מנהל')).toBeTruthy();
-    expect(within(second!).queryByRole('button')).toBeNull();
-  });
-
-  it('lists a searcher’s sighting with its callsign and name, and suggests the newest candidate', () => {
+  it('lists a searcher’s sighting with its callsign and name', () => {
     renderPanel({ sightings: [sightingA, sightingC] });
-    const [, second] = screen.getAllByRole('listitem').filter((li) => li.closest('[aria-label="תצפיות"]'));
-    expect(within(second!).getByText('מחפש')).toBeTruthy();
-    expect(within(second!).getByText('07')).toBeTruthy();
-    expect(within(second!).getByText('אלון שגיא')).toBeTruthy();
-    expect(
-      within(second!).getByText((_, el) => el?.textContent === 'מוצע כנראה לאחרונה' && el.tagName === 'SPAN'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        (_, el) =>
-          el?.tagName === 'P' &&
-          el.textContent === 'תצפית 3 (מחפש, 16:58) מאוחרת מנקודת נראה לאחרונה הנוכחית. להפוך אותה לנראה לאחרונה?',
-      ),
-    ).toBeTruthy();
+    const [first] = timelineRows();
+    expect(within(first!).getByText('מחפש')).toBeTruthy();
+    expect(within(first!).getByText('07')).toBeTruthy();
+    expect(within(first!).getByText('אלון שגיא')).toBeTruthy();
+    expect(within(first!).getByText('מוצע כנראה לאחרונה')).toBeTruthy();
   });
 
   it('marks the selected sighting', () => {
@@ -150,16 +139,14 @@ describe('LkpPanel', () => {
   it('blocks adding and deciding when changes are not allowed', () => {
     renderPanel({ canChange: false });
     expect(screen.getByRole('button', { name: 'הוסף תצפית' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'אשר' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'דחה' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'הפוך לנראה לאחרונה' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'דחה' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('is read-only once the mission ended', () => {
     renderPanel({ mission: { ...mission, status: 'ended_located' }, canChange: false });
     expect(screen.getByText('המסע הסתיים. נראה לאחרונה ותצפיות לקריאה בלבד.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'אשר' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'הפוך לנראה לאחרונה' })).toBeNull();
   });
 
@@ -176,68 +163,15 @@ describe('LkpPanel', () => {
     expect(h.onClose).toHaveBeenCalledOnce();
   });
 
-  describe('add form', () => {
-    it('says the sighting becomes the last-seen point when added from the "+" menu', () => {
-      renderPanel({ adding: { position: null, asLkp: true } });
-      expect(screen.getByRole('form', { name: 'נקודה אחרונה שנראה חדשה' })).toBeTruthy();
-      expect(screen.getByText(/התצפית תהפוך לנקודה האחרונה שנראה/)).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'שמור כנקודה אחרונה שנראה' })).toBeTruthy();
-    });
-
-    it('asks for a spot on the map, and shows it once chosen', () => {
-      renderPanel({ adding: { position: null } });
-      expect(screen.getByText('לחצו על המפה למיקום התצפית.')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
-    });
-
-    it('shows the chosen coordinates left to right', () => {
-      renderPanel({ adding: { position: [35.14, 31.77] } });
-      expect(screen.getByText('31.7700, 35.1400').getAttribute('dir')).toBe('ltr');
-      expect(screen.getByText('לחצו שוב להזזה.')).toBeTruthy();
-    });
-
-    it('names each missing field instead of saving', () => {
-      const h = renderPanel({ adding: { position: null } });
-      fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
-      const messages = screen.getAllByRole('alert').map((a) => a.textContent);
-      expect(messages).toContain('בחרו מיקום במפה.');
-      expect(messages).toContain('בחרו מקור: אני או עד ראייה.');
-      expect(h.onSubmit).not.toHaveBeenCalled();
-    });
-
-    it('saves a complete sighting', () => {
-      const h = renderPanel({ adding: { position: [35.14, 31.77] } });
-      fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }));
-      fireEvent.change(screen.getByLabelText('תיאור קצר'), { target: { value: ' כובע אפור ' } });
-      fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
-      expect(h.onSubmit).toHaveBeenCalledOnce();
-      expect(h.onSubmit.mock.calls[0]?.[0]).toMatchObject({
-        position: { type: 'Point', coordinates: [35.14, 31.77] },
-        source: 'witness',
-        description: 'כובע אפור',
-      });
-    });
-
-    it('tells the app when a field is edited, so an old error can go', () => {
-      const h = renderPanel({ adding: { position: null } });
-      fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }));
-      expect(h.onEdit).toHaveBeenCalledTimes(1);
-      fireEvent.change(screen.getByLabelText('תיאור קצר'), { target: { value: 'כובע' } });
-      expect(h.onEdit).toHaveBeenCalledTimes(2);
-    });
-
-    it('cancels', () => {
-      const h = renderPanel({ adding: { position: null } });
-      fireEvent.click(screen.getByRole('button', { name: 'בטל' }));
-      expect(h.onCancelAdd).toHaveBeenCalledOnce();
-    });
+  it('says one sighting in the singular', () => {
+    renderPanel({ sightings: [sightingA] });
+    expect(screen.getByText('נקודה אחת פעילה, תצפית אחת')).toBeTruthy();
   });
 
-  it('keeps the sightings list and the add form in the same scrolling body as a long history', () => {
-    const many = Array.from({ length: 20 }, (_, i) => ({ ...lkps[1]!, id: `old-${i}`, current: false }));
-    renderPanel({ lkps: [lkps[0]!, ...many], adding: { position: null } });
+  it('keeps the add button at the foot, outside the scrolling body', () => {
+    renderPanel();
     const body = screen.getByTestId('lkp-panel-body');
-    expect(within(body).getByRole('list', { name: 'היסטוריה' })).toBeTruthy();
-    expect(within(body).getByRole('button', { name: 'שמור תצפית' })).toBeTruthy();
+    expect(within(body).queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'הוסף תצפית' })).toBeTruthy();
   });
 });

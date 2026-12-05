@@ -35,9 +35,11 @@ export function SightingList({
   }
   if (loading || !sightings) return <p className={styles.hint}>טוען תצפיות…</p>;
   if (sightings.length === 0) return <p className={styles.hint}>אין תצפיות עדיין.</p>;
+  // The newest sighting first, so the one that matters now is at the top.
+  const newestFirst = [...sightings].sort((a, b) => b.observedAt.localeCompare(a.observedAt));
   return (
     <ul className={styles.list} aria-label="תצפיות">
-      {sightings.map((sighting) => (
+      {newestFirst.map((sighting) => (
         <SightingItem key={sighting.id} {...item} sighting={sighting} selected={sighting.id === selectedSightingId} />
       ))}
     </ul>

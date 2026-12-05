@@ -123,34 +123,80 @@
   gap: var(--space-3);
 }
 
-/* Past LKPs: a ring in ink-faint (a symbol, never text) and the text in ink-secondary. */
-.history {
+/* The pinned current LKP: the time first, then where and who set it. */
+.pinned {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.pinned .titleRow {
+  align-self: stretch;
+  margin-block-end: 0;
+}
+
+.pinnedTime {
+  font: var(--text-code);
+}
+
+.pinnedFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.fold {
+  gap: var(--space-2);
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--accent);
+}
+
+.chevron {
+  display: inline-flex;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  transition: transform 0.15s;
+}
+
+.chevron svg {
+  width: 100%;
+  height: 100%;
+}
+
+.chevron[data-open='true'] {
+  transform: rotate(-90deg);
+}
+
+.history {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 
 .history li {
   display: flex;
-  align-items: center;
   gap: var(--space-4);
-  color: var(--ink-faint);
-}
-
-.history svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  padding-block: var(--space-4);
 }
 
 .historyText {
   flex: 1;
   color: var(--ink-secondary);
   font: var(--text-meta);
-  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 /* Badges are local to the wireframe (.tcx-badge): a word in a small bordered box. */
@@ -171,46 +217,54 @@
   color: var(--accent);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-raised);
-}
-
-.cardText {
-  margin: 0;
-  font: var(--text-body);
-}
-
 .row {
   display: flex;
   gap: var(--space-3);
 }
 
+/* The timeline: a rail of diamonds on the start side, a card per sighting. */
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .sighting {
+  position: relative;
   display: flex;
+  gap: var(--space-5);
+  padding-block-end: var(--space-5);
+}
+
+.sighting:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: 28px 0;
+  inset-inline-start: 11px;
+  width: 2px;
+  background-color: var(--border-strong);
+}
+
+.sightingCard {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
 }
 
-.sighting[aria-current='true'] {
+.sightingCard[data-state='candidate'] {
+  border-color: var(--accent);
+}
+
+.sighting[aria-current='true'] .sightingCard {
   background-color: var(--surface-raised);
 }
 
@@ -221,9 +275,14 @@
   gap: var(--space-3);
 }
 
+.time {
+  font: var(--text-body-strong);
+}
+
 .diamond {
   position: relative;
   display: inline-grid;
+  flex-shrink: 0;
   place-items: center;
   width: 24px;
   height: 24px;
@@ -236,6 +295,27 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  fill: var(--surface);
+  stroke: var(--ink-secondary);
+}
+
+.diamond[data-state='candidate'] svg {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-dasharray: 3 2;
+}
+
+.diamond[data-state='accepted'] svg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.diamond[data-state='accepted'] {
+  color: var(--on-primary);
+}
+
+.diamond[data-state='rejected'] svg {
+  stroke: var(--ink-faint);
 }
 
 .description {
@@ -245,57 +325,19 @@
   font: var(--text-meta);
 }
 
-/* The add form (Fm09 fields): source, location from the map, time, description. */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+/* The add button stays at the foot while the panel scrolls above it. */
+.foot {
+  flex-shrink: 0;
+  padding: var(--space-6) var(--space-7);
+  border-top: 1px solid var(--border);
 }
 
-.formField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.add {
+  width: 100%;
+  gap: var(--space-3);
 }
 
-.coordinates {
-  align-self: flex-start;
-  color: var(--ink-secondary);
-  font: var(--text-meta);
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-/* The source picker is a choice, not a view switch, so it is a radio group with the segmented-tabs look. */
-.seg {
-  display: flex;
-  padding: var(--space-2);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-sunken);
-}
-
-.segOption {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  height: var(--segment-h);
-  border-radius: var(--radius-md);
-  color: var(--ink-secondary);
-  cursor: pointer;
-  outline: none;
-}
-
-.segOption[data-hovered] {
-  background-color: var(--surface-hover);
-}
-
-.segOption[data-selected] {
-  background-color: var(--surface-raised);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.segOption[data-focus-visible] {
-  outline: var(--stroke-strong) solid var(--focus);
+.add svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
