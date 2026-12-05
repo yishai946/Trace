@@ -4,7 +4,17 @@ import styles from './DateTimeField.module.css';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+/** Brings the chosen option into view when the list opens. */
+const showSelected = (element: HTMLDivElement | null) => element?.scrollIntoView?.({ block: 'center' });
 const pad = (n: number) => String(n).padStart(2, '0');
+
+interface ColumnProps {
+  label: string;
+  values: number[];
+  selected: number | null;
+  pick: (n: number) => void;
+  autoFocus?: boolean;
+}
 
 interface TimeListPickerProps {
   time: Time | null;
@@ -15,11 +25,12 @@ interface TimeListPickerProps {
 export function TimeListPicker({ time, onChange }: TimeListPickerProps) {
   const hour = time?.hour ?? 0;
   const minute = time?.minute ?? 0;
-  const column = (label: string, values: number[], selected: number | null, pick: (n: number) => void) => (
+  const column = ({ label, values, selected, pick, autoFocus = false }: ColumnProps) => (
     <ListBox
       className={styles.timeList}
       aria-label={label}
       selectionMode="single"
+      autoFocus={autoFocus}
       disallowEmptySelection
       selectedKeys={selected === null ? [] : [selected]}
       onSelectionChange={(keys) => {
@@ -28,7 +39,13 @@ export function TimeListPicker({ time, onChange }: TimeListPickerProps) {
       }}
     >
       {values.map((n) => (
-        <ListBoxItem key={n} id={n} textValue={pad(n)} className={styles.timeOption}>
+        <ListBoxItem
+          key={n}
+          id={n}
+          textValue={pad(n)}
+          className={styles.timeOption}
+          ref={n === selected ? showSelected : undefined}
+        >
           {pad(n)}
         </ListBoxItem>
       ))}
@@ -45,8 +62,19 @@ export function TimeListPicker({ time, onChange }: TimeListPickerProps) {
       <Popover className={styles.popover} placement="bottom end">
         <Dialog className={styles.dialog} aria-label="בחירת שעה">
           <div className={styles.timeLists} dir="ltr">
-            {column('שעות', HOURS, time?.hour ?? null, (h) => onChange(new Time(h, minute)))}
-            {column('דקות', MINUTES, time?.minute ?? null, (m) => onChange(new Time(hour, m)))}
+            {column({
+              label: 'שעות',
+              values: HOURS,
+              selected: time?.hour ?? null,
+              pick: (h) => onChange(new Time(h, minute)),
+              autoFocus: true,
+            })}
+            {column({
+              label: 'דקות',
+              values: MINUTES,
+              selected: time?.minute ?? null,
+              pick: (m) => onChange(new Time(hour, m)),
+            })}
           </div>
         </Dialog>
       </Popover>

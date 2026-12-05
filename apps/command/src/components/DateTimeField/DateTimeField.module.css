@@ -76,7 +76,6 @@
   color: var(--ink);
 }
 
-.group[data-focus-within],
 .group:focus-within {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: 1px;
