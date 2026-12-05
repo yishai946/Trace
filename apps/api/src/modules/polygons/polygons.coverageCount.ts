@@ -83,7 +83,12 @@ async function countAssignment(
     };
     if (rows.length < PAGE) break;
   }
-  return { area, searched, cursors: cursor ? { ...state.cursors, [assignment.id]: cursor } : state.cursors };
+  return {
+    area,
+    searched,
+    cellsCounted: true,
+    cursors: cursor ? { ...state.cursors, [assignment.id]: cursor } : state.cursors,
+  };
 }
 
 /**
