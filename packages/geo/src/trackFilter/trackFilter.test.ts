@@ -141,7 +141,7 @@ describe('filterTrack', () => {
 
   it('does not change its input', () => {
     const samples = walk(6).reverse();
-    const copy = structuredClone(samples);
+    const copy = JSON.parse(JSON.stringify(samples));
     filterTrack(samples);
     expect(samples).toEqual(copy);
   });
