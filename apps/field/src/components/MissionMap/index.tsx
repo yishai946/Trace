@@ -10,6 +10,7 @@ import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/prov
 import { MapControls } from './MapControls';
 import { reportLabel } from './reportLabel';
 import { framePadding } from './framePadding';
+import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
 
 const mapLibre = loadMapLibre();
@@ -48,7 +49,7 @@ export function MissionMap({
   const { themeId, theme } = useTheme();
   const { camera, locateError, showArea, centerOnMe } = useCameraControls(area.bounds, controls);
   const mapStyle = useMemo(
-    () => (provider ? buildMapStyle({ themeId, provider, terrain, data: area.data }) : null),
+    () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
     [themeId, area.data],
   );
 
