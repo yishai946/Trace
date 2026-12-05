@@ -31,6 +31,7 @@ export function ViewToggle({ value, onChange }: { value: ReportsView; onChange: 
             aria-checked={checked}
             accessibilityState={{ checked }}
             accessibilityLabel={option.label}
+            hitSlop={(size.touchTarget - size.controlH) / 2}
             onPress={() => onChange(option.value)}
             style={[styles.option, { backgroundColor: checked ? color.surfaceRaised : 'transparent' }]}
           >
@@ -51,7 +52,8 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    minHeight: size.touchTarget,
+    // Smaller than a touch target so the rail fits the top bar; the hit slop above restores the 44.
+    minHeight: size.controlH,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.radiusMd,

@@ -1,4 +1,4 @@
-import { themes } from '@trace/design';
+import { size, spacing, themes } from '@trace/design';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViewToggle } from '.';
@@ -26,5 +26,13 @@ describe('ViewToggle', () => {
     usePreferences.setState({ themePreference: id });
     render(<ViewToggle value="map" onChange={() => undefined} />, { wrapper: ThemeProvider });
     expect(screen.getByRole('radio', { name: 'מפה' })).toHaveStyle({ backgroundColor: themes[id].color.surfaceRaised });
+  });
+
+  it('fits inside the top bar, so it does not cross the bar separator', () => {
+    render(<ViewToggle value="list" onChange={() => undefined} />, { wrapper: ThemeProvider });
+    const option = screen.getByRole('radio', { name: 'רשימה' });
+    expect(Number(getComputedStyle(option).minHeight.replace('px', '')) + spacing.space2 * 2).toBeLessThanOrEqual(
+      size.headerH,
+    );
   });
 });
