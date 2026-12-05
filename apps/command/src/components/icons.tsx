@@ -44,6 +44,18 @@ export const ChevronIcon = () => (
   </svg>
 );
 
+export const ChevronDownIcon = () => (
+  <svg {...base}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+export const MoreIcon = () => (
+  <svg {...base}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={4} />
+  </svg>
+);
+
 export const MissionsListIcon = () => (
   <svg {...base}>
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />

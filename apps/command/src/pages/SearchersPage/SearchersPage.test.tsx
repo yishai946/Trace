@@ -23,7 +23,7 @@ describe('SearchersPage', () => {
     const [second, first] = rows() as [HTMLElement, HTMLElement];
     expect(within(first).getByText('04')).toBeTruthy();
     expect(within(first).getByText('דנה כהן')).toBeTruthy();
-    expect(within(first).getByRole('link', { name: '052-611-4085' }).getAttribute('href')).toBe('tel:+972526114085');
+    expect(within(first).getByText('052-611-4085')).toBeTruthy();
     expect(within(first).getByText('בחיפוש')).toBeTruthy();
     expect(within(first).getByText(polygonA.name)).toBeTruthy();
     expect(within(first).getByText(timeLabel(dana.positionAt ?? ''))).toBeTruthy();
@@ -87,20 +87,41 @@ describe('SearchersPage', () => {
 });
 
 describe('ending a participation (UC-C18)', () => {
-  it('asks to confirm, then ends it', () => {
+  const openMenu = (name: string) => fireEvent.click(screen.getByRole('button', { name: `עוד פעולות ל${name}` }));
+
+  it('keeps the action out of the row until the menu is opened', () => {
+    render(<SearchersPage {...props({ participants: [dana], onEnd: vi.fn() })} />);
+    expect(screen.queryByRole('button', { name: /סיים השתתפות/ })).toBeNull();
+    expect(screen.queryByRole('menuitem')).toBeNull();
+  });
+
+  it('asks to confirm from the menu, then ends it', () => {
     const onEnd = vi.fn();
     render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'סיים השתתפות של דנה כהן…' }));
+    openMenu('דנה כהן');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
     expect(onEnd).not.toHaveBeenCalled();
     const dialog = screen.getByRole('dialog', { name: 'אישור סיום השתתפות של דנה כהן' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'סיים השתתפות' }));
     expect(onEnd).toHaveBeenCalledWith(dana.id);
   });
 
+  it('does nothing when the commander cancels', () => {
+    const onEnd = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
+
+    openMenu('דנה כהן');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('is disabled when it cannot be done', () => {
     render(<SearchersPage {...props({ participants: [dana] })} />);
-    expect(screen.getByRole('button', { name: 'סיים השתתפות של דנה כהן…' })).toBeDisabled();
+    openMenu('דנה כהן');
+    expect(screen.getByRole('menuitem', { name: 'סיים השתתפות…' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -122,7 +143,7 @@ describe('assigning from the pool (UC-C09)', () => {
     const onAssign = vi.fn();
     render(<SearchersPage {...props({ participants: [michal], polygons: [polygonA, polygonB], onAssign })} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'שבץ את מיכל פרץ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'פוליגון B' }));
     expect(onAssign).toHaveBeenCalledWith(michal.id, polygonB.id);
   });
@@ -130,29 +151,29 @@ describe('assigning from the pool (UC-C09)', () => {
   it('offers to move an assigned searcher to the other polygons only', () => {
     render(<SearchersPage {...props({ participants: [dana], polygons: [polygonA, polygonB], onAssign: vi.fn() })} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'העבר את דנה כהן' }));
+    fireEvent.click(screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['פוליגון B']);
   });
 
   it('waits while an assignment is being saved', () => {
     render(<SearchersPage {...props({ participants: [michal], onAssign: vi.fn(), assigning: true })} />);
-    expect(screen.getByRole('button', { name: 'שבץ את מיכל פרץ' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).toBeDisabled();
   });
 
   it('disables assigning when it cannot be done, and shows why it failed', () => {
     render(<SearchersPage {...props({ participants: [michal], assignError: 'השיבוץ לא נשמר. נסו שוב.' })} />);
-    expect(screen.getByRole('button', { name: 'שבץ את מיכל פרץ' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).toBeDisabled();
     expect(screen.getByRole('alert').textContent).toBe('השיבוץ לא נשמר. נסו שוב.');
   });
 
-  it('puts a call link first in each row, before the assign button', () => {
+  it('has one call link per row, from the actions', () => {
     render(<SearchersPage {...props({ participants: [dana, michal] })} />);
     for (const p of [dana, michal]) {
       const row = rows().find((r) => within(r).queryByText(p.name)) as HTMLElement;
-      const call = within(row).getByRole('link', { name: `התקשר ל${p.name}` });
-      expect(call.getAttribute('href')).toBe(`tel:${p.phone}`);
-      const assign = within(row).getByRole('button', { name: /את / });
-      expect(call.compareDocumentPosition(assign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const links = within(row).getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]?.getAttribute('href')).toBe(`tel:${p.phone}`);
+      expect(links[0]).toHaveAccessibleName(`התקשר ל${p.name}`);
     }
     expect(dana.phone).toBe('+972526114085');
   });
@@ -178,7 +199,7 @@ describe('assigning from the pool (UC-C09)', () => {
     expect(within(second).getByText('לא מקוון')).toBeTruthy();
     expect(within(second).getByText('12%')).toBeTruthy();
 
-    fireEvent.click(within(first).getByRole('button', { name: 'פרטי דנה כהן' }));
+    fireEvent.click(within(first).getByRole('button', { name: 'דנה כהן' }));
     expect(onOpen).toHaveBeenCalledWith(dana.id);
   });
 
@@ -187,5 +208,68 @@ describe('assigning from the pool (UC-C09)', () => {
     const offline = { ...dana, offline: true, lastUpdateAt: later };
     render(<SearchersPage {...props({ participants: [offline] })} />);
     expect(within(rows()[0] as HTMLElement).getByText(timeLabel(later))).toBeTruthy();
+  });
+});
+
+describe('opening a searcher from the row (UC-C10)', () => {
+  const polygonB = { ...polygonA, id: '00000000-0000-4000-8000-0000000000b2', name: 'פוליגון B' };
+
+  it('opens the searcher when the row is clicked', () => {
+    const onOpen = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana], onOpen })} />);
+    fireEvent.click(within(rows()[0] as HTMLElement).getByText('בחיפוש'));
+    expect(onOpen).toHaveBeenCalledWith(dana.id);
+  });
+
+  it('opens the searcher from the "פרטי מחפש" menu item', () => {
+    const onOpen = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana], onOpen })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'פרטי מחפש' }));
+    expect(onOpen).toHaveBeenCalledWith(dana.id);
+  });
+
+  it('does not open the searcher when an action in the row is used', () => {
+    const onOpen = vi.fn();
+    const onAssign = vi.fn();
+    render(<SearchersPage {...props({ participants: [michal], polygons: [polygonA, polygonB], onOpen, onAssign })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'פוליגון B' }));
+    fireEvent.click(screen.getByRole('link', { name: 'התקשר למיכל פרץ' }));
+    expect(onAssign).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('has no details item and no row click without a handler', () => {
+    render(<SearchersPage {...props({ participants: [dana] })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    expect(screen.queryByRole('menuitem', { name: 'פרטי מחפש' })).toBeNull();
+  });
+
+  it('shows connectivity, battery and last update in one device cell, with a plain column set', () => {
+    render(<SearchersPage {...props({ participants: [dana] })} />);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'מחפש',
+      'סטטוס',
+      'פוליגון',
+      'מצב מכשיר',
+      'פעולות',
+    ]);
+    expect(screen.queryByRole('button', { name: /^פרטי / })).toBeNull();
+  });
+
+  it('does not open the searcher from a click inside the menu or the confirmation', () => {
+    const onOpen = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana], onOpen, onEnd: vi.fn() })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    fireEvent.click(screen.getByRole('menu'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('disables moving a searcher when their polygon is the only one', () => {
+    render(<SearchersPage {...props({ participants: [dana], onAssign: vi.fn() })} />);
+    expect(screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` })).toBeDisabled();
   });
 });

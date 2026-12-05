@@ -27,7 +27,7 @@ const groupOf = (p: Participant) => (p.status === 'available' ? 0 : (GROUP[p.tas
 
 /**
  * The searcher pool (UC-C08, wireframe Cd08): everyone in the mission, waiting searchers first, with name, phone, state, polygon
- * and when their position last arrived. A searcher who joins appears without a refresh (`participant.joined`).
+ * and the state of their device. A row opens the searcher. A searcher who joins appears without a refresh (`participant.joined`).
  */
 export function SearchersPage({
   participants,
@@ -80,13 +80,12 @@ export function SearchersPage({
               <thead>
                 <tr>
                   <th scope="col">מחפש</th>
-                  <th scope="col">טלפון</th>
                   <th scope="col">סטטוס</th>
                   <th scope="col">פוליגון</th>
-                  <th scope="col">קישוריות</th>
-                  <th scope="col">סוללה</th>
-                  <th scope="col">עדכון אחרון</th>
-                  <th scope="col">פעולות</th>
+                  <th scope="col">מצב מכשיר</th>
+                  <th scope="col">
+                    <span className={styles.srOnly}>פעולות</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
