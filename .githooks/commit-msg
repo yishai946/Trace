@@ -1,0 +1,5 @@
+#!/bin/sh
+# Removes Claude attribution from the commit message. Installed by .githooks/install.sh.
+script="$(git rev-parse --show-toplevel)/.github/scripts/attribution/index.mjs"
+[ -f "$script" ] || exit 0
+exec node "$script" --fix "$1"
