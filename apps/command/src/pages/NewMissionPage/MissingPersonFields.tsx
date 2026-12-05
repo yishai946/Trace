@@ -19,6 +19,7 @@ export function MissingPersonFields({ form, errors, photo, onPhoto, onChange }: 
       <legend className={styles.sectionTitle}>פרטי הנעדר</legend>
       <div className={styles.nameAge}>
         <TextField
+          className={styles.name}
           label="שם הנעדר"
           isRequired
           value={form.personName}
@@ -27,6 +28,7 @@ export function MissingPersonFields({ form, errors, photo, onPhoto, onChange }: 
           errorMessage={errors.personName}
         />
         <TextField
+          className={styles.age}
           label="גיל"
           ltr
           inputMode="numeric"

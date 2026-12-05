@@ -1,6 +1,21 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DateTimeField } from '.';
+
+function Controlled({ initial, onChange }: { initial: string; onChange: (value: string) => void }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <DateTimeField
+      label="זמן היעלמות"
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        onChange(next);
+      }}
+    />
+  );
+}
 
 describe('DateTimeField', () => {
   it('shows the value and reports changes as YYYY-MM-DDTHH:mm', () => {
@@ -60,5 +75,41 @@ describe('DateTimeField', () => {
     if (!minute) throw new Error('No minute segment');
     fireEvent.keyDown(minute, { key: 'ArrowUp' });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  const typeInto = (segment: HTMLElement, text: string) => {
+    for (const ch of text)
+      fireEvent(
+        segment,
+        new InputEvent('beforeinput', { data: ch, inputType: 'insertText', bubbles: true, cancelable: true }),
+      );
+  };
+  const timeSegments = () => within(screen.getByRole('group', { name: /^שעה,/ })).getAllByRole('spinbutton');
+
+  it('typing two digits in the hour replaces it and moves on to the minutes', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:20" onChange={onChange} />);
+    const [hour] = timeSegments();
+    if (!hour) throw new Error('No hour segment');
+    fireEvent.focus(hour);
+    typeInto(hour, '23');
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T23:20');
+    typeInto(timeSegments()[1] as HTMLElement, '45');
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T23:45');
+  });
+
+  it('opens a list of hours and minutes and sets the time from it', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:20" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'בחירת שעה' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'שעות' })).getByRole('option', { name: '14' }));
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T14:20');
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'דקות' })).getByRole('option', { name: '35' }));
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T14:35');
+  });
+
+  it('has no time picker button when read only', () => {
+    render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} isReadOnly />);
+    expect(screen.queryByRole('button', { name: 'בחירת שעה' })).not.toBeInTheDocument();
   });
 });

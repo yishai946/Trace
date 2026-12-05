@@ -124,9 +124,19 @@
 }
 
 .nameAge {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-5);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.age {
+  flex: none;
+  width: calc(var(--control-h) * 2);
 }
 
 .photoRow {
