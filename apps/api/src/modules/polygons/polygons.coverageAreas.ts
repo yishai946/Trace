@@ -1,9 +1,10 @@
 import { cutToPolygon } from '@trace/geo';
 import { CoverageArea, PolygonGeometry } from '@trace/schemas';
-import { and, eq, isNull } from 'drizzle-orm';
-import type { Db } from '../../db';
+import { and, eq, exists, isNull } from 'drizzle-orm';
 import { asGeoJson } from '../../db/geometry';
-import { polygonCoverage, polygons } from '../../db/schema';
+import { assignments, polygonCoverage, polygons } from '../../db/schema';
+import type { ServiceDeps } from '../serviceDeps';
+import { requestCoverage } from './polygons.coverage';
 import { StoredArea } from './polygons.coverageState';
 
 /**
@@ -11,7 +12,9 @@ import { StoredArea } from './polygons.coverageState';
  * ground the Coverage recalculation keeps, so the map draws it without counting any GPS point itself. A polygon
  * nobody has searched yet, or whose stored ground cannot be read, is left out.
  */
-export async function listCoverageAreas(db: Db, missionId: string): Promise<CoverageArea[]> {
+export async function listCoverageAreas(deps: ServiceDeps, missionId: string): Promise<CoverageArea[]> {
+  const { db } = deps;
+  await countMissingGround(deps, missionId);
   const rows = await db
     .select({ id: polygons.id, geometry: asGeoJson(polygons.geometry), area: polygonCoverage.area })
     .from(polygons)
@@ -26,4 +29,27 @@ export async function listCoverageAreas(db: Db, missionId: string): Promise<Cove
     if (parsed.success) areas.push(parsed.data);
   }
   return areas;
+}
+
+/**
+ * A polygon that was searched before the ground was kept has none stored yet: its recalculation is requested (once,
+ * the stored state is saved even when nothing counts), and the map gets the ground when it is done.
+ */
+async function countMissingGround({ db, ...rest }: ServiceDeps, missionId: string): Promise<void> {
+  const missing = await db
+    .select({ id: polygons.id })
+    .from(polygons)
+    .leftJoin(polygonCoverage, eq(polygonCoverage.polygonId, polygons.id))
+    .where(
+      and(
+        eq(polygons.missionId, missionId),
+        isNull(polygons.deletedAt),
+        isNull(polygonCoverage.polygonId),
+        exists(db.select({ id: assignments.id }).from(assignments).where(eq(assignments.polygonId, polygons.id))),
+      ),
+    );
+  await requestCoverage(
+    { db, ...rest },
+    missing.map((row) => row.id),
+  );
 }

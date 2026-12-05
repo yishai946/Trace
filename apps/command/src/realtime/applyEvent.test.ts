@@ -1,7 +1,7 @@
 import type { Participant, ParticipantTrack } from '@trace/schemas';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { mission, participants } from '../mission/fixtures';
+import { mission, participants, polygonA } from '../mission/fixtures';
 import { missionKeys } from '../mission/missionQueries';
 import { applyEvent } from './applyEvent';
 
@@ -96,5 +96,17 @@ describe('applyEvent: searchers', () => {
     const queryClient = new QueryClient();
     applyEvent(queryClient, { type: 'participant.tracked', missionId, participantId, points: [point(1)] });
     expect(queryClient.getQueryData(missionKeys.track(missionId, participantId))).toBeUndefined();
+  });
+});
+
+describe('applyEvent: searched ground', () => {
+  it('fetches the searched ground again when the server sends a polygon, as its ground may have grown', async () => {
+    const queryClient = new QueryClient();
+    const key = missionKeys.coverageAreas(missionId);
+    queryClient.setQueryData(key, []);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygonA });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: key });
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
