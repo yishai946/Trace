@@ -12,6 +12,26 @@ export interface SeenServer {
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
 
+export const newSeenServer = (seen: string[] = [], sosAcks: string[] = []): SeenServer => ({
+  seen: new Set(seen),
+  sosAcks: new Set(sosAcks),
+  posts: [],
+});
+
+/** Answers the seen-state routes from `server`, or returns undefined for any other URL. */
+export function answerSeen(server: SeenServer, url: string, init?: RequestInit): Response | undefined {
+  const post = /\/missions\/([^/]+)\/seen$/.exec(url);
+  if (post && init?.method === 'POST') {
+    const body = JSON.parse(String(init.body)) as { kind: string; ids: string[] };
+    server.posts.push({ missionId: post[1] ?? '', ...body });
+    for (const id of body.ids) (body.kind === 'sos_ack' ? server.sosAcks : server.seen).add(id);
+    return new Response(null, { status: 204 });
+  }
+  if (url.endsWith('/seen')) return json({ ids: [...server.seen] });
+  if (url.endsWith('/me/sos-acks')) return json({ ids: [...server.sosAcks] });
+  return undefined;
+}
+
 /**
  * Stands in for `/missions/:id/seen` and `/me/sos-acks`. `fail` makes every read fail, as when the server is down.
  * The server outlives the components, so a test can render again to see what a reload shows.
@@ -21,20 +41,10 @@ export function stubSeenServer({
   sosAcks = [],
   fail = false,
 }: { seen?: string[]; sosAcks?: string[]; fail?: boolean } = {}): SeenServer {
-  const server: SeenServer = { seen: new Set(seen), sosAcks: new Set(sosAcks), posts: [] };
+  const server = newSeenServer(seen, sosAcks);
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-    const url = String(input);
     if (fail) return Promise.resolve(new Response('{}', { status: 500 }));
-    const post = /\/missions\/([^/]+)\/seen$/.exec(url);
-    if (post && init?.method === 'POST') {
-      const body = JSON.parse(String(init.body)) as { kind: string; ids: string[] };
-      server.posts.push({ missionId: post[1] ?? '', ...body });
-      for (const id of body.ids) (body.kind === 'sos_ack' ? server.sosAcks : server.seen).add(id);
-      return Promise.resolve(new Response(null, { status: 204 }));
-    }
-    if (url.endsWith('/seen')) return Promise.resolve(json({ ids: [...server.seen] }));
-    if (url.endsWith('/me/sos-acks')) return Promise.resolve(json({ ids: [...server.sosAcks] }));
-    return Promise.resolve(new Response('{}', { status: 404 }));
+    return Promise.resolve(answerSeen(server, String(input), init) ?? new Response('{}', { status: 404 }));
   });
   return server;
 }

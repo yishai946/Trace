@@ -11,6 +11,7 @@ import {
   reportLocated,
   sosActive,
 } from '../mission/fixtures';
+import { answerSeen, newSeenServer } from '../testing/seenServer';
 import { ThemeProvider } from '../theme/theme';
 import { App } from '.';
 
@@ -34,9 +35,11 @@ const json = (body: unknown) => new Response(JSON.stringify(body));
 
 /** What `GET /sos` answers: a list, or `'fail'` for a server error. */
 function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+  const seenServer = newSeenServer();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
-    if (url.endsWith('/seen') || url.endsWith('/me/sos-acks')) return Promise.resolve(json({ ids: [] }));
+    const seenAnswer = answerSeen(seenServer, url, init);
+    if (seenAnswer) return Promise.resolve(seenAnswer);
     if (url.endsWith('/health'))
       return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
     if (url.endsWith('/polygons')) return Promise.resolve(json([]));

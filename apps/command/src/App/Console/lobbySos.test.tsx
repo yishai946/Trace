@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mission, participants, sosActive } from '../../mission/fixtures';
+import { answerSeen, newSeenServer } from '../../testing/seenServer';
 import { ThemeProvider } from '../../theme/theme';
 import { App } from '..';
 
@@ -24,9 +25,11 @@ const otherMission = { ...mission, id: '00000000-0000-4000-8000-000000000002', n
 const sosElsewhere = { ...sosActive, id: '00000000-0000-4000-8000-0000000009b2', missionId: otherMission.id };
 
 function renderApp(active: unknown[] | 'fail') {
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+  const seenServer = newSeenServer();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
-    if (url.endsWith('/seen') || url.endsWith('/me/sos-acks')) return Promise.resolve(json({ ids: [] }));
+    const seenAnswer = answerSeen(seenServer, url, init);
+    if (seenAnswer) return Promise.resolve(seenAnswer);
     if (url.endsWith('/health'))
       return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
     if (url.endsWith('/sos/active'))

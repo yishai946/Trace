@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { SeenIds, type MarkSeenBody } from '@trace/schemas';
-import { apiRequest } from '../../api';
+import { ApiRequestError, apiRequest } from '../../api';
 import { missionKeys } from './keys';
 
 /** The reports and sightings the commander saw in the mission, kept on the server (UC-C14). */
@@ -28,6 +28,7 @@ export function useMarkSeen() {
   return useMutation({
     mutationFn: ({ missionId, ...body }: MarkSeenBody & { missionId: string }) =>
       apiRequest(`/missions/${missionId}/seen`, { method: 'POST', body }),
-    retry: 3,
+    // A refusal (4xx) will not change by asking again; a failure to reach the server may.
+    retry: (count, error) => count < 3 && !(error instanceof ApiRequestError && error.status < 500),
   });
 }
