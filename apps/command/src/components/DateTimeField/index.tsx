@@ -13,6 +13,7 @@ import {
   TimeField,
 } from 'react-aria-components';
 import styles from './DateTimeField.module.css';
+import { TimeListPicker } from './TimeListPicker';
 import { useDateTimeParts } from './useDateTimeParts';
 
 export interface DateTimeFieldProps {
@@ -39,7 +40,7 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
       </span>
       <div className={styles.row}>
         <DatePicker
-          className={styles.field}
+          className={`${styles.field} ${styles.date}`}
           aria-label={`תאריך, ${label}`}
           granularity="day"
           shouldForceLeadingZeros
@@ -82,21 +83,23 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
             </Dialog>
           </Popover>
         </DatePicker>
-        <TimeField
-          className={styles.time}
-          aria-label={`שעה, ${label}`}
-          granularity="minute"
-          hourCycle={24}
-          shouldForceLeadingZeros
-          value={time}
-          onChange={setTime}
-          isInvalid={isInvalid}
-          isReadOnly={isReadOnly}
-        >
-          <DateInput className={`${styles.group} ${styles.timeInput}`} dir="ltr">
-            {(segment) => <DateSegment className={styles.segment} segment={segment} />}
-          </DateInput>
-        </TimeField>
+        <div className={`${styles.group} ${styles.time}`} data-invalid={isInvalid || undefined}>
+          <TimeField
+            aria-label={`שעה, ${label}`}
+            granularity="minute"
+            hourCycle={24}
+            shouldForceLeadingZeros
+            value={time}
+            onChange={setTime}
+            isInvalid={isInvalid}
+            isReadOnly={isReadOnly}
+          >
+            <DateInput className={styles.input} dir="ltr">
+              {(segment) => <DateSegment className={styles.segment} segment={segment} />}
+            </DateInput>
+          </TimeField>
+          {!isReadOnly && <TimeListPicker time={time} onChange={setTime} />}
+        </div>
       </div>
       {isInvalid && errorMessage && (
         <p className={styles.error} role="alert">

@@ -87,6 +87,7 @@ export function MissionDetailsPage({
 
           <div className={styles.ageTime}>
             <TextField
+              className={styles.age}
               label="גיל"
               ltr
               inputMode="numeric"

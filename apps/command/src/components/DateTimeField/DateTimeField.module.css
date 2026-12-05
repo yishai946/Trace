@@ -5,22 +5,57 @@
   min-width: 0;
 }
 
+/* Sized by content: the date and the time do not stretch across the form. */
 .row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-5);
 }
 
+.date,
 .time {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
+  flex: none;
 }
 
-.timeInput {
-  padding-inline: var(--space-5);
+.timeLists {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.timeList {
+  max-height: calc(var(--control-h-sm) * 6);
+  min-width: var(--control-h);
+  overflow-y: auto;
+  outline: none;
+}
+
+.timeOption {
+  display: flex;
+  height: var(--control-h-sm);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--text-body);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  outline: none;
+}
+
+.timeOption[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.timeOption[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: calc(var(--stroke-strong) * -1);
+}
+
+.timeOption[data-selected] {
+  background-color: var(--accent);
+  color: var(--on-primary);
+  font-weight: 600;
 }
 
 .label {
@@ -41,7 +76,7 @@
   color: var(--ink);
 }
 
-.group[data-focus-within] {
+.group:focus-within {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: 1px;
 }
@@ -189,11 +224,4 @@
 .cell[data-disabled] {
   color: var(--ink-faint);
   cursor: default;
-}
-
-/* A narrow screen: the date and the time each get a full row. */
-@media (width <= 360px) {
-  .row {
-    grid-template-columns: 1fr;
-  }
 }
