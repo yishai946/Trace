@@ -106,6 +106,15 @@ Report each finding as BLOCKING (bug, deviation from the spec, broken accessibil
 
 BLOCKING findings go to the implementer, then QA verifies once more. At most **2 rounds**; BLOCKING left after round 2 makes the PR a draft. NOTES go in the PR.
 
+## 5b. Field checks on the Android emulator
+
+An issue that asks for a check of Field on a device ("needs a real device or emulator") is not skipped and not left for the user. Start the Android emulator (on the user's computer through Remote Control if the run has no emulator itself; `pnpm --filter @trace/field` for the app) and check there:
+
+- **UI:** look at every touched screen on the emulator (375x812, night and day, RTL, 44px touch targets), with screenshots, and compare to the issue's checklist.
+- **Logic:** drive the real taps and flows the issue names (for example a tab that must dismiss pop-ups each time it is shown) and confirm the required behaviour happens.
+
+Fix what fails, test-first when a unit test can express it. Then open the Pull Request and merge it as in sections 7 and 8; a check that no emulator can do (a physical sensor, push from a real network) is listed in the PR under Follow-ups as its own issue and never holds the PR or the merge. If no emulator can be started, say so in the PR and continue.
+
 ## 6. Design deviations
 
 In every run (with or without `--merge`): never update the claude.ai artifacts, never run `/sync-design` for a deviation (a version sync is not a deviation), and never edit `packages/design/source/`, `packages/design/wireframes/` or `packages/design/src/generated/` by hand. A screen may differ from the wireframe or Trace Console as long as the theme values themselves (colors, spacing, radius, sizes, typography in `@trace/design`) stay unchanged; a one-off difference needs no design update; list in the PR only recurring or color changes (one-offs, including QA NOTES, may be omitted).
@@ -144,7 +153,7 @@ Remove `claude:working`, comment on the issue with the PR link. Stay assigned; t
 
 ## 8. Merge (only with `--merge`, and only if ALL hold)
 
-1. Not a draft, base `dev`. 2. QA left no BLOCKING. 3. No `needs-input` and no unanswered question. 4. Codex settled: reviewed or found nothing within the waiting limit, or skipped for its usage limit (7b step 1; a UI change must still have had its QA, section 5); every comment fixed or answered, and every review thread resolved (7b step 6). 5. `.../pulls/<PR>` shows `mergeable: true` and `mergeable_state: clean`, and the `checks` run on the head is completed with `success` (`.../commits/<sha>/check-runs`; poll every 60 s up to 15 min; if `behind` or conflicting, merge `origin/dev`, resolve carefully, `pnpm format`, `pnpm check`, push, wait once more). If it stays `blocked` with green checks, list the review threads again: an unresolved one is the usual cause.
+1. Not a draft, base `dev`. 2. QA left no BLOCKING. 3. No `needs-input` and no unanswered question. 4. Codex settled: reviewed or found nothing within the waiting limit, or skipped for its usage limit (7b step 1; a UI change must still have had its QA, section 5); every comment fixed or answered, and every review thread resolved (7b step 6). 5. `.../pulls/<PR>` shows `mergeable: true` and `mergeable_state: clean`, and the `checks` run on the head is completed with `success` (`.../commits/<sha>/check-runs`; poll every 60 s up to 15 min; if `behind` or conflicting, merge `origin/dev`, resolve carefully, `pnpm format`, `pnpm check`, push, wait once more). If it stays `blocked` with green checks, list the review threads again: an unresolved one is the usual cause. The `attribution` check: if it fails, PATCH any attribution out of the title and body and wait for the re-run. If its log then shows only commit messages or commit authors, `mergeable_state: unstable` is accepted instead of `clean`, provided every other check run on the head completed with `success` (never force-push for it; the explicit merge message below drops the lines).
 
 Write the PR body to `msg.md` in a temp folder without any attribution line, session URL or footer (hard rules), and always pass it as the message, or GitHub adds co-author trailers. Then `gh api -X PUT .../pulls/<PR>/merge -f merge_method=squash -f commit_title='<PR title> (#<PR>)' -F commit_message=@msg.md -f sha=<head sha>` and check `merged: true`. If protection refuses, leave the PR open and say why. Never merge into `main`.
 
