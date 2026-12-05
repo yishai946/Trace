@@ -25,12 +25,13 @@ export function useSeenIds(kind: SeenKind, missionId: string | undefined) {
       const cached = queryClient.getQueryData<SeenIds>(key);
       const fresh = added.filter((id) => !cached?.ids.includes(id));
       if (fresh.length === 0) return;
-      // Before the server answered there is nothing to add to: the read is asked again once it is stored.
+      // A read still on its way would bring back the list without these ids: it is dropped, and asked again once stored.
+      void queryClient.cancelQueries({ queryKey: key });
       if (cached) queryClient.setQueryData<SeenIds>(key, { ids: [...cached.ids, ...fresh] });
       for (let from = 0; from < fresh.length; from += MARK_SEEN_MAX_IDS) {
         mutate(
           { missionId, kind, ids: fresh.slice(from, from + MARK_SEEN_MAX_IDS) },
-          { onSuccess: () => (cached ? undefined : queryClient.invalidateQueries({ queryKey: key })) },
+          { onSuccess: () => queryClient.invalidateQueries({ queryKey: key }) },
         );
       }
     },
