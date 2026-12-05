@@ -3,8 +3,8 @@ import styles from './MissionNav.module.css';
 import { NavItem } from './NavItem';
 
 /**
- * What the mission navigation opens. The map, its pages, and the four views that used to be dialogs of the app bar: the
- * rally point and the mission control (they show the map, to place a point on it), the mission details and the join code.
+ * What the mission navigation opens. The map, its pages, the rally point (it shows the map, to place a point on it) and
+ * the mission details. The mission control and the join code are views too, but not items: the details page holds them.
  */
 export type MissionView =
   | 'map'
@@ -25,7 +25,10 @@ export type MissionView =
 export type NavView = Exclude<MissionView, 'notifications'>;
 
 /** The views that show the live map under the navigation. */
-export const MAP_VIEWS: readonly MissionView[] = ['map', 'rally', 'control'];
+export const MAP_VIEWS: readonly MissionView[] = ['map', 'rally'];
+
+/** The mission control and the join code live in the mission details: those views show the details page, and its item is current. */
+const DETAILS_VIEWS: readonly MissionView[] = ['details', 'control', 'join'];
 
 interface MissionNavProps {
   missionName: string;
@@ -51,14 +54,12 @@ const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
   { view: 'sos', label: 'SOS', group: 'pages' },
   { view: 'timeline', label: 'ציר זמן', group: 'pages' },
   { view: 'rally', label: 'נקודת כינוס', group: 'mission' },
-  { view: 'control', label: 'בקרת מסע', group: 'mission' },
   { view: 'details', label: 'פרטי מסע', group: 'mission' },
-  { view: 'join', label: 'קוד הצטרפות', group: 'mission' },
 ];
 
 /**
  * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages, then the mission's own views
- * (rally point, control, details, join code), which open as pages and not as dialogs. It collapses to icons.
+ * (rally point, details), which open as pages and not as dialogs. It collapses to icons.
  */
 export function MissionNav({
   missionName,
@@ -73,7 +74,7 @@ export function MissionNav({
       key={item.view}
       view={item.view}
       label={item.label}
-      current={item.view === view}
+      current={item.view === 'details' ? DETAILS_VIEWS.includes(view) : item.view === view}
       count={counts?.[item.view]}
       noun={countNoun[item.view] ?? 'חדשים'}
       collapsed={collapsed}

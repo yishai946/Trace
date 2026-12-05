@@ -25,6 +25,8 @@ interface PlacePickerProps {
   onChange: (point: LngLat) => void;
   /** A found place, so the map can move to it. */
   onPlaceFound?: (place: Place) => void;
+  /** No map shows beside the picker (the mission details), so there is nothing to click: the map way is left out. */
+  mapless?: boolean;
 }
 
 /** Sets one point three ways: a click on the map, a place search or typed coordinates (decisions 2, 91). */
@@ -36,6 +38,7 @@ export function PlacePicker({
   onModeChange,
   onChange,
   onPlaceFound,
+  mapless = false,
 }: PlacePickerProps) {
   const [lat, setLat] = useState(point ? formatCoordinate(point[1]) : '');
   const [lng, setLng] = useState(point ? formatCoordinate(point[0]) : '');
@@ -71,9 +74,11 @@ export function PlacePicker({
   return (
     <Tabs selectedKey={mode} onSelectionChange={(key: Key) => onModeChange(choose(PLACE_MODES, key, mode))}>
       <TabList className={styles.seg} aria-label={`אופן הגדרת ${pointName}`}>
-        <Tab id="map" className={styles.segTab}>
-          מפה
-        </Tab>
+        {!mapless && (
+          <Tab id="map" className={styles.segTab}>
+            מפה
+          </Tab>
+        )}
         <Tab id="search" className={styles.segTab}>
           חיפוש
         </Tab>
@@ -81,9 +86,11 @@ export function PlacePicker({
           קואורדינטות
         </Tab>
       </TabList>
-      <TabPanel id="map" className={styles.tabPanel}>
-        <p className={styles.hint}>{point ? 'לחצו על המפה להזזת הנקודה.' : `לחצו על המפה למיקום ${pointName}.`}</p>
-      </TabPanel>
+      {!mapless && (
+        <TabPanel id="map" className={styles.tabPanel}>
+          <p className={styles.hint}>{point ? 'לחצו על המפה להזזת הנקודה.' : `לחצו על המפה למיקום ${pointName}.`}</p>
+        </TabPanel>
+      )}
       <TabPanel id="search" className={styles.tabPanel}>
         <PlaceSearch
           provider={provider}

@@ -69,6 +69,12 @@ describe('MissionDetailsPage', () => {
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
   });
 
+  it('shows the mission control the page was given above the join code', () => {
+    renderPage({ control: <section aria-label="בקרת מסע" /> });
+    expect(screen.getByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
+  });
+
   it('cannot save until something changes', () => {
     renderPage();
     expect(saveButton()).toBeDisabled();

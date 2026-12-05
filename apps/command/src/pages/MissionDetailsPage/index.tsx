@@ -1,13 +1,14 @@
 import type { Mission } from '@trace/schemas';
+import type { ReactNode } from 'react';
 import { Form } from 'react-aria-components';
 import { DateTimeField } from '../../components/DateTimeField';
 import { PhotoPicker } from '../../components/PhotoPicker';
 import { TextField } from '../../components/TextField';
-import { JoinCodePanel } from '../../mission/JoinCodePanel';
 import { DetailsHead } from './DetailsHead';
 import { DetailsNotices } from './DetailsNotices';
+import { DetailsSide } from './DetailsSide';
 import { MissionFacts } from './MissionFacts';
-import { RecentChanges, type RecentChangesProps } from './RecentChanges';
+import type { RecentChangesProps } from './RecentChanges';
 import { useMissionDetailsForm } from './useMissionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
 
@@ -24,6 +25,8 @@ export interface MissionDetailsPageProps {
   changes: Omit<RecentChangesProps, 'onOpenTimeline'>;
   /** Closes the details and opens the Timeline view. */
   onOpenTimeline: () => void;
+  /** The mission control (pause, end the mission), at the top of the side column; it needs the mission's actions, so the caller builds it. */
+  control?: ReactNode;
 }
 
 /** The mission and missing-person details, editable while the mission runs (UC-C03, wireframe Cd05). */
@@ -35,6 +38,7 @@ export function MissionDetailsPage({
   onClose,
   changes,
   onOpenTimeline,
+  control,
 }: MissionDetailsPageProps) {
   const {
     form,
@@ -144,10 +148,7 @@ export function MissionDetailsPage({
           saved={saved}
         />
       </Form>
-      <div className={styles.side}>
-        <JoinCodePanel mission={mission} />
-        <RecentChanges {...changes} onOpenTimeline={onOpenTimeline} />
-      </div>
+      <DetailsSide mission={mission} control={control} changes={{ ...changes, onOpenTimeline }} />
     </>
   );
 }
