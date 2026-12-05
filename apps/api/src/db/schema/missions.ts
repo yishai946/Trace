@@ -103,6 +103,12 @@ export const polygons = pgTable(
     name: text().notNull(),
     status: polygonStatus().notNull().default('unassigned'),
     geometry: polygonColumn().notNull(),
+    /**
+     * Where this polygon's hex grid is anchored (cell 0,0 is centered here): its first vertex, saved when its Coverage
+     * is first counted. Kept with the polygon, so editing the boundary does not move the grid and covered cells stay
+     * where they were. Null until then; the first vertex is used.
+     */
+    gridOrigin: pointColumn('grid_origin'),
     /** Coverage Estimate in whole percent (UC-S02); null until the first Searching point is counted. */
     coverage: integer(),
     ...timestamps,

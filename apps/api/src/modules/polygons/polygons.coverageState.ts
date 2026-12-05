@@ -32,6 +32,7 @@ const StoredState = z.object({
   area: StoredArea.nullable(),
   cursors: z.record(z.string(), Cursor),
   searched: z.boolean(),
+  cellsCounted: z.boolean(),
 });
 
 /** What a polygon's Coverage has counted so far (see `polygonCoverage`). */
@@ -41,14 +42,21 @@ export interface CoverageState {
   cursors: Record<string, Cursor>;
   /** Whether a Searching point exists, even one that counts for nothing (the Coverage is then 0, not null). */
   searched: boolean;
+  /** Whether the hex cells were counted with this state; a state from before them is counted again from the points. */
+  cellsCounted: boolean;
 }
 
-export const EMPTY_STATE: CoverageState = { area: null, cursors: {}, searched: false };
+export const EMPTY_STATE: CoverageState = { area: null, cursors: {}, searched: false, cellsCounted: true };
 
 /** The stored state, or null when there is none or it cannot be read (then the Coverage is counted again). */
 export async function loadCoverageState(tx: Tx, polygonId: string): Promise<CoverageState | null> {
   const [row] = await tx
-    .select({ area: polygonCoverage.area, cursors: polygonCoverage.cursors, searched: polygonCoverage.searched })
+    .select({
+      area: polygonCoverage.area,
+      cursors: polygonCoverage.cursors,
+      searched: polygonCoverage.searched,
+      cellsCounted: polygonCoverage.cellsCounted,
+    })
     .from(polygonCoverage)
     .where(eq(polygonCoverage.polygonId, polygonId));
   if (!row) return null;
@@ -57,7 +65,13 @@ export async function loadCoverageState(tx: Tx, polygonId: string): Promise<Cove
 }
 
 export async function saveCoverageState(tx: Tx, polygonId: string, state: CoverageState): Promise<void> {
-  const values = { area: state.area, cursors: state.cursors, searched: state.searched, updatedAt: new Date() };
+  const values = {
+    area: state.area,
+    cursors: state.cursors,
+    searched: state.searched,
+    cellsCounted: true,
+    updatedAt: new Date(),
+  };
   await tx
     .insert(polygonCoverage)
     .values({ polygonId, ...values })

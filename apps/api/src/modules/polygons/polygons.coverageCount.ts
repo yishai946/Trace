@@ -3,7 +3,8 @@ import { PointGeometry } from '@trace/schemas';
 import { and, asc, eq, gt, gte, lt, type SQL } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { assignments, trackPoints } from '../../db/schema';
+import { assignments, polygonCells, trackPoints } from '../../db/schema';
+import { coveredCells, saveCells, type Grid } from './polygons.coverageCells';
 import { EMPTY_STATE, type CoverageState, type Cursor } from './polygons.coverageState';
 
 /** How many points are counted at a time, so a long route never sits in memory whole. */
@@ -36,7 +37,12 @@ async function hasLatePoint(tx: Tx, assignment: Assignment, cursor: Cursor): Pro
 }
 
 /** Counts the points of one assignment that follow its cursor, a page at a time. */
-async function countAssignment(tx: Tx, assignment: Assignment, state: CoverageState): Promise<CoverageState> {
+async function countAssignment(
+  tx: Tx,
+  assignment: Assignment,
+  state: CoverageState,
+  grid: Grid,
+): Promise<CoverageState> {
   let { area, searched } = state;
   let cursor: Cursor | undefined = state.cursors[assignment.id];
   for (;;) {
@@ -62,6 +68,11 @@ async function countAssignment(tx: Tx, assignment: Assignment, state: CoverageSt
       context: row.context,
     }));
     const next = extendSearchedArea(area, cursor?.point ?? null, points);
+    await saveCells(tx, {
+      polygonId: assignment.polygonId,
+      participationId: assignment.participationId,
+      cells: coveredCells(grid, cursor ? [cursor.point, ...points] : points),
+    });
     const last = points[points.length - 1];
     if (!last) break;
     area = next.area;
@@ -72,7 +83,12 @@ async function countAssignment(tx: Tx, assignment: Assignment, state: CoverageSt
     };
     if (rows.length < PAGE) break;
   }
-  return { area, searched, cursors: cursor ? { ...state.cursors, [assignment.id]: cursor } : state.cursors };
+  return {
+    area,
+    searched,
+    cellsCounted: true,
+    cursors: cursor ? { ...state.cursors, [assignment.id]: cursor } : state.cursors,
+  };
 }
 
 /**
@@ -80,9 +96,14 @@ async function countAssignment(tx: Tx, assignment: Assignment, state: CoverageSt
  * counted. A point that arrived late (dated before a cursor) changes segments already counted, so then the whole
  * polygon is counted again from the points, in pages.
  */
-export async function countPoints(tx: Tx, polygonId: string, stored: CoverageState | null): Promise<CoverageState> {
+export async function countPoints(
+  tx: Tx,
+  polygonId: string,
+  stored: CoverageState | null,
+  grid: Grid,
+): Promise<CoverageState> {
   const own = await tx.select().from(assignments).where(eq(assignments.polygonId, polygonId));
-  let state = stored ?? EMPTY_STATE;
+  let state = stored?.cellsCounted ? stored : EMPTY_STATE;
   for (const assignment of own) {
     const cursor = state.cursors[assignment.id];
     if (cursor && (await hasLatePoint(tx, assignment, cursor))) {
@@ -90,6 +111,8 @@ export async function countPoints(tx: Tx, polygonId: string, stored: CoverageSta
       break;
     }
   }
-  for (const assignment of own) state = await countAssignment(tx, assignment, state);
+  // Counting again from the points: the cells are rebuilt too, so none stays from a window that no longer holds.
+  if (state === EMPTY_STATE) await tx.delete(polygonCells).where(eq(polygonCells.polygonId, polygonId));
+  for (const assignment of own) state = await countAssignment(tx, assignment, state, grid);
   return state;
 }

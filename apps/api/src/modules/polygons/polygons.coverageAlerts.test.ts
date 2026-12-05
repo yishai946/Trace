@@ -71,7 +71,7 @@ describe('Coverage threshold alerts (UC-S02, decision 55)', () => {
     const polygon = await commander({
       method: 'POST',
       url: `/api/missions/${missionId}/polygons`,
-      payload: { name: 'גזרה א', geometry: rect(31.78, 31.7803) },
+      payload: { name: 'גזרה א', geometry: rect(31.78, 31.78045) },
     });
     polygonId = MissionPolygon.parse(polygon.json()).id;
     searcher = await signInSearcher(ctx);
@@ -95,9 +95,15 @@ describe('Coverage threshold alerts (UC-S02, decision 55)', () => {
     return TimelineEventList.parse(res.json()).filter((e) => e.type === 'coverage.threshold_reached');
   };
 
-  /** Rows that bring this polygon to 43, 66, 89 and 100 percent, one upload each. */
-  const ROWS = [31.78004, 31.78011, 31.78018, 31.78023];
-  const walkRow = (index: number) => upload(row(ROWS[index] ?? 0, index * 600));
+  /**
+   * One walk east along each row of hex cells (rows are 6 m apart, a walk on a row covers only that row). The polygon is
+   * 50 m high, nine rows: six rows are about 73 percent, seven about 85, eight about 97.
+   */
+  const rowLat = (index: number) => 31.78 + index * 0.000054;
+  const walkRow = (index: number) => upload(row(rowLat(index), index * 600));
+  const walkRows = async (count: number) => {
+    for (let i = 0; i < count; i++) await walkRow(i);
+  };
   const published = async (action: () => Promise<unknown>) => {
     const events: MissionEvent[] = [];
     const publish = ctx.realtime.publish.bind(ctx.realtime);
@@ -117,17 +123,17 @@ describe('Coverage threshold alerts (UC-S02, decision 55)', () => {
     });
 
   it('raises nothing below 80 percent', async () => {
-    await walkRow(0);
-    await walkRow(1);
+    await walkRows(6);
 
-    expect(await coverage()).toBe(66);
+    const percent = await coverage();
+    expect(percent).toBeGreaterThan(60);
+    expect(percent).toBeLessThan(80);
     expect(await thresholds()).toEqual([]);
   });
 
   it('records one system alert on the polygon when Coverage crosses 80 and tells the commander at once', async () => {
-    await walkRow(0);
-    await walkRow(1);
-    const events = await published(() => walkRow(2));
+    await walkRows(6);
+    const events = await published(() => walkRow(6));
 
     const alerts = await thresholds();
     expect(alerts).toHaveLength(1);
@@ -144,43 +150,38 @@ describe('Coverage threshold alerts (UC-S02, decision 55)', () => {
   });
 
   it('records 90 separately, and neither threshold again while the search goes on', async () => {
-    await walkRow(0);
-    await walkRow(1);
-    await walkRow(2);
-    await walkRow(3);
-    await upload(row(31.78015, 2400));
+    await walkRows(8);
+    await walkRow(8);
+    await upload(row(rowLat(3), 6000));
 
     const alerts = await thresholds();
     expect(alerts.map((e) => e.details)).toEqual([{ threshold: 80 }, { threshold: 90 }]);
   });
 
   it('records both thresholds when one batch crosses both', async () => {
-    await upload([...row(31.78004, 0), ...row(31.78011, 100), ...row(31.78018, 200), ...row(31.78023, 300)]);
+    await upload(Array.from({ length: 9 }, (_, i) => row(rowLat(i), i * 100)).flat());
 
-    expect(await coverage()).toBe(100);
+    expect(await coverage()).toBeGreaterThanOrEqual(90);
     expect((await thresholds()).map((e) => e.details)).toEqual([{ threshold: 80 }, { threshold: 90 }]);
   });
 
   it('records a threshold once even when Coverage falls below it and rises again (decision 55)', async () => {
-    await walkRow(0);
-    await walkRow(1);
-    await walkRow(2);
+    await walkRows(7);
     expect(await thresholds()).toHaveLength(1);
 
     expect((await reshape(rect(31.78, 31.7812))).statusCode).toBe(200);
     expect(await coverage()).toBeLessThan(80);
-    expect((await reshape(rect(31.78, 31.7803))).statusCode).toBe(200);
+    expect((await reshape(rect(31.78, 31.78045))).statusCode).toBe(200);
 
     expect(await coverage()).toBeGreaterThanOrEqual(80);
     expect(await thresholds()).toHaveLength(1);
   });
 
   it('records the threshold a new boundary pushes Coverage over', async () => {
-    await walkRow(0);
-    await walkRow(1);
+    await walkRows(6);
     expect(await thresholds()).toEqual([]);
 
-    const events = await published(() => reshape(rect(31.78, 31.78024)));
+    const events = await published(() => reshape(rect(31.78, 31.7804)));
 
     expect(await coverage()).toBeGreaterThanOrEqual(80);
     expect((await thresholds()).map((e) => e.details)).toEqual([{ threshold: 80 }]);
