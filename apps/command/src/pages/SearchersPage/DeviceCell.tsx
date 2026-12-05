@@ -1,6 +1,7 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
 import type { Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
+import { BatteryIcon } from '../../components/BatteryIcon';
 import { timeLabel } from '../../mission/timeLabel';
 
 /** The device in one cell: connectivity and battery, then when the searcher was last heard from (decisions 42, 44). */
@@ -11,8 +12,9 @@ export function DeviceCell({ participant: p }: { participant: Participant }) {
     <span className={styles.device}>
       <span className={styles.deviceLine}>
         <span className={p.offline ? styles.warn : styles.ok}>{p.offline ? 'לא מקוון' : 'מקוון'}</span>
-        <span className={[styles.num, lowBattery ? styles.warn : styles.meta].join(' ')}>
-          {p.battery ? `${p.battery.level}%` : '—'}
+        <span className={[styles.battery, lowBattery ? styles.warn : styles.meta].join(' ')}>
+          {p.battery ? <BatteryIcon level={p.battery.level} /> : null}
+          <span className={styles.num}>{p.battery ? `${p.battery.level}%` : '—'}</span>
         </span>
       </span>
       <span className={styles.deviceLine}>

@@ -198,6 +198,8 @@ describe('assigning from the pool (UC-C09)', () => {
     expect(within(first).getByText('—')).toBeTruthy();
     expect(within(second).getByText('לא מקוון')).toBeTruthy();
     expect(within(second).getByText('12%')).toBeTruthy();
+    expect(second.querySelector('svg[data-level="12"]')).not.toBeNull();
+    expect(first.querySelector('svg[data-level]')).toBeNull();
 
     fireEvent.click(within(first).getByRole('button', { name: 'דנה כהן' }));
     expect(onOpen).toHaveBeenCalledWith(dana.id);

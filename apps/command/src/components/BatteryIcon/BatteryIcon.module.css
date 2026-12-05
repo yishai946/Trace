@@ -1,0 +1,6 @@
+.icon {
+  flex: none;
+  align-self: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
