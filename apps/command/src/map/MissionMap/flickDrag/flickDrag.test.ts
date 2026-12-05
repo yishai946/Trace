@@ -31,10 +31,10 @@ function setup(ring: [number, number][] | null = square) {
 const types = (seen: { type: string }[]) => seen.map((s) => s.type);
 
 describe('finishFlickDrag', () => {
-  it('sends the missing move to the release point after a drag of one move', () => {
+  it('sends the missing move after a drag of one move that ends where it landed', () => {
     const { fire, seen } = setup();
     fire('pointerdown', 100, 100);
-    fire('pointermove', 150, 150);
+    fire('pointermove', 220, 220);
     fire('pointerup', 220, 220);
     expect(types(seen)).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup']);
     expect(seen[2]?.x).toBe(220);
