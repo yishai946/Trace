@@ -24,6 +24,7 @@ import { createPushNotifier } from '../modules/notifications/notifications.servi
 import type { PushSender } from '../modules/notifications/pushSender';
 import { missionRoutes } from '../modules/missions';
 import type { GpsLossScheduler } from '../modules/gpsLoss';
+import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
 import { participantRoutes } from '../modules/participants';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
@@ -58,6 +59,8 @@ interface AppOptions {
   photoStorage?: PhotoStorage;
   /** Queues the delayed GPS-loss escalation (UC-S04). Without one, or without the configured time, nothing escalates. */
   gpsLossScheduler?: GpsLossScheduler;
+  /** Recalculates Coverage in the background; without it the recalculation runs right after the upload. */
+  coverageScheduler?: CoverageScheduler;
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -71,6 +74,7 @@ export async function buildApp({
   connectivityCheckMs,
   photoStorage,
   gpsLossScheduler,
+  coverageScheduler,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -127,6 +131,7 @@ export async function buildApp({
       env.GPS_LOST_ESCALATION_SECONDS && gpsLossScheduler
         ? { afterSeconds: env.GPS_LOST_ESCALATION_SECONDS, scheduler: gpsLossScheduler }
         : undefined,
+    coverageScheduler,
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {

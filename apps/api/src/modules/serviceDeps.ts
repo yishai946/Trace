@@ -5,6 +5,7 @@ import type { PhotoStorage } from '../storage';
 import type { GpsLossConfig } from './gpsLoss';
 import type { LostContactConfig } from './lostContact';
 import type { PushNotifier } from './notifications/notifications.service';
+import type { CoverageScheduler } from './polygons/polygons.coverage';
 
 /** What a write service needs to publish after its transaction commits: realtime events, push, photo storage and the logger. */
 export interface ServiceDeps {
@@ -22,4 +23,6 @@ export interface ServiceDeps {
   gpsLoss?: GpsLossConfig;
   /** Alerting the commander when a searcher sends no update (UC-S04, decision 44). Off when the time is not configured. */
   lostContact?: LostContactConfig;
+  /** Recalculates a polygon's Coverage in the background. Without it the recalculation runs right after the upload. */
+  coverageScheduler?: CoverageScheduler;
 }

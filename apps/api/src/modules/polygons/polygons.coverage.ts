@@ -1,11 +1,13 @@
-import { coveragePercent, type CoverageRoute } from '@trace/geo';
-import { PointGeometry, PolygonGeometry, type TimelineEvent } from '@trace/schemas';
-import { and, eq, gte, isNull, lt, or } from 'drizzle-orm';
+import { coveragePercentOfArea } from '@trace/geo';
+import { PolygonGeometry, type TimelineEvent } from '@trace/schemas';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { assignments, polygons, trackPoints } from '../../db/schema';
+import { assignments, polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordCoverageThresholds } from './polygons.coverageAlerts';
+import { countPoints } from './polygons.coverageCount';
+import { loadCoverageState, saveCoverageState } from './polygons.coverageState';
 import { selectPolygons, toPolygon } from './polygons.read';
 
 /** What a recalculation changed: the polygons whose Coverage differs, and the threshold alerts it recorded. */
@@ -15,52 +17,12 @@ export interface CoverageUpdate {
 }
 
 /**
- * The searchers' points that count toward one polygon: those recorded while the searcher was assigned to it
- * (decisions 39 and 72), grouped by assignment: a route never runs across the time the searcher was elsewhere. Safety points come too, because they break a run of counted segments.
- */
-async function routesOf(tx: Tx, polygonId: string): Promise<{ routes: CoverageRoute[]; searched: boolean }> {
-  const rows = await tx
-    .select({
-      assignmentId: assignments.id,
-      position: asGeoJson(trackPoints.position),
-      recordedAt: trackPoints.recordedAt,
-      accuracy: trackPoints.accuracy,
-      context: trackPoints.context,
-    })
-    .from(assignments)
-    .innerJoin(
-      trackPoints,
-      and(
-        eq(trackPoints.participationId, assignments.participationId),
-        gte(trackPoints.recordedAt, assignments.assignedAt),
-        or(isNull(assignments.endedAt), lt(trackPoints.recordedAt, assignments.endedAt)),
-      ),
-    )
-    .where(eq(assignments.polygonId, polygonId));
-  const byAssignment = new Map<string, CoverageRoute>();
-  for (const row of rows) {
-    const route = byAssignment.get(row.assignmentId) ?? { points: [] };
-    byAssignment.set(row.assignmentId, {
-      points: [
-        ...route.points,
-        {
-          position: PointGeometry.parse(JSON.parse(row.position)).coordinates,
-          recordedAt: row.recordedAt.getTime(),
-          accuracy: row.accuracy,
-          context: row.context,
-        },
-      ],
-    });
-  }
-  return { routes: [...byAssignment.values()], searched: rows.some((row) => row.context === 'search') };
-}
-
-/**
- * Computes a polygon's Coverage Estimate again from its stored routes and saves it (UC-S02). Null until a Searching
- * point exists. Records the 80% / 90% thresholds it newly reached (UC-S02). Returns whether the saved value changed and
- * the alerts it recorded, for the caller to publish after the commit. The polygon row is locked, so two batches arriving together
- * leave the result of the last one, which sees both.
- * shortcut: recomputes the whole polygon on every batch; fine for a POC, cache or increment if it gets slow.
+ * Brings a polygon's Coverage Estimate up to date and saves it (UC-S02). Only the points stored since the last
+ * recalculation are counted, added to the searched ground kept in `polygon_coverage`; a late point rebuilds the ground
+ * from the stored points (see `countPoints`). Null until a Searching point exists. Records the 80% / 90% thresholds it
+ * newly reached (UC-S02). Returns whether the saved value changed and the alerts it recorded, for the caller to publish
+ * after the commit. The polygon row is locked, so two recalculations together leave the result of the last one, which
+ * sees every point.
  */
 export async function refreshCoverage(
   tx: Tx,
@@ -77,8 +39,11 @@ export async function refreshCoverage(
     .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)))
     .for('update');
   if (!polygon) return { changed: false, events: [] };
-  const { routes, searched } = await routesOf(tx, polygonId);
-  const next = searched ? coveragePercent(PolygonGeometry.parse(JSON.parse(polygon.geometry)), routes) : null;
+  const state = await countPoints(tx, polygonId, await loadCoverageState(tx, polygonId));
+  await saveCoverageState(tx, polygonId, state);
+  const next = state.searched
+    ? coveragePercentOfArea(PolygonGeometry.parse(JSON.parse(polygon.geometry)), state.area)
+    : null;
   if (next === polygon.coverage) return { changed: false, events: [] };
   await tx.update(polygons).set({ coverage: next }).where(eq(polygons.id, polygonId));
   const events = await recordCoverageThresholds(tx, {
@@ -92,13 +57,12 @@ export async function refreshCoverage(
 
 /**
  * The polygons whose Coverage a new batch of points can change: those the searcher was assigned to at the time of
- * one of the points, however long ago (a late batch lands in the past). Their Coverage is refreshed; returns the ones
- * that changed and the threshold alerts recorded.
+ * one of the points, however long ago (a late batch lands in the past).
  */
-export async function refreshCoverageOfPoints(
+export async function polygonsOfPoints(
   tx: Tx,
   { participationId, recordedAt }: { participationId: string; recordedAt: Date[] },
-): Promise<CoverageUpdate> {
+): Promise<string[]> {
   const times = recordedAt.map((at) => at.getTime());
   const own = await tx
     .select({ polygonId: assignments.polygonId, from: assignments.assignedAt, to: assignments.endedAt })
@@ -109,13 +73,7 @@ export async function refreshCoverageOfPoints(
       .filter(({ from, to }) => times.some((at) => at >= from.getTime() && (!to || at < to.getTime())))
       .map(({ polygonId }) => polygonId),
   );
-  const update: CoverageUpdate = { polygonIds: [], events: [] };
-  for (const polygonId of [...affected].sort()) {
-    const { changed, events } = await refreshCoverage(tx, polygonId);
-    if (changed) update.polygonIds.push(polygonId);
-    update.events.push(...events);
-  }
-  return update;
+  return [...affected].sort();
 }
 
 /**
@@ -132,4 +90,31 @@ export async function publishCoverage(
     if (row) realtime.publish({ type: 'polygon.saved', missionId, polygon: toPolygon(row) });
   }
   for (const event of events) realtime.publish({ type: 'timeline.recorded', missionId, event });
+}
+
+/** Recalculates one polygon's Coverage in a transaction of its own and tells the mission what changed. */
+export async function updatePolygonCoverage(deps: ServiceDeps, polygonId: string): Promise<void> {
+  const result = await deps.db.transaction(async (tx) => {
+    const [polygon] = await tx
+      .select({ missionId: polygons.missionId })
+      .from(polygons)
+      .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)));
+    if (!polygon) return null;
+    const { changed, events } = await refreshCoverage(tx, polygonId);
+    return { missionId: polygon.missionId, update: { polygonIds: changed ? [polygonId] : [], events } };
+  });
+  if (result) await publishCoverage(deps, result.missionId, result.update);
+}
+
+/** What schedules a polygon's recalculation in the background, once per polygon however many batches arrived. */
+export interface CoverageScheduler {
+  schedule(polygonId: string): Promise<void>;
+}
+
+/** Recalculates the polygons a batch touched: in the background when a scheduler is given, else right away. */
+export async function requestCoverage(deps: ServiceDeps, polygonIds: readonly string[]): Promise<void> {
+  for (const polygonId of polygonIds) {
+    if (deps.coverageScheduler) await deps.coverageScheduler.schedule(polygonId);
+    else await updatePolygonCoverage(deps, polygonId);
+  }
 }

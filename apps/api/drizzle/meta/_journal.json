@@ -211,6 +211,13 @@
       "when": 1796366568159,
       "tag": "0029_timeline_missing_events",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796477865205,
+      "tag": "0030_polygon_coverage_cache",
+      "breakpoints": true
     }
   ]
 }

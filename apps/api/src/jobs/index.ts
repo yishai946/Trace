@@ -1,6 +1,7 @@
 import { PgBoss } from 'pg-boss';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GpsLossJob, GpsLossOutcome, GpsLossScheduler } from '../modules/gpsLoss';
+import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
 
 /** The queue of delayed GPS-loss checks (UC-S04, decision 42). */
 const GPS_LOSS_QUEUE = 'gps-loss-escalation';
@@ -11,16 +12,24 @@ const LOST_CONTACT_QUEUE = 'lost-contact-alert';
 /** How often the scan runs: every minute, so an alert is at most a minute late. */
 const LOST_CONTACT_CRON = '* * * * *';
 
+/** The recalculation of a polygon's Coverage after a batch of GPS points (UC-S02). */
+const COVERAGE_QUEUE = 'coverage-refresh';
+
+/** Batches that arrive within this time of each other are counted by one recalculation. */
+const COVERAGE_DELAY_SECONDS = 2;
+
 /** A check that ran before its time passed is tried again, a few times, a few seconds apart. */
 const RETRY = { retryLimit: 5, retryDelay: 5 } as const;
 
 export interface JobHandlers {
   escalate?: (job: GpsLossJob) => Promise<GpsLossOutcome>;
   alertLostContact?: () => Promise<unknown>;
+  refreshCoverage?: (polygonId: string) => Promise<void>;
 }
 
 export interface Jobs {
   scheduler: GpsLossScheduler;
+  coverageScheduler: CoverageScheduler;
   /**
    * Starts pg-boss on the database and begins running the jobs it is given: GPS-loss checks with `escalate`, and the
    * recurring scan with `alertLostContact`. A job that is not given is not queued.
@@ -46,7 +55,17 @@ export function createJobs(connectionString: string): Jobs {
         });
       },
     },
-    async start({ escalate, alertLostContact }, log) {
+    coverageScheduler: {
+      async schedule(polygonId) {
+        // One queued and one running job per polygon: a batch that arrives while one is queued is counted by it.
+        await boss.send(
+          COVERAGE_QUEUE,
+          { polygonId },
+          { startAfter: COVERAGE_DELAY_SECONDS, singletonKey: polygonId, ...RETRY },
+        );
+      },
+    },
+    async start({ escalate, alertLostContact, refreshCoverage }, log) {
       boss.on('error', (err) => log.error({ err }, 'job queue error'));
       await boss.start();
       started = true;
@@ -57,6 +76,12 @@ export function createJobs(connectionString: string): Jobs {
             // "early" throws so pg-boss runs the job again; any other outcome is final.
             if ((await escalate(data)) === 'early') throw new Error('GPS loss escalation ran before its time');
           }
+        });
+      }
+      if (refreshCoverage) {
+        await boss.createQueue(COVERAGE_QUEUE, { policy: 'stately' });
+        await boss.work<{ polygonId: string }>(COVERAGE_QUEUE, async (jobs) => {
+          for (const { data } of jobs) await refreshCoverage(data.polygonId);
         });
       }
       if (alertLostContact) {
