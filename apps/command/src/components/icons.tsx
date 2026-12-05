@@ -52,7 +52,7 @@ export const ChevronDownIcon = () => (
 
 export const MoreIcon = () => (
   <svg {...base}>
-    <path d="M12 5h.01M12 12h.01M12 19h.01" />
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={4} />
   </svg>
 );
 
