@@ -47,6 +47,9 @@
 }
 
 .item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding-block: var(--space-3);
   padding-inline: var(--space-5);
   border-radius: var(--radius-sm);
@@ -57,6 +60,17 @@
 
 .item[data-focused] {
   background-color: var(--surface-hover);
+}
+
+.item[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.item svg {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
 }
 
 .item[data-disabled] {

@@ -5,11 +5,22 @@ import { AddMenu } from '.';
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'הוסף למפה' }));
 
 describe('AddMenu', () => {
-  it('offers a new sighting and last-seen point, and no rally point (the rally tab owns it)', () => {
-    render(<AddMenu onSighting={vi.fn()} onLastSeen={vi.fn()} />);
+  it('offers a search area, a sighting, a last-seen point and measuring, and no rally point (the rally tab owns it)', () => {
+    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onLastSeen={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items).toEqual(['תצפית חדשה', 'נקודה אחרונה שנראה חדשה']);
+    expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'נקודה אחרונה שנראה חדשה', 'מדידת מרחק']);
+  });
+
+  it('starts a search area and a measurement from the menu', () => {
+    const handlers = { onSearchArea: vi.fn(), onMeasure: vi.fn() };
+    render(<AddMenu {...handlers} />);
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוסף אזור חיפוש' }));
+    expect(handlers.onSearchArea).toHaveBeenCalledOnce();
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'מדידת מרחק' }));
+    expect(handlers.onMeasure).toHaveBeenCalledOnce();
   });
 
   it('runs the chosen action', () => {

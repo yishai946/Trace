@@ -31,6 +31,8 @@ interface MapControlsProps {
   cursor: LngLat | null;
 }
 
+const isCreating = (tool: MapTool) => tool === 'polygon' || tool === 'rectangle' || tool === 'circle';
+
 /** The map's tools, navigation column and the coordinates under the pointer. */
 export function MapControls({
   tool,
@@ -49,19 +51,16 @@ export function MapControls({
 }: MapControlsProps) {
   return (
     <>
-      <div className={styles.toolbar}>
-        <MapToolbar
-          tool={tool}
-          onToolChange={onToolChange}
-          drawingDisabled={drawingDisabled}
-          measureDisabled={measureDisabled}
-          terrain={terrain}
-          onTerrainChange={onTerrainChange}
-        />
-      </div>
+      {isCreating(tool) && (
+        <div className={styles.toolbar}>
+          <MapToolbar tool={tool} onToolChange={onToolChange} />
+        </div>
+      )}
 
       <div className={styles.add}>
         <AddMenu
+          onSearchArea={drawingDisabled ? undefined : () => onToolChange('polygon')}
+          onMeasure={measureDisabled ? undefined : () => onToolChange('measure')}
           onSighting={
             add.onSighting &&
             (() => {
@@ -82,7 +81,14 @@ export function MapControls({
       <NavControls {...nav} />
 
       <div className={styles.layers}>
-        <MapLayersControl view={view} onChange={onViewChange} themeId={themeId} satelliteTile={satelliteTile} />
+        <MapLayersControl
+          view={view}
+          onChange={onViewChange}
+          themeId={themeId}
+          satelliteTile={satelliteTile}
+          terrain={terrain}
+          onTerrainChange={onTerrainChange}
+        />
       </div>
 
       {cursor && (

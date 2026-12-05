@@ -1,10 +1,11 @@
 import type { ThemeId } from '@trace/design';
-import type { MapView } from '@trace/map';
+import type { MapView, TerrainOptions } from '@trace/map';
 import { useRef } from 'react';
 import { Button, Dialog, Label, Popover, Radio, RadioGroup } from 'react-aria-components';
 import { choose } from '../../choose';
 import styles from './MapLayersControl.module.css';
 import { MapStyleThumb, type MapStyle } from './MapStyleThumb';
+import { TerrainToggles } from './TerrainToggles';
 import { useHoverOpen } from './useHoverOpen';
 
 interface MapLayersControlProps {
@@ -13,6 +14,8 @@ interface MapLayersControlProps {
   themeId: ThemeId;
   /** A satellite image tile for the miniature, when the map provider has imagery. Without it satellite is off. */
   satelliteTile: string | undefined;
+  terrain: TerrainOptions;
+  onTerrainChange: (terrain: TerrainOptions) => void;
 }
 
 const STYLES = ['colorful', 'bw', 'satellite'] as const;
@@ -39,7 +42,14 @@ function alternativeOf(view: MapView, satellite: boolean): MapStyle {
  * The map style picker, as in Google Maps: a tile showing the other style, which a click switches to. Hovering the
  * tile opens a panel beside it with every style.
  */
-export function MapLayersControl({ view, onChange, themeId, satelliteTile }: MapLayersControlProps) {
+export function MapLayersControl({
+  view,
+  onChange,
+  themeId,
+  satelliteTile,
+  terrain,
+  onTerrainChange,
+}: MapLayersControlProps) {
   const current = styleOf(view);
   const next = alternativeOf(view, !!satelliteTile);
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -97,6 +107,7 @@ export function MapLayersControl({ view, onChange, themeId, satelliteTile }: Map
               ))}
             </div>
           </RadioGroup>
+          <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
         </Dialog>
       </Popover>
     </div>

@@ -7,7 +7,16 @@ const open = () => fireEvent.mouseEnter(screen.getByRole('button', { name: /שכ
 const tile = 'https://tiles.example/13/4897/3300.jpg';
 
 const renderControl = (view: MapView = { base: 'map', color: 'bw' }, onChange = vi.fn(), satelliteTile = tile) =>
-  render(<MapLayersControl view={view} onChange={onChange} themeId="day" satelliteTile={satelliteTile} />);
+  render(
+    <MapLayersControl
+      view={view}
+      onChange={onChange}
+      themeId="day"
+      satelliteTile={satelliteTile}
+      terrain={{ hillshade: true, contours: true, terrain3d: false }}
+      onTerrainChange={vi.fn()}
+    />,
+  );
 
 describe('MapLayersControl', () => {
   it('offers satellite on the tile over a map, and a click switches to it', () => {
@@ -54,9 +63,34 @@ describe('MapLayersControl', () => {
         onChange={vi.fn()}
         themeId="day"
         satelliteTile={undefined}
+        terrain={{ hillshade: true, contours: true, terrain3d: false }}
+        onTerrainChange={vi.fn()}
       />,
     );
     open();
     expect(screen.getByRole('radio', { name: 'לוויין' })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('MapLayersControl terrain layers', () => {
+  const terrain = { hillshade: true, contours: false, terrain3d: false };
+
+  it('offers hillshade, contours and 3D as toggles in the panel', () => {
+    const onTerrainChange = vi.fn();
+    render(
+      <MapLayersControl
+        view={{ base: 'map', color: 'color' }}
+        onChange={vi.fn()}
+        themeId="day"
+        satelliteTile={tile}
+        terrain={terrain}
+        onTerrainChange={onTerrainChange}
+      />,
+    );
+    open();
+    expect(screen.getByRole('checkbox', { name: 'הצללת תבליט' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'קווי גובה' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'קווי גובה' }));
+    expect(onTerrainChange).toHaveBeenCalledWith({ ...terrain, contours: true });
   });
 });
