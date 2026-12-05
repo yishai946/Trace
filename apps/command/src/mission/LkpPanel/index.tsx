@@ -2,10 +2,10 @@ import type { LngLat } from '@trace/geo';
 import type { CreateSightingBody, LkpDecision, LkpPoint, Mission, Sighting } from '@trace/schemas';
 import { canChangeLkp, isMissionEnded } from '@trace/domain';
 import { Button } from '../../components/Button';
-import { AddSightingForm } from './AddSightingForm';
+import { AddSighting } from './AddSighting';
 import { CurrentLkp } from './CurrentLkp';
 import styles from './LkpPanel.module.css';
-import { LkpSuggestion } from './LkpSuggestion';
+import { PanelHead } from './PanelHead';
 import { PanelNotices } from './PanelNotices';
 import { SightingList } from './SightingList';
 
@@ -33,7 +33,7 @@ interface LkpPanelProps {
   onClose: () => void;
 }
 
-/** The Cd06 panel: the current LKP, its history, TRACE's suggestion and the mission's sightings (UC-C04). */
+/** The Cd06 panel: the current LKP pinned on top, the sightings on a timeline, and the two-step add flow (UC-C04). */
 export function LkpPanel({
   mission,
   lkps,
@@ -54,52 +54,43 @@ export function LkpPanel({
   onClose,
 }: LkpPanelProps) {
   const ended = isMissionEnded(mission.status);
-  // The newest candidate gets the card; accepting it makes the older ones stop being candidates.
-  const suggested = [...(sightings ?? [])]
-    .filter((s) => s.lkpCandidate)
-    .sort((a, b) => b.observedAt.localeCompare(a.observedAt))[0];
   const disabled = !canChange || busy;
   const writable = canChangeLkp(mission.status);
 
+  if (adding && writable) {
+    return (
+      <AddSighting
+        position={adding.position}
+        asLkp={adding.asLkp}
+        busy={disabled}
+        error={error}
+        onSubmit={onSubmit}
+        onCancel={onCancelAdd}
+        onEdit={onEdit}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
     <aside className={styles.panel} aria-label="נראה לאחרונה ותצפיות">
-      <div className={`${styles.section} ${styles.head}`}>
-        <div className={styles.titles}>
-          <div className={styles.name}>נראה לאחרונה ותצפיות</div>
-          <div className={styles.sub}>נקודה אחת פעילה, {sightings?.length ?? 0} תצפיות</div>
-        </div>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          ×
-        </Button>
-      </div>
+      <PanelHead
+        title="נראה לאחרונה ותצפיות"
+        subtitle={`נקודה אחת פעילה, ${sightings?.length ?? 0} תצפיות`}
+        onClose={onClose}
+      />
 
-      {/* The head stays; everything under it scrolls as one, so the list and the form are always reachable. */}
+      {/* The head and the add button stay; the current LKP and the timeline between them scroll as one. */}
       <div className={styles.body} data-testid="lkp-panel-body">
         <CurrentLkp mission={mission} lkps={lkps} />
-        {suggested && writable && <LkpSuggestion sighting={suggested} disabled={disabled} onDecide={onDecide} />}
 
         <div className={`${styles.section} ${styles.sightings}`}>
           <div className={styles.titleRow}>
             <h2 className={styles.title}>
               תצפיות <span className={styles.meta}>{sightings?.length ?? 0}</span>
             </h2>
-            {writable && !adding && (
-              <Button size="sm" isDisabled={!canChange} onPress={onStartAdd}>
-                הוסף תצפית
-              </Button>
-            )}
+            <span className={styles.meta}>מהחדשה לישנה</span>
           </div>
-
-          {adding && writable && (
-            <AddSightingForm
-              position={adding.position}
-              asLkp={adding.asLkp}
-              busy={disabled}
-              onSubmit={onSubmit}
-              onCancel={onCancelAdd}
-              onEdit={onEdit}
-            />
-          )}
 
           <PanelNotices ended={ended} canChange={canChange} error={error} />
 
@@ -115,6 +106,24 @@ export function LkpPanel({
           />
         </div>
       </div>
+
+      {writable && (
+        <div className={styles.foot}>
+          <Button variant="primary" className={styles.add} isDisabled={!canChange} onPress={onStartAdd}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            הוסף תצפית
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }
