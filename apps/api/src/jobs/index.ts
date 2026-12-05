@@ -18,6 +18,9 @@ const COVERAGE_QUEUE = 'coverage-refresh';
 /** Batches that arrive within this time of each other are counted by one recalculation. */
 const COVERAGE_DELAY_SECONDS = 2;
 
+/** Polygons recalculated at once, so one large first count does not hold back the others. */
+const COVERAGE_CONCURRENCY = 3;
+
 /** A check that ran before its time passed is tried again, a few times, a few seconds apart. */
 const RETRY = { retryLimit: 5, retryDelay: 5 } as const;
 
@@ -80,9 +83,13 @@ export function createJobs(connectionString: string): Jobs {
       }
       if (refreshCoverage) {
         await boss.createQueue(COVERAGE_QUEUE, { policy: 'stately' });
-        await boss.work<{ polygonId: string }>(COVERAGE_QUEUE, async (jobs) => {
-          for (const { data } of jobs) await refreshCoverage(data.polygonId);
-        });
+        await boss.work<{ polygonId: string }>(
+          COVERAGE_QUEUE,
+          { localConcurrency: COVERAGE_CONCURRENCY },
+          async (jobs) => {
+            for (const { data } of jobs) await refreshCoverage(data.polygonId);
+          },
+        );
       }
       if (alertLostContact) {
         await boss.createQueue(LOST_CONTACT_QUEUE);

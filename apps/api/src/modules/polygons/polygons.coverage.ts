@@ -111,10 +111,21 @@ export interface CoverageScheduler {
   schedule(polygonId: string): Promise<void>;
 }
 
-/** Recalculates the polygons a batch touched: in the background when a scheduler is given, else right away. */
+/**
+ * Recalculates the polygons a batch touched: in the background when a scheduler is given, else right away. The points
+ * are already saved, so a scheduler that fails is not an error of the upload (a retry would find only duplicates and
+ * schedule nothing): the polygon is recalculated now instead, and a failure there is logged.
+ */
 export async function requestCoverage(deps: ServiceDeps, polygonIds: readonly string[]): Promise<void> {
   for (const polygonId of polygonIds) {
-    if (deps.coverageScheduler) await deps.coverageScheduler.schedule(polygonId);
-    else await updatePolygonCoverage(deps, polygonId);
+    try {
+      if (deps.coverageScheduler) await deps.coverageScheduler.schedule(polygonId);
+      else await updatePolygonCoverage(deps, polygonId);
+      continue;
+    } catch (error) {
+      if (!deps.coverageScheduler) throw error;
+      deps.log.warn({ err: error, polygonId }, 'Coverage could not be scheduled, recalculating now');
+    }
+    await updatePolygonCoverage(deps, polygonId);
   }
 }

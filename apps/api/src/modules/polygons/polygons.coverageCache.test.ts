@@ -149,4 +149,19 @@ describe('the Coverage kept between batches (UC-S02)', () => {
       ctx.deps.coverageScheduler = undefined;
     }
   });
+
+  it('recalculates at once when the scheduler fails, so the saved points are not left uncounted', async () => {
+    ctx.deps.coverageScheduler = {
+      schedule: async () => {
+        throw new Error('queue down');
+      },
+    };
+    try {
+      const res = await upload(walk(31.7805));
+      expect(res.statusCode).toBeLessThan(300);
+      expect(await coverage()).toBeGreaterThan(0);
+    } finally {
+      ctx.deps.coverageScheduler = undefined;
+    }
+  });
 });
