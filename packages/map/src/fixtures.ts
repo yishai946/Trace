@@ -33,6 +33,7 @@ export const sampleData: MissionMapData = {
     },
   ],
   coverage: [],
+  grid: [],
   lkp: { id: 'lkp', position: [35.004, 31.703], time: '13:05' },
   lkpHistory: [{ id: 'old', position: [35.002, 31.702], time: '12:10' }],
   sightings: [
