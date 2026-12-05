@@ -8,7 +8,7 @@ const Position = z.tuple([z.number(), z.number()]);
 const Ring = z.array(Position);
 
 /** The searched ground as it is stored: a GeoJSON Feature, a Polygon or a MultiPolygon. */
-const StoredArea = z.object({
+export const StoredArea = z.object({
   type: z.literal('Feature'),
   properties: z.record(z.string(), z.unknown()).nullable(),
   geometry: z.union([

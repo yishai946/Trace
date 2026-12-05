@@ -9,6 +9,7 @@ vi.mock('../../mission/missionQueries', () => ({
   missionKeys: { assignments: (id: string) => ['assignments', id] },
   useAssignments: () => ({ data: [] }),
   useParticipantTracks: () => [],
+  useCoverageAreas: () => ({ data: [] }),
 }));
 
 const input = {

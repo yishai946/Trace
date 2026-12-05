@@ -23,6 +23,7 @@ import {
 } from '@trace/mission-cache';
 import { OFFLINE_AFTER_MS } from '@trace/domain';
 import { missionKeys } from '../mission/missionQueries';
+import { refreshCoverageAreas } from './refreshCoverageAreas';
 
 const later = (a: string | null, b: string) => (a && Date.parse(a) > Date.parse(b) ? a : b);
 const isRecent = (iso: string) => Date.now() - Date.parse(iso) <= OFFLINE_AFTER_MS;
@@ -74,6 +75,7 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
   switch (event.type) {
     case 'polygon.saved':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), upsertById(event.polygon));
+      refreshCoverageAreas(queryClient, missionId);
       return;
     case 'polygon.deleted':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), removeById(event.polygonId));
@@ -101,6 +103,7 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       );
       return;
     case 'participant.tracked': {
+      refreshCoverageAreas(queryClient, missionId);
       // Only a route the commander opened is patched (an updater that returns nothing leaves the cache alone); a
       // closed one is fetched whole when opened.
       const key = missionKeys.track(missionId, event.participantId);

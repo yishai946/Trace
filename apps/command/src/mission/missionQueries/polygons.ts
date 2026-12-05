@@ -1,4 +1,5 @@
 import {
+  CoverageAreaList,
   MissionPolygon,
   MissionPolygonList,
   type CreatePolygonBody,
@@ -13,6 +14,15 @@ export function usePolygons(missionId: string | undefined) {
   return useQuery({
     queryKey: missionKeys.polygons(missionId ?? ''),
     queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/polygons`, { schema: MissionPolygonList, signal }),
+    enabled: !!missionId,
+  });
+}
+
+/** The ground searched so far in each polygon, counted by the server; `participant.tracked` refreshes it. */
+export function useCoverageAreas(missionId: string | undefined) {
+  return useQuery({
+    queryKey: missionKeys.coverageAreas(missionId ?? ''),
+    queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/coverage-areas`, { schema: CoverageAreaList, signal }),
     enabled: !!missionId,
   });
 }
