@@ -16,6 +16,7 @@ import type { Env } from '../env';
 import { registerErrorHandlers } from '../errors';
 import { serverLogOptions, type LogStream } from '../logging';
 import { commanderRoutes } from '../modules/commanders';
+import { seenRoutes } from '../modules/seen';
 import { healthRoutes } from '../modules/health/routes';
 import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
@@ -170,6 +171,7 @@ export async function buildApp({
         await signedIn.register(searcherRoutes, { db });
         await signedIn.register(notificationRoutes, { db });
         await signedIn.register(commanderRoutes, { db });
+        await signedIn.register(seenRoutes, { db });
         await signedIn.register(timelineRoutes, { db });
         await signedIn.register(historyRoutes, { db });
       });

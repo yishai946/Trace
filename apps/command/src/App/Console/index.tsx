@@ -10,6 +10,7 @@ import type { MapFocus } from '../../map/MissionMap';
 import { MAP_VIEWS } from '../../mission/MissionNav';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
+import { useImportLegacySeen } from '../../mission/seenIds/useImportLegacySeen';
 import { useMissionLive } from '../../realtime';
 import { useTheme } from '../../theme/theme';
 import { connectionOf, isOperational, useNetwork } from './connection';
@@ -25,6 +26,7 @@ import { useMissionData } from './useMissionData';
 
 /** The signed-in console: the mission list, a new mission, or the live map of the mission the commander opened. */
 export function Console({ provider, user }: { provider: MapProvider; user: SessionUser }) {
+  useImportLegacySeen();
   const { theme } = useTheme();
   const phone = usePhoneLayout();
   const signOut = useSignOut();

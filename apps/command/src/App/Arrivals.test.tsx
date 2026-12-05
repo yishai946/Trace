@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mission, participants, reportFinding, sightingC } from '../mission/fixtures';
+import { answerSeen, newSeenServer } from '../testing/seenServer';
 import { ThemeProvider } from '../theme/theme';
 import { App } from '.';
 
@@ -22,8 +23,11 @@ vi.mock('../auth', () => ({
 const json = (body: unknown) => new Response(JSON.stringify(body));
 
 function renderApp(openMission = mission) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+  const seenServer = newSeenServer();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
+    const seenAnswer = answerSeen(seenServer, url, init);
+    if (seenAnswer) return Promise.resolve(seenAnswer);
     if (url.endsWith('/health'))
       return Promise.resolve(json({ status: 'ok', version: '1', time: '2026-11-08T00:00:00Z' }));
     if (url.endsWith('/polygons') || url.endsWith('/timeline') || url.endsWith('/sos'))
@@ -68,7 +72,7 @@ describe('App: what is new', () => {
     expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /דיווחים, .* חדשים/ })).not.toBeInTheDocument();
     // Coming back to the map is how the sighting is seen.
-    expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument());
   });
 
   it('marks a sighting seen when the commander opens it from the banner', async () => {
