@@ -106,6 +106,15 @@ Report each finding as BLOCKING (bug, deviation from the spec, broken accessibil
 
 BLOCKING findings go to the implementer, then QA verifies once more. At most **2 rounds**; BLOCKING left after round 2 makes the PR a draft. NOTES go in the PR.
 
+## 5b. Field checks on the Android emulator
+
+An issue that asks for a check of Field on a device ("needs a real device or emulator") is not skipped and not left for the user. Start the Android emulator (on the user's computer through Remote Control if the run has no emulator itself; `pnpm --filter @trace/field` for the app) and check there:
+
+- **UI:** look at every touched screen on the emulator (375x812, night and day, RTL, 44px touch targets), with screenshots, and compare to the issue's checklist.
+- **Logic:** drive the real taps and flows the issue names (for example a tab that must dismiss pop-ups each time it is shown) and confirm the required behaviour happens.
+
+Fix what fails, test-first when a unit test can express it. Then open the Pull Request and merge it as in sections 7 and 8; a check that no emulator can do (a physical sensor, push from a real network) is listed in the PR under Follow-ups as its own issue and never holds the PR or the merge. If no emulator can be started, say so in the PR and continue.
+
 ## 6. Design deviations
 
 In every run (with or without `--merge`): never update the claude.ai artifacts, never run `/sync-design` for a deviation (a version sync is not a deviation), and never edit `packages/design/source/`, `packages/design/wireframes/` or `packages/design/src/generated/` by hand. A screen may differ from the wireframe or Trace Console as long as the theme values themselves (colors, spacing, radius, sizes, typography in `@trace/design`) stay unchanged; a one-off difference needs no design update; list in the PR only recurring or color changes (one-offs, including QA NOTES, may be omitted).
