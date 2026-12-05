@@ -257,4 +257,19 @@ describe('opening a searcher from the row (UC-C10)', () => {
     ]);
     expect(screen.queryByRole('button', { name: /^פרטי / })).toBeNull();
   });
+
+  it('does not open the searcher from a click inside the menu or the confirmation', () => {
+    const onOpen = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana], onOpen, onEnd: vi.fn() })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    fireEvent.click(screen.getByRole('menu'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('disables moving a searcher when their polygon is the only one', () => {
+    render(<SearchersPage {...props({ participants: [dana], onAssign: vi.fn() })} />);
+    expect(screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` })).toBeDisabled();
+  });
 });
