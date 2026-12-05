@@ -4,17 +4,14 @@ import styles from './AddMenu.module.css';
 interface AddMenuProps {
   /** Starts adding a sighting. Without it that item is disabled: offline, or an ended mission. */
   onSighting?: () => void;
-  /** Opens the rally point panel to place a new one. */
-  onRallyPoint?: () => void;
   /** Starts adding a sighting that becomes the last-seen point (LKP). */
   onLastSeen?: () => void;
 }
 
-/** The floating "+" at the corner of the map: a menu of what the commander can put on it (UC-C04, UC-C05). */
-export function AddMenu({ onSighting, onRallyPoint, onLastSeen }: AddMenuProps) {
+/** The floating "+" at the corner of the map: a menu of what the commander can put on it (UC-C04). */
+export function AddMenu({ onSighting, onLastSeen }: AddMenuProps) {
   const actions = [
     { id: 'sighting', label: 'תצפית חדשה', run: onSighting },
-    { id: 'rally', label: 'נקודת כינוס חדשה', run: onRallyPoint },
     { id: 'lastSeen', label: 'נקודה אחרונה שנראה חדשה', run: onLastSeen },
   ];
   return (

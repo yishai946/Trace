@@ -20,11 +20,19 @@ vi.mock('../../map/PlaceSearch', () => ({
 const point: LngLat = [35.1335, 31.7835];
 
 function setup(props: Partial<Parameters<typeof RallyPointPanel>[0]> = {}) {
-  const handlers = { onChange: vi.fn(), onPlaceFound: vi.fn(), onModeChange: vi.fn(), onClose: vi.fn() };
+  const handlers = {
+    onChange: vi.fn(),
+    onPlaceFound: vi.fn(),
+    onModeChange: vi.fn(),
+    onClose: vi.fn(),
+    onEdit: vi.fn(),
+    onDoneEditing: vi.fn(),
+  };
   render(
     <RallyPointPanel
       provider={{} as MapProvider}
       point={point}
+      editing
       mode="map"
       busy={false}
       error={null}
@@ -115,6 +123,34 @@ describe('RallyPointPanel', () => {
     const { onClose } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe('read-only view', () => {
+    it('shows the point and an edit button, without any editing tools', () => {
+      const { onEdit } = setup({ editing: false });
+      expect(screen.getByText('31.7835, 35.1335')).toBeInTheDocument();
+      expect(screen.queryByRole('tablist')).toBeNull();
+      expect(screen.queryByText('שינוי כינוס')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
+      expect(onEdit).toHaveBeenCalledOnce();
+    });
+
+    it('offers no edit button when changes are blocked', () => {
+      setup({ editing: false, blocked: 'ended' });
+      expect(screen.queryByRole('button', { name: 'עריכה' })).toBeNull();
+    });
+
+    it('goes back to reading from the editing tools', () => {
+      const { onDoneEditing } = setup();
+      expect(screen.queryByRole('button', { name: 'עריכה' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'סיום עריכה' }));
+      expect(onDoneEditing).toHaveBeenCalledOnce();
+    });
+
+    it('still shows that the last change was saved', () => {
+      setup({ editing: false, saved: true });
+      expect(screen.getByRole('status')).toHaveTextContent('נקודת הכינוס עודכנה.');
+    });
   });
 
   describe('confirming a new point', () => {

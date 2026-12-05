@@ -13,6 +13,7 @@ import { rallyErrorMessage } from '../../mission/rallyErrorMessage';
 export function useRallyPointEdit(mission: Mission, online: boolean) {
   const update = useUpdateRallyPoint(mission.id);
   const [mode, setMode] = useState<PlaceMode>('map');
+  const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<LngLat | null>(null);
@@ -25,12 +26,24 @@ export function useRallyPointEdit(mission: Mission, online: boolean) {
   return {
     mode,
     setMode,
+    editing,
+    /** Opens the editing tools; the panel starts as a read-only view. */
+    startEditing: () => {
+      setSaved(false);
+      setError(null);
+      setEditing(true);
+    },
+    /** Back to the read-only view; a point chosen but not confirmed is dropped. */
+    stopEditing: () => {
+      setPending(null);
+      setEditing(false);
+    },
     saved,
     error,
     blocked,
     busy: update.isPending,
     /** A click on the map moves the point: the panel is in map mode and nothing blocks the change. */
-    placesOnMap: mode === 'map' && !blocked && !update.isPending,
+    placesOnMap: editing && mode === 'map' && !blocked && !update.isPending,
     /** The point the commander chose, waiting for their confirmation. */
     pending,
     /** Chooses a new point; nothing is sent until `confirm`. */
@@ -43,7 +56,10 @@ export function useRallyPointEdit(mission: Mission, online: boolean) {
     confirm: () => {
       if (!pending) return;
       update.mutate(pending, {
-        onSuccess: () => setSaved(true),
+        onSuccess: () => {
+          setSaved(true);
+          setEditing(false);
+        },
         onError: (e) => setError(rallyErrorMessage(e)),
       });
       setPending(null);

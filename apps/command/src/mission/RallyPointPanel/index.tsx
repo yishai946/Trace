@@ -10,6 +10,10 @@ interface RallyPointPanelProps {
   provider: MapProvider;
   /** The mission's current rally point. */
   point: LngLat;
+  /** The commander is changing the point; otherwise the panel only shows it. */
+  editing: boolean;
+  onEdit: () => void;
+  onDoneEditing: () => void;
   mode: PlaceMode;
   onModeChange: (mode: PlaceMode) => void;
   /** The commander chose a new point. Ignored while a change is being saved. */
@@ -41,6 +45,9 @@ const BLOCKED_NOTICES = {
 export function RallyPointPanel({
   provider,
   point,
+  editing,
+  onEdit,
+  onDoneEditing,
   mode,
   onModeChange,
   onChange,
@@ -72,11 +79,15 @@ export function RallyPointPanel({
         <p className={styles.coords} dir="ltr">
           {formatCoordinate(point[1])}, {formatCoordinate(point[0])}
         </p>
-        <h3 className={styles.label}>שינוי כינוס</h3>
         {blocked ? (
           <p className={styles.notice}>{BLOCKED_NOTICES[blocked]}</p>
+        ) : !editing ? (
+          <Button size="sm" onPress={onEdit}>
+            עריכה
+          </Button>
         ) : (
           <>
+            <h3 className={styles.label}>שינוי כינוס</h3>
             <PlacePicker
               provider={provider}
               pointName="נקודת כינוס"
@@ -89,9 +100,12 @@ export function RallyPointPanel({
               onPlaceFound={onPlaceFound}
             />
             <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
+            <Button size="sm" isDisabled={busy} onPress={onDoneEditing}>
+              סיום עריכה
+            </Button>
           </>
         )}
-        {pending && !blocked && (
+        {pending && editing && !blocked && (
           <div className={styles.confirm} role="alertdialog" aria-label="אישור החלפת נקודת כינוס">
             <p className={styles.confirmText}>להחליף את נקודת הכינוס? הנקודה החדשה תישלח לכל המחפשים.</p>
             <p className={styles.coords} dir="ltr">
