@@ -1,4 +1,5 @@
 // Claude attribution in a commit message or Pull Request text: found by CI, removed by `stripAttribution`.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { text } from 'node:stream/consumers';
 
@@ -30,6 +31,13 @@ export function stripAttribution(message) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // `--fix <file>` is the commit-msg hook: it cleans the message instead of failing.
+  if (process.argv[2] === '--fix') {
+    const message = readFileSync(process.argv[3], 'utf8');
+    const clean = stripAttribution(message);
+    if (clean !== message) writeFileSync(process.argv[3], `${clean}\n`);
+    process.exit(0);
+  }
   const input = await text(process.stdin);
   const found = input.split('\0').filter((part) => stripAttribution(part) !== part);
   if (found.length > 0) {

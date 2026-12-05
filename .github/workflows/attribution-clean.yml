@@ -1,0 +1,28 @@
+# Removes Claude attribution from issues and comments as they are written. GitHub runs these events from the default
+# branch only, so they take effect once this file is on main; review comments run from the Pull Request's branch.
+name: Clean attribution
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: node .github/scripts/cleanAttribution/index.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
