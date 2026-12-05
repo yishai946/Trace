@@ -26,6 +26,7 @@
 }
 
 .body {
+  outline: none;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -84,6 +85,7 @@
 
 .coordinates {
   color: var(--ink);
+  white-space: nowrap;
   font: var(--text-body-strong);
   font-variant-numeric: tabular-nums;
 }

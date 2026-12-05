@@ -163,6 +163,11 @@ describe('LkpPanel', () => {
     expect(h.onClose).toHaveBeenCalledOnce();
   });
 
+  it('says one sighting in the singular', () => {
+    renderPanel({ sightings: [sightingA] });
+    expect(screen.getByText('נקודה אחת פעילה, תצפית אחת')).toBeTruthy();
+  });
+
   it('keeps the add button at the foot, outside the scrolling body', () => {
     renderPanel();
     const body = screen.getByTestId('lkp-panel-body');

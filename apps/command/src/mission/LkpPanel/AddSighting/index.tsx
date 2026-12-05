@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import type { CreateSightingBody, SightingSource } from '@trace/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button';
 import { PanelHead } from '../PanelHead';
 import panel from '../LkpPanel.module.css';
@@ -45,10 +45,12 @@ export function AddSighting({
   const [exact, setExact] = useState(nowLocal);
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<SightingFormErrors>({});
+  const bodyRef = useRef<HTMLDivElement>(null);
   const edit =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
       set(value);
+      setErrors({});
       onEdit();
     };
 
@@ -64,6 +66,9 @@ export function AddSighting({
     if (Object.keys(found).length === 0) onSubmit(toCreateBody(form));
   };
   const details = step === 'details' && position;
+
+  // A new step replaces the view the focus was in, so the focus moves into the new one.
+  useEffect(() => bodyRef.current?.focus(), [step]);
 
   return (
     <aside className={panel.panel} aria-label="נראה לאחרונה ותצפיות">
@@ -86,7 +91,7 @@ export function AddSighting({
           <span data-on="true" />
           <span data-on={details ? 'true' : undefined} />
         </div>
-        <div className={styles.body}>
+        <div className={styles.body} ref={bodyRef} tabIndex={-1}>
           {details ? (
             <DetailsStep
               position={position}
@@ -113,7 +118,7 @@ export function AddSighting({
           )}
         </div>
         <div className={styles.foot}>
-          <Button type="submit" variant="primary" isDisabled={busy || (!details && !position)}>
+          <Button type="submit" variant="primary" isDisabled={busy || (details ? !source : !position)}>
             {details ? (asLkp ? 'שמור כנקודה אחרונה שנראה' : 'שמור תצפית') : 'המשך'}
           </Button>
           <Button onPress={onCancel} isDisabled={busy}>

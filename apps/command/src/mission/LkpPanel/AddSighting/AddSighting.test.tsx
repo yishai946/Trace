@@ -55,12 +55,22 @@ describe('AddSighting', () => {
     expect(screen.getByRole('button', { name: 'שמור כנקודה אחרונה שנראה' })).toBeTruthy();
   });
 
-  it('names the missing source instead of saving', () => {
+  it('keeps save off until a source is chosen', () => {
     const h = renderFlow({ position: spot });
     next();
-    fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
-    expect(screen.getByRole('alert').textContent).toBe('בחרו מקור: אני או עד ראייה.');
+    const save = screen.getByRole('button', { name: 'שמור תצפית' });
+    expect(save.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'אני' }));
+    expect(save.hasAttribute('disabled')).toBe(false);
     expect(h.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('moves the focus into each step', () => {
+    renderFlow({ position: spot });
+    expect(document.activeElement?.className).toMatch(/body/);
+    (document.activeElement as HTMLElement).blur();
+    next();
+    expect(document.activeElement?.className).toMatch(/body/);
   });
 
   it('saves "now" by default, with the source and the trimmed description', () => {
@@ -77,6 +87,19 @@ describe('AddSighting', () => {
       source: 'witness',
       description: 'כובע אפור',
     });
+  });
+
+  it.each([
+    ['עכשיו', '2026-12-05T19:34:00.000Z'],
+    ['לפני 5 דק׳', '2026-12-05T19:29:00.000Z'],
+    ['לפני שעה', '2026-12-05T18:34:00.000Z'],
+  ])('saves the chip %s at the time it names', (chip, observedAt) => {
+    const h = renderFlow({ position: spot });
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'אני' }));
+    fireEvent.click(screen.getByRole('radio', { name: chip }));
+    fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
+    expect(h.onSubmit.mock.calls[0]?.[0]).toMatchObject({ observedAt });
   });
 
   it('saves a time chip as that many minutes before saving', () => {

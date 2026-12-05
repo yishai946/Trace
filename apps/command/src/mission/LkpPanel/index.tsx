@@ -33,6 +33,8 @@ interface LkpPanelProps {
   onClose: () => void;
 }
 
+const sightingsCount = (count: number) => (count === 1 ? 'תצפית אחת' : `${count} תצפיות`);
+
 /** The Cd06 panel: the current LKP pinned on top, the sightings on a timeline, and the two-step add flow (UC-C04). */
 export function LkpPanel({
   mission,
@@ -76,7 +78,7 @@ export function LkpPanel({
     <aside className={styles.panel} aria-label="נראה לאחרונה ותצפיות">
       <PanelHead
         title="נראה לאחרונה ותצפיות"
-        subtitle={`נקודה אחת פעילה, ${sightings?.length ?? 0} תצפיות`}
+        subtitle={`נקודה אחת פעילה, ${sightingsCount(sightings?.length ?? 0)}`}
         onClose={onClose}
       />
 

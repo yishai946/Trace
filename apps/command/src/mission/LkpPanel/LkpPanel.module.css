@@ -162,8 +162,8 @@
 
 .chevron {
   display: inline-flex;
-  width: 14px;
-  height: 14px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
   transition: transform 0.15s;
 }
 
@@ -338,6 +338,6 @@
 }
 
 .add svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
