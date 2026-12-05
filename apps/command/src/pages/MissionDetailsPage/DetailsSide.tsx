@@ -16,9 +16,7 @@ export function DetailsSide({ mission, control, changes }: DetailsSideProps) {
   return (
     <div className={styles.side}>
       {control}
-      <div className={styles.extras}>
-        <JoinCodePanel mission={mission} />
-      </div>
+      <JoinCodePanel mission={mission} />
       <div className={styles.extras}>
         <RecentChanges {...changes} />
       </div>

@@ -25,7 +25,7 @@
   flex-shrink: 0;
 }
 
-/* The mission control (the actions) stays at every width; the join code and the recent changes give way on a narrow window. */
+/* The mission control and the join code (it has no tab of its own) stay at every width; the recent changes give way on a narrow window. */
 @media (width < 1280px) {
   .extras {
     display: none;
