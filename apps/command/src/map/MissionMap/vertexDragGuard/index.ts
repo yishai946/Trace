@@ -19,6 +19,14 @@ function handlesOf(ring: readonly LngLatTuple[]): LngLatTuple[] {
   return handles;
 }
 
+/** Whether a press at `point` (map pixels) lands on a vertex or midpoint of `ring`. */
+export function grabsHandle(map: MapLibreMap, ring: readonly LngLatTuple[], point: { x: number; y: number }): boolean {
+  return handlesOf(ring).some((lngLat) => {
+    const p = map.project([lngLat[0], lngLat[1]]);
+    return Math.hypot(p.x - point.x, p.y - point.y) <= HANDLE_RADIUS_PX;
+  });
+}
+
 /**
  * Keeps the map still while a vertex is dragged. Terra Draw switches map panning off only once the drag has started,
  * so a quick press-and-move can pan the map before that. Here panning goes off at the press itself when it lands on a
@@ -30,11 +38,7 @@ export function guardVertexDrag(map: MapLibreMap, getRing: () => readonly LngLat
   const onPress = (e: Press) => {
     const ring = getRing();
     if (!ring || !map.dragPan.isEnabled()) return;
-    const grabbed = handlesOf(ring).some((lngLat) => {
-      const p = map.project([lngLat[0], lngLat[1]]);
-      return Math.hypot(p.x - e.point.x, p.y - e.point.y) <= HANDLE_RADIUS_PX;
-    });
-    if (!grabbed) return;
+    if (!grabsHandle(map, ring, e.point)) return;
     panWasOn = true;
     map.dragPan.disable();
   };
