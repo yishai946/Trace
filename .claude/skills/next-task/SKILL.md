@@ -90,7 +90,7 @@ Build test-first:
 
 ## 5. QA (UI changes only)
 
-A change that touches no screen (API, domain, schemas, scripts) gets no QA agent: the tests, `pnpm check` and the Codex review are its checks (without Codex usage, the tests and `pnpm check` alone).
+A change that touches no screen (API, domain, schemas, scripts) gets no QA agent (unless the issue asks to check something in Field: then step 2b below still runs, by the implementer): the tests, `pnpm check` and the Codex review are its checks (without Codex usage, the tests and `pnpm check` alone).
 
 For a UI change start a fresh subagent (not a fork, sonnet, effort medium) with the issue number, the branch, the diff against `dev` and the plan comment, and:
 
@@ -98,6 +98,7 @@ For a UI change start a fresh subagent (not a fork, sonnet, effort medium) with 
 
 1. Acceptance: every scenario, alternative scenario and criterion in the issue and the spec and decisions it cites.
 2. Behaviour by hand: start the API (`pnpm --filter @trace/api dev`) and the app (`pnpm --filter @trace/command dev`, or the web build of Field), sign in with the seed commander from `apps/api/src/scripts/seed.ts`, and walk the scenarios with Playwright: happy path, errors, empty, offline and server-down, keyboard only, repeated or double actions.
+   2b. Field on the Android emulator: when the issue or the change asks to check something in Field (`apps/field`, Expo), or touches a Field screen or flow, start the Android emulator (`emulator -avd <name> -gpu host`, then install and run the app as in `docs/FIELD_TESTING.md`; set GPS, battery and network with `adb emu` / `adb shell svc`) and check there; never hand a device check back to the user. For UI, verify visually: a screenshot (`adb exec-out screencap -p`) of every changed screen in both themes, and read it. For logic, drive the real taps and flows (`adb shell input tap` / `text` / `swipe`, or the available UI automation) and confirm that each required behaviour and state change really happens (the screen, the request to the API, the stored result), including errors and offline. Only what an emulator cannot cover (real camera, vendor battery saver) is listed in the PR as not checked. If the emulator cannot be started in the run, say so in the PR under **QA** and why; do not claim it was checked.
 3. Visual: read texts, structure, roles and states from the accessibility tree and text. Screenshots only for layout and colour: one per changed screen per theme (night and day), 1440×900 for desktop, 375×812 for phone screens (`Cm*`, `Fm*`).
 4. Accessibility: labels, focus, contrast, roles, 44px touch targets on phones.
 5. Code: bugs, missing tests, security (authorization, input validation), the rules in `AGENTS.md`.
