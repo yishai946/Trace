@@ -15,7 +15,7 @@ import { participations, trackPoints } from '../../db/schema';
 import { notFound, participationEnded } from '../../errors';
 import { findParticipant } from '../participants/participants.read';
 import { announcePresence, recordPolygonPresence, type PresenceAlert } from './tracking.outOfPolygon';
-import { publishCoverage, refreshCoverageOfPoints, type CoverageUpdate } from '../polygons/polygons.coverage';
+import { polygonsOfPoints, requestCoverage } from '../polygons/polygons.coverage';
 import type { ServiceDeps } from '../serviceDeps';
 
 /**
@@ -31,8 +31,8 @@ interface RecordTrackResult extends TrackPointsResult {
   storedPoints: TrackPoint[];
   /** A reported GPS loss ended with this batch: the commander's view of the searcher changed. */
   gpsBack: boolean;
-  /** Polygons whose Coverage this batch changed, and the threshold alerts it recorded (UC-S02). */
-  coverage: CoverageUpdate;
+  /** Polygons whose Coverage this batch can change (UC-S02); recalculated after the commit. */
+  coveragePolygons: string[];
   /** The participation's last position after this batch, when the batch moved it forward. */
   moved: { position: LngLat; positionAt: string } | null;
   /** The polygon exit or return the newest position revealed (UC-S04). */
@@ -63,7 +63,7 @@ async function publishTrack(
       points: result.storedPoints,
     });
   }
-  await publishCoverage({ db, realtime }, missionId, result.coverage);
+  await requestCoverage(deps, result.coveragePolygons);
   if (result.presence) await announcePresence(deps, result.presence);
   if (result.gpsBack) {
     const participant = await findParticipant({ db, realtime }, missionId, result.participantId);
@@ -106,7 +106,7 @@ export async function recordTrackPoints(
       .onConflictDoNothing({ target: [trackPoints.participationId, trackPoints.recordedAt] })
       .returning({ recordedAt: trackPoints.recordedAt });
 
-    const coverage = await refreshCoverageOfPoints(tx, {
+    const coveragePolygons = await polygonsOfPoints(tx, {
       participationId: participation.id,
       recordedAt: inserted.map((row) => row.recordedAt),
     });
@@ -137,7 +137,7 @@ export async function recordTrackPoints(
         storedPoints,
         moved: null,
         gpsBack: false,
-        coverage,
+        coveragePolygons,
         presence: null,
       };
     }
@@ -172,7 +172,7 @@ export async function recordTrackPoints(
     return {
       presence,
       gpsBack: !!gpsBack,
-      coverage,
+      coveragePolygons,
       participantId: participation.id,
       stored: inserted.length,
       duplicates: body.points.length - inserted.length,

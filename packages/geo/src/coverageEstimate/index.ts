@@ -72,35 +72,88 @@ function countedRuns(route: CoverageRoute): LngLat[][] {
   return runs;
 }
 
-/**
- * The searched ground of one polygon: the union of the search strips (a 10 m buffer around every counted segment) of
- * all the searchers, cut to the polygon; null when nothing counted. The caller passes only points recorded while the
- * searcher was assigned to this polygon.
- */
-export function coverageArea(polygon: Polygon, routes: readonly CoverageRoute[]): GeoPolygon | MultiPolygon | null {
-  const strips: Area[] = routes
-    .flatMap(countedRuns)
+/** The searched ground before it is cut to a polygon: the union of the search strips of everything counted so far. */
+export type SearchedArea = Area;
+
+/** Joins two areas; a pair with one missing is the other. */
+function unionPair(first: Area | undefined, second: Area | undefined): Area | null {
+  if (first && second) return turfUnion(featureCollection([first, second]));
+  return first ?? second ?? null;
+}
+
+/** Joins areas two at a time, level by level, so no single union has to hold every strip at once. */
+function unionTree(areas: readonly Area[]): Area | null {
+  let level = [...areas];
+  while (level.length > 1) {
+    const next: Area[] = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const united = unionPair(level[i], level[i + 1]);
+      if (united) next.push(united);
+    }
+    level = next;
+  }
+  return level[0] ?? null;
+}
+
+function stripsOf(points: readonly CoveragePoint[]): Area[] {
+  return countedRuns({ points })
     .map((run) => turfBuffer(lineString(run), COVERAGE_BUFFER_METERS, { units: 'meters' }))
     .filter((strip): strip is Area => strip !== undefined);
-  const [first, ...others] = strips;
-  if (!first) return null;
-  const united = others.length === 0 ? first : turfUnion(featureCollection([first, ...others]));
-  const inside = united
-    ? turfIntersect(featureCollection([united, { type: 'Feature', properties: {}, geometry: polygon }]))
-    : null;
-  return inside?.geometry ?? null;
 }
 
 /**
- * Coverage Estimate of one polygon, in whole percent (UC-S02, decisions 11, 39, 41, 57, 72, 101): the searched ground
- * (see `coverageArea`) divided by the polygon's area; capped at 100 and rounded down. Segments outside Searching,
- * outside the polygon, paused, without a usable GPS, with a long gap or an impossible speed do not count.
+ * Adds a route's new points to the searched ground. `cursor` is the last point already counted for this route (null
+ * for a route that has none), so the segment between it and the first new point is counted too. The new points must be
+ * newer than the cursor; a point older than it changes segments already counted, so the caller rebuilds instead.
+ * Returns the extended ground and the new cursor, to be stored for the next call. The result equals the one
+ * `searchedArea` gives for all the points at once.
  */
-export function coveragePercent(polygon: Polygon, routes: readonly CoverageRoute[]): number {
-  const inside = coverageArea(polygon, routes);
+export function extendSearchedArea(
+  area: SearchedArea | null,
+  cursor: CoveragePoint | null,
+  points: readonly CoveragePoint[],
+): { area: SearchedArea | null; cursor: CoveragePoint | null } {
+  const ordered = [...points].sort((a, b) => a.recordedAt - b.recordedAt);
+  const last = ordered[ordered.length - 1];
+  if (!last) return { area, cursor };
+  const strips = stripsOf(cursor ? [cursor, ...ordered] : ordered);
+  return { area: unionTree(area ? [area, ...strips] : strips), cursor: last };
+}
+
+/** The searched ground of routes counted from their first point. */
+export function searchedArea(routes: readonly CoverageRoute[]): SearchedArea | null {
+  return unionTree(routes.flatMap((route) => stripsOf(route.points)));
+}
+
+/** The searched ground cut to the polygon; null when none of it lies inside. */
+export function cutToPolygon(polygon: Polygon, area: SearchedArea | null): GeoPolygon | MultiPolygon | null {
+  if (!area) return null;
+  const inside = turfIntersect(featureCollection([area, { type: 'Feature', properties: {}, geometry: polygon }]));
+  return inside?.geometry ?? null;
+}
+
+/** The searched ground of one polygon: all the searchers' strips cut to the polygon; null when nothing counted. */
+export function coverageArea(polygon: Polygon, routes: readonly CoverageRoute[]): GeoPolygon | MultiPolygon | null {
+  return cutToPolygon(polygon, searchedArea(routes));
+}
+
+/**
+ * Coverage Estimate of a polygon from the searched ground, in whole percent (UC-S02, decisions 11, 39, 41, 57, 72, 101):
+ * the searched ground inside the polygon divided by the polygon's area; capped at 100 and rounded down.
+ */
+export function coveragePercentOfArea(polygon: Polygon, area: SearchedArea | null): number {
+  const inside = cutToPolygon(polygon, area);
   if (!inside) return 0;
   const polygonArea = areaSquareMeters(polygon);
   if (polygonArea <= 0) return 0;
   const ratio = turfArea({ type: 'Feature', properties: {}, geometry: inside }) / polygonArea;
   return Math.min(100, Math.floor(ratio * 100 + 1e-6));
+}
+
+/**
+ * Coverage Estimate of one polygon, in whole percent, from the routes of the searchers. Segments outside Searching,
+ * outside the polygon, paused, without a usable GPS, with a long gap or an impossible speed do not count.
+ */
+export function coveragePercent(polygon: Polygon, routes: readonly CoverageRoute[]): number {
+  return coveragePercentOfArea(polygon, searchedArea(routes));
 }
