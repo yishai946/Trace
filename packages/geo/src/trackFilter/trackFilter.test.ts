@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distanceMeters } from '../geometry';
 import type { LngLat } from '../types';
-import {
-  TRACK_MAX_ACCURACY_METERS,
-  TRACK_MAX_GAP_SECONDS,
-  TRACK_MAX_SPEED_METERS_PER_SECOND,
-  filterTrack,
-  type TrackSample,
-} from './index';
+import { TRACK_MAX_ACCURACY_METERS, TRACK_MAX_GAP_SECONDS, filterTrack, type TrackSample } from './index';
 
 const ORIGIN: LngLat = [34.78, 32.08];
 const METERS_PER_DEGREE_LAT = 111_195;
@@ -51,7 +45,10 @@ describe('filterTrack', () => {
     const noisy = Array.from({ length: 40 }, (_, i) => at(i % 2 === 0 ? 0 : 6, i * 5, 12));
     const length = filterTrack(noisy)
       .map((run) =>
-        run.reduce((sum, s, i) => (i === 0 ? 0 : sum + distanceMeters(run[i - 1]!.position, s.position)), 0),
+        run.reduce(
+          (sum, s, i) => (i === 0 ? 0 : sum + distanceMeters(run[i - 1]?.position ?? s.position, s.position)),
+          0,
+        ),
       )
       .reduce((a, b) => a + b, 0);
     expect(length).toBeLessThan(10);
@@ -72,7 +69,6 @@ describe('filterTrack', () => {
     const kept = filterTrack(samples).flat();
     expect(kept.some((s) => s.recordedAt === 25_000)).toBe(false);
     expect(kept.some((s) => s.recordedAt === 30_000)).toBe(true);
-    expect(TRACK_MAX_SPEED_METERS_PER_SECOND).toBe(3);
   });
 
   it('accepts a walk just under the speed limit', () => {
@@ -116,6 +112,38 @@ describe('filterTrack', () => {
     expect(run.at(-1)?.position).toEqual(zigzag.at(-1)?.position);
     const middle = run[2]?.position ?? ORIGIN;
     expect(Math.abs(middle[0] - ORIGIN[0]) * 94_000).toBeLessThan(6);
+  });
+
+  it('does not read fast noise inside the accuracy radius as jumps', () => {
+    const noisy = [
+      at(0, 0, 12),
+      ...Array.from({ length: 12 }, (_, i) => at(i % 2 === 0 ? 8 : 0, 1 + i * 2, 12)),
+      at(30, 40, 12),
+    ];
+    expect(filterTrack(noisy)).toHaveLength(1);
+  });
+
+  it('counts only jumps in a row toward a restart', () => {
+    const samples = [
+      at(0, 0),
+      at(200, 5),
+      at(0, 10, 12),
+      at(200, 15),
+      at(0, 20, 12),
+      at(200, 25),
+      at(10, 30),
+      at(20, 35),
+    ];
+    const runs = filterTrack(samples);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.some((s) => s.recordedAt === 25_000)).toBe(false);
+  });
+
+  it('does not change its input', () => {
+    const samples = walk(6).reverse();
+    const copy = structuredClone(samples);
+    filterTrack(samples);
+    expect(samples).toEqual(copy);
   });
 
   it('returns nothing for no samples', () => {

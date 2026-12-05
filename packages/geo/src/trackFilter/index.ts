@@ -67,13 +67,21 @@ export function filterTrack<T extends TrackSample>(samples: readonly T[]): T[][]
     }
     const seconds = (sample.recordedAt - last.recordedAt) / 1000;
     if (seconds <= 0) continue;
-    if (seconds > TRACK_MAX_GAP_SECONDS || (isJump(last, sample) && jumps + 1 >= JUMPS_BEFORE_RESTART)) {
+    if (seconds > TRACK_MAX_GAP_SECONDS) {
       run = [sample];
       runs.push(run);
       jumps = 0;
+    } else if (isWithinAccuracy(last, sample)) {
+      // Noise around a standing searcher is not movement, and not a jump either, however fast it looks.
+      jumps = 0;
     } else if (isJump(last, sample)) {
       jumps += 1;
-    } else if (!isWithinAccuracy(last, sample)) {
+      if (jumps >= JUMPS_BEFORE_RESTART) {
+        run = [sample];
+        runs.push(run);
+        jumps = 0;
+      }
+    } else {
       run.push(sample);
       jumps = 0;
     }
