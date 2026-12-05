@@ -15,7 +15,8 @@ export function changes(subject) {
   return Object.fromEntries(
     ['title', 'body']
       .filter((field) => subject[field] && stripAttribution(subject[field]) !== subject[field])
-      .map((field) => [field, stripAttribution(subject[field])]),
+      // GitHub refuses an empty comment or review.
+      .map((field) => [field, stripAttribution(subject[field]) || '(removed)']),
   );
 }
 

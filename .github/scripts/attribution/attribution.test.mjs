@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { stripAttribution } from './index.mjs';
 
 test('removes trailers, footers and session links', () => {
@@ -51,4 +56,11 @@ test('stays fast on hostile whitespace', { timeout: 2000 }, () => {
   const started = Date.now();
   stripAttribution(`Claude-Session: 1\n${'\n '.repeat(5000)}x${' '.repeat(50000)}y`);
   assert.ok(Date.now() - started < 2000);
+});
+
+test('the commit-msg mode cleans the message file', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'msg-')), 'COMMIT_EDITMSG');
+  writeFileSync(file, 'fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n');
+  execFileSync(process.execPath, [fileURLToPath(new URL('./index.mjs', import.meta.url)), '--fix', file]);
+  assert.equal(readFileSync(file, 'utf8'), 'fix: x\n');
 });

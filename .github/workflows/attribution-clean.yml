@@ -1,5 +1,4 @@
-# Removes Claude attribution from issues and comments as they are written. GitHub runs these events from the default
-# branch only, so they take effect once this file is on main; review comments run from the Pull Request's branch.
+# Removes Claude attribution from issues, comments and reviews as they are written.
 name: Clean attribution
 
 on:
