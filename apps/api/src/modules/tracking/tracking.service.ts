@@ -77,9 +77,12 @@ export async function recordTrackPoints(
     }
 
     // The points are not stored (decision 103): they become covered hex cells, and the newest one the last position.
+    // A point dated in the future is left out: it would become the bridge to the next batch and block every one after.
+    const latest = Date.now() + CLOCK_SKEW_MS;
+    const current = body.points.filter((p) => Date.parse(p.recordedAt) <= latest);
     const coveragePolygons = await countBatch(tx, {
       participationId: participation.id,
-      points: body.points.map((p) => ({
+      points: current.map((p) => ({
         position: p.position,
         recordedAt: Date.parse(p.recordedAt),
         accuracy: p.accuracy,
@@ -88,8 +91,6 @@ export async function recordTrackPoints(
     });
     const counted = { stored: body.points.length, duplicates: 0 };
 
-    const latest = Date.now() + CLOCK_SKEW_MS;
-    const current = body.points.filter((p) => Date.parse(p.recordedAt) <= latest);
     if (current.length === 0) {
       return {
         participantId: participation.id,

@@ -45,7 +45,8 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
       },
       preHandler: missionAccess(db, 'member'),
     },
-    (request) => listCoverageCells(db, request.params.missionId),
+    (request) =>
+      listCoverageCells(db, request.params.missionId, { withSearchers: actorOf(request).role === 'commander' }),
   );
 
   app.post(

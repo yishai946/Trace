@@ -134,8 +134,12 @@ export async function countCoveredCells(
   return rows.filter((cell) => isCellInside(grid.origin, cell, polygon)).length;
 }
 
-/** Each of the mission's polygons with its grid origin and the cells covered so far, with the searchers each had. */
-export async function listCoverageCells(db: Db, missionId: string): Promise<PolygonCoverageCells[]> {
+/** Each of the mission's polygons with its grid origin and the cells covered so far, with the searchers each had (only for the commander). */
+export async function listCoverageCells(
+  db: Db,
+  missionId: string,
+  { withSearchers }: { withSearchers: boolean },
+): Promise<PolygonCoverageCells[]> {
   const rows = await db
     .select({ id: polygons.id, geometry: asGeoJson(polygons.geometry), gridOrigin: asGeoJson(polygons.gridOrigin) })
     .from(polygons)
@@ -155,9 +159,10 @@ export async function listCoverageCells(db: Db, missionId: string): Promise<Poly
     .where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)))
     .groupBy(polygonCells.polygonId, polygonCells.q, polygonCells.r);
   const byPolygon = new Map<string, CoverageCell[]>();
-  for (const { polygonId, ...cell } of covered) {
+  for (const { polygonId, participantIds, ...cell } of covered) {
     const list = byPolygon.get(polygonId) ?? [];
-    list.push(cell);
+    // Who covered a cell is for the commander only: it would show a searcher where the others walked (decision 32).
+    list.push({ ...cell, participantIds: withSearchers ? participantIds : [] });
     byPolygon.set(polygonId, list);
   }
   return rows.map((row) => ({
