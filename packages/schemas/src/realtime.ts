@@ -10,7 +10,6 @@ import { Report } from './reports';
 import { Sighting } from './sightings';
 import { Sos } from './sos';
 import { MissionDetailField, TimelineEvent } from './timeline';
-import { TrackPoint } from './tracking';
 
 /**
  * The realtime channel (Socket.IO) between the API and both apps. A client connects with its session (Command's cookie,
@@ -68,17 +67,6 @@ const ParticipantMoved = z.object({
   searcherId: z.uuid(),
   position: LngLat,
   positionAt: IsoDateTime,
-});
-
-/**
- * New points were added to a searcher's route (UC-C10): only the points stored by that upload, oldest first. Only the
- * mission's commander gets it (decision 32).
- */
-const ParticipantTracked = z.object({
-  type: z.literal('participant.tracked'),
-  missionId: z.uuid(),
-  participantId: z.uuid(),
-  points: z.array(TrackPoint),
 });
 
 /** A searcher joined the mission (UC-F02). Only the mission's commander gets it, for the searcher pool (UC-C08). */
@@ -170,7 +158,6 @@ export const MissionEvent = z.discriminatedUnion('type', [
   RallyChanged,
   MissionUpdated,
   ParticipantMoved,
-  ParticipantTracked,
   ParticipantJoined,
   ParticipantConnectivity,
   ParticipantUpdated,

@@ -1,7 +1,7 @@
 import { ApiError, JoinedMission, Mission, OwnParticipation, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { assignments, missions, participations, trackPoints } from '../../db/schema';
+import { assignments, missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -92,7 +92,7 @@ describe('Finish Activity (UC-F15)', () => {
       payload: { points: [{ position: [35.13, 31.78], recordedAt: '2026-10-03T13:05:00+03:00', context: 'search' }] },
     });
 
-  it('ends the activity, closes the assignment, keeps the route and tells the commander', async () => {
+  it('ends the activity, closes the assignment, keeps the last position and tells the commander', async () => {
     expect((await upload()).statusCode).toBe(200);
     const res = await send();
 
@@ -106,7 +106,7 @@ describe('Finish Activity (UC-F15)', () => {
     expect(await rowOf()).toMatchObject({ status: 'ended', polygonId: null, taskStatus: null });
     const open = await ctx.db.select().from(assignments).where(eq(assignments.participationId, id));
     expect(open.every((row) => row.endedAt !== null)).toBe(true);
-    expect(await ctx.db.select().from(trackPoints)).toHaveLength(1);
+    expect((await rowOf())?.lastPositionAt).not.toBeNull();
     expect(published.filter((e) => e.type === 'participant.updated')).toMatchObject([
       { missionId: mission.id, participant: { id, status: 'ended' } },
     ]);

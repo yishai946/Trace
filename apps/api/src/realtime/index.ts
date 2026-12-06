@@ -73,11 +73,7 @@ function audienceOf(event: MissionEvent, searcherIds: readonly string[] = [], co
   // The Timeline is the commander's (UC-C19); searchers do not get it.
   if (event.type === 'timeline.recorded') return [commanderRoom(event.missionId)];
   // Positions and route points are the commander's alone (decision 32).
-  if (
-    event.type === 'participant.moved' ||
-    event.type === 'participant.tracked' ||
-    event.type === 'participant.connectivity'
-  )
+  if (event.type === 'participant.moved' || event.type === 'participant.connectivity')
     return [commanderRoom(event.missionId)];
   // Assignments go to the commander and the searcher concerned (decision 32).
   if (event.type === 'participant.updated') {

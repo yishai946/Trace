@@ -7,11 +7,11 @@ import styles from './EndedSummary.module.css';
 interface AssignmentHistoryProps {
   /** Undefined while the history loads or when it failed. */
   assignments: AssignmentRecord[] | undefined;
-  /** Opens the searcher's panel, which draws their route on the map. */
+  /** Opens the searcher's panel, which outlines the cells they covered on the map (decision 103). */
   onOpenSearcher: (participantId: string) => void;
 }
 
-/** Who searched where and when (decision 53), with a way to see each searcher's GPS route. */
+/** Who searched where and when (decision 53), with a way to see the ground each searcher covered. */
 export function AssignmentHistory({ assignments, onOpenSearcher }: AssignmentHistoryProps) {
   const withDate = spansDaysOf(
     (assignments ?? []).flatMap((a) => (a.endedAt ? [a.assignedAt, a.endedAt] : [a.assignedAt])),
@@ -20,7 +20,7 @@ export function AssignmentHistory({ assignments, onOpenSearcher }: AssignmentHis
     `${formatEventTime(a.assignedAt, withDate)} – ${a.endedAt ? formatEventTime(a.endedAt, withDate) : 'עד סוף המסע'}`;
   return (
     <section className={styles.section} aria-label="היסטוריית שיבוץ">
-      <p className={styles.label}>היסטוריית שיבוץ ומסלולים</p>
+      <p className={styles.label}>היסטוריית שיבוץ וכיסוי</p>
       {!assignments ? (
         <p className={styles.note}>הנתונים אינם זמינים כרגע.</p>
       ) : assignments.length === 0 ? (
@@ -36,10 +36,10 @@ export function AssignmentHistory({ assignments, onOpenSearcher }: AssignmentHis
               </span>
               <Button
                 variant="secondary"
-                aria-label={`מסלול ${a.name}, ${a.polygonName}`}
+                aria-label={`שטח שכוסה ${a.name}, ${a.polygonName}`}
                 onPress={() => onOpenSearcher(a.participantId)}
               >
-                מסלול
+                שטח שכוסה
               </Button>
             </li>
           ))}

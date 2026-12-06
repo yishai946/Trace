@@ -13,9 +13,9 @@ const searcher: Participant = {
 
 const props = {
   polygonName: 'ואדי צפוני',
-  routeMeters: 3800,
-  routeFailed: false,
-  onRetryRoute: vi.fn(),
+  coveredSquareMeters: 3800,
+  coverageFailed: false,
+  onRetryCoverage: vi.fn(),
   onClose: vi.fn(),
 };
 
@@ -29,7 +29,7 @@ describe('SearcherPanel', () => {
     expect(field('מיקום נוכחי').getByText('31.7471, 35.0166')).toBeTruthy();
     expect(field('פוליגון').getByText('ואדי צפוני')).toBeTruthy();
     expect(field('סטטוס').getByText('בחיפוש')).toBeTruthy();
-    expect(field('מסלול').getByText('3.8 ק״מ')).toBeTruthy();
+    expect(field('שטח שכוסה').getByText('3.8 דונם')).toBeTruthy();
     expect(field('עדכון אחרון').getByText('16:58')).toBeTruthy();
     expect(field('קישוריות').getByText('מקוון')).toBeTruthy();
     expect(field('סוללה').getByText('77%')).toBeTruthy();
@@ -37,18 +37,18 @@ describe('SearcherPanel', () => {
 
   it('shows a searcher with no report yet without inventing values', () => {
     const fresh = { ...searcher, position: null, positionAt: null, lastUpdateAt: null, battery: null, offline: true };
-    render(<SearcherPanel searcher={fresh} {...props} polygonName={null} routeMeters={0} />);
+    render(<SearcherPanel searcher={fresh} {...props} polygonName={null} coveredSquareMeters={0} />);
     expect(field('מיקום נוכחי').getByText('אין עדיין')).toBeTruthy();
     expect(field('פוליגון').getByText('—')).toBeTruthy();
     expect(field('עדכון אחרון').getByText('אין עדיין')).toBeTruthy();
     expect(field('קישוריות').getByText('לא מקוון')).toBeTruthy();
     expect(field('סוללה').getByText('לא דווחה')).toBeTruthy();
-    expect(field('מסלול').getByText('אין עדיין')).toBeTruthy();
+    expect(field('שטח שכוסה').getByText('אין עדיין')).toBeTruthy();
   });
 
-  it('shows meters for a short route', () => {
-    render(<SearcherPanel searcher={searcher} {...props} routeMeters={420} />);
-    expect(field('מסלול').getByText('420 מ׳')).toBeTruthy();
+  it('shows square meters for a small area', () => {
+    render(<SearcherPanel searcher={searcher} {...props} coveredSquareMeters={420} />);
+    expect(field('שטח שכוסה').getByText('420 מ״ר')).toBeTruthy();
   });
 
   it('says when GPS is unavailable', () => {
@@ -57,12 +57,12 @@ describe('SearcherPanel', () => {
     expect(screen.getByRole('status').textContent).toContain('GPS לא זמין מאז 16:50');
   });
 
-  it('shows the route loading and failing, and retries', () => {
-    const { rerender } = render(<SearcherPanel searcher={searcher} {...props} routeMeters={null} />);
-    expect(field('מסלול').getByText('טוען…')).toBeTruthy();
-    rerender(<SearcherPanel searcher={searcher} {...props} routeMeters={null} routeFailed />);
+  it('shows the covered area loading and failing, and retries', () => {
+    const { rerender } = render(<SearcherPanel searcher={searcher} {...props} coveredSquareMeters={null} />);
+    expect(field('שטח שכוסה').getByText('טוען…')).toBeTruthy();
+    rerender(<SearcherPanel searcher={searcher} {...props} coveredSquareMeters={null} coverageFailed />);
     fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
-    expect(props.onRetryRoute).toHaveBeenCalledOnce();
+    expect(props.onRetryCoverage).toHaveBeenCalledOnce();
   });
 
   it('calls the searcher and closes', () => {

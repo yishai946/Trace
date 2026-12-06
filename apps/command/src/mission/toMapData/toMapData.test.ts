@@ -50,18 +50,6 @@ describe('toMapData', () => {
     expect(state({ offline: true, gpsUnavailableSince: '2026-10-03T12:01:00.000Z' })).toBe('offline');
   });
 
-  it('draws the route of the searcher whose panel is open', () => {
-    const positions: [number, number][] = [
-      [35.1, 31.7],
-      [35.2, 31.8],
-    ];
-    const id = participants[0]?.id;
-    expect(toMapData({ ...base, route: { participantId: id ?? '', positions } }).tracks).toEqual([
-      { unitId: id, status: 'active', positions },
-    ]);
-    expect(toMapData(base).tracks).toEqual([]);
-  });
-
   it('marks the selected polygon and hides the one being reshaped', () => {
     const data = toMapData({ ...base, selectedPolygonId: polygonA.id, editingPolygonId: polygonB.id });
     expect(data.polygons.map((p) => [p.name, p.selected])).toEqual([['ואדי צפוני', true]]);
@@ -130,22 +118,6 @@ describe('toMapData', () => {
         ],
       },
     ]);
-  });
-
-  it("keeps the opened searcher's route once, even when every route is drawn", () => {
-    const [dana] = participants;
-    const positions: [number, number][] = [
-      [35.1, 31.7],
-      [35.2, 31.8],
-    ];
-    const data = toMapData({
-      ...base,
-      tracks: [{ unitId: dana!.id, status: 'active', positions }],
-      route: { participantId: dana!.id, positions },
-    });
-    expect(data.tracks).toHaveLength(1);
-    const alone = toMapData({ ...base, route: { participantId: 'x', positions } });
-    expect(alone.tracks).toEqual([{ unitId: 'x', status: 'active', positions }]);
   });
 
   it('passes the covered cells and the grid through', () => {

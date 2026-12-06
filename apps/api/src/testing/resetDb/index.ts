@@ -20,7 +20,7 @@ export async function resetDb(db: Db) {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await db.execute(
-        sql`truncate missions, lkp_points, sightings, messages, message_recipients, sos_alerts, sos_alert_recipients, timeline_events, track_points, assignments, polygons, searchers, participations, push_tokens, users, sessions, accounts, verifications, otp_requests restart identity cascade`,
+        sql`truncate missions, lkp_points, sightings, messages, message_recipients, sos_alerts, sos_alert_recipients, timeline_events, assignments, polygons, searchers, participations, push_tokens, users, sessions, accounts, verifications, otp_requests restart identity cascade`,
       );
       return;
     } catch (error) {

@@ -7,8 +7,9 @@ import {
 } from '@trace/schemas';
 import type { Polygon } from 'geojson';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
-import { assignments, polygonCells, polygonCoverage, polygons } from '../../db/schema';
+import { eq, sql } from 'drizzle-orm';
+import { assignments, participations, polygonCells } from '../../db/schema';
+import { convertLegacyTracks } from '../../db/legacyTracks';
 import {
   addParticipant,
   createTestApp,
@@ -185,7 +186,7 @@ describe('Coverage cells (UC-S02)', () => {
     expect(entry?.cells.every((c) => c.visitors === 2)).toBe(true);
   });
 
-  it('counts a batch that arrives late, dated before the last one, without a duplicate cell', async () => {
+  it('counts a batch that arrives late on its own, without a duplicate cell', async () => {
     const first = await addSearcher(1);
     const points = walk(31.78001, 16);
     await upload(first, points.slice(8));
@@ -198,7 +199,10 @@ describe('Coverage cells (UC-S02)', () => {
     const wholeCells = (await ctx.db.select().from(polygonCells)).filter(
       (c) => c.participationId === whole.participationId,
     );
-    expect(rows.length).toBe(wholeCells.length);
+    // No route is stored, so only the one step joining the late batch to the rest is missing (decision 103).
+    const wholeKeys = new Set(wholeCells.map((c) => `${c.q},${c.r}`));
+    expect(rows.every((c) => wholeKeys.has(`${c.q},${c.r}`))).toBe(true);
+    expect(rows.length).toBeGreaterThanOrEqual(wholeCells.length - 3);
   });
 
   it('ignores points recorded before the searcher was assigned', async () => {
@@ -212,16 +216,71 @@ describe('Coverage cells (UC-S02)', () => {
     expect((await cells())[0]?.cells).toEqual([]);
   });
 
-  it('counts again from the stored points when the polygon was counted before cells existed', async () => {
+  it('names the searchers of each cell, so each keeps their own covered area', async () => {
+    const first = await addSearcher(1);
+    const second = await addSearcher(2);
+    await upload(first, walk(31.78001, 12));
+    await upload(second, walk(31.78001, 12));
+
+    const shared = (await cells())[0]?.cells.find((c) => c.visitors === 2);
+    expect(shared?.participantIds).toEqual([first.participationId, second.participationId].sort());
+  });
+
+  it('does not tell a searcher who covered each cell (decision 32)', async () => {
     const first = await addSearcher(1);
     await upload(first, walk(31.78001, 12));
-    const expected = await coverage();
-    await ctx.db.delete(polygonCells);
-    await ctx.db.update(polygonCoverage).set({ cellsCounted: false }).where(eq(polygonCoverage.polygonId, polygonId));
-    await ctx.db.update(polygons).set({ coverage: 1 }).where(eq(polygons.id, polygonId));
-    await upload(first, walk(31.78001, 12, { start: 600 }));
 
-    expect(await coverage()).toBe(expected);
+    const res = await injectAs(ctx, first)({ method: 'GET', url: `/api/missions/${missionId}/coverage-cells` });
+    const [entry] = PolygonCoverageCellsList.parse(res.json());
+    expect(entry?.cells.length).toBeGreaterThan(0);
+    expect(entry?.cells.every((c) => c.participantIds.length === 0 && c.visitors === 1)).toBe(true);
+  });
+
+  it('does not continue the next batch from a point dated in the future', async () => {
+    const first = await addSearcher(1);
+    const points = walk(31.78001, 8);
+    // An hour ahead: kept, the next batch (dated before it) would not join the walk until that hour passed.
+    const future = walk(31.78001, 1).map((p) => ({ ...p, recordedAt: new Date(Date.now() + 3_600_000).toISOString() }));
+    await upload(first, [...points, ...future]);
+
+    const [row] = await ctx.db
+      .select({ sample: participations.coverageSample })
+      .from(participations)
+      .where(eq(participations.id, first.participationId));
+    expect(row?.sample?.recordedAt).toBe(Date.parse(points.at(-1)?.recordedAt ?? ''));
+  });
+
+  it('turns routes stored before decision 103 into the same cells, then drops them', async () => {
+    const stored = await addSearcher(1);
+    const live = await addSearcher(2);
+    const points = walk(31.78001, 16);
+    await ctx.db.execute(sql`create table track_points (
+      id bigserial primary key,
+      participation_id uuid not null,
+      position geometry(Point, 4326) not null,
+      recorded_at timestamptz not null,
+      accuracy double precision,
+      context track_context not null
+    )`);
+    for (const p of points) {
+      await ctx.db.execute(sql`insert into track_points (participation_id, position, recorded_at, accuracy, context)
+        values (${stored.participationId}, ST_SetSRID(ST_MakePoint(${p.position[0]}, ${p.position[1]}), 4326),
+          ${p.recordedAt}, ${p.accuracy ?? null}, ${p.context})`);
+    }
+    expect(await convertLegacyTracks(ctx.db)).toBe(1);
+    await upload(live, points);
+
+    const keys = async (id: string) =>
+      (await ctx.db.select().from(polygonCells).where(eq(polygonCells.participationId, id)))
+        .map((c) => `${c.q},${c.r}`)
+        .sort();
+    expect(await keys(stored.participationId)).toEqual(await keys(live.participationId));
+    expect(await coverage()).toBeGreaterThan(0);
+    const [table] = await ctx.db.execute<{ found: string | null }>(
+      sql`select to_regclass('track_points')::text as found`,
+    );
+    expect(table?.found).toBeNull();
+    expect(await convertLegacyTracks(ctx.db)).toBe(0);
   });
 
   it('answers 404 for a mission the caller is not in', async () => {

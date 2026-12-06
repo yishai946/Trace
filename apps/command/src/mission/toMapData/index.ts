@@ -1,13 +1,6 @@
 import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
 import { TRACK_MAX_GAP_SECONDS, type LngLat } from '@trace/geo';
-import {
-  emptyMissionMapData,
-  type MapCoverage,
-  type MapGrid,
-  type MapTrack,
-  type MapUnit,
-  type MissionMapData,
-} from '@trace/map';
+import { emptyMissionMapData, type MapCoverage, type MapGrid, type MapUnit, type MissionMapData } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { timeLabel } from '../timeLabel';
 
@@ -24,10 +17,7 @@ interface MapDataSource {
   selectedPolygonId: string | null;
   /** The polygon being reshaped is drawn by the editor, so the overlay hides it. */
   editingPolygonId: string | null;
-  /** The route of the searcher whose panel is open (UC-C10); drawn on the map. */
-  route?: { participantId: string; positions: LngLat[] } | null;
-  /** Every searcher's route in the color of their polygon, and the covered cells in each polygon (UC-S02). */
-  tracks?: MapTrack[];
+  /** The covered cells in each polygon (UC-S02); no route is drawn since decision 103. */
   coverage?: MapCoverage[];
   /** The hex grid of each polygon, faint when zoomed in. */
   grid?: MapGrid[];
@@ -60,8 +50,6 @@ export function toMapData({
   lkps,
   selectedPolygonId,
   editingPolygonId,
-  route = null,
-  tracks = [],
   coverage = [],
   grid = [],
 }: MapDataSource): MissionMapData {
@@ -84,10 +72,6 @@ export function toMapData({
         ? [{ id: p.id, callsign: p.callsign, state: unitState(p), position: p.position }]
         : [],
     ),
-    tracks:
-      route && !tracks.some((t) => t.unitId === route.participantId)
-        ? [...tracks, { unitId: route.participantId, status: 'active', positions: route.positions }]
-        : tracks,
     coverage,
     grid,
     lkp: mission.lkp

@@ -31,7 +31,7 @@ export function EndConfirm({
             <Heading slot="title" className={styles.confirmTitle}>
               לסיים את ההשתתפות של {participant.name}?
             </Heading>
-            <p className={styles.meta}>המשימה הפעילה תסתיים והמסלול יישמר. המחפש יוכל להצטרף שוב.</p>
+            <p className={styles.meta}>המשימה הפעילה תסתיים והשטח שכיסה יישמר. המחפש יוכל להצטרף שוב.</p>
             <span className={styles.actions}>
               <Button size="sm" onPress={() => onOpenChange(false)}>
                 ביטול

@@ -6,9 +6,6 @@ import { mission } from '../../mission/fixtures';
 import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
 
 vi.mock('../../mission/missionQueries', () => ({
-  missionKeys: { assignments: (id: string) => ['assignments', id] },
-  useAssignments: () => ({ data: [] }),
-  useParticipantTracks: () => [],
   useCoverageCells: () => ({ data: [] }),
 }));
 
@@ -22,7 +19,7 @@ const input = {
   sos: [],
   selectedPolygonId: null,
   editingPolygonId: null,
-  route: null,
+  focusSearcherId: null,
 };
 
 const wrapper = ({ children }: { children: ReactNode }) => (

@@ -22,11 +22,10 @@ describe('verify', () => {
     expect(verifyAck([message('critical', 'acknowledged')], 4).ok).toBe(true);
     expect(verifyAck([message('normal', 'read')], 4).ok).toBe(true);
   });
-  it('needs a position and route points', () => {
+  it('needs a last position', () => {
     const p = (position: object | null) => ({ callsign: 4, position }) as Participant;
-    expect(verifyLocation(p(null), 3).ok).toBe(false);
-    expect(verifyLocation(p({}), 0).ok).toBe(false);
-    expect(verifyLocation(p({}), 3).ok).toBe(true);
+    expect(verifyLocation(p(null)).ok).toBe(false);
+    expect(verifyLocation(p({})).ok).toBe(true);
   });
   it('counts a sighting from a searcher, not from the commander', () => {
     const sighting = (role: string) => ({ reportedBy: { role, callsign: role === 'searcher' ? 4 : null } }) as Sighting;

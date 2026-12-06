@@ -25,13 +25,6 @@ export interface MapUnit {
   position: LngLat;
 }
 
-export interface MapTrack {
-  unitId: string;
-  /** The status of the searcher's polygon: the route is drawn in that polygon's color. */
-  status: PolygonStatus;
-  positions: LngLat[];
-}
-
 /** One covered hex cell: its closed ring, and how many different searchers covered it (the heat). */
 export interface MapCoverageCell {
   ring: LngLat[];
@@ -88,7 +81,6 @@ export interface MapSos {
 export interface MissionMapData {
   polygons: MapPolygon[];
   units: MapUnit[];
-  tracks: MapTrack[];
   coverage: MapCoverage[];
   grid: MapGrid[];
   lkp: MapPoint | null;
@@ -97,12 +89,13 @@ export interface MissionMapData {
   rally: LngLat | null;
   reports: MapReport[];
   sos: MapSos[];
+  /** The cells one searcher covered, outlined over the rest: their searched ground, in place of a route. */
+  focus?: LngLat[][];
 }
 
 export const emptyMissionMapData: MissionMapData = {
   polygons: [],
   units: [],
-  tracks: [],
   coverage: [],
   grid: [],
   lkp: null,
@@ -115,9 +108,9 @@ export const emptyMissionMapData: MissionMapData = {
 
 export const SOURCE = {
   polygons: 'trace-polygons',
-  tracks: 'trace-tracks',
   coverage: 'trace-coverage',
   coverageCoarse: 'trace-coverage-coarse',
+  coverageFocus: 'trace-coverage-focus',
   grid: 'trace-grid',
   units: 'trace-units',
   lkp: 'trace-lkp',
@@ -186,6 +179,18 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
         })),
       ),
     ),
+  [SOURCE.coverageFocus]: ({ focus = [] }) =>
+    collection(
+      focus.length === 0
+        ? []
+        : [
+            {
+              type: 'Feature',
+              geometry: { type: 'MultiPolygon', coordinates: focus.map((ring) => [ring]) },
+              properties: {},
+            },
+          ],
+    ),
   [SOURCE.grid]: (data) =>
     collection(
       data.grid.map((g): Feature => ({
@@ -193,16 +198,6 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
         geometry: { type: 'MultiPolygon', coordinates: g.rings.map((ring) => [ring]) },
         properties: { polygonId: g.polygonId },
       })),
-    ),
-  [SOURCE.tracks]: (data) =>
-    collection(
-      data.tracks
-        .filter((t) => t.positions.length > 1)
-        .map((t) => ({
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: t.positions },
-          properties: { unitId: t.unitId, status: t.status },
-        })),
     ),
   [SOURCE.units]: (data) =>
     collection(
@@ -247,9 +242,9 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
 /** The field of the mission data each overlay source is built from. */
 const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.polygons]: 'polygons',
-  [SOURCE.tracks]: 'tracks',
   [SOURCE.coverage]: 'coverage',
   [SOURCE.coverageCoarse]: 'coverage',
+  [SOURCE.coverageFocus]: 'focus',
   [SOURCE.grid]: 'grid',
   [SOURCE.units]: 'units',
   [SOURCE.lkp]: 'lkp',
@@ -267,9 +262,9 @@ const SOURCE_IDS = Object.values(SOURCE);
 export function toMissionSources(data: MissionMapData): Record<SourceId, FeatureCollection> {
   return {
     [SOURCE.polygons]: BUILDERS[SOURCE.polygons](data),
-    [SOURCE.tracks]: BUILDERS[SOURCE.tracks](data),
     [SOURCE.coverage]: BUILDERS[SOURCE.coverage](data),
     [SOURCE.coverageCoarse]: BUILDERS[SOURCE.coverageCoarse](data),
+    [SOURCE.coverageFocus]: BUILDERS[SOURCE.coverageFocus](data),
     [SOURCE.grid]: BUILDERS[SOURCE.grid](data),
     [SOURCE.units]: BUILDERS[SOURCE.units](data),
     [SOURCE.lkp]: BUILDERS[SOURCE.lkp](data),
