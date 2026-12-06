@@ -2,17 +2,30 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-compone
 import styles from './AddMenu.module.css';
 
 interface AddMenuProps {
+  /** Starts drawing a search area (free-hand by default). Without it that item is disabled. */
+  onSearchArea?: () => void;
   /** Starts adding a sighting. Without it that item is disabled: offline, or an ended mission. */
   onSighting?: () => void;
   /** Starts adding a sighting that becomes the last-seen point (LKP). */
   onLastSeen?: () => void;
+  /** Starts measuring a distance on the map. */
+  onMeasure?: () => void;
 }
 
+const ICONS = {
+  searchArea: 'M5 6l7-3 8 5-2 10-11 2-3-8z',
+  sighting: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  lastSeen: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  measure: 'M3 15l12-12 6 6-12 12zM8 10l2 2M11 7l2 2M5 13l2 2',
+} as const;
+
 /** The floating "+" at the corner of the map: a menu of what the commander can put on it (UC-C04). */
-export function AddMenu({ onSighting, onLastSeen }: AddMenuProps) {
-  const actions = [
+export function AddMenu({ onSearchArea, onSighting, onLastSeen, onMeasure }: AddMenuProps) {
+  const actions: { id: keyof typeof ICONS; label: string; run: (() => void) | undefined }[] = [
+    { id: 'searchArea', label: 'הוסף אזור חיפוש', run: onSearchArea },
     { id: 'sighting', label: 'תצפית חדשה', run: onSighting },
     { id: 'lastSeen', label: 'נקודה אחרונה שנראה חדשה', run: onLastSeen },
+    { id: 'measure', label: 'מדידת מרחק', run: onMeasure },
   ];
   return (
     <MenuTrigger>
@@ -29,6 +42,16 @@ export function AddMenu({ onSighting, onLastSeen }: AddMenuProps) {
         >
           {actions.map((action) => (
             <MenuItem key={action.id} id={action.id} className={styles.item} isDisabled={!action.run}>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              >
+                <path d={ICONS[action.id]} />
+              </svg>
               {action.label}
             </MenuItem>
           ))}

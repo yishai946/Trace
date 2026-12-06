@@ -2,52 +2,55 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MapToolbar } from '.';
 
-const base = {
-  tool: 'select' as const,
-  onToolChange: vi.fn(),
-  terrain: { hillshade: true, contours: true, terrain3d: false },
-  onTerrainChange: vi.fn(),
-};
-
 describe('MapToolbar', () => {
-  it('has no add-sighting tool: adding is done from the map "+" menu', () => {
-    render(<MapToolbar {...base} />);
-    expect(screen.queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
+  it('is not shown when no area is being created', () => {
+    const { container } = render(<MapToolbar tool="select" onToolChange={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('keeps selection, drawing and the terrain layers', () => {
-    render(<MapToolbar {...base} />);
-    for (const name of ['בחירה', 'ציור פוליגון', 'הצללת תבליט', 'קווי גובה', 'תלת-ממד']) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  it('while measuring offers only cancel, so a touch user can leave', () => {
+    const onToolChange = vi.fn();
+    render(<MapToolbar tool="measure" onToolChange={onToolChange} />);
+    expect(screen.queryByRole('button', { name: 'ציור חופשי' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onToolChange).toHaveBeenCalledWith('select');
+  });
+
+  it('offers freehand, rectangle and circle drawing, with the current one pressed', () => {
+    render(<MapToolbar tool="polygon" onToolChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'ציור חופשי' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'ציור מריבוע' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'ציור מעיגול' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('has no selection, measuring or terrain tools: they live elsewhere', () => {
+    render(<MapToolbar tool="polygon" onToolChange={vi.fn()} />);
+    for (const name of ['בחירה', 'מדידת מרחק', 'הצללת תבליט', 'קווי גובה', 'תלת-ממד']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
     }
   });
-});
 
-describe('MapToolbar shape and measure tools', () => {
   it.each([
-    ['מלבן', 'rectangle'],
-    ['עיגול', 'circle'],
-    ['מדידת מרחק', 'measure'],
-  ] as const)('%s selects its tool and a second press returns to selection', (name, tool) => {
+    ['ציור מריבוע', 'rectangle'],
+    ['ציור מעיגול', 'circle'],
+  ] as const)('%s switches the drawing mode', (name, tool) => {
     const onToolChange = vi.fn();
-    const { rerender } = render(<MapToolbar {...base} onToolChange={onToolChange} />);
+    render(<MapToolbar tool="polygon" onToolChange={onToolChange} />);
     fireEvent.click(screen.getByRole('button', { name }));
-    expect(onToolChange).toHaveBeenLastCalledWith(tool);
-    rerender(<MapToolbar {...base} tool={tool} onToolChange={onToolChange} />);
-    expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name }));
-    expect(onToolChange).toHaveBeenLastCalledWith('select');
+    expect(onToolChange).toHaveBeenCalledWith(tool);
   });
 
-  it('turns the shapes off with drawing, but keeps measuring', () => {
-    render(<MapToolbar {...base} drawingDisabled />);
-    expect(screen.getByRole('button', { name: 'מלבן' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'עיגול' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'מדידת מרחק' }).hasAttribute('disabled')).toBe(false);
+  it('keeps the drawing mode when the pressed one is pressed again', () => {
+    const onToolChange = vi.fn();
+    render(<MapToolbar tool="circle" onToolChange={onToolChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'ציור מעיגול' }));
+    expect(onToolChange).not.toHaveBeenCalledWith('select');
   });
 
-  it('turns measuring off when it is not possible', () => {
-    render(<MapToolbar {...base} measureDisabled />);
-    expect(screen.getByRole('button', { name: 'מדידת מרחק' }).hasAttribute('disabled')).toBe(true);
+  it('cancel returns to the normal mode', () => {
+    const onToolChange = vi.fn();
+    render(<MapToolbar tool="rectangle" onToolChange={onToolChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onToolChange).toHaveBeenCalledWith('select');
   });
 });

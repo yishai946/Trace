@@ -47,6 +47,9 @@
 }
 
 .item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding-block: var(--space-3);
   padding-inline: var(--space-5);
   border-radius: var(--radius-sm);
@@ -62,4 +65,17 @@
 .item[data-disabled] {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
+}
+
+.item svg {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .item {
+    min-height: var(--touch-target);
+  }
 }

@@ -123,3 +123,36 @@
 .name {
   font: var(--text-meta);
 }
+
+.dialog .group + .group {
+  margin-top: var(--space-5);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  color: var(--ink);
+  font: var(--text-body);
+  cursor: pointer;
+  outline: none;
+}
+
+.box {
+  width: var(--space-6);
+  height: var(--space-6);
+  border: var(--stroke-strong) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+
+.check[data-selected] .box {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.check[data-focus-visible] .box {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
