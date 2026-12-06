@@ -111,11 +111,13 @@ describe('SosPage', () => {
   it('says when no SOS was ever sent', () => {
     renderPage({ sos: [] });
     expect(screen.getByText('אין קריאות SOS במסע')).toBeTruthy();
+    expect(screen.queryByText('אין קריאות SOS פעילות.')).toBeNull();
   });
 
-  it('says there is no active SOS when only closed ones remain', () => {
+  it('shows only the header count and the history when no SOS is active', () => {
     renderPage({ sos: [sosClosed] });
-    expect(screen.getByText('אין קריאות SOS פעילות.')).toBeTruthy();
+    expect(screen.queryByText('אין קריאות SOS פעילות.')).toBeNull();
+    expect(screen.getByText(/0 פעילות, 1 סגורות/)).toBeTruthy();
     expect(screen.getByRole('region', { name: /היסטוריית SOS/ })).toBeTruthy();
   });
 

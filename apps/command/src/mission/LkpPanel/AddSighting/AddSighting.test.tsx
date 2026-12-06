@@ -47,12 +47,15 @@ describe('AddSighting', () => {
     expect(h.onCancel).toHaveBeenCalledOnce();
   });
 
-  it('says the sighting becomes the last-seen point when added from the "+" menu', () => {
-    renderFlow({ position: spot, asLkp: true });
-    expect(screen.getByRole('form', { name: 'נקודה אחרונה שנראה חדשה' })).toBeTruthy();
+  it('offers a switch to suggest the sighting as the last-seen point and passes it on save', () => {
+    const h = renderFlow({ position: spot });
     next();
+    expect(screen.queryByText(/התצפית תהפוך לנקודה האחרונה שנראה/)).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'הצע כנקודה אחרונה' }));
     expect(screen.getByText(/התצפית תהפוך לנקודה האחרונה שנראה/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'שמור כנקודה אחרונה שנראה' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'אני' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
+    expect(h.onSubmit).toHaveBeenCalledWith(expect.anything(), true);
   });
 
   it('keeps save off until a source is chosen', () => {

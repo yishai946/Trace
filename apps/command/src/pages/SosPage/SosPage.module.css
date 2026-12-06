@@ -56,8 +56,7 @@
   overflow-y: auto;
 }
 
-.empty,
-.quiet {
+.empty {
   margin: 0;
   padding: var(--space-7);
   color: var(--ink-muted);

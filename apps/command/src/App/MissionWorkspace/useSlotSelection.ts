@@ -26,13 +26,13 @@ export function useSlotSelection({ polygon, sighting, onOpenReport, onSelectSear
   };
   const toggleAddSighting = () => {
     if (sighting.adding) return sighting.cancelAdd();
-    startAddSighting(false);
+    startAddSighting();
   };
-  /** Opens the add form from the "+" menu; `asLkp` makes the saved sighting the last-seen point. */
-  const startAddSighting = (asLkp: boolean) => {
+  /** Opens the add form from the "+" menu. */
+  const startAddSighting = () => {
     polygon.select(null);
     onSelectSearcher(null);
-    sighting.startAdd(asLkp);
+    sighting.startAdd();
   };
   const selectPoint = (target: PointTarget) => {
     if (target.kind === 'report') return onOpenReport(target.id);

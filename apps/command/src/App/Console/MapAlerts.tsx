@@ -30,7 +30,7 @@ export function MapAlerts({
         polygons: data.polygons.data ?? [],
         missionEnded: isMissionEnded(mission.status),
       })}
-      onOpenSearcher={nav.setSelectedSearcherId}
+      onOpenSearcher={nav.openSearcher}
       onOpenReport={nav.openReport}
       onFinish={canEndMissionLocated(mission.status) ? nav.openControl : undefined}
       onOpenSos={nav.openSos}

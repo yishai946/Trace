@@ -8,17 +8,15 @@ const base = {
 };
 
 describe('addActions', () => {
-  it('starts a plain sighting or one that becomes the last-seen point', () => {
+  it('starts a sighting; the last-seen switch lives in its form', () => {
     const startAddSighting = vi.fn();
-    const actions = addActions({ ...base, startAddSighting });
-    actions.onSighting?.();
-    actions.onLastSeen?.();
-    expect(startAddSighting.mock.calls).toEqual([[false], [true]]);
+    addActions({ ...base, startAddSighting }).onSighting?.();
+    expect(startAddSighting).toHaveBeenCalledOnce();
   });
 
   it('offers nothing while sightings cannot change, and never a rally point', () => {
     const actions = addActions({ ...base, access: { canToggleSighting: false } });
-    expect(actions).toEqual({ onSighting: undefined, onLastSeen: undefined });
+    expect(actions).toEqual({ onSighting: undefined });
   });
 
   it('keeps one flow open: adding a sighting closes the rally panel', () => {
