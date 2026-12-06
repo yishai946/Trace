@@ -5,7 +5,7 @@ import type { SafetyWarning } from '../safetyWarnings';
 import { timeLabel } from '../timeLabel';
 import styles from './SafetyAlert.module.css';
 import { ActiveWarnings } from '../ActiveWarnings';
-import { closeWarning, useClosedWarnings, useOpenWarnings } from './useOpenWarnings';
+import { closeWarning, useClosedWarnings, useForgetEndedWarnings, useOpenWarnings } from './useOpenWarnings';
 
 export interface SafetyAlertProps {
   /** Most urgent first. */
@@ -25,44 +25,46 @@ export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
   const [index, setIndex] = useState(0);
   const shown = useOpenWarnings(warnings);
   const closed = useClosedWarnings(warnings);
+  useForgetEndedWarnings(warnings);
   const warning = shown[index % shown.length];
-  if (!warning) return <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />;
-  const { participantId, callsign, since } = warning;
   return (
     <>
-      <section
-        className={styles.alert}
-        data-compact={compact || undefined}
-        role="alert"
-        aria-label={`אזהרה: ${warning.title}`}
-      >
-        <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
-        <div className={styles.text}>
-          {callsign !== null && <CallsignChip callsign={callsign} />} <b>{warning.name}</b> {warning.message}
-          {since && (
-            <>
-              , מאז{' '}
-              <time className={styles.num} dateTime={since}>
-                {timeLabel(since)}
-              </time>
-            </>
-          )}
-        </div>
-        {shown.length > 1 && <Button onPress={() => setIndex((i) => (i + 1) % shown.length)}>הבא</Button>}
-        {participantId && <Button onPress={() => onOpen(participantId)}>פתח</Button>}
-        <Button variant="icon" aria-label="סגור אזהרה" onPress={() => closeWarning(warning)}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </Button>
-      </section>
+      {warning && (
+        <section
+          className={styles.alert}
+          data-compact={compact || undefined}
+          role="alert"
+          aria-label={`אזהרה: ${warning.title}`}
+        >
+          <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
+          <div className={styles.text}>
+            {warning.callsign !== null && <CallsignChip callsign={warning.callsign} />} <b>{warning.name}</b>{' '}
+            {warning.message}
+            {warning.since && (
+              <>
+                , מאז{' '}
+                <time className={styles.num} dateTime={warning.since}>
+                  {timeLabel(warning.since)}
+                </time>
+              </>
+            )}
+          </div>
+          {shown.length > 1 && <Button onPress={() => setIndex((i) => (i + 1) % shown.length)}>הבא</Button>}
+          {warning.participantId && <Button onPress={() => onOpen(warning.participantId ?? '')}>פתח</Button>}
+          <Button variant="icon" aria-label="סגור אזהרה" onPress={() => closeWarning(warning)}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </Button>
+        </section>
+      )}
       <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />
     </>
   );

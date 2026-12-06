@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { SafetyWarning } from '../safetyWarnings';
 
 // Kept outside the components, so a closed warning stays closed when the view changes.
@@ -29,4 +29,15 @@ export function useOpenWarnings(warnings: SafetyWarning[]): SafetyWarning[] {
 export function useClosedWarnings(warnings: SafetyWarning[]): SafetyWarning[] {
   const hidden = useSyncExternalStore(subscribe, () => closed);
   return warnings.filter((w) => hidden.has(eventId(w)));
+}
+
+/** Forgets the closed warnings whose condition is over, so the same condition coming back later is a new event. */
+export function useForgetEndedWarnings(warnings: SafetyWarning[]): void {
+  useEffect(() => {
+    const live = new Set(warnings.map(eventId));
+    const kept = [...closed].filter((id) => live.has(id));
+    if (kept.length === closed.size) return;
+    closed = new Set(kept);
+    listeners.forEach((listener) => listener());
+  }, [warnings]);
 }

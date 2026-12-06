@@ -78,4 +78,13 @@ describe('SafetyAlert', () => {
     render(<SafetyAlert warnings={[{ ...dana, since: '2026-10-03T15:00:00.000Z' }]} onOpen={vi.fn()} />);
     expect(screen.getByRole('alert', { name })).toBeTruthy();
   });
+
+  it('pops up again when a Coverage condition ends and comes back', () => {
+    const again = { ...coverage, key: 'coverage:b:90', name: 'ואדי דרומי' };
+    const { rerender } = render(<SafetyAlert warnings={[again]} onOpen={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור אזהרה' }));
+    rerender(<SafetyAlert warnings={[]} onOpen={vi.fn()} />);
+    rerender(<SafetyAlert warnings={[again]} onOpen={vi.fn()} />);
+    expect(screen.getByRole('alert', { name: 'אזהרה: כיסוי פוליגון' })).toBeTruthy();
+  });
 });
