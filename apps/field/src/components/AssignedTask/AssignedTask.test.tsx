@@ -148,11 +148,11 @@ describe('AssignedTask', () => {
     expect(screen.getByRole('button', { name: 'השהה' })).toBeDisabled();
   });
 
-  it('shows a paused search with Resume and says safety tracking goes on', () => {
+  it('shows a paused search with Resume and says location tracking is off', () => {
     const onResume = vi.fn();
     renderTask({ participation: { ...participation, taskStatus: 'paused' }, onResume });
     expect(screen.getByText(`מושהה, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
-    expect(screen.getByText(/מעקב הבטיחות ממשיך/)).toBeInTheDocument();
+    expect(screen.getByText(/מעקב המיקום כבוי/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'המשך חיפוש' }));
     expect(onResume).toHaveBeenCalled();

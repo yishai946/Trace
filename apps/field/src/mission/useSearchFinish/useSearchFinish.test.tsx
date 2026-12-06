@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('useSearchFinish (UC-F08)', () => {
-  it('finishes the task, stays assigned and keeps safety tracking on', async () => {
+  it('finishes the task, stays assigned and stops location tracking', async () => {
     const fetch = vi.fn(async () => json({ ...searching, taskStatus: 'finished' }));
     vi.stubGlobal('fetch', fetch);
     const { result } = renderHook(() => useSearchFinish(), { wrapper });
@@ -42,7 +42,7 @@ describe('useSearchFinish (UC-F08)', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(useSession.getState().participation).toMatchObject({ status: 'assigned', polygonId: searching.polygonId });
-    expect(useSession.getState().tracking).toBe(true);
+    expect(useSession.getState().tracking).toBe(false);
   });
 
   it('sends one request for a double tap', async () => {
