@@ -56,7 +56,13 @@
   overflow-y: auto;
 }
 
-.empty,
+.empty {
+  margin: 0;
+  padding: var(--space-7);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 .error {
   margin: 0;
   padding: var(--space-5) var(--space-6);
