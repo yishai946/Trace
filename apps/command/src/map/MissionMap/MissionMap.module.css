@@ -237,3 +237,51 @@
     white-space: normal;
   }
 }
+
+/* The length of one leg of the measuring line (useMeasureLabels): a small chip on the line. */
+.legLabel,
+.totalLabel {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The total is the control that deletes the measurement. */
+.totalLabel {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-panel);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.totalLabel:hover {
+  background-color: var(--surface-raised);
+}
+
+.totalLabel:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+/* The cancel in a measuring notice: for touch, which has no Escape. */
+.hintAction {
+  margin-inline-start: var(--space-3);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.hintAction:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+}

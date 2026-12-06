@@ -49,7 +49,7 @@ export function MapControls({
 }: MapControlsProps) {
   return (
     <>
-      {tool !== 'select' && (
+      {tool !== 'select' && tool !== 'measure' && (
         <div className={styles.toolbar}>
           <MapToolbar tool={tool} onToolChange={onToolChange} />
         </div>

@@ -17,6 +17,7 @@ import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
+import { useMeasureLabels } from './useMeasureLabels';
 import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
@@ -96,7 +97,8 @@ export function MissionMap({
   const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
-  const { tool, toolRef, changeTool, measurePoints, crossing, drawCallbacks } = useMapTool(onPolygonDrawn);
+  const { tool, toolRef, changeTool, measurePoints, measureKept, clearMeasure, crossing, drawCallbacks } =
+    useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   useLayoutEffect(() => {
@@ -164,9 +166,12 @@ export function MissionMap({
     ready,
     editing,
     tool,
+    measureKept,
     placing,
     onExitDrawing: () => changeTool('select'),
   });
+
+  useMeasureLabels({ mapRef, ready, points: measurePoints, kept: measureKept, onDelete: clearMeasure });
 
   return (
     <div className={styles.root}>
@@ -193,6 +198,7 @@ export function MissionMap({
       <MapNotices
         tool={tool}
         measurePoints={measurePoints}
+        onCancelMeasure={() => changeTool('select')}
         editing={!!editing}
         crossing={crossing}
         satelliteFailed={satelliteFailed}

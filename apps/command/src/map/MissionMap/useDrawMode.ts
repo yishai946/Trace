@@ -14,6 +14,8 @@ interface DrawModeInput {
   /** The polygon whose boundary is being reshaped. */
   editing: { polygonId: string; geometry: Polygon } | null | undefined;
   tool: MapTool;
+  /** A finished measuring line stays on the map: it is not cleared with the tool. */
+  measureKept: boolean;
   /** A click on the map places a point: the cursor is a crosshair. */
   placing: boolean;
   /** Ends the drawing tool. */
@@ -47,6 +49,7 @@ export function useDrawMode({
   ready,
   editing,
   tool,
+  measureKept,
   placing,
   onExitDrawing,
 }: DrawModeInput) {
@@ -73,11 +76,11 @@ export function useDrawMode({
     const draw = drawRef.current;
     if (!draw || !ready || editingId) return;
     draw.setMode(DRAW_MODE[tool]);
-    // The measuring line lives only while the tool is on.
-    if (tool !== 'measure') clearMeasure(draw);
+    // The measuring line lives while the tool is on, and after it is finished until it is deleted.
+    if (tool !== 'measure' && !measureKept) clearMeasure(draw);
     const canvas = mapRef.current?.getCanvas();
     if (canvas) canvas.style.cursor = tool === 'select' ? '' : 'crosshair';
-  }, [drawRef, mapRef, ready, tool, editingId]);
+  }, [drawRef, mapRef, ready, tool, measureKept, editingId]);
 
   // Placing a point shows a crosshair over the whole map.
   useEffect(() => {

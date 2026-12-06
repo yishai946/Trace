@@ -16,3 +16,11 @@ export function measureLine(points: readonly LngLat[]): { total: number; last: n
 export function committedPoints(points: LngLat[], finished: boolean): LngLat[] {
   return finished ? points : points.slice(0, -1);
 }
+
+/** Each leg of a measured line: its midpoint (where its label sits) and its length. */
+export function measureSegments(points: readonly LngLat[]): { at: LngLat; meters: number }[] {
+  return points.slice(1).map((end, i) => {
+    const start = points[i] ?? end;
+    return { at: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], meters: distanceMeters(start, end) };
+  });
+}

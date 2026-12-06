@@ -9,7 +9,7 @@ describe('AddMenu', () => {
     render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onLastSeen={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'נקודה אחרונה שנראה חדשה', 'מדידת מרחק']);
+    expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'נקודה אחרונה שנראה חדשה', 'הוסף מד מרחק']);
   });
 
   it('shows an icon before the label of every item, and reports the open state on the button', () => {
@@ -30,7 +30,7 @@ describe('AddMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'הוסף אזור חיפוש' }));
     expect(handlers.onSearchArea).toHaveBeenCalledOnce();
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'מדידת מרחק' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוסף מד מרחק' }));
     expect(handlers.onMeasure).toHaveBeenCalledOnce();
   });
 

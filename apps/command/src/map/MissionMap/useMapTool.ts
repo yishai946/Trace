@@ -6,11 +6,14 @@ const CROSSING_NOTICE_MS = 5000;
 
 /**
  * The active map tool, the measuring line's points, and the refs Terra Draw and the map events read.
- * A new tool starts with no measurement on screen; a closed polygon ends the drawing tool.
+ * A finished measurement stays on the map until it is deleted or a new one starts; an unfinished one is dropped with
+ * its tool. A closed polygon ends the drawing tool.
  */
 export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefined) {
   const [tool, setTool] = useState<MapTool>('select');
   const [measurePoints, setMeasurePoints] = useState<LngLat[]>([]);
+  // The measuring line was finished (Enter or a double click) and stays on the map.
+  const [measureKept, setMeasureKept] = useState(false);
   const toolRef = useRef<MapTool>('select');
   const onDrawnRef = useRef(onPolygonDrawn);
   // The state setter is stable, so Terra Draw can be handed it once.
@@ -24,13 +27,23 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     const timer = setTimeout(() => setCrossings(0), CROSSING_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [crossings]);
-  const changeTool = (next: MapTool) => {
+  const clearMeasure = () => {
     setMeasurePoints([]);
+    setMeasureKept(false);
+  };
+  const changeTool = (next: MapTool) => {
+    if (!measureKept || next === 'measure') clearMeasure();
     setCrossings(0);
     setTool(next);
   };
+  const keepMeasure = () => {
+    setMeasureKept(true);
+    setTool('select');
+  };
+  const onMeasureFinishRef = useRef(keepMeasure);
   useLayoutEffect(() => {
     toolRef.current = tool;
+    onMeasureFinishRef.current = keepMeasure;
     onDrawnRef.current =
       onPolygonDrawn &&
       ((polygon) => {
@@ -43,7 +56,9 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     toolRef,
     changeTool,
     measurePoints,
+    measureKept,
+    clearMeasure,
     crossing: crossings > 0,
-    drawCallbacks: { onMeasureRef, onDrawnRef, onCrossingRef },
+    drawCallbacks: { onMeasureRef, onMeasureFinishRef, onDrawnRef, onCrossingRef },
   };
 }
