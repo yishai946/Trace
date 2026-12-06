@@ -2,7 +2,14 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MapNotices } from './MapNotices';
 
-const base = { measurePoints: [], editing: false, crossing: false, satelliteFailed: false, locationFailed: false };
+const base = {
+  onCancelMeasure: () => undefined,
+  measurePoints: [],
+  editing: false,
+  crossing: false,
+  satelliteFailed: false,
+  locationFailed: false,
+};
 
 describe('MapNotices', () => {
   it('explains the rectangle and the circle', () => {
