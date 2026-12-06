@@ -1,24 +1,51 @@
-# The gate for every Pull Request into dev. Branch protection on dev requires the `checks` job, so a Pull Request
-# merges only after formatting, lint, types and tests pass (the same as `pnpm check`).
+# The gate for every Pull Request into dev. Branch protection on dev requires the `checks` job, which passes only when
+# formatting, lint, types and tests all pass (the same as `pnpm check`). The work runs in parallel jobs and `checks`
+# at the end sums them up, so the one required status stays the same.
+#
+# A Pull Request into dev runs only the types and tests of the packages it changes and the packages that depend on
+# them (`turbo --affected`), and Turborepo reuses the result of a task whose files did not change. Every run that is
+# not such a Pull Request (a push to dev, a Pull Request into main, a manual run) runs everything from scratch
+# (`--force`), so a mistake that the filtering or the cache missed shows up on dev itself.
 name: Checks
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
   # Also after every merge, so a semantic conflict between two merged PRs shows up on dev itself.
   push:
     branches: [dev]
   workflow_dispatch:
 
+# A new push cancels the older run of the same Pull Request. A run on dev is never cancelled: it is the safety net.
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  # Only a Pull Request into dev is narrowed to what it changes; anything else runs the whole workspace.
+  TURBO_FLAGS: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && '--affected' || '--force' }}
+  TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+
 jobs:
-  checks:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: static
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm exec turbo run typecheck $TURBO_FLAGS
+
+  test-api:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -38,17 +65,47 @@ jobs:
           --health-retries 30
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: pnpm
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: test-api
+      # The databases are thrown away after the run, so Postgres does not need to flush them to disk.
+      - run: |
+          psql -h localhost -p 5433 -U trace -d trace \
+            -c "alter system set fsync = off" \
+            -c "alter system set synchronous_commit = off" \
+            -c "alter system set full_page_writes = off" \
+            -c "select pg_reload_conf()"
+        env:
+          PGPASSWORD: trace
+      - run: pnpm exec turbo run test --filter=@trace/api $TURBO_FLAGS
 
-      - run: pnpm install --frozen-lockfile
+  test-rest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: test-rest
+      # The tests of the repository's own tooling (ESLint rules, GitHub scripts) always run: they are fast.
+      - run: pnpm test:root
+      - run: pnpm exec turbo run test --filter='!@trace/api' $TURBO_FLAGS
 
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+  # The one status that branch protection requires. It fails when a job above failed or was cancelled, and it runs
+  # also then, because a job that is skipped counts as passed for a required check.
+  checks:
+    needs: [static, test-api, test-rest]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "static: ${{ needs.static.result }}"
+          echo "test-api: ${{ needs.test-api.result }}"
+          echo "test-rest: ${{ needs.test-rest.result }}"
+          test "${{ needs.static.result }}" = success
+          test "${{ needs.test-api.result }}" = success
+          test "${{ needs.test-rest.result }}" = success

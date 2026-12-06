@@ -212,6 +212,11 @@
   white-space: nowrap;
 }
 
+.badge[data-tone='ok'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+
 .badge[data-tone='accent'] {
   border-color: var(--accent);
   color: var(--accent);

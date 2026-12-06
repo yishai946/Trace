@@ -102,7 +102,7 @@ export function PhoneMission({
       onRetrySos={() => void data.sos.refetch()}
       onOpenSos={nav.openSos}
       outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
-      onOpenSearcher={nav.setSelectedSearcherId}
+      onOpenSearcher={nav.openSearcher}
       warnings={safetyWarnings({
         events: data.timeline.data ?? [],
         participants: data.participants.data ?? [],

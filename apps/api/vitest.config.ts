@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globalSetup: ['./src/testing/testing.setup.ts'],
-    // The test files share one database, so they run one after another.
-    fileParallelism: false,
+    // Each worker has its own database (see testing.setup.ts), so test files run at the same time.
+    maxWorkers: Number(process.env.TEST_WORKERS ?? 4),
   },
 });

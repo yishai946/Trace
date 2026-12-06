@@ -58,7 +58,6 @@ export function SosPage({ sos, loadFailed, onRetry, participants, onClose, closi
               {active.map((s) => (
                 <SosCard key={s.id} sos={s} phone={phoneOf(s)} onClose={onClose} closing={closingId === s.id} />
               ))}
-              {active.length === 0 && <p className={styles.quiet}>אין קריאות SOS פעילות.</p>}
               {closed.length > 0 && <SosHistory closed={closed} />}
             </>
           )}
