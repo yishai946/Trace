@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { MapNotices } from './MapNotices';
 
 const base = {
@@ -32,5 +32,15 @@ describe('MapNotices', () => {
     rerender(<MapNotices {...base} tool="polygon" crossing />);
     expect(screen.getByRole('status').textContent).toMatch(/חוצה/);
     expect(screen.queryByText(/לחץ על המפה להוספת נקודות/)).toBeNull();
+  });
+
+  it('tells the commander the covered cells did not load, and retries on request', () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<MapNotices {...base} tool="select" />);
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<MapNotices {...base} tool="select" coverageFailed={{ onRetry }} />);
+    expect(screen.getByRole('status').textContent).toMatch(/כיסוי השטחים לא נטען/);
+    fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

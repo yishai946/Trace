@@ -129,6 +129,7 @@ export function MissionWorkspace({
         data={map.data}
         initialView={map.initialView}
         onVisibleAreaChange={map.onVisibleAreaChange}
+        coverageFailed={map.coverageFailed}
         focus={focus}
         onMapClick={onMapClick}
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}

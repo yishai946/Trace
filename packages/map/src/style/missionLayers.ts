@@ -15,7 +15,7 @@ const DETAIL_MIN_ZOOM = 16;
  */
 export const GRID_MIN_ZOOM = 18;
 /** From this many different searchers in a cell, it is fully red. */
-const HEAT_FULL_VISITORS = 4;
+export const HEAT_FULL_VISITORS = 4;
 
 /** Polygons, their covered cells and grid, and the LKP history. */
 function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
