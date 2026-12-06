@@ -1,11 +1,20 @@
 import postgres from 'postgres';
+import type { TestProject } from 'vitest/node';
 import { runMigrations } from '../db/migrate';
-import { TEST_DATABASE_URL } from './testing.config';
+import { TEMPLATE_DATABASE_URL, workerDatabaseUrl } from './testing.config';
 
-/** Vitest global setup: recreates the test database and applies the migrations once per run. */
-export default async function setup() {
-  const url = new URL(TEST_DATABASE_URL);
-  const name = url.pathname.slice(1);
+function databaseName(databaseUrl: string) {
+  return new URL(databaseUrl).pathname.slice(1);
+}
+
+/**
+ * Vitest global setup: recreates the template test database, applies the migrations once per run, and copies it to
+ * one database per worker, so the test files can run at the same time.
+ */
+export default async function setup(project: TestProject) {
+  const workers = Number(project.config.maxWorkers);
+  const url = new URL(TEMPLATE_DATABASE_URL);
+  const name = databaseName(TEMPLATE_DATABASE_URL);
   const admin = new URL(url);
   admin.pathname = '/postgres';
 
@@ -24,5 +33,16 @@ export default async function setup() {
   } finally {
     await sql.end();
   }
-  await runMigrations(TEST_DATABASE_URL);
+  await runMigrations(TEMPLATE_DATABASE_URL);
+
+  const copier = postgres(admin.toString(), { max: 1, onnotice: () => {} });
+  try {
+    for (let worker = 1; worker <= workers; worker += 1) {
+      const workerName = databaseName(workerDatabaseUrl(worker));
+      await copier.unsafe(`drop database if exists "${workerName}" with (force)`);
+      await copier.unsafe(`create database "${workerName}" template "${name}"`);
+    }
+  } finally {
+    await copier.end();
+  }
 }
