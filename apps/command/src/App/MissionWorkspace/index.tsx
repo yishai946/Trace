@@ -128,6 +128,7 @@ export function MissionWorkspace({
         themeId={themeId}
         data={map.data}
         initialView={map.initialView}
+        onVisibleAreaChange={map.onVisibleAreaChange}
         focus={focus}
         onMapClick={onMapClick}
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}

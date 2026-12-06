@@ -1,6 +1,16 @@
-import { cellsOfPolygon, hexCorners } from '@trace/geo';
+import {
+  cellKey,
+  cellsOfPolygon,
+  coarseCell,
+  HEX_CIRCUMRADIUS_METERS,
+  HEX_COARSE_FACTOR,
+  hexCorners,
+  type HexCell,
+  type LngLat,
+  type LngLatBox,
+} from '@trace/geo';
 import { useMemo } from 'react';
-import type { MapCoverage, MapGrid } from '@trace/map';
+import { GRID_MIN_ZOOM, type MapCoverage, type MapCoverageCell, type MapGrid } from '@trace/map';
 import type { MissionPolygon, PolygonCoverageCells } from '@trace/schemas';
 
 /**
@@ -19,21 +29,54 @@ export function coverageOverlay(
       polygonId: polygon.id,
       status: polygon.status,
       cells: entry.cells.map((cell) => ({ ring: hexCorners(entry.origin, cell), visitors: cell.visitors })),
+      coarse: coarseCells(entry.origin, entry.cells),
     });
   }
   return coverage;
+}
+
+const COARSE_SIZE = HEX_CIRCUMRADIUS_METERS * HEX_COARSE_FACTOR;
+/** About how many fine cells one coarse cell holds (the ratio of their areas). */
+const FINE_PER_COARSE = HEX_COARSE_FACTOR ** 2;
+
+/**
+ * The covered cells merged into coarse cells for the map zoomed out (decision 103): each coarse cell keeps the most
+ * searchers any of its cells had, and the share of its cells that are covered.
+ */
+export function coarseCells(origin: LngLat, cells: readonly (HexCell & { visitors: number })[]): MapCoverageCell[] {
+  const merged = new Map<string, { cell: HexCell; visitors: number; count: number }>();
+  for (const cell of cells) {
+    const coarse = coarseCell(cell);
+    const key = cellKey(coarse);
+    const known = merged.get(key);
+    merged.set(key, {
+      cell: coarse,
+      visitors: Math.max(known?.visitors ?? 0, cell.visitors),
+      count: (known?.count ?? 0) + 1,
+    });
+  }
+  return [...merged.values()].map(({ cell, visitors, count }) => ({
+    ring: hexCorners(origin, cell, COARSE_SIZE),
+    visitors,
+    share: Math.min(1, count / FINE_PER_COARSE),
+  }));
 }
 
 /**
  * The hex grid of every polygon, computed here from the polygon and its grid origin: only covered cells are stored
  * on the server, the rest of the grid costs nothing there. A polygon without an entry has no origin yet and no grid.
  */
-export function gridOverlay(polygons: readonly MissionPolygon[], covered: readonly PolygonCoverageCells[]): MapGrid[] {
+export function gridOverlay(
+  polygons: readonly MissionPolygon[],
+  covered: readonly PolygonCoverageCells[],
+  within?: LngLatBox,
+): MapGrid[] {
   const grid: MapGrid[] = [];
   for (const entry of covered) {
     const polygon = polygons.find((p) => p.id === entry.polygonId);
     if (!polygon) continue;
-    const cells = cellsOfPolygon(entry.origin, polygon.geometry);
+    const cells = cellsOfPolygon(entry.origin, polygon.geometry, within);
+    if (cells.length === 0) continue;
     grid.push({ polygonId: polygon.id, rings: cells.map((cell) => hexCorners(entry.origin, cell)) });
   }
   return grid;
@@ -49,17 +92,28 @@ export function gridKey(polygons: readonly MissionPolygon[], covered: readonly P
     .join('|');
 }
 
+/** The visible box, a quarter wider on each side so a short pan still shows the grid while it is computed again. */
+function widened({ west, south, east, north }: LngLatBox): LngLatBox {
+  const dx = (east - west) / 4;
+  const dy = (north - south) / 4;
+  return { west: west - dx, south: south - dy, east: east + dx, north: north + dy };
+}
+
+const NO_GRID: MapGrid[] = [];
+
 /**
- * The hex grid, computed again only when a polygon's shape or origin changes. The covered cells and the polygons'
- * Coverage change with every batch of points; the grid of a large polygon has tens of thousands of cells, so building
- * and drawing it again each time made the map crawl.
+ * The hex grid of the visible part of the polygons, only zoomed in enough to see it (`GRID_MIN_ZOOM`). Its cost
+ * follows the screen, not the size or number of search areas: twenty areas cost no more than one. It is computed
+ * again only when the view or a polygon's shape or origin changes, not with every Coverage update.
  */
 export function useStableGrid(
   polygons: readonly MissionPolygon[],
   covered: readonly PolygonCoverageCells[] | undefined,
+  visible: { box: LngLatBox; zoom: number } | null,
 ): MapGrid[] {
-  const key = gridKey(polygons, covered ?? []);
+  const box = visible && visible.zoom >= GRID_MIN_ZOOM ? widened(visible.box) : null;
+  const key = box ? `${gridKey(polygons, covered ?? [])}#${Object.values(box).join(',')}` : '';
   // Read through the key: the arrays change identity with every update, the grid only with the key.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds everything the grid depends on
-  return useMemo(() => gridOverlay(polygons, covered ?? []), [key]);
+  return useMemo(() => (box ? gridOverlay(polygons, covered ?? [], box) : NO_GRID), [key]);
 }

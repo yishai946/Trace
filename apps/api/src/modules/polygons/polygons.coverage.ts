@@ -64,7 +64,9 @@ export async function refreshCoverage(
   await saveCoverageState(tx, polygonId, state);
   // The searched ground grew when points were counted, even if the whole percent did not move.
   const counted = JSON.stringify(state.cursors) !== JSON.stringify(stored?.cursors ?? {});
-  const next = state.searched ? coveragePercentOfCells(geometry, await countCoveredCells(tx, polygonId, grid)) : null;
+  const next = state.searched
+    ? coveragePercentOfCells(geometry, await countCoveredCells(tx, { polygonId, polygon: geometry, grid }))
+    : null;
   if (next === polygon.coverage) return { changed: false, counted, events: [] };
   await tx.update(polygons).set({ coverage: next }).where(eq(polygons.id, polygonId));
   const events = await recordCoverageThresholds(tx, {

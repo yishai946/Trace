@@ -19,6 +19,7 @@ import {
   type TestContext,
   type TestUser,
 } from '../../testing';
+import { recountCells } from '../../db/recountCells';
 
 const SQUARE: Polygon = {
   type: 'Polygon',
@@ -211,6 +212,18 @@ describe('Coverage cells (UC-S02)', () => {
     await upload(first, walk(31.78001, 12, { start: 600 }));
 
     expect(await coverage()).toBe(expected);
+  });
+
+  it('counts the cells again right after the migrations when they were reset, also with no new points', async () => {
+    const first = await addSearcher(1);
+    await upload(first, walk(31.78001, 12));
+    const before = (await cells())[0]?.cells;
+    await ctx.db.delete(polygonCells);
+    await ctx.db.update(polygonCoverage).set({ cellsCounted: false });
+
+    expect(await recountCells(ctx.db)).toBe(1);
+    expect((await cells())[0]?.cells).toEqual(before);
+    expect(await recountCells(ctx.db)).toBe(0);
   });
 
   it('answers 404 for a mission the caller is not in', async () => {

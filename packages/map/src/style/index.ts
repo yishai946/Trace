@@ -4,6 +4,8 @@ import { featureLayers, landLayers, satelliteLayers, terrainLayers } from './bas
 import { colorfulPalette } from './colorfulPalette';
 import { labelLayers } from './labelLayers';
 import { missionLayers } from './missionLayers';
+
+export { GRID_MIN_ZOOM } from './missionLayers';
 import { DEM, mapSources, showsContours, showsSatellite } from './sources';
 import { defaultMapView, type BuildMapStyleOptions } from './types';
 

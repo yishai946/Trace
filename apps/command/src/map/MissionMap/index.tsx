@@ -17,6 +17,7 @@ import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
+import { useVisibleArea, type VisibleArea } from './useVisibleArea';
 import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
@@ -27,6 +28,7 @@ import styles from './MissionMap.module.css';
 import { getWebTerrainSources, satelliteSampleTile } from '../provider';
 
 export type { AddActions };
+export type { VisibleArea };
 
 export interface MapFocus {
   center: LngLat;
@@ -63,6 +65,8 @@ interface MissionMapProps {
   add?: AddActions;
   /** Tools, zoom buttons and cursor coordinates. Off for the map behind the login and mission list screens. */
   controls?: boolean;
+  /** What the map shows, once ready and after each move: the hex grid is drawn only there. */
+  onVisibleAreaChange?: (area: VisibleArea) => void;
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
@@ -80,6 +84,7 @@ export function MissionMap({
   onPointSelect,
   add = {},
   controls = true,
+  onVisibleAreaChange,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -107,6 +112,8 @@ export function MissionMap({
     onPointSelectRef.current = onPointSelect;
     onSatelliteErrorRef.current = mapView.onSatelliteError;
   });
+
+  useVisibleArea(mapRef, ready, onVisibleAreaChange);
 
   const style = () =>
     buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...getWebTerrainSources(provider) });

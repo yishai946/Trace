@@ -2,7 +2,7 @@ import { distanceMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import type { MissionPolygon, PolygonCoverageCells } from '@trace/schemas';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { coverageOverlay, gridOverlay, useStableGrid } from '.';
+import { coarseCells, coverageOverlay, gridOverlay, useStableGrid } from '.';
 
 const polygon: MissionPolygon = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -66,9 +66,21 @@ describe('gridOverlay', () => {
   });
 });
 
+const near = { box: { west: 35.129, south: 31.779, east: 35.132, north: 31.781 }, zoom: 18 };
+
 describe('useStableGrid', () => {
+  it('draws no grid zoomed out, and only the visible part zoomed in', () => {
+    const far = renderHook(() => useStableGrid([polygon], [entry([])], { ...near, zoom: 15 }));
+    expect(far.result.current).toEqual([]);
+    const whole = renderHook(() => useStableGrid([polygon], [entry([])], near)).result.current[0]?.rings.length ?? 0;
+    const corner = { box: { west: 35.13, south: 31.78, east: 35.1302, north: 31.78005 }, zoom: 18 };
+    const part = renderHook(() => useStableGrid([polygon], [entry([])], corner)).result.current[0]?.rings.length ?? 0;
+    expect(part).toBeGreaterThan(0);
+    expect(part).toBeLessThan(whole);
+  });
+
   it('keeps the same grid while only the Coverage and the covered cells change', () => {
-    const { result, rerender } = renderHook(({ polygons, covered }) => useStableGrid(polygons, covered), {
+    const { result, rerender } = renderHook(({ polygons, covered }) => useStableGrid(polygons, covered, near), {
       initialProps: { polygons: [polygon], covered: [entry([])] },
     });
     const first = result.current;
@@ -92,5 +104,21 @@ describe('useStableGrid', () => {
     };
     rerender({ polygons: [moved], covered: [entry([])] });
     expect(result.current).not.toBe(first);
+  });
+});
+
+describe('coarseCells', () => {
+  it('merges neighbouring cells into one coarse cell with their most searchers and the share covered', () => {
+    const merged = coarseCells(
+      [35.13, 31.78],
+      [
+        { q: 0, r: 0, visitors: 1 },
+        { q: 1, r: 0, visitors: 3 },
+        { q: 40, r: 0, visitors: 1 },
+      ],
+    );
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({ visitors: 3, share: 2 / 16 });
+    expect(merged[0]?.ring).toHaveLength(7);
   });
 });

@@ -1,4 +1,4 @@
-import { boundsOf, type LngLat } from '@trace/geo';
+import { boundsOf, type LngLat, type LngLatBox } from '@trace/geo';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -65,7 +65,9 @@ export function useWorkspaceMapData({
   }, [queryClient, mission.id, assignmentKey]);
   const { data: assignments } = useAssignments(mission.id, true);
   const { data: covered } = useCoverageCells(mission.id);
-  const grid = useStableGrid(polygons, covered);
+  // What the map shows: the grid is drawn only there.
+  const [visible, setVisible] = useState<{ box: LngLatBox; zoom: number } | null>(null);
+  const grid = useStableGrid(polygons, covered, visible);
   const overlay = useMemo(
     () => ({
       ...trackOverlay({ polygons, assignments: assignments ?? [], points }),
@@ -118,5 +120,5 @@ export function useWorkspaceMapData({
     [saved, draft],
   );
 
-  return { initialView, data };
+  return { initialView, data, onVisibleAreaChange: setVisible };
 }

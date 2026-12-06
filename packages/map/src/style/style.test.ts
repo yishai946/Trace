@@ -84,7 +84,10 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
         c.danger,
       ],
     });
-    expect(layer('mission-grid')).toMatchObject({ type: 'line', minzoom: 16 });
+    expect(layer('mission-grid')).toMatchObject({ type: 'line', minzoom: 17 });
+    // Zoomed out, merged coarse cells; zoomed in, the cells one by one (never both at once).
+    expect(layer('mission-coverage-coarse')).toMatchObject({ type: 'fill', maxzoom: 16 });
+    expect(layer('mission-coverage')).toMatchObject({ type: 'fill', minzoom: 16 });
   });
 
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {

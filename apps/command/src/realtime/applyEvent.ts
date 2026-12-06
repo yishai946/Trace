@@ -9,6 +9,7 @@ import type {
   TimelineEvent,
 } from '@trace/schemas';
 import type { QueryClient } from '@tanstack/react-query';
+import { refreshCoverageCells } from './coverageRefresh';
 import {
   addOnce,
   applySharedEvent,
@@ -75,7 +76,7 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
     case 'polygon.saved':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), upsertById(event.polygon));
       // The server sends the polygon again whenever its covered cells grew: draw the new cells.
-      void queryClient.invalidateQueries({ queryKey: missionKeys.coverageCells(missionId) });
+      refreshCoverageCells(queryClient, missionId);
       return;
     case 'polygon.deleted':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), removeById(event.polygonId));

@@ -4,6 +4,8 @@ import type { LngLat, Polygon } from '../types';
 import {
   HEX_AREA_SQUARE_METERS,
   HEX_CIRCUMRADIUS_METERS,
+  HEX_COARSE_FACTOR,
+  coarseCell,
   cellKey,
   cellsAlongPath,
   cellsOfPolygon,
@@ -27,9 +29,9 @@ function square(side: number): Polygon {
 }
 
 describe('hexGrid', () => {
-  it('has a 4 m circumradius and the matching area', () => {
-    expect(HEX_CIRCUMRADIUS_METERS).toBe(4);
-    expect(HEX_AREA_SQUARE_METERS).toBeCloseTo(41.57, 1);
+  it('has a 6 m circumradius and the matching area', () => {
+    expect(HEX_CIRCUMRADIUS_METERS).toBe(6);
+    expect(HEX_AREA_SQUARE_METERS).toBeCloseTo(93.53, 1);
   });
 
   it('puts the origin at the center of cell 0,0', () => {
@@ -37,12 +39,12 @@ describe('hexGrid', () => {
     expect(distanceMeters(hexCenter(ORIGIN, { q: 0, r: 0 }), ORIGIN)).toBeLessThan(0.01);
   });
 
-  it('gives a hexagon whose corners are 4 m from its center and that closes', () => {
+  it('gives a hexagon whose corners are 6 m from its center and that closes', () => {
     const corners = hexCorners(ORIGIN, { q: 2, r: -1 });
     expect(corners).toHaveLength(7);
     expect(corners[0]).toEqual(corners[6]);
     const center = hexCenter(ORIGIN, { q: 2, r: -1 });
-    for (const corner of corners) expect(distanceMeters(center, corner)).toBeCloseTo(4, 1);
+    for (const corner of corners) expect(distanceMeters(center, corner)).toBeCloseTo(6, 1);
   });
 
   it('maps a point back to the cell whose center is nearest', () => {
@@ -58,14 +60,14 @@ describe('hexGrid', () => {
     }
   });
 
-  it('makes neighbouring centers sqrt(3) * 4 m apart', () => {
+  it('makes neighbouring centers sqrt(3) * 6 m apart', () => {
     const a = hexCenter(ORIGIN, { q: 0, r: 0 });
     for (const next of [
       { q: 1, r: 0 },
       { q: 0, r: 1 },
       { q: -1, r: 1 },
     ]) {
-      expect(distanceMeters(a, hexCenter(ORIGIN, next))).toBeCloseTo(Math.sqrt(3) * 4, 1);
+      expect(distanceMeters(a, hexCenter(ORIGIN, next))).toBeCloseTo(Math.sqrt(3) * 6, 1);
     }
   });
 
@@ -111,16 +113,16 @@ describe('hexGrid', () => {
       for (let x = 0; x <= 100; x += 0.5) expect(keys.has(cellKey(hexOfPoint(ORIGIN, at(x, 0))))).toBe(true);
     });
 
-    it('adds the neighbours within 5 m of the path and no cell farther', () => {
+    it('adds the neighbours within 6 m of the path and no cell farther', () => {
       const cells = cellsAlongPath(ORIGIN, [at(0, 3), at(100, 3)]);
       const rows = new Set(cells.map((c) => c.r));
       // Rows are 6 m apart: the walk 3 m above row 0 reaches row 0 and row 1 (both 3 m away), not row -1 or 2.
       expect(rows).toEqual(new Set([0, 1]));
       for (const cell of cells) {
         const [lng, lat] = hexCenter(ORIGIN, cell);
-        expect(Math.abs((lat - ORIGIN[1]) * M_LAT - 3)).toBeLessThanOrEqual(5 + 1e-6);
-        expect((lng - ORIGIN[0]) * M_LNG).toBeGreaterThan(-5 - 1e-6);
-        expect((lng - ORIGIN[0]) * M_LNG).toBeLessThan(105);
+        expect(Math.abs((lat - ORIGIN[1]) * M_LAT - 3)).toBeLessThanOrEqual(6 + 1e-6);
+        expect((lng - ORIGIN[0]) * M_LNG).toBeGreaterThan(-6 - 1e-6);
+        expect((lng - ORIGIN[0]) * M_LNG).toBeLessThan(106);
       }
     });
 
@@ -133,5 +135,36 @@ describe('hexGrid', () => {
       expect(cellsAlongPath(ORIGIN, [ORIGIN]).length).toBeGreaterThan(0);
       expect(cellsAlongPath(ORIGIN, [])).toEqual([]);
     });
+  });
+
+  it('limits the grid of a polygon to a box, for the visible area of the map', () => {
+    const square: Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [ORIGIN[0], ORIGIN[1]],
+          [ORIGIN[0] + 200 / M_LNG, ORIGIN[1]],
+          [ORIGIN[0] + 200 / M_LNG, ORIGIN[1] + 200 / M_LAT],
+          [ORIGIN[0], ORIGIN[1] + 200 / M_LAT],
+          [ORIGIN[0], ORIGIN[1]],
+        ],
+      ],
+    };
+    const all = cellsOfPolygon(ORIGIN, square);
+    const box = { west: ORIGIN[0], south: ORIGIN[1], east: ORIGIN[0] + 50 / M_LNG, north: ORIGIN[1] + 50 / M_LAT };
+    const part = cellsOfPolygon(ORIGIN, square, box);
+    const keys = new Set(all.map(cellKey));
+    expect(part.length).toBeGreaterThan(0);
+    expect(part.length).toBeLessThan(all.length / 10);
+    expect(part.every((c) => keys.has(cellKey(c)))).toBe(true);
+    expect(cellsOfPolygon(ORIGIN, square, { west: 0, south: 0, east: 1, north: 1 })).toEqual([]);
+  });
+
+  it('puts each cell in the coarse cell its center falls in', () => {
+    const cell = { q: 7, r: -3 };
+    const coarse = coarseCell(cell);
+    const big = HEX_CIRCUMRADIUS_METERS * HEX_COARSE_FACTOR;
+    expect(distanceMeters(hexCenter(ORIGIN, cell), hexCenter(ORIGIN, coarse, big))).toBeLessThanOrEqual(big + 1e-6);
+    expect(coarseCell({ q: 0, r: 0 })).toEqual({ q: 0, r: 0 });
   });
 });

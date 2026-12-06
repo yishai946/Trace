@@ -106,7 +106,7 @@ describe('applyEvent: searched ground', () => {
     queryClient.setQueryData(key, []);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygonA });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: key });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: key }, { cancelRefetch: false });
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
