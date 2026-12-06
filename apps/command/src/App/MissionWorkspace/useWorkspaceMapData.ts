@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { missionKeys, useAssignments, useCoverageCells, useParticipantTracks } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
-import { coverageOverlay, useStableGrid } from '../../mission/hexOverlay';
+import { useStableCoverage, useStableGrid } from '../../mission/hexOverlay';
 import { trackOverlay } from '../../mission/trackOverlay';
 
 interface WorkspaceMapInput {
@@ -66,15 +66,12 @@ export function useWorkspaceMapData({
   const { data: assignments } = useAssignments(mission.id, true);
   const { data: covered } = useCoverageCells(mission.id);
   // What the map shows: the grid is drawn only there.
-  const [visible, setVisible] = useState<{ box: LngLatBox; zoom: number } | null>(null);
+  const [visible, setVisible] = useState<{ box: LngLatBox; zoom: number; tilted: boolean } | null>(null);
   const grid = useStableGrid(polygons, covered, visible);
+  const coverage = useStableCoverage(polygons, covered);
   const overlay = useMemo(
-    () => ({
-      ...trackOverlay({ polygons, assignments: assignments ?? [], points }),
-      coverage: coverageOverlay(polygons, covered ?? []),
-      grid,
-    }),
-    [polygons, assignments, points, covered, grid],
+    () => ({ ...trackOverlay({ polygons, assignments: assignments ?? [], points }), coverage, grid }),
+    [polygons, assignments, points, coverage, grid],
   );
 
   const saved = useMemo(

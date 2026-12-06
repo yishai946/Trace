@@ -84,7 +84,7 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
         c.danger,
       ],
     });
-    expect(layer('mission-grid')).toMatchObject({ type: 'line', minzoom: 17 });
+    expect(layer('mission-grid')).toMatchObject({ type: 'line', minzoom: 18 });
     // Zoomed out, merged coarse cells; zoomed in, the cells one by one (never both at once).
     expect(layer('mission-coverage-coarse')).toMatchObject({ type: 'fill', maxzoom: 16 });
     expect(layer('mission-coverage')).toMatchObject({ type: 'fill', minzoom: 16 });

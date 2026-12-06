@@ -92,10 +92,10 @@ export function gridKey(polygons: readonly MissionPolygon[], covered: readonly P
     .join('|');
 }
 
-/** The visible box, a quarter wider on each side so a short pan still shows the grid while it is computed again. */
+/** The visible box, a tenth wider on each side so a short pan still shows the grid while it is computed again. */
 function widened({ west, south, east, north }: LngLatBox): LngLatBox {
-  const dx = (east - west) / 4;
-  const dy = (north - south) / 4;
+  const dx = (east - west) / 10;
+  const dy = (north - south) / 10;
   return { west: west - dx, south: south - dy, east: east + dx, north: north + dy };
 }
 
@@ -109,11 +109,27 @@ const NO_GRID: MapGrid[] = [];
 export function useStableGrid(
   polygons: readonly MissionPolygon[],
   covered: readonly PolygonCoverageCells[] | undefined,
-  visible: { box: LngLatBox; zoom: number } | null,
+  visible: { box: LngLatBox; zoom: number; tilted?: boolean } | null,
 ): MapGrid[] {
-  const box = visible && visible.zoom >= GRID_MIN_ZOOM ? widened(visible.box) : null;
+  // A tilted 3D view reaches toward the horizon: no grid there, it would be far too many cells.
+  const box = visible && visible.zoom >= GRID_MIN_ZOOM && !visible.tilted ? widened(visible.box) : null;
   const key = box ? `${gridKey(polygons, covered ?? [])}#${Object.values(box).join(',')}` : '';
   // Read through the key: the arrays change identity with every update, the grid only with the key.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds everything the grid depends on
   return useMemo(() => (box ? gridOverlay(polygons, covered ?? [], box) : NO_GRID), [key]);
+}
+
+const NO_COVERAGE: PolygonCoverageCells[] = [];
+
+/**
+ * The covered cells to draw, built again only when the cells or a polygon's status change: a polygon update (a
+ * rename, an assignment) leaves every ring as it was.
+ */
+export function useStableCoverage(
+  polygons: readonly MissionPolygon[],
+  covered: readonly PolygonCoverageCells[] | undefined,
+): MapCoverage[] {
+  const statuses = polygons.map((p) => `${p.id}:${p.status}`).join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `statuses` holds all the overlay reads from the polygons
+  return useMemo(() => coverageOverlay(polygons, covered ?? NO_COVERAGE), [statuses, covered]);
 }

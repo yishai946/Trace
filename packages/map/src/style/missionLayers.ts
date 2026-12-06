@@ -9,8 +9,11 @@ const labelSize = typography.mapLabel.fontSize;
 
 /** The covered cells are drawn one by one from this zoom (a 6 m cell is about 6 px); merged into coarse cells below. */
 const DETAIL_MIN_ZOOM = 16;
-/** The empty grid is drawn from this zoom, where a cell is about 12 px: below it, it would only be noise. */
-export const GRID_MIN_ZOOM = 17;
+/**
+ * The empty grid is drawn from this zoom, where a cell is about 25 px and a full screen holds a few thousand: below it,
+ * it would only be noise and too many cells.
+ */
+export const GRID_MIN_ZOOM = 18;
 /** From this many different searchers in a cell, it is fully red. */
 const HEAT_FULL_VISITORS = 4;
 

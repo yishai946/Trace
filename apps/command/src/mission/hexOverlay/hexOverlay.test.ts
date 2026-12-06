@@ -2,7 +2,7 @@ import { distanceMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import type { MissionPolygon, PolygonCoverageCells } from '@trace/schemas';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { coarseCells, coverageOverlay, gridOverlay, useStableGrid } from '.';
+import { coarseCells, coverageOverlay, gridOverlay, useStableCoverage, useStableGrid } from '.';
 
 const polygon: MissionPolygon = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -34,13 +34,14 @@ const entry = (cells: PolygonCoverageCells['cells']): PolygonCoverageCells => ({
 });
 
 describe('coverageOverlay', () => {
-  it('draws each covered cell as a 4 m hexagon with its visitors, in the polygon status', () => {
+  it('draws each covered cell as a hexagon with its visitors, in the polygon status', () => {
     const [coverage] = coverageOverlay([polygon], [entry([{ q: 1, r: 0, visitors: 3 }])]);
     expect(coverage).toMatchObject({ polygonId: polygon.id, status: 'active' });
     expect(coverage?.cells).toHaveLength(1);
     const cell = coverage?.cells[0];
     expect(cell?.visitors).toBe(3);
     expect(cell?.ring).toHaveLength(7);
+    expect(coverage?.coarse).toEqual(coarseCells([35.13, 31.78], [{ q: 1, r: 0, visitors: 3 }]));
   });
 
   it('leaves out a polygon without covered cells and one that is not on the map', () => {
@@ -120,5 +121,20 @@ describe('coarseCells', () => {
     expect(merged).toHaveLength(2);
     expect(merged[0]).toMatchObject({ visitors: 3, share: 2 / 16 });
     expect(merged[0]?.ring).toHaveLength(7);
+  });
+});
+
+describe('useStableCoverage', () => {
+  it('keeps the same rings while a polygon changes but its status does not, and draws again on a new status', () => {
+    const covered = [entry([{ q: 0, r: 0, visitors: 1 }])];
+    const { result, rerender } = renderHook(({ polygons }) => useStableCoverage(polygons, covered), {
+      initialProps: { polygons: [polygon] },
+    });
+    const first = result.current;
+    rerender({ polygons: [{ ...polygon, name: 'אחרת', coverage: 0.4 }] });
+    expect(result.current).toBe(first);
+    rerender({ polygons: [{ ...polygon, status: 'completed' }] });
+    expect(result.current).not.toBe(first);
+    expect(result.current[0]?.status).toBe('completed');
   });
 });

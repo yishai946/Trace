@@ -10,7 +10,7 @@ const pending = new Set<string>();
 /**
  * Reads the mission's covered cells again, at most once per `COVERAGE_REFRESH_MS`: with many searchers in many areas
  * every batch announces a polygon, and reading every cell of the mission for each one would swamp the console. The
- * first change is read at once, later ones together at the end of the interval. A read already running is reused.
+ * first change is read at once, later ones together at the end of the interval.
  */
 export function refreshCoverageCells(queryClient: QueryClient, missionId: string, now = Date.now()): void {
   if (pending.has(missionId)) return;
@@ -18,7 +18,8 @@ export function refreshCoverageCells(queryClient: QueryClient, missionId: string
   const read = () => {
     pending.delete(missionId);
     last.set(missionId, Date.now());
-    void queryClient.invalidateQueries({ queryKey: missionKeys.coverageCells(missionId) }, { cancelRefetch: false });
+    // A read still running started before these changes: it is cancelled and read again.
+    void queryClient.invalidateQueries({ queryKey: missionKeys.coverageCells(missionId) });
   };
   if (wait <= 0) {
     read();
