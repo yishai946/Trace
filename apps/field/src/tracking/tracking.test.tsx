@@ -271,6 +271,20 @@ describe('useOutboxSync', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('sends the battery level again when the app goes to the background, so the commander still sees it Online (#520)', async () => {
+    resetBatteryReport();
+    useSession.setState({ ...useSession.getInitialState(), ...session });
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    renderHook(() => useOutboxSync());
+    const batteryCalls = () =>
+      fetch.mock.calls.filter(([url]) => String(url).endsWith('/participation/battery')).length;
+    await vi.waitFor(() => expect(batteryCalls()).toBe(1));
+
+    act(() => appState.listeners.forEach((listener) => listener('background')));
+    await vi.waitFor(() => expect(batteryCalls()).toBe(2));
+  });
+
   it('sends what waits as soon as there is a token', async () => {
     await leaveOnePoint();
     const fetch = vi.fn(async () => ok());
@@ -353,26 +367,27 @@ describe('useOutboxSync', () => {
 
   it('sends again when the app comes to the foreground or the network is back, not when it drops, and stops listening on unmount', async () => {
     await leaveOnePoint();
-    const fetch = vi.fn(async () => Promise.reject(new TypeError('offline')));
+    const fetch = vi.fn(async (_url: string) => Promise.reject(new TypeError('offline')));
     vi.stubGlobal('fetch', fetch);
+    const pointCalls = () => fetch.mock.calls.filter(([url]) => String(url).includes('/track-points')).length;
     const { unmount } = renderHook(() => useOutboxSync());
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(pointCalls()).toBe(1));
 
     await act(async () => {
       for (const listener of network.listeners) listener({ isConnected: false, isInternetReachable: false });
       for (const listener of network.listeners) listener({ isConnected: true, isInternetReachable: false });
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(pointCalls()).toBe(1);
 
     await act(async () => {
       for (const listener of appState.listeners) listener('background');
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(pointCalls()).toBe(1);
 
     await act(async () => {
       for (const listener of appState.listeners) listener('active');
     });
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(pointCalls()).toBe(2));
 
     unmount();
     expect(network.removed).toHaveBeenCalledTimes(1);
