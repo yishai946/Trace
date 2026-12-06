@@ -46,7 +46,7 @@ interface MissionNavProps {
 const countNoun: Partial<Record<NavView, string>> = { sos: 'פעילות' };
 
 const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
-  { view: 'map', label: 'לוח מבצעי', group: 'pages' },
+  { view: 'map', label: 'מפה', group: 'pages' },
   { view: 'polygons', label: 'אזורי חיפוש', group: 'pages' },
   { view: 'searchers', label: 'מחפשים', group: 'pages' },
   { view: 'reports', label: 'דיווחים', group: 'pages' },

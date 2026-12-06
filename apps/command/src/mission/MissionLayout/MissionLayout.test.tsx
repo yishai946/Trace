@@ -28,10 +28,10 @@ describe('MissionLayout', () => {
     expect(document.activeElement).toBe(timeline);
     expect(timeline.getAttribute('aria-current')).toBe('page');
 
-    const map = screen.getByRole('link', { name: 'לוח מבצעי' });
+    const map = screen.getByRole('link', { name: 'מפה' });
     map.focus();
     fireEvent.click(map);
-    expect(screen.getByRole('link', { name: 'לוח מבצעי' })).toBe(map);
+    expect(screen.getByRole('link', { name: 'מפה' })).toBe(map);
     expect(document.activeElement).toBe(map);
     expect(map.getAttribute('aria-current')).toBe('page');
   });
@@ -70,7 +70,7 @@ describe('MissionLayout', () => {
     cancel.focus();
     fireEvent.click(cancel);
     expect(screen.queryByRole('button', { name: 'בטל' })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'לוח מבצעי' }));
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'מפה' }));
   });
 
   it('does not take focus when the view changes while focus is somewhere else', () => {

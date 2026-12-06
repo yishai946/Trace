@@ -5,8 +5,8 @@ import type { NavView } from '.';
 export const icons: Record<NavView, ReactNode> = {
   map: (
     <>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M9 3v18" />
+      <path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z" />
+      <path d="M9 4v13.5M15 6.5V20" />
     </>
   ),
   polygons: <path d="M5 6l7-3 8 5-2 10-11 2-3-8z" />,

@@ -61,7 +61,7 @@ describe('ProfileMenu', () => {
       expect(dialog).toHaveTextContent('ישי ביטון');
       expect(dialog).toHaveTextContent('מנהל מסע');
       expect(dialog).toHaveTextContent('yishai@trace.test');
-      expect(screen.getByRole('button', { name: /ערכת צבעים/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /ערכת צבעים/ })).toBeNull();
     });
 
     it('signs out from the sheet', () => {
@@ -96,14 +96,6 @@ describe('ProfileMenu', () => {
       fireEvent.keyDown(screen.getByRole('dialog', { name: 'פרופיל' }), { key: 'Escape' });
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-
-    it('chooses the theme from the sheet', () => {
-      stubPhone(true);
-      renderMenu();
-      fireEvent.click(screen.getByRole('button', { name: /ערכת צבעים/ }));
-      fireEvent.click(screen.getByRole('option', { name: 'לילה' }));
-      expect(localStorage.getItem('trace.theme')).toBe('night');
-    });
   });
 
   it('shows the avatar initials and opens the user details', () => {
@@ -123,15 +115,6 @@ describe('ProfileMenu', () => {
     renderMenu({ canSignOut: false, signOutFailed: true });
     expect(screen.getByRole('button', { name: 'יציאה' })).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent('היציאה נכשלה');
-  });
-
-  it('chooses day, night or the device theme', () => {
-    renderMenu();
-    fireEvent.click(screen.getByRole('button', { name: /ערכת צבעים/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'יום' }));
-    expect(document.documentElement.dataset.theme).toBe('day');
-    expect(document.documentElement.style.colorScheme).toBe('light');
-    expect(localStorage.getItem('trace.theme')).toBe('day');
   });
 });
 

@@ -138,10 +138,10 @@ describe('App mission details', () => {
     renderApp();
     const link = await openDetails();
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'לוח מבצעי' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'מפה' })).not.toHaveAttribute('aria-current');
     fireEvent.click(await screen.findByRole('button', { name: 'בטל' }));
     await waitFor(() => expect(screen.queryByRole('form', { name: 'פרטי מסע ונעדר' })).not.toBeInTheDocument());
-    expect(screen.getByRole('link', { name: 'לוח מבצעי' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'מפה' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('opens the rally point and the details from the navigation, and the control and join code live in the details', async () => {
