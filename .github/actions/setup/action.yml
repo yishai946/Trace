@@ -1,0 +1,30 @@
+# Node, pnpm and the installed dependencies, shared by the jobs of the Checks workflow.
+name: Set up the workspace
+description: Installs Node, pnpm and the locked dependencies, and restores the Turborepo cache.
+inputs:
+  turbo-cache:
+    description: Name of the Turborepo cache of this job. Leave empty for a job that does not run Turborepo.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+
+    # The cache is saved after every run, also a failed one, and read by the next run on the same branch or on dev.
+    # A hit never skips a task whose files, dependencies or lockfile changed: Turborepo keys each task by its content.
+    - if: inputs.turbo-cache != ''
+      uses: actions/cache@v4
+      with:
+        path: .turbo
+        key: turbo-${{ inputs.turbo-cache }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ inputs.turbo-cache }}-
