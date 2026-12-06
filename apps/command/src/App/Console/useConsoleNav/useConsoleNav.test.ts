@@ -51,6 +51,16 @@ describe('useConsoleNav panels', () => {
     expect(result.current.selectedSearcherId).toBeNull();
   });
 
+  it('opens a searcher on the map, replacing a selected polygon that would hide the panel', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.openPolygon('p1'));
+    act(() => result.current.setView('timeline'));
+    act(() => result.current.openSearcher('s1'));
+    expect(result.current.view).toBe('map');
+    expect(result.current.selectedSearcherId).toBe('s1');
+    expect(result.current.selectedPolygonId).toBeNull();
+  });
+
   it('forgets the selected polygon when another mission opens', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.openPolygon('p1'));

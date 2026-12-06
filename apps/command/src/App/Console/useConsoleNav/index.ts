@@ -62,9 +62,10 @@ export function useConsoleNav() {
       setViewState((current) => (open ? target : current === target ? 'map' : current)),
     /** The alert opens the SOS page, or the SOS screen on the phone. */
     openSos: () => setView('sos'),
-    /** Shows a searcher's panel on the map. */
+    /** Shows a searcher's panel on the map, in place of an open polygon panel, which would hold its slot. */
     openSearcher: (id: string) => {
       setSelectedSearcherId(id);
+      setSelectedPolygonId(null);
       setView('map');
     },
     /** Selects a polygon on the map, in place of an open searcher panel. */
