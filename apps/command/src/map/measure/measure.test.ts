@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { committedPoints, formatLength, measureLine } from '.';
+import { committedPoints, formatLength, measureLine, measureSegments } from '.';
 
 describe('formatLength', () => {
   it('shows whole meters under a kilometer', () => {
@@ -46,5 +46,26 @@ describe('committedPoints', () => {
 
   it('keeps every point of a finished line', () => {
     expect(committedPoints(line, true)).toEqual(line);
+  });
+});
+
+describe('measureSegments', () => {
+  it('has no segment for fewer than two points', () => {
+    expect(measureSegments([])).toEqual([]);
+    expect(measureSegments([[35, 31]])).toEqual([]);
+  });
+
+  it('gives each leg its midpoint and its length', () => {
+    const segments = measureSegments([
+      [35, 31],
+      [35, 31.01],
+      [35.01, 31.01],
+    ]);
+    expect(segments).toHaveLength(2);
+    expect(segments[0]?.at[0]).toBeCloseTo(35);
+    expect(segments[0]?.at[1]).toBeCloseTo(31.005);
+    expect(segments[0]?.meters).toBeGreaterThan(1000);
+    expect(segments[1]?.at[0]).toBeCloseTo(35.005);
+    expect(segments[1]?.at[1]).toBeCloseTo(31.01);
   });
 });

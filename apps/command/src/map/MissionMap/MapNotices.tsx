@@ -7,6 +7,8 @@ interface MapNoticesProps {
   tool: MapTool;
   /** The measuring line's points, while the measure tool is on. */
   measurePoints: readonly LngLat[];
+  /** Ends the measurement and removes it. */
+  onCancelMeasure: () => void;
   /** A boundary is being reshaped. */
   editing: boolean;
   /** The last point was refused: the outline would cross itself. */
@@ -20,6 +22,7 @@ interface MapNoticesProps {
 export function MapNotices({
   tool,
   measurePoints,
+  onCancelMeasure,
   editing,
   crossing,
   satelliteFailed,
@@ -44,7 +47,7 @@ export function MapNotices({
             : 'לחץ על מרכז העיגול ואז על נקודה על היקפו. Escape מבטל.'}
         </p>
       )}
-      {tool === 'measure' && <MeasureNotice points={measurePoints} />}
+      {tool === 'measure' && <MeasureNotice points={measurePoints} onCancel={onCancelMeasure} />}
       {tool === 'polygon' && !editing && crossing && (
         <p className={styles.hint} role="status">
           הקו היה חוצה קו אחר, ולכן לא נוספה נקודה. בחר מקום אחר או לחץ Escape להסרת הנקודה האחרונה.

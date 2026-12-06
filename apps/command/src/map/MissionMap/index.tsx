@@ -18,6 +18,7 @@ import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
 import { useVisibleArea, type VisibleArea } from './useVisibleArea';
+import { useMeasureLabels } from './useMeasureLabels';
 import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
@@ -70,6 +71,13 @@ interface MissionMapProps {
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
+/** Imagery that cannot load (provider or network) sends the map back to its base map. */
+function onImageryError(map: MapLibreMap, fallBack: () => void) {
+  map.on('error', (e) => {
+    if ('sourceId' in e && e.sourceId === SATELLITE_SOURCE) fallBack();
+  });
+}
+
 export function MissionMap({
   provider,
   themeId,
@@ -101,7 +109,8 @@ export function MissionMap({
   const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
-  const { tool, toolRef, changeTool, measurePoints, crossing, drawCallbacks } = useMapTool(onPolygonDrawn);
+  const { tool, toolRef, changeTool, measurePoints, measureKept, measureRun, clearMeasure, crossing, drawCallbacks } =
+    useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   useLayoutEffect(() => {
@@ -114,7 +123,6 @@ export function MissionMap({
   });
 
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
-
   const style = () =>
     buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...getWebTerrainSources(provider) });
 
@@ -136,10 +144,7 @@ export function MissionMap({
         setCursor,
       );
 
-      // Imagery that cannot load (provider or network) sends the map back to its base map.
-      created.on('error', (e) => {
-        if ('sourceId' in e && e.sourceId === SATELLITE_SOURCE) onSatelliteErrorRef.current();
-      });
+      onImageryError(created, () => onSatelliteErrorRef.current());
 
       created.once('load', () => {
         const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, ...drawCallbacks });
@@ -160,7 +165,6 @@ export function MissionMap({
   }, []);
 
   useMapSync({ mapRef, drawRef, ready, themeId, terrain, view, data, focus, style });
-
   const { nav, locationFailed } = useNavControls(mapRef, data, ready);
 
   const placing = !!onMapClick;
@@ -171,9 +175,12 @@ export function MissionMap({
     ready,
     editing,
     tool,
+    measure: { kept: measureKept, run: measureRun },
     placing,
     onExitDrawing: () => changeTool('select'),
   });
+
+  useMeasureLabels({ mapRef, ready, points: measurePoints, kept: measureKept, onDelete: clearMeasure });
 
   return (
     <div className={styles.root}>
@@ -200,6 +207,7 @@ export function MissionMap({
       <MapNotices
         tool={tool}
         measurePoints={measurePoints}
+        onCancelMeasure={() => changeTool('select')}
         editing={!!editing}
         crossing={crossing}
         satelliteFailed={satelliteFailed}
