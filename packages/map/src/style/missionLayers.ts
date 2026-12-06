@@ -7,14 +7,29 @@ import type { ThemeColors } from './types';
 
 const labelSize = typography.mapLabel.fontSize;
 
-/** The hex grid is drawn from this zoom: a 4 m cell is a few pixels below it. */
-const GRID_MIN_ZOOM = 16;
+/** The covered cells are drawn one by one from this zoom (a 6 m cell is about 6 px); merged into coarse cells below. */
+const DETAIL_MIN_ZOOM = 16;
+/**
+ * The empty grid is drawn from this zoom, where a cell is about 25 px and a full screen holds a few thousand: below it,
+ * it would only be noise and too many cells.
+ */
+export const GRID_MIN_ZOOM = 18;
 /** From this many different searchers in a cell, it is fully red. */
 const HEAT_FULL_VISITORS = 4;
 
 /** Polygons, tracks and the LKP history. */
 function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
+  // One searcher: the polygon's color; the more different searchers passed through a cell, the redder it is.
+  const heat: ExpressionSpecification = [
+    'interpolate',
+    ['linear'],
+    ['get', 'visitors'],
+    1,
+    ['match', status, 'completed', c.success, c.accent],
+    HEAT_FULL_VISITORS,
+    c.danger,
+  ];
   return [
     {
       id: 'mission-polygon-fill',
@@ -26,22 +41,22 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       },
     },
     {
+      id: 'mission-coverage-coarse',
+      type: 'fill',
+      source: SOURCE.coverageCoarse,
+      maxzoom: DETAIL_MIN_ZOOM,
+      paint: {
+        'fill-color': heat,
+        // A coarse cell partly searched is fainter than one searched through.
+        'fill-opacity': ['interpolate', ['linear'], ['get', 'share'], 0, 0.12, 1, 0.4],
+      },
+    },
+    {
       id: 'mission-coverage',
       type: 'fill',
       source: SOURCE.coverage,
-      paint: {
-        // One searcher: the polygon's color; the more different searchers passed through a cell, the redder it is.
-        'fill-color': [
-          'interpolate',
-          ['linear'],
-          ['get', 'visitors'],
-          1,
-          ['match', status, 'completed', c.success, c.accent],
-          HEAT_FULL_VISITORS,
-          c.danger,
-        ],
-        'fill-opacity': 0.4,
-      },
+      minzoom: DETAIL_MIN_ZOOM,
+      paint: { 'fill-color': heat, 'fill-opacity': 0.4 },
     },
     {
       id: 'mission-grid',

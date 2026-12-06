@@ -239,6 +239,13 @@
       "when": 1796514214669,
       "tag": "0033_slippery_overlord",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796517569063,
+      "tag": "0034_hex_cells_6m",
+      "breakpoints": true
     }
   ]
 }

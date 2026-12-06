@@ -17,6 +17,7 @@ import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useMapSync } from './useMapSync';
+import { useVisibleArea, type VisibleArea } from './useVisibleArea';
 import { useMeasureLabels } from './useMeasureLabels';
 import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
@@ -28,6 +29,7 @@ import styles from './MissionMap.module.css';
 import { getWebTerrainSources, satelliteSampleTile } from '../provider';
 
 export type { AddActions };
+export type { VisibleArea };
 
 export interface MapFocus {
   center: LngLat;
@@ -64,9 +66,18 @@ interface MissionMapProps {
   add?: AddActions;
   /** Tools, zoom buttons and cursor coordinates. Off for the map behind the login and mission list screens. */
   controls?: boolean;
+  /** What the map shows, once ready and after each move: the hex grid is drawn only there. */
+  onVisibleAreaChange?: (area: VisibleArea) => void;
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
+/** Imagery that cannot load (provider or network) sends the map back to its base map. */
+function onImageryError(map: MapLibreMap, fallBack: () => void) {
+  map.on('error', (e) => {
+    if ('sourceId' in e && e.sourceId === SATELLITE_SOURCE) fallBack();
+  });
+}
+
 export function MissionMap({
   provider,
   themeId,
@@ -81,6 +92,7 @@ export function MissionMap({
   onPointSelect,
   add = {},
   controls = true,
+  onVisibleAreaChange,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -110,6 +122,7 @@ export function MissionMap({
     onSatelliteErrorRef.current = mapView.onSatelliteError;
   });
 
+  useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
     buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...getWebTerrainSources(provider) });
 
@@ -131,10 +144,7 @@ export function MissionMap({
         setCursor,
       );
 
-      // Imagery that cannot load (provider or network) sends the map back to its base map.
-      created.on('error', (e) => {
-        if ('sourceId' in e && e.sourceId === SATELLITE_SOURCE) onSatelliteErrorRef.current();
-      });
+      onImageryError(created, () => onSatelliteErrorRef.current());
 
       created.once('load', () => {
         const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, ...drawCallbacks });
@@ -155,7 +165,6 @@ export function MissionMap({
   }, []);
 
   useMapSync({ mapRef, drawRef, ready, themeId, terrain, view, data, focus, style });
-
   const { nav, locationFailed } = useNavControls(mapRef, data, ready);
 
   const placing = !!onMapClick;

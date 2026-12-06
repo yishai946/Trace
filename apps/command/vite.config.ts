@@ -42,5 +42,11 @@ export default defineConfig(({ mode }) => ({
     allowedHosts: true,
     proxy: { '/api': { target: apiTarget, ws: true, changeOrigin: true } },
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], css: false },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+    css: false,
+    // CI runs every package's tests at once (Turborepo, #554): a form test that takes 1 s alone can pass 5 s there.
+    testTimeout: 15_000,
+  },
 }));

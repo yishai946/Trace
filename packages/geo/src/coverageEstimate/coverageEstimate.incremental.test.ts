@@ -70,7 +70,8 @@ describe('extendSearchedArea', () => {
         Math.abs(coveragePercentOfArea(polygon, area) - coveragePercent(polygon, [{ points }])),
       ).toBeLessThanOrEqual(1);
     }
-  });
+    // Buffers the whole sweep four times: about 1 s alone, past the default 5 s when CI runs every package at once.
+  }, 30_000);
 
   it('counts the segment that joins two batches', () => {
     const [a, b] = [

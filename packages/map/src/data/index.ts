@@ -36,6 +36,8 @@ export interface MapTrack {
 export interface MapCoverageCell {
   ring: LngLat[];
   visitors: number;
+  /** For a coarse cell, the share (0 to 1) of its fine cells that are covered; a fine cell is whole. */
+  share?: number;
 }
 
 /** The cells covered so far in one polygon (UC-S02), drawn under the polygon's outline, redder the more searchers. */
@@ -43,6 +45,8 @@ export interface MapCoverage {
   polygonId: string;
   status: PolygonStatus;
   cells: MapCoverageCell[];
+  /** The same cells merged into larger ones, for the map zoomed out: tens of times fewer features to draw. */
+  coarse?: MapCoverageCell[];
 }
 
 /** The hex grid of one polygon: the closed ring of every cell, drawn faintly when zoomed in. */
@@ -113,6 +117,7 @@ export const SOURCE = {
   polygons: 'trace-polygons',
   tracks: 'trace-tracks',
   coverage: 'trace-coverage',
+  coverageCoarse: 'trace-coverage-coarse',
   grid: 'trace-grid',
   units: 'trace-units',
   lkp: 'trace-lkp',
@@ -168,6 +173,16 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
           type: 'Feature',
           geometry: { type: 'Polygon', coordinates: [cell.ring] },
           properties: { polygonId: c.polygonId, status: c.status, visitors: cell.visitors },
+        })),
+      ),
+    ),
+  [SOURCE.coverageCoarse]: (data) =>
+    collection(
+      data.coverage.flatMap((c) =>
+        (c.coarse ?? []).map((cell): Feature => ({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [cell.ring] },
+          properties: { polygonId: c.polygonId, status: c.status, visitors: cell.visitors, share: cell.share ?? 1 },
         })),
       ),
     ),
@@ -234,6 +249,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.polygons]: 'polygons',
   [SOURCE.tracks]: 'tracks',
   [SOURCE.coverage]: 'coverage',
+  [SOURCE.coverageCoarse]: 'coverage',
   [SOURCE.grid]: 'grid',
   [SOURCE.units]: 'units',
   [SOURCE.lkp]: 'lkp',
@@ -253,6 +269,7 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.polygons]: BUILDERS[SOURCE.polygons](data),
     [SOURCE.tracks]: BUILDERS[SOURCE.tracks](data),
     [SOURCE.coverage]: BUILDERS[SOURCE.coverage](data),
+    [SOURCE.coverageCoarse]: BUILDERS[SOURCE.coverageCoarse](data),
     [SOURCE.grid]: BUILDERS[SOURCE.grid](data),
     [SOURCE.units]: BUILDERS[SOURCE.units](data),
     [SOURCE.lkp]: BUILDERS[SOURCE.lkp](data),

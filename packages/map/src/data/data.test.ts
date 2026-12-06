@@ -115,4 +115,28 @@ describe('mission sources', () => {
     expect(Object.keys(changedMissionSources(sampleData, moved))).toEqual([SOURCE.units]);
     expect(changedMissionSources(moved, moved)).toEqual({});
   });
+
+  it('draws the coarse cells of the covered ground with their share, apart from the fine ones', () => {
+    const ring: LngLat[] = [
+      [35.1, 31.7],
+      [35.1001, 31.7],
+      [35.1001, 31.7001],
+      [35.1, 31.7],
+    ];
+    const sources = toMissionSources({
+      ...sampleData,
+      coverage: [
+        {
+          polygonId: 'a',
+          status: 'active',
+          cells: [{ ring, visitors: 1 }],
+          coarse: [{ ring, visitors: 2, share: 0.25 }],
+        },
+      ],
+    });
+    expect(sources[SOURCE.coverageCoarse].features.map((f) => f.properties)).toEqual([
+      { polygonId: 'a', status: 'active', visitors: 2, share: 0.25 },
+    ]);
+    expect(sources[SOURCE.coverage].features).toHaveLength(1);
+  });
 });

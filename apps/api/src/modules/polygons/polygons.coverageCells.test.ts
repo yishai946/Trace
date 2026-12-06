@@ -125,6 +125,17 @@ describe('Coverage cells (UC-S02)', () => {
     expect(await coverage()).toBeGreaterThan(0);
   });
 
+  it('does not count cells outside the polygon toward its Coverage', async () => {
+    const first = await addSearcher(1);
+    const second = await addSearcher(2);
+    await upload(first, walk(31.78001, 14));
+    const inside = await coverage();
+    // The second walk goes on about 150 m east of the polygon, on the same line.
+    await upload(second, walk(31.78001, 30));
+
+    expect(await coverage()).toBe(inside);
+  });
+
   it('counts a second searcher on the same cells as visitors, not as more Coverage', async () => {
     const first = await addSearcher(1);
     const second = await addSearcher(2);

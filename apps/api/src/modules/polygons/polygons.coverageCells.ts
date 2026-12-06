@@ -1,7 +1,7 @@
 import {
   cellKey,
   cellsAlongPath,
-  cellsOfPolygon,
+  isCellInside,
   filterTrack,
   type CoveragePoint,
   type HexCell,
@@ -14,10 +14,9 @@ import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { polygonCells, polygons } from '../../db/schema';
 
-/** A polygon's hex grid: where it is anchored, and the keys of the cells inside it (only those can be covered). */
+/** A polygon's hex grid: where it is anchored. Its cells are not listed: a large polygon has tens of thousands. */
 export interface Grid {
   origin: LngLat;
-  inside: ReadonlySet<string>;
 }
 
 /** A covered cell with the first and last time (ms) a searcher was seen moving through it. */
@@ -29,8 +28,7 @@ export interface CoveredCell {
 
 /** The grid of a polygon: anchored at its saved origin, or its first vertex before one was saved. */
 export function gridOf(polygon: Polygon, storedOrigin: string | null): Grid {
-  const origin = originOf(polygon, storedOrigin);
-  return { origin, inside: new Set(cellsOfPolygon(origin, polygon).map(cellKey)) };
+  return { origin: originOf(polygon, storedOrigin) };
 }
 
 export function originOf(polygon: Polygon, storedOrigin: string | null): LngLat {
@@ -113,13 +111,19 @@ export async function saveCells(
   }
 }
 
-/** How many different cells inside the polygon were covered, by anyone. */
-export async function countCoveredCells(tx: Tx, polygonId: string, grid: Grid): Promise<number> {
+/**
+ * How many different cells inside the polygon were covered, by anyone. Only the covered cells are tested, so the cost
+ * follows what was searched, not the polygon's size.
+ */
+export async function countCoveredCells(
+  tx: Tx,
+  { polygonId, polygon, grid }: { polygonId: string; polygon: Polygon; grid: Grid },
+): Promise<number> {
   const rows = await tx
     .selectDistinct({ q: polygonCells.q, r: polygonCells.r })
     .from(polygonCells)
     .where(eq(polygonCells.polygonId, polygonId));
-  return rows.filter((row) => grid.inside.has(cellKey(row))).length;
+  return rows.filter((cell) => isCellInside(grid.origin, cell, polygon)).length;
 }
 
 /** Each of the mission's polygons with its grid origin and the cells covered so far, with how many searchers each had. */

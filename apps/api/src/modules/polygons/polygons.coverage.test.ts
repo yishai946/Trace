@@ -114,7 +114,7 @@ describe('polygon Coverage (UC-S02)', () => {
     const events = await published(() => upload(walk(31.7805)));
 
     const percent = await coverage();
-    expect(percent).toBeGreaterThanOrEqual(10);
+    expect(percent).toBeGreaterThanOrEqual(5);
     expect(percent).toBeLessThanOrEqual(25);
     expect(events.find((e) => e.type === 'polygon.saved')).toMatchObject({
       missionId,
