@@ -1,7 +1,8 @@
 import { distanceMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import type { MissionPolygon, PolygonCoverageCells } from '@trace/schemas';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { coverageOverlay, gridOverlay } from '.';
+import { coverageOverlay, gridOverlay, useStableGrid } from '.';
 
 const polygon: MissionPolygon = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -62,5 +63,34 @@ describe('gridOverlay', () => {
 
   it('has no grid for a polygon the server has no origin for yet', () => {
     expect(gridOverlay([polygon], [])).toEqual([]);
+  });
+});
+
+describe('useStableGrid', () => {
+  it('keeps the same grid while only the Coverage and the covered cells change', () => {
+    const { result, rerender } = renderHook(({ polygons, covered }) => useStableGrid(polygons, covered), {
+      initialProps: { polygons: [polygon], covered: [entry([])] },
+    });
+    const first = result.current;
+    expect(first[0]?.rings.length).toBeGreaterThan(0);
+    rerender({ polygons: [{ ...polygon, coverage: 40 }], covered: [entry([{ q: 1, r: 0, visitors: 1 }])] });
+    expect(result.current).toBe(first);
+    const moved: MissionPolygon = {
+      ...polygon,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [35.13, 31.78],
+            [35.1322, 31.78],
+            [35.1322, 31.7803],
+            [35.13, 31.7803],
+            [35.13, 31.78],
+          ],
+        ],
+      },
+    };
+    rerender({ polygons: [moved], covered: [entry([])] });
+    expect(result.current).not.toBe(first);
   });
 });

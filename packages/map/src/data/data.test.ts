@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { SOURCE, toMissionSources } from '.';
+import { changedMissionSources, SOURCE, toMissionSources } from '.';
 import { sampleData } from '../fixtures';
 
 describe('mission sources', () => {
@@ -106,5 +106,13 @@ describe('mission sources', () => {
     ]);
     expect(sources[SOURCE.grid].features).toHaveLength(1);
     expect(sources[SOURCE.grid].features[0]?.geometry).toMatchObject({ type: 'MultiPolygon' });
+  });
+
+  it('rebuilds only the sources whose input changed, so the grid is not sent again on a position update', () => {
+    const all = changedMissionSources(null, sampleData);
+    expect(Object.keys(all).sort()).toEqual(Object.values(SOURCE).sort());
+    const moved = { ...sampleData, units: [...sampleData.units] };
+    expect(Object.keys(changedMissionSources(sampleData, moved))).toEqual([SOURCE.units]);
+    expect(changedMissionSources(moved, moved)).toEqual({});
   });
 });
