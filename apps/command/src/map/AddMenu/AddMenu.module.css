@@ -5,10 +5,10 @@
   width: var(--touch-target);
   height: var(--touch-target);
   padding: 0;
-  border: 0;
+  border: var(--stroke-strong) solid var(--border-strong);
   border-radius: var(--radius-xl);
-  background-color: var(--primary);
-  color: var(--on-primary);
+  background-color: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-panel);
   cursor: pointer;
   outline: none;
@@ -19,8 +19,9 @@
   height: 20px;
 }
 
-.trigger[data-hovered] {
-  opacity: 0.92;
+.trigger[data-hovered],
+.trigger[data-pressed] {
+  background-color: var(--surface-raised);
 }
 
 .trigger[data-focus-visible] {

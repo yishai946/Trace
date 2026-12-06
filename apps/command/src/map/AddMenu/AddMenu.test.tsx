@@ -12,6 +12,17 @@ describe('AddMenu', () => {
     expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'נקודה אחרונה שנראה חדשה', 'מדידת מרחק']);
   });
 
+  it('shows an icon before the label of every item, and reports the open state on the button', () => {
+    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onLastSeen={vi.fn()} onMeasure={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'הוסף למפה' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    open();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    for (const item of screen.getAllByRole('menuitem')) {
+      expect(item.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    }
+  });
+
   it('starts a search area and a measurement from the menu', () => {
     const handlers = { onSearchArea: vi.fn(), onMeasure: vi.fn() };
     render(<AddMenu {...handlers} />);
