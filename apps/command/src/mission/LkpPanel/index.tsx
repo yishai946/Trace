@@ -23,11 +23,11 @@ interface LkpPanelProps {
   error: string | null;
   selectedSightingId: string | null;
   /** The add form is open; the position comes from a click on the map. */
-  adding: { position: LngLat | null; asLkp?: boolean } | null;
+  adding: { position: LngLat | null } | null;
   onRetry: () => void;
   onStartAdd: () => void;
   onCancelAdd: () => void;
-  onSubmit: (body: CreateSightingBody) => void;
+  onSubmit: (body: CreateSightingBody, asLkp: boolean) => void;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
   /** A field of the add form was edited. */
   onEdit: () => void;
@@ -64,7 +64,6 @@ export function LkpPanel({
     return (
       <AddSighting
         position={adding.position}
-        asLkp={adding.asLkp}
         busy={disabled}
         error={error}
         onSubmit={onSubmit}

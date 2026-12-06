@@ -11,7 +11,7 @@ describe('addActions', () => {
   it('starts a sighting; the last-seen switch lives in its form', () => {
     const startAddSighting = vi.fn();
     addActions({ ...base, startAddSighting }).onSighting?.();
-    expect(startAddSighting.mock.calls).toEqual([[false]]);
+    expect(startAddSighting).toHaveBeenCalledOnce();
   });
 
   it('offers nothing while sightings cannot change, and never a rally point', () => {

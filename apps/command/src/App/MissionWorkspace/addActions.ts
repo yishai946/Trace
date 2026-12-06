@@ -3,7 +3,7 @@ import type { AddActions } from '../../map/MissionMap';
 interface Input {
   /** The mission is live, there is a connection and no boundary is being reshaped. */
   access: { canToggleSighting: boolean };
-  startAddSighting: (asLkp: boolean) => void;
+  startAddSighting: () => void;
   onRallyClose: () => void;
 }
 
@@ -12,7 +12,7 @@ export function addActions({ access, startAddSighting, onRallyClose }: Input): A
   // One flow at a time: a map click goes to the rally point first, so adding a sighting puts the rally panel away.
   const addSighting = () => {
     onRallyClose();
-    startAddSighting(false);
+    startAddSighting();
   };
   return { onSighting: access.canToggleSighting ? addSighting : undefined };
 }

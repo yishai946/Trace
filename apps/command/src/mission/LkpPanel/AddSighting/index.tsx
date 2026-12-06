@@ -13,12 +13,11 @@ import { observedAtFor, type WhenId } from './whenOptions';
 interface AddSightingProps {
   /** The spot the commander clicked on the map; null until they do. */
   position: LngLat | null;
-  /** The sighting becomes the last-seen point once saved, if it is newer than the current one. */
-  asLkp?: boolean;
   busy: boolean;
   /** Why the last save failed, if it did. */
   error: string | null;
-  onSubmit: (body: CreateSightingBody) => void;
+  /** `asLkp`: the sighting becomes the last-seen point once saved, if it is newer than the current one. */
+  onSubmit: (body: CreateSightingBody, asLkp: boolean) => void;
   onCancel: () => void;
   /** A field changed. */
   onEdit: () => void;
@@ -29,21 +28,13 @@ interface AddSightingProps {
  * The add-sighting flow (decision 61) as two steps: the spot on the map, then who saw it, when and a description.
  * Time is a chip (now, a few minutes ago) or an exact entry; a chip is resolved when the sighting is saved.
  */
-export function AddSighting({
-  position,
-  asLkp = false,
-  busy,
-  error,
-  onSubmit,
-  onCancel,
-  onEdit,
-  onClose,
-}: AddSightingProps) {
+export function AddSighting({ position, busy, error, onSubmit, onCancel, onEdit, onClose }: AddSightingProps) {
   const [step, setStep] = useState<'place' | 'details'>('place');
   const [source, setSource] = useState<SightingSource | null>(null);
   const [when, setWhen] = useState<WhenId>('now');
   const [exact, setExact] = useState(nowLocal);
   const [description, setDescription] = useState('');
+  const [asLkp, setAsLkp] = useState(false);
   const [errors, setErrors] = useState<SightingFormErrors>({});
   const bodyRef = useRef<HTMLDivElement>(null);
   const edit =
@@ -63,7 +54,7 @@ export function AddSighting({
     const form = { source, position, observedAt: observedAtFor(when, exact), description };
     const found = validate(form);
     setErrors(found);
-    if (Object.keys(found).length === 0) onSubmit(toCreateBody(form));
+    if (Object.keys(found).length === 0) onSubmit(toCreateBody(form), asLkp);
   };
   const details = step === 'details' && position;
 
@@ -73,14 +64,14 @@ export function AddSighting({
   return (
     <aside className={panel.panel} aria-label="נראה לאחרונה ותצפיות">
       <PanelHead
-        title={asLkp ? 'נקודה אחרונה שנראה חדשה' : 'תצפית חדשה'}
+        title="תצפית חדשה"
         subtitle={details ? 'שלב 2 מתוך 2 · פרטים' : 'שלב 1 מתוך 2 · מיקום'}
         onBack={details ? () => setStep('place') : onCancel}
         onClose={onClose}
       />
       <form
         className={styles.form}
-        aria-label={asLkp ? 'נקודה אחרונה שנראה חדשה' : 'תצפית חדשה'}
+        aria-label="תצפית חדשה"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -96,6 +87,7 @@ export function AddSighting({
             <DetailsStep
               position={position}
               asLkp={asLkp}
+              onAsLkp={setAsLkp}
               source={source}
               when={when}
               resolved={observedAtFor(when, exact)}
@@ -119,7 +111,7 @@ export function AddSighting({
         </div>
         <div className={styles.foot}>
           <Button type="submit" variant="primary" isDisabled={busy || (details ? !source : !position)}>
-            {details ? (asLkp ? 'שמור כנקודה אחרונה שנראה' : 'שמור תצפית') : 'המשך'}
+            {details ? 'שמור תצפית' : 'המשך'}
           </Button>
           <Button onPress={onCancel} isDisabled={busy}>
             בטל
