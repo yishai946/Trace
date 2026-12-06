@@ -1,6 +1,12 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "eslint.config.mjs",
+    "eslint-rules/**"
+  ],
   "tasks": {
     "transit": {
       "dependsOn": ["^transit"]

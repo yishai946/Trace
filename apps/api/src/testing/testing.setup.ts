@@ -13,6 +13,9 @@ function databaseName(databaseUrl: string) {
  */
 export default async function setup(project: TestProject) {
   const workers = Number(project.config.maxWorkers);
+  if (!Number.isInteger(workers) || workers < 1) {
+    throw new Error('Set TEST_WORKERS to a whole number: every worker needs its own test database.');
+  }
   const url = new URL(TEMPLATE_DATABASE_URL);
   const name = databaseName(TEMPLATE_DATABASE_URL);
   const admin = new URL(url);

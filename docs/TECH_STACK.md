@@ -151,7 +151,7 @@
 
 ## Turborepo ובדיקות ב-CI
 
-`pnpm typecheck` ו-`pnpm test` רצים דרך Turborepo (`turbo.json`): משימה שהקבצים שלה והתלויות שלה לא השתנו חוזרת מהמטמון (`.turbo`, מקומי בלבד, בלי מטמון מרוחק). ב-GitHub Actions, Pull Request ל-`dev` מריץ רק את החבילות ששונו ואת מי שתלוי בהן (`--affected`); push ל-`dev`, Pull Request ל-`main` והרצה ידנית מריצים הכול מאפס (`--force`), כדי ששגיאה שהסינון או המטמון החמיצו תתגלה. ה-workflow מפוצל ל-jobs מקבילים (`static`, `test-api`, `test-rest`) והבדיקה החובה ב-`dev` היא ה-job המסכם `checks`. שינוי בקובץ בשורש (`package.json`, `tsconfig.base.json`, `turbo.json`) מריץ את כל החבילות.
+`pnpm typecheck` ו-`pnpm test` רצים דרך Turborepo (`turbo.json`): משימה שהקבצים שלה והתלויות שלה לא השתנו חוזרת מהמטמון (`.turbo`, מקומי בלבד, בלי מטמון מרוחק). ב-GitHub Actions, Pull Request ל-`dev` מריץ רק את החבילות ששונו ואת מי שתלוי בהן (`--affected`); push ל-`dev`, Pull Request ל-`main` והרצה ידנית מריצים הכול מאפס (`--force`), כדי ששגיאה שהסינון או המטמון החמיצו תתגלה. ה-workflow מפוצל ל-jobs מקבילים (`static`, `test-api`, `test-rest`) והבדיקה החובה ב-`dev` היא ה-job המסכם `checks`. שינוי בקובץ בשורש (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `eslint-rules/`, `turbo.json`) מריץ את כל החבילות.
 
 ## Coverage ורשת משושים (החלטה 103)
 

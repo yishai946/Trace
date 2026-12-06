@@ -19,12 +19,21 @@ runs:
     - run: pnpm install --frozen-lockfile
       shell: bash
 
-    # The cache is saved after every run, also a failed one, and read by the next run on the same branch or on dev.
-    # A hit never skips a task whose files, dependencies or lockfile changed: Turborepo keys each task by its content.
+    # Restored from this branch or from dev, and saved after every run, also a failed one (Turborepo caches only the
+    # tasks that passed). A hit never skips a task whose files, dependencies or lockfile changed: Turborepo keys
+    # each task by its content.
     - if: inputs.turbo-cache != ''
-      uses: actions/cache@v4
+      id: turbo
+      uses: actions/cache/restore@v4
       with:
         path: .turbo
-        key: turbo-${{ inputs.turbo-cache }}-${{ github.sha }}
+        key: turbo-${{ inputs.turbo-cache }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
         restore-keys: |
+          turbo-${{ inputs.turbo-cache }}-${{ hashFiles('pnpm-lock.yaml') }}-
           turbo-${{ inputs.turbo-cache }}-
+
+    - if: always() && inputs.turbo-cache != '' && steps.turbo.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .turbo
+        key: turbo-${{ inputs.turbo-cache }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
