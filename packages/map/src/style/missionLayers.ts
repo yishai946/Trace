@@ -2,7 +2,7 @@ import { themes, typography, type ThemeId } from '@trace/design';
 import type { ExpressionSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
-import { sosLayers } from './sosLayers';
+import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
 
 const labelSize = typography.mapLabel.fontSize;
@@ -248,6 +248,7 @@ export function missionLayers(themeId: ThemeId, boldFont: string[], regularFont:
   const c = themes[themeId].color;
   return [
     ...areaLayers(c, boldFont, regularFont),
+    ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),
     ...sosLayers(c, boldFont),
     ...pointLayers(themeId, c, boldFont),

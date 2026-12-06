@@ -183,7 +183,8 @@ interface ClosedSos {
 }
 
 /**
- * Closes an SOS (UC-F13, UC-C14): the commander closes any SOS of the mission, a searcher only their own (decision 99).
+ * Closes an SOS (UC-F13, UC-C14), and drops the route it carried: the server keeps no route (decision 103).
+ * The commander closes any SOS of the mission, a searcher only their own (decision 99).
  * The sender may close it in any participation or mission state. Closing it again changes nothing. Permission is
  * checked before the state, so another searcher is refused on a closed SOS as well.
  */
@@ -213,7 +214,7 @@ export async function closeSos(
     if (changed) {
       await tx
         .update(sosAlerts)
-        .set({ status: 'closed', closedAt: sql`now()`, closedBy: actor.userId })
+        .set({ status: 'closed', closedAt: sql`now()`, closedBy: actor.userId, track: [] })
         .where(eq(sosAlerts.id, sosId));
       event = await recordEvent(tx, {
         missionId,

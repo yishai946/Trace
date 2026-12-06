@@ -66,7 +66,11 @@ export const Sos = z
     message: z.string().nullable(),
     location: SosLocation.nullable(),
     /** The route the sender walked before sending, oldest first; empty when none was sent. */
-    track: z.array(SosTrackPoint),
+    /**
+     * The route the phone sent with the call (decision 103), for the commander only, while the SOS is active. Defaults to
+     * empty so a newer phone still reads an older server.
+     */
+    track: z.array(SosTrackPoint).default([]),
     /** How many searchers it was sent to (the sender's polygon, without the sender); the commander always gets it. */
     recipientCount: z.number().int().min(0),
     activatedAt: IsoDateTime,

@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useActivateSos } from '.';
-import { appendRoute, clearRoute } from '../../routeLog';
+import { appendRoute, clearRoutes } from '../../routeLog';
 import { missionKeys } from '../../mission/queries';
 import { MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
@@ -65,7 +65,7 @@ describe('useActivateSos', () => {
     const sent = JSON.parse(String(fetch.mock.calls[0]?.[1].body));
     expect(sent.track).toHaveLength(3);
     expect(sent.track[0]).toEqual({ position: [35.13, 31.78], recordedAt: new Date(start).toISOString() });
-    await clearRoute(MISSION_ID);
+    await clearRoutes();
   });
 
   it('takes the 200 answer for an SOS that is already active without adding it twice', async () => {

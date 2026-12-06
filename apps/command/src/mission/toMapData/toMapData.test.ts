@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Sos } from '@trace/schemas';
 import { toMapData } from '.';
 import {
   lkps,
@@ -106,6 +107,29 @@ describe('toMapData', () => {
     const closed = { ...sosActive, id: '00000000-0000-4000-8000-0000000009a4', status: 'closed' as const };
     const data = toMapData({ ...base, sos: [sosActive, withoutLocation, closed, sosClosed] });
     expect(data.sos).toEqual([{ id: sosActive.id, position: [35.1291, 31.7733], callsign: 4, track: [] }]);
+  });
+
+  it('breaks an SOS route at a long gap and places a call without location at its newest point', () => {
+    const track: Sos['track'] = [
+      { position: [35.1, 31.7], recordedAt: '2026-10-03T13:50:00.000Z' },
+      { position: [35.1001, 31.7], recordedAt: '2026-10-03T13:50:10.000Z' },
+      { position: [35.2, 31.7], recordedAt: '2026-10-03T13:55:00.000Z' },
+    ];
+    const data = toMapData({ ...base, sos: [{ ...sosActive, location: null, track }] });
+    expect(data.sos).toEqual([
+      {
+        id: sosActive.id,
+        position: [35.2, 31.7],
+        callsign: 4,
+        track: [
+          [
+            [35.1, 31.7],
+            [35.1001, 31.7],
+          ],
+          [[35.2, 31.7]],
+        ],
+      },
+    ]);
   });
 
   it("keeps the opened searcher's route once, even when every route is drawn", () => {

@@ -16,7 +16,6 @@ import { reportBattery } from './batteryReport';
 import { noteGps } from './gpsStatus';
 import { reportPhotoSender, reportSender } from '../reports/senders';
 import { noteLocalPresence } from './polygonPresence';
-import { clearRoute } from '../routeLog';
 import { LOCATION_TASK, recordFixes, trackPointSender } from './locationTask';
 import type { Fix } from './trackPoints';
 
@@ -62,7 +61,6 @@ async function stopTrackingIfCurrent(endedMissionId: string): Promise<void> {
   const { missionId, participation, updateParticipation } = useSession.getState();
   if (missionId !== endedMissionId) return;
   if (participation) updateParticipation({ ...participation, status: 'ended', taskStatus: null });
-  await clearRoute(endedMissionId).catch(() => undefined);
   await expoLocationTracker.stop().catch(() => undefined);
 }
 

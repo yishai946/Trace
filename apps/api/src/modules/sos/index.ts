@@ -17,7 +17,8 @@ export const sosRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) =
         description:
           'A searcher in the mission whose activity has not ended, in a mission that has not ended. It goes to the commander and ' +
           'to the searchers assigned to the sender’s polygon (decision 98). Without a location the last known position ' +
-          'is used, and those searchers also get a push, so it reaches them with the app in the background. An SOS ' +
+          'is used, and those searchers also get a push, so it reaches them with the app in the background. `track` is the ' +
+          'route the phone kept (at most 500 points, decision 103): only the commander gets it, and closing drops it. An SOS ' +
           'that is already active is returned with 200 and nothing is sent again. Returns 400 ' +
           'VALIDATION_ERROR, 403 FORBIDDEN (the commander, or no profile), 404 NOT_FOUND, 409 PARTICIPATION_ENDED or MISSION_ENDED.',
         params: MissionParams,

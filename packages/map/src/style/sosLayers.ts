@@ -5,9 +5,19 @@ import type { ThemeColors } from './types';
 
 const labelSize = typography.mapLabel.fontSize;
 
-/** An open SOS: the route its phone sent, a red ring, a dot and its label, above the units. */
-export function sosLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
+/**
+ * The route an open SOS's phone sent (decision 103), under the units so their dots stay readable; a halo casing keeps
+ * the dashed danger line apart from the map in both themes.
+ */
+export function sosTrackLayers(c: ThemeColors): LayerSpecification[] {
   return [
+    {
+      id: 'mission-sos-track-casing',
+      type: 'line',
+      source: SOURCE.sosTracks,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': c.mapHalo, 'line-width': 4.5 },
+    },
     {
       id: 'mission-sos-track',
       type: 'line',
@@ -15,6 +25,12 @@ export function sosLayers(c: ThemeColors, boldFont: string[]): LayerSpecificatio
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': c.danger, 'line-width': 2.5, 'line-dasharray': [2, 1.5] },
     },
+  ];
+}
+
+/** An open SOS: a red ring, a dot and its label, above the units. */
+export function sosLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
+  return [
     {
       id: 'mission-sos-ring',
       type: 'circle',

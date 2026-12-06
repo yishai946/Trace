@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordFixes, trackPointSender } from '.';
 import { pending, type OutboxItem } from '../../outbox';
+import { clearRoutes, routeForSos } from '../../routeLog';
 import { useSession } from '../../state/session';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
@@ -38,6 +39,18 @@ describe('recordFixes', () => {
       { ...point, recordedAt: '2026-10-03T10:02:00.000Z' },
       { ...point, recordedAt: '2026-10-03T10:03:00.000Z', context: 'safety' },
     ]);
+  });
+
+  it('keeps on the phone, for an SOS, only the fixes taken while searching', async () => {
+    const recent = (minutesAgo: number) => ({
+      coords: { latitude: 31.78, longitude: 35.13, accuracy: 5 },
+      timestamp: Date.now() - minutesAgo * 60_000,
+    });
+    await recordFixes([recent(3)]);
+    useSession.setState({ participation: { ...participation, taskStatus: 'paused' } });
+    await recordFixes([recent(2)]);
+    expect(await routeForSos(missionId)).toHaveLength(1);
+    await clearRoutes();
   });
 
   it('never stores the token', async () => {

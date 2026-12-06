@@ -90,7 +90,8 @@ export async function listSos(db: Db, { missionId, actor }: { missionId: string;
   const rows = await selectSos(db)
     .where(and(eq(sosAlerts.missionId, missionId), visible))
     .orderBy(desc(sosAlerts.activatedAt), desc(sosAlerts.id));
-  return rows.map(toSos);
+  // The route an SOS carries is the commander's alone (decisions 32, 103).
+  return rows.map((row) => toSos(visible ? { ...row, track: [] } : row));
 }
 
 /**

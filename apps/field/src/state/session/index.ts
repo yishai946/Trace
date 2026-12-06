@@ -2,6 +2,7 @@ import type { OwnParticipation } from '@trace/schemas';
 import { create } from 'zustand';
 import { clearOutbox } from '../../outbox';
 import { clearOfflinePackages } from '../../offline/store';
+import { clearRoutes } from '../../routeLog';
 import { recordTaskStatus, resetTaskIntervals } from '../../tracking/taskIntervals';
 import { clearSavedNotifications, forgetRestored } from '../../notifications/persistence';
 import { clearSavedMission, loadSavedMission, saveMission } from '../savedMission';
@@ -98,6 +99,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     await deleteToken();
     // Points kept for a later send belong to this searcher; they must not go out under the next sign-in.
     await clearOutbox().catch(() => undefined);
+    await clearRoutes().catch(() => undefined);
     // The missing person's details saved for Offline belong to this searcher's mission only.
     await clearOfflinePackages().catch(() => undefined);
     await clearSavedMission();
@@ -120,6 +122,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     void clearSavedMission();
     forgetRestored();
     void clearSavedNotifications();
+    // The route kept for an SOS belongs to the mission being left (decision 103).
+    void clearRoutes().catch(() => undefined);
     resetTaskIntervals();
     set({
       missionId,
@@ -151,6 +155,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     const { missionId } = get();
     if (missionId) void saveMission(missionId, participation);
     recordTaskStatus(participation.taskStatus, changedAt);
+    // An ended activity sends no SOS, so the route kept for one goes (decision 103).
+    if (participation.status === 'ended') void clearRoutes().catch(() => undefined);
     set((s) => {
       const before = s.participation;
       const notice = nextNotice({

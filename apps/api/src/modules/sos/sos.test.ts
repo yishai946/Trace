@@ -162,7 +162,10 @@ describe('SOS (UC-F13)', () => {
       [34.8001, 31.9001],
     ]);
     expect(await list()).toEqual([withTrack]);
-    await close(withTrack.id);
+    // A searcher's list leaves the route out (decisions 32, 103).
+    expect((await list(sender)).map((s) => s.track)).toEqual([[]]);
+    // Closing drops it: the server keeps no route (decision 103).
+    expect(Sos.parse((await close(withTrack.id)).json()).track).toEqual([]);
     const without = Sos.parse((await activate()).json());
     expect(without.track).toEqual([]);
   });
