@@ -5,15 +5,15 @@ import { AddMenu } from '.';
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'הוסף למפה' }));
 
 describe('AddMenu', () => {
-  it('offers a search area, a sighting, a last-seen point and measuring, and no rally point (the rally tab owns it)', () => {
-    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onLastSeen={vi.fn()} onMeasure={vi.fn()} />);
+  it('offers a search area, a sighting and measuring (a last-seen point comes from a sighting), and no rally point (the rally tab owns it)', () => {
+    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'נקודה אחרונה שנראה חדשה', 'הוסף מד מרחק']);
+    expect(items).toEqual(['הוסף אזור חיפוש', 'תצפית חדשה', 'הוסף מד מרחק']);
   });
 
   it('shows an icon before the label of every item, and reports the open state on the button', () => {
-    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onLastSeen={vi.fn()} onMeasure={vi.fn()} />);
+    render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onMeasure={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: 'הוסף למפה' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     open();
@@ -35,19 +35,18 @@ describe('AddMenu', () => {
   });
 
   it('runs the chosen action', () => {
-    const handlers = { onSighting: vi.fn(), onLastSeen: vi.fn() };
+    const handlers = { onSighting: vi.fn() };
     render(<AddMenu {...handlers} />);
     open();
     fireEvent.click(screen.getByRole('menuitem', { name: 'תצפית חדשה' }));
     expect(handlers.onSighting).toHaveBeenCalledOnce();
-    expect(handlers.onLastSeen).not.toHaveBeenCalled();
   });
 
   it('disables an action with no handler, as when offline or after the mission ended', () => {
-    render(<AddMenu onLastSeen={vi.fn()} />);
+    render(<AddMenu onMeasure={vi.fn()} />);
     open();
     expect(screen.getByRole('menuitem', { name: 'תצפית חדשה' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: 'נקודה אחרונה שנראה חדשה' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('menuitem', { name: 'הוסף מד מרחק' })).not.toHaveAttribute('aria-disabled');
   });
 
   it('is disabled as a whole when nothing can be added', () => {

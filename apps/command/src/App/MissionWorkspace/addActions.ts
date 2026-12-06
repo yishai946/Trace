@@ -10,12 +10,9 @@ interface Input {
 /** What the map's "+" menu can start; an action that cannot run now has no handler, so the menu disables it. */
 export function addActions({ access, startAddSighting, onRallyClose }: Input): AddActions {
   // One flow at a time: a map click goes to the rally point first, so adding a sighting puts the rally panel away.
-  const addSighting = (asLkp: boolean) => () => {
+  const addSighting = () => {
     onRallyClose();
-    startAddSighting(asLkp);
+    startAddSighting(false);
   };
-  return {
-    onSighting: access.canToggleSighting ? addSighting(false) : undefined,
-    onLastSeen: access.canToggleSighting ? addSighting(true) : undefined,
-  };
+  return { onSighting: access.canToggleSighting ? addSighting : undefined };
 }
