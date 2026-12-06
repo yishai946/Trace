@@ -184,7 +184,7 @@ describe('useSession', () => {
     });
   });
 
-  it('tracks from the first Start Search until the activity ends, also after a move', () => {
+  it('tracks only while Searching: not when ready after a move, paused or ended', () => {
     const assigned = {
       id: 'p1',
       callsign: 7,
@@ -197,8 +197,14 @@ describe('useSession', () => {
     expect(useSession.getState().tracking).toBe(false);
 
     useSession.getState().updateParticipation({ ...assigned, taskStatus: 'searching' });
-    useSession.getState().updateParticipation({ ...assigned, polygonId: 'b', taskStatus: 'ready' });
     expect(useSession.getState().tracking).toBe(true);
+    useSession.getState().updateParticipation({ ...assigned, taskStatus: 'paused' });
+    expect(useSession.getState().tracking).toBe(false);
+    useSession.getState().updateParticipation({ ...assigned, taskStatus: 'searching' });
+    useSession.getState().updateParticipation({ ...assigned, polygonId: 'b', taskStatus: 'ready' });
+    expect(useSession.getState().tracking).toBe(false);
+    useSession.getState().updateParticipation({ ...assigned, polygonId: 'b', taskStatus: 'finished' });
+    expect(useSession.getState().tracking).toBe(false);
 
     useSession.getState().updateParticipation({ ...assigned, status: 'ended', taskStatus: null });
     expect(useSession.getState().tracking).toBe(false);
@@ -236,11 +242,11 @@ describe('useSession', () => {
     expect(useSession.getState().outsidePolygon).toBe(false);
   });
 
-  it('tracks a paused searcher who joins again, since the search already started', () => {
+  it('does not track a paused searcher who joins again', () => {
     useSession
       .getState()
       .enterMission('m1', { id: 'p1', callsign: 7, status: 'assigned', polygonId: 'a', taskStatus: 'paused' });
-    expect(useSession.getState().tracking).toBe(true);
+    expect(useSession.getState().tracking).toBe(false);
   });
 
   it('enters the joined mission with the participation and drops the join link code', () => {

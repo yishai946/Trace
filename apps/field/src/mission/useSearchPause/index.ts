@@ -19,8 +19,8 @@ export function searchPauseError(error: unknown): string {
 }
 
 /**
- * "השהה" and "המשך חיפוש" (UC-F07): the server swaps Searching and Paused; safety tracking goes on in both, and what
- * the phone records while paused is labelled safety so it stays out of Coverage (decision 71). The screen changes
+ * "השהה" and "המשך חיפוש" (UC-F07): the server swaps Searching and Paused; location tracking runs only while Searching
+ * and stops on pause. The screen changes
  * only when the server agrees.
  */
 export function useSearchPause() {

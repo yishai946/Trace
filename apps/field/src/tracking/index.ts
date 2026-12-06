@@ -135,8 +135,8 @@ export const expoLocationTracker: LocationTracker = {
 };
 
 /**
- * Runs the tracker from Start Search until the activity ends (decisions 43, 65), as the session says, also across a
- * move to another polygon and while paused. Starting can fail without permission; Start Search checks it (#30).
+ * Runs the tracker only while the searcher is Searching, as the session says: it stops on pause, finish and when the
+ * activity ends, so no location is taken outside search mode. Starting can fail without permission; Start Search checks it (#30).
  */
 export function useLocationTracking(tracker: LocationTracker = expoLocationTracker): void {
   const tracking = useSession((s) => s.tracking);

@@ -19,8 +19,8 @@ interface SessionState {
   /** The searcher's participation in that mission, as the server last answered it. */
   participation: OwnParticipation | null;
   /**
-   * Background GPS runs (UC-S01): on from the first Start Search, and on until the activity ends or the searcher leaves
-   * the mission, also across a move to another polygon (decisions 20, 43, 65).
+   * Background GPS runs only while the searcher is Searching (UC-S01): it stops on pause, finish, ready and when the
+   * activity ends or the searcher leaves the mission, and starts again on the next Start Search or Resume.
    */
   tracking: boolean;
   /** Whether the phone has GPS while tracking (decision 42); null before it was checked. */
@@ -58,7 +58,7 @@ interface SessionState {
 
 /** A search that started (searching, paused or finished) is tracked until the activity ends (decision 20). */
 function isTracking(participation: OwnParticipation): boolean {
-  return participation.status !== 'ended' && participation.taskStatus !== null && participation.taskStatus !== 'ready';
+  return participation.status !== 'ended' && participation.taskStatus === 'searching';
 }
 
 /**
@@ -165,7 +165,7 @@ export const useSession = create<SessionState>()((set, get) => ({
         current: s.assignmentNotice,
         selfFinishing: s.selfFinishing,
       });
-      const tracking = isTracking(participation) || (s.tracking && participation.status !== 'ended');
+      const tracking = isTracking(participation);
       // A warning belongs to the polygon and the Searching state it was judged in.
       const outsidePolygon =
         s.outsidePolygon && participation.taskStatus === 'searching' && participation.polygonId === before?.polygonId;

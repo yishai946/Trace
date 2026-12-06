@@ -16,7 +16,7 @@ export interface SearchPauseControlsProps {
 
 /**
  * Personal Pause and Resume (UC-F07, Fm06 and Fm07). While searching: "השהה". While paused: a primary "המשך חיפוש" and
- * a note that safety tracking goes on but the movement does not count toward Coverage (decision 71).
+ * a note that tracking is off until the search resumes.
  */
 export function SearchPauseControls({ paused, onPause, onResume, pending, error }: SearchPauseControlsProps) {
   const { color } = useTheme().theme;
@@ -24,9 +24,7 @@ export function SearchPauseControls({ paused, onPause, onResume, pending, error 
   return (
     <View style={styles.controls}>
       <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
-        {paused
-          ? 'החיפוש מושהה. מעקב הבטיחות ממשיך, והתנועה לא נספרת לכיסוי.'
-          : 'המסלול שלך נרשם והמנהל רואה אותך על המפה'}
+        {paused ? 'החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.' : 'המסלול שלך נרשם והמנהל רואה אותך על המפה'}
       </Text>
       <Button
         label={paused ? 'המשך חיפוש' : 'השהה'}
