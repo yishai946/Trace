@@ -1,6 +1,5 @@
 import {
   ApiError,
-  CoverageAreaList,
   PolygonCoverageCellsList,
   CreatePolygonBody,
   MissionParams,
@@ -15,7 +14,6 @@ import { z } from 'zod';
 import { missionAccess } from '../../auth/auth.access';
 import { actorOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
-import { listCoverageAreas } from './polygons.coverageAreas';
 import { listCoverageCells } from './polygons.coverageCells';
 import { setPolygonStatus } from './polygons.status';
 import { createPolygon, deletePolygon, listPolygons, updatePolygon } from './polygons.service';
@@ -34,20 +32,6 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
       preHandler: missionAccess(db, 'member'),
     },
     (request) => listPolygons(db, request.params.missionId),
-  );
-
-  app.get(
-    '/missions/:missionId/coverage-areas',
-    {
-      schema: {
-        tags: ['polygons'],
-        summary: 'The ground searched so far in each polygon, for the map',
-        params: MissionParams,
-        response: { 200: CoverageAreaList, 400: ApiError, 401: ApiError, 404: ApiError },
-      },
-      preHandler: missionAccess(db, 'member'),
-    },
-    (request) => listCoverageAreas(deps, request.params.missionId),
   );
 
   app.get(

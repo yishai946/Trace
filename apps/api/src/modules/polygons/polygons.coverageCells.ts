@@ -8,7 +8,7 @@ import {
   type LngLat,
   type Polygon,
 } from '@trace/geo';
-import { PointGeometry, PolygonGeometry, type PolygonCoverageCells } from '@trace/schemas';
+import { PointGeometry, PolygonGeometry, type CoverageCell, type PolygonCoverageCells } from '@trace/schemas';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
@@ -83,13 +83,17 @@ export function coveredCells(grid: Grid, points: readonly CoveragePoint[]): Cove
 
 const CHUNK = 1000;
 
-/** Saves the cells a searcher covered; a cell already theirs only widens its first and last time. */
+/**
+ * Saves the cells a searcher covered; a cell already theirs only widens its first and last time. Returns how many cells
+ * were new for the searcher, which is when the map and the Coverage can change.
+ */
 export async function saveCells(
   tx: Tx,
   { polygonId, participationId, cells }: { polygonId: string; participationId: string; cells: readonly CoveredCell[] },
-): Promise<void> {
+): Promise<number> {
+  let added = 0;
   for (let i = 0; i < cells.length; i += CHUNK) {
-    await tx
+    const rows = await tx
       .insert(polygonCells)
       .values(
         cells.slice(i, i + CHUNK).map(({ cell, firstAt, lastAt }) => ({
@@ -107,8 +111,12 @@ export async function saveCells(
           firstAt: sql`least(${polygonCells.firstAt}, excluded.first_at)`,
           lastAt: sql`greatest(${polygonCells.lastAt}, excluded.last_at)`,
         },
-      });
+      })
+      // xmax is 0 on a row the statement inserted, not on one it updated.
+      .returning({ inserted: sql<boolean>`xmax = 0` });
+    added += rows.filter((row) => row.inserted).length;
   }
+  return added;
 }
 
 /**
@@ -126,7 +134,7 @@ export async function countCoveredCells(
   return rows.filter((cell) => isCellInside(grid.origin, cell, polygon)).length;
 }
 
-/** Each of the mission's polygons with its grid origin and the cells covered so far, with how many searchers each had. */
+/** Each of the mission's polygons with its grid origin and the cells covered so far, with the searchers each had. */
 export async function listCoverageCells(db: Db, missionId: string): Promise<PolygonCoverageCells[]> {
   const rows = await db
     .select({ id: polygons.id, geometry: asGeoJson(polygons.geometry), gridOrigin: asGeoJson(polygons.gridOrigin) })
@@ -138,14 +146,19 @@ export async function listCoverageCells(db: Db, missionId: string): Promise<Poly
       q: polygonCells.q,
       r: polygonCells.r,
       visitors: sql<number>`count(*)::int`,
+      participantIds: sql<
+        string[]
+      >`array_agg(${polygonCells.participationId} order by ${polygonCells.participationId})`,
     })
     .from(polygonCells)
     .innerJoin(polygons, eq(polygons.id, polygonCells.polygonId))
     .where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)))
     .groupBy(polygonCells.polygonId, polygonCells.q, polygonCells.r);
-  const byPolygon = new Map<string, { q: number; r: number; visitors: number }[]>();
-  for (const { polygonId, q, r, visitors } of covered) {
-    byPolygon.set(polygonId, [...(byPolygon.get(polygonId) ?? []), { q, r, visitors }]);
+  const byPolygon = new Map<string, CoverageCell[]>();
+  for (const { polygonId, ...cell } of covered) {
+    const list = byPolygon.get(polygonId) ?? [];
+    list.push(cell);
+    byPolygon.set(polygonId, list);
   }
   return rows.map((row) => ({
     polygonId: row.id,

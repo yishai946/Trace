@@ -39,7 +39,7 @@ export function PolygonActions({
   if (confirming) {
     return (
       <div role="group" aria-label="אישור מחיקה" className={styles.confirm}>
-        <p className={styles.hint}>למחוק את "{polygonName}"? היסטוריית מסלולים ודיווחים נשמרת.</p>
+        <p className={styles.hint}>למחוק את "{polygonName}"? היסטוריית כיסוי ודיווחים נשמרת.</p>
         <div className={styles.row}>
           <Button ref={cancelRef} onPress={cancel} isDisabled={busy}>
             בטל
@@ -82,7 +82,7 @@ export function PolygonActions({
       </StatusActions>
       {blocked && (
         <p id={blockedHintId} className={styles.hint}>
-          מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית מסלולים ודיווחים נשמרת.
+          מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית כיסוי ודיווחים נשמרת.
         </p>
       )}
     </>

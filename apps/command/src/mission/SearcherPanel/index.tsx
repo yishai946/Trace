@@ -11,12 +11,12 @@ interface SearcherPanelProps {
   searcher: Participant;
   /** The polygon the searcher is assigned to, or null. */
   polygonName: string | null;
-  /** The route's length in meters; null while the route loads. */
-  routeMeters: number | null;
-  routeFailed: boolean;
+  /** The area of the hex cells the searcher covered, in square meters; null while it loads (decision 103). */
+  coveredSquareMeters: number | null;
+  coverageFailed: boolean;
   /** The mission ended: the position and battery are the last known. */
   historical?: boolean;
-  onRetryRoute: () => void;
+  onRetryCoverage: () => void;
   onClose: () => void;
 }
 
@@ -28,21 +28,21 @@ const panelLabels = (historical?: boolean) =>
 
 const NONE = 'אין עדיין';
 
-/** `3.8 ק״מ` from a kilometer up, else whole meters. */
-const lengthLabel = (meters: number) =>
-  meters >= 1000 ? `${(meters / 1000).toFixed(1)} ק״מ` : `${Math.round(meters)} מ׳`;
+/** `3.8 דונם` from a dunam (1,000 m²) up, else whole square meters. */
+const areaLabel = (squareMeters: number) =>
+  squareMeters >= 1000 ? `${(squareMeters / 1000).toFixed(1)} דונם` : `${Math.round(squareMeters)} מ״ר`;
 
 /**
- * One searcher's details over the map (UC-C10, wireframe Cd09): position, polygon, status, route, last update,
+ * One searcher's details over the map (UC-C10, wireframe Cd09): position, polygon, status, covered area, last update,
  * connectivity and battery (decision 13).
  */
 export function SearcherPanel({
   searcher,
   polygonName,
-  routeMeters,
-  routeFailed,
+  coveredSquareMeters,
+  coverageFailed,
   historical,
-  onRetryRoute,
+  onRetryCoverage,
   onClose,
 }: SearcherPanelProps) {
   const labels = panelLabels(historical);
@@ -84,21 +84,21 @@ export function SearcherPanel({
           <dd>{statusLabel(searcher)}</dd>
         </div>
         <div>
-          <dt>מסלול</dt>
+          <dt>שטח שכוסה</dt>
           <dd>
-            {routeFailed ? (
+            {coverageFailed ? (
               <>
                 <span className={styles.warn}>לא נטען</span>{' '}
-                <Button variant="secondary" onPress={onRetryRoute}>
+                <Button variant="secondary" onPress={onRetryCoverage}>
                   נסה שוב
                 </Button>
               </>
-            ) : routeMeters === null ? (
+            ) : coveredSquareMeters === null ? (
               'טוען…'
-            ) : routeMeters === 0 ? (
+            ) : coveredSquareMeters === 0 ? (
               NONE
             ) : (
-              lengthLabel(routeMeters)
+              areaLabel(coveredSquareMeters)
             )}
           </dd>
         </div>

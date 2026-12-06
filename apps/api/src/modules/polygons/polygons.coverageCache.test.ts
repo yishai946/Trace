@@ -1,9 +1,7 @@
-import { CoverageAreaList, Mission, MissionPolygon, MissionPolygonList, type TrackPointInput } from '@trace/schemas';
+import { Mission, MissionPolygon, MissionPolygonList, type TrackPointInput } from '@trace/schemas';
 import type { Polygon } from 'geojson';
-import { eq } from 'drizzle-orm';
-import { z } from 'zod';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { assignments, polygonCoverage } from '../../db/schema';
+import { assignments, participations, polygonCells } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -92,9 +90,13 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     const res = await commander({ method: 'GET', url: `/api/missions/${missionId}/polygons` });
     return MissionPolygonList.parse(res.json())[0]?.coverage;
   };
-  const storedCursors = async () => {
-    const [row] = await ctx.db.select().from(polygonCoverage).where(eq(polygonCoverage.polygonId, polygonId));
-    return row ? Object.values(z.record(z.string(), z.unknown()).parse(row.cursors)) : [];
+  const sample = async () => {
+    const [row] = await ctx.db.select({ sample: participations.coverageSample }).from(participations);
+    return row?.sample ?? null;
+  };
+  const forget = async () => {
+    await ctx.db.delete(polygonCells);
+    await ctx.db.update(participations).set({ coverageSample: null });
   };
 
   it('counts a batch that follows the first one on top of it, like one batch of all the points', async () => {
@@ -103,32 +105,29 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     await upload(walk(31.7809, 200));
     const incremental = await coverage();
 
-    await ctx.db.delete(polygonCoverage);
-    await updatePolygonCoverage(ctx.deps, polygonId);
+    await forget();
+    await upload([...walk(31.7803), ...walk(31.7806, 100), ...walk(31.7809, 200)]);
 
-    expect(incremental).not.toBeNull();
+    expect(incremental).toBeGreaterThan(0);
     expect(await coverage()).toBe(incremental);
   });
 
-  it('counts points that arrive late as if they had arrived in order', async () => {
+  it('counts points that arrive late too', async () => {
     await upload(walk(31.7809, 200));
+    const first = await coverage();
     await upload(walk(31.7803));
-    const late = await coverage();
-    await upload(walk(31.7806, 100));
-    const lateAll = await coverage();
 
-    await ctx.db.delete(polygonCoverage);
-    await updatePolygonCoverage(ctx.deps, polygonId);
-
-    expect(late).toBeGreaterThan(0);
-    expect(lateAll).toBeGreaterThan(late ?? 0);
-    expect(await coverage()).toBe(lateAll);
+    expect(await coverage()).toBeGreaterThan(first ?? 0);
   });
 
-  it('remembers where each assignment was counted up to', async () => {
-    expect(await storedCursors()).toHaveLength(0);
-    await upload(walk(31.7803));
-    expect(await storedCursors()).toHaveLength(1);
+  it('keeps only the newest Searching fix between batches, not the route (decision 103)', async () => {
+    expect(await sample()).toBeNull();
+    const points = walk(31.7803);
+    await upload(points);
+    const last = points.at(-1);
+    expect(await sample()).toMatchObject({ position: last?.position, recordedAt: Date.parse(last?.recordedAt ?? '') });
+    await upload(walk(31.7806, -100));
+    expect(await sample()).toMatchObject({ recordedAt: Date.parse(last?.recordedAt ?? '') });
   });
 
   it('leaves the recalculation to the scheduler when there is one, and counts when it runs', async () => {
@@ -141,7 +140,8 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     try {
       await upload(walk(31.7805));
       expect(queued).toEqual([polygonId]);
-      expect(await coverage()).toBeNull();
+      // Searched, so no longer null; the percent waits for the scheduler.
+      expect(await coverage()).toBe(0);
 
       await updatePolygonCoverage(ctx.deps, polygonId);
       expect(await coverage()).toBeGreaterThan(0);
@@ -150,7 +150,7 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     }
   });
 
-  it('recalculates at once when the scheduler fails, so the saved points are not left uncounted', async () => {
+  it('recalculates at once when the scheduler fails, so the counted cells are not left out of the Coverage', async () => {
     ctx.deps.coverageScheduler = {
       schedule: async () => {
         throw new Error('queue down');
@@ -163,34 +163,5 @@ describe('the Coverage kept between batches (UC-S02)', () => {
     } finally {
       ctx.deps.coverageScheduler = undefined;
     }
-  });
-
-  it('lists the searched ground for the map, only for polygons that have some', async () => {
-    const areas = async () => {
-      const res = await commander({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
-      expect(res.statusCode).toBe(200);
-      return CoverageAreaList.parse(res.json());
-    };
-    expect(await areas()).toEqual([]);
-
-    await upload(walk(31.7805));
-    const [area] = await areas();
-    expect(area?.polygonId).toBe(polygonId);
-    expect(['Polygon', 'MultiPolygon']).toContain(area?.geometry.type);
-    expect(area?.geometry.coordinates.length).toBeGreaterThan(0);
-  });
-
-  it('counts the ground of a polygon searched before it was kept, and says so when it is ready', async () => {
-    await upload(walk(31.7805));
-    await ctx.db.delete(polygonCoverage);
-    const res = await commander({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
-    expect(CoverageAreaList.parse(res.json()).map((a) => a.polygonId)).toEqual([polygonId]);
-  });
-
-  it('is closed to someone who is not in the mission', async () => {
-    const stranger = await signInSearcher(ctx);
-    const res = await injectAs(ctx, stranger)({ method: 'GET', url: `/api/missions/${missionId}/coverage-areas` });
-    expect(res.statusCode).toBeGreaterThanOrEqual(400);
-    expect(res.statusCode).toBeLessThan(500);
   });
 });

@@ -11,8 +11,6 @@ export const missionKeys = {
   ...missionDataKeys,
   seen: (missionId: string) => ['missions', missionId, 'seen'] as const,
   participants: (missionId: string) => ['missions', missionId, 'participants'] as const,
-  track: (missionId: string, participantId: string) =>
-    ['missions', missionId, 'participants', participantId, 'track'] as const,
   sightings: (missionId: string) => ['missions', missionId, 'sightings'] as const,
   lkps: (missionId: string) => ['missions', missionId, 'lkps'] as const,
   coverageCells: (missionId: string) => ['missions', missionId, 'coverage-cells'] as const,

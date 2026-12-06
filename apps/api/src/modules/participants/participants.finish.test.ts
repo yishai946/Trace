@@ -1,7 +1,7 @@
 import { ApiError, Mission, OwnParticipation, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions, participations, polygons, trackPoints } from '../../db/schema';
+import { missions, participations, polygons } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -98,7 +98,7 @@ describe('Finish the search (UC-F08)', () => {
     },
   );
 
-  it('does not change the polygon status and keeps the route collected', async () => {
+  it('does not change the polygon status and keeps what was counted', async () => {
     const upload = await injectAs(
       ctx,
       user,
@@ -116,7 +116,8 @@ describe('Finish the search (UC-F08)', () => {
 
     expect(await ctx.db.select().from(polygons)).toEqual(polygonsBefore);
     expect(polygonsBefore[0]?.status).not.toBe('completed');
-    expect(await ctx.db.select({ context: trackPoints.context }).from(trackPoints)).toEqual([{ context: 'search' }]);
+    const [row] = await ctx.db.select({ sample: participations.coverageSample }).from(participations);
+    expect(row?.sample).toMatchObject({ context: 'search' });
   });
 
   it('is safe to send again: a finished task stays so and announces nothing', async () => {

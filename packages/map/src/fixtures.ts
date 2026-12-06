@@ -22,16 +22,6 @@ export const sampleData: MissionMapData = {
     },
   ],
   units: [{ id: 'u7', callsign: 7, state: 'sos', position: [35.005, 31.705] }],
-  tracks: [
-    {
-      unitId: 'u7',
-      status: 'active',
-      positions: [
-        [35.001, 31.701],
-        [35.005, 31.705],
-      ],
-    },
-  ],
   coverage: [],
   grid: [],
   lkp: { id: 'lkp', position: [35.004, 31.703], time: '13:05' },

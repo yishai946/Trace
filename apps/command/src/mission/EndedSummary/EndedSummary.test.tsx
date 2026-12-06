@@ -135,7 +135,7 @@ describe('EndedSummary', () => {
     it("opens a searcher's route from their assignment", () => {
       const onOpenSearcher = vi.fn();
       renderSummary({ assignments: list, onOpenSearcher });
-      fireEvent.click(screen.getAllByRole('button', { name: /^מסלול אלון שגיא/ })[0] as HTMLElement);
+      fireEvent.click(screen.getAllByRole('button', { name: /^שטח שכוסה אלון שגיא/ })[0] as HTMLElement);
       expect(onOpenSearcher).toHaveBeenCalledWith(participants[0]?.id);
     });
 

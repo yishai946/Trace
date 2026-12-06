@@ -163,7 +163,7 @@ describe('realtime', () => {
     expect(to2).toEqual([]);
   });
 
-  it('sends positions and new route points of an upload to the mission commander only', async () => {
+  it('sends the position of an upload to the mission commander only', async () => {
     const commander = await signInCommander(rt.ctx);
     const otherCommander = await signInCommander(rt.ctx);
     const mission = await createMissionAs(commander);
@@ -204,25 +204,22 @@ describe('realtime', () => {
     expect((await upload([fix])).statusCode).toBe(200);
     await settle();
 
-    expect(toCommander.map((e) => e.type)).toEqual(['participant.moved', 'participant.tracked']);
-    expect(toCommander[1]).toEqual({
-      type: 'participant.tracked',
-      missionId: mission.id,
-      participantId: participant1,
-      points: [
-        {
-          position: [35.13, 31.78],
-          recordedAt: new Date(fix.recordedAt).toISOString(),
-          accuracy: null,
-          context: 'search',
-        },
-      ],
-    });
+    // No route is stored or sent since decision 103: only the position moves.
+    expect(toCommander).toEqual([
+      {
+        type: 'participant.moved',
+        missionId: mission.id,
+        participantId: participant1,
+        searcherId: searcher1.searcherId,
+        position: [35.13, 31.78],
+        positionAt: new Date(fix.recordedAt).toISOString(),
+      },
+    ]);
     expect(to1).toEqual([]);
     expect(to2).toEqual([]);
     expect(toOther).toEqual([]);
 
-    // The same batch again stores nothing new, so there is nothing new to tell.
+    // The same batch again does not move the position, so there is nothing new to tell.
     toCommander.length = 0;
     expect((await upload([fix])).statusCode).toBe(200);
     await settle();

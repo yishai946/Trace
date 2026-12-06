@@ -57,7 +57,7 @@ export function StatusActions({
               : `החזר לפעיל והפעל מחדש משימות של ${finishedSearchers} מחפשים`}
           </Button>
         )}
-        <p className={styles.hint}>הפוליגון הושלם. המסלולים והכיסוי נשמרים וממשיכים להצטבר.</p>
+        <p className={styles.hint}>הפוליגון הושלם. הכיסוי נשמר וממשיך להצטבר.</p>
       </>
     );
   }

@@ -3,12 +3,10 @@ import { PolygonGeometry, type TimelineEvent } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { assignments, polygons } from '../../db/schema';
+import { polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordCoverageThresholds } from './polygons.coverageAlerts';
 import { countCoveredCells, gridOf } from './polygons.coverageCells';
-import { countPoints } from './polygons.coverageCount';
-import { loadCoverageState, saveCoverageState } from './polygons.coverageState';
 import { selectPolygons, toPolygon } from './polygons.read';
 
 /** What a recalculation changed: the polygons whose Coverage differs, and the threshold alerts it recorded. */
@@ -28,17 +26,15 @@ function coveragePercentOfCells(polygon: Polygon, covered: number): number {
 }
 
 /**
- * Brings a polygon's Coverage Estimate up to date and saves it (UC-S02). Only the points stored since the last
- * recalculation are counted, added to the searched ground kept in `polygon_coverage`; a late point rebuilds the ground
- * from the stored points (see `countPoints`). Null until a Searching point exists. Records the 80% / 90% thresholds it
- * newly reached (UC-S02). Returns whether the saved value changed and the alerts it recorded, for the caller to publish
- * after the commit. The polygon row is locked, so two recalculations together leave the result of the last one, which
- * sees every point.
+ * Brings a polygon's Coverage up to date from its covered hex cells and saves it (UC-S02, decision 103). Null until a
+ * Searching point landed in the polygon. Records the 80% / 90% thresholds it newly reached (UC-S02). Returns whether
+ * the saved value changed and the alerts it recorded, for the caller to publish after the commit. The polygon row is
+ * locked, so two recalculations together leave the result of the last one.
  */
 export async function refreshCoverage(
   tx: Tx,
   polygonId: string,
-): Promise<{ changed: boolean; counted: boolean; events: TimelineEvent[] }> {
+): Promise<{ changed: boolean; events: TimelineEvent[] }> {
   const [polygon] = await tx
     .select({
       missionId: polygons.missionId,
@@ -50,24 +46,11 @@ export async function refreshCoverage(
     .from(polygons)
     .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)))
     .for('update');
-  if (!polygon) return { changed: false, counted: false, events: [] };
+  if (!polygon || polygon.coverage === null) return { changed: false, events: [] };
   const geometry = PolygonGeometry.parse(JSON.parse(polygon.geometry));
   const grid = gridOf(geometry, polygon.gridOrigin);
-  if (!polygon.gridOrigin) {
-    await tx
-      .update(polygons)
-      .set({ gridOrigin: { type: 'Point', coordinates: grid.origin } })
-      .where(eq(polygons.id, polygonId));
-  }
-  const stored = await loadCoverageState(tx, polygonId);
-  const state = await countPoints(tx, polygonId, stored, grid);
-  await saveCoverageState(tx, polygonId, state);
-  // The searched ground grew when points were counted, even if the whole percent did not move.
-  const counted = JSON.stringify(state.cursors) !== JSON.stringify(stored?.cursors ?? {});
-  const next = state.searched
-    ? coveragePercentOfCells(geometry, await countCoveredCells(tx, { polygonId, polygon: geometry, grid }))
-    : null;
-  if (next === polygon.coverage) return { changed: false, counted, events: [] };
+  const next = coveragePercentOfCells(geometry, await countCoveredCells(tx, { polygonId, polygon: geometry, grid }));
+  if (next === polygon.coverage) return { changed: false, events: [] };
   await tx.update(polygons).set({ coverage: next }).where(eq(polygons.id, polygonId));
   const events = await recordCoverageThresholds(tx, {
     missionId: polygon.missionId,
@@ -75,28 +58,7 @@ export async function refreshCoverage(
     name: polygon.name,
     coverage: next,
   });
-  return { changed: true, counted, events };
-}
-
-/**
- * The polygons whose Coverage a new batch of points can change: those the searcher was assigned to at the time of
- * one of the points, however long ago (a late batch lands in the past).
- */
-export async function polygonsOfPoints(
-  tx: Tx,
-  { participationId, recordedAt }: { participationId: string; recordedAt: Date[] },
-): Promise<string[]> {
-  const times = recordedAt.map((at) => at.getTime());
-  const own = await tx
-    .select({ polygonId: assignments.polygonId, from: assignments.assignedAt, to: assignments.endedAt })
-    .from(assignments)
-    .where(eq(assignments.participationId, participationId));
-  const affected = new Set(
-    own
-      .filter(({ from, to }) => times.some((at) => at >= from.getTime() && (!to || at < to.getTime())))
-      .map(({ polygonId }) => polygonId),
-  );
-  return [...affected].sort();
+  return { changed: true, events };
 }
 
 /**
@@ -123,9 +85,9 @@ export async function updatePolygonCoverage(deps: ServiceDeps, polygonId: string
       .from(polygons)
       .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)));
     if (!polygon) return null;
-    const { changed, counted, events } = await refreshCoverage(tx, polygonId);
-    // The map draws the searched ground too, so a polygon whose ground grew is sent again even at the same percent.
-    return { missionId: polygon.missionId, update: { polygonIds: changed || counted ? [polygonId] : [], events } };
+    const { events } = await refreshCoverage(tx, polygonId);
+    // The map draws the covered cells too, and a batch may have added some without moving the whole percent.
+    return { missionId: polygon.missionId, update: { polygonIds: [polygonId], events } };
   });
   if (result) await publishCoverage(deps, result.missionId, result.update);
 }
@@ -136,7 +98,7 @@ export interface CoverageScheduler {
 }
 
 /**
- * Recalculates the polygons a batch touched: in the background when a scheduler is given, else right away. The points
+ * Recalculates the polygons a batch touched: in the background when a scheduler is given, else right away. The cells
  * are already saved, so a scheduler that fails is not an error of the upload (a retry would find only duplicates and
  * schedule nothing): the polygon is recalculated now instead, and a failure there is logged.
  */

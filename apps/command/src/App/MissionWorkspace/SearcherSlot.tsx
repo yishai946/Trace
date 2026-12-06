@@ -18,9 +18,9 @@ export function SearcherSlot({ panel, taken, onClose }: SearcherSlotProps) {
         searcher={panel.searcher}
         polygonName={panel.polygonName}
         historical={panel.historical}
-        routeMeters={panel.routeMeters}
-        routeFailed={panel.routeFailed}
-        onRetryRoute={panel.retryRoute}
+        coveredSquareMeters={panel.coveredSquareMeters}
+        coverageFailed={panel.coverageFailed}
+        onRetryCoverage={panel.retryCoverage}
         onClose={onClose}
       />
     </div>

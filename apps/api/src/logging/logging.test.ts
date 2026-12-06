@@ -97,10 +97,6 @@ describe('api logging', () => {
   it('keeps health checks and GPS uploads out of the info log', async () => {
     await app.inject({ method: 'GET', url: '/api/health' });
     await app.inject({ method: 'POST', url: '/api/missions/00000000-0000-0000-0000-000000000000/track-points' });
-    await app.inject({
-      method: 'GET',
-      url: '/api/missions/00000000-0000-0000-0000-000000000000/participants/00000000-0000-0000-0000-000000000000/track',
-    });
     expect(linesFor('/health')).toEqual([]);
     expect(linesFor('/track')).toEqual([]);
   });

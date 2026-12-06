@@ -2,7 +2,6 @@ import {
   MessageList,
   Mission,
   ParticipantList,
-  ParticipantTrack,
   ReportList,
   SightingList,
   SosList,
@@ -128,9 +127,7 @@ export async function verify(
       return verifyAck(await client.read(`${path}/messages`, MessageList), callsign);
     case 'location': {
       if (callsign === undefined) throw new Error('verify location needs a callsign');
-      const p = await participantOf(client, state, callsign);
-      const track = await client.read(`${path}/participants/${p.id}/track`, ParticipantTrack);
-      return verifyLocation(p, track.points.length);
+      return verifyLocation(await participantOf(client, state, callsign));
     }
     case 'searcher': {
       if (callsign === undefined || !expected) throw new Error('verify searcher needs a callsign and a status');
