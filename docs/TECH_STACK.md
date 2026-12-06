@@ -147,7 +147,11 @@
 
 שינוי בסכמה (`apps/api/src/db/schema.ts`) מלווה תמיד ב-migration: `pnpm --filter @trace/api db:generate`.
 
-בדיקות השרת רצות מול בסיס נתונים אמיתי (`trace_test`, שנוצר מחדש בכל הרצה), ולכן `pnpm test` דורש `pnpm db:up`.
+בדיקות השרת רצות מול בסיס נתונים אמיתי (`trace_test`, שנוצר מחדש בכל הרצה), ולכן `pnpm test` דורש `pnpm db:up`. כל worker של Vitest מקבל עותק משלו של בסיס הנתונים (`trace_test_1`, `trace_test_2`, ... משוכפלים מ-`trace_test`), כך שקבצי בדיקה רצים במקביל בלי לחלוק שורות. מספר ה-workers נקבע ב-`TEST_WORKERS` (ברירת מחדל 4).
+
+## Turborepo ובדיקות ב-CI
+
+`pnpm typecheck` ו-`pnpm test` רצים דרך Turborepo (`turbo.json`): משימה שהקבצים שלה והתלויות שלה לא השתנו חוזרת מהמטמון (`.turbo`, מקומי בלבד, בלי מטמון מרוחק). ב-GitHub Actions, Pull Request ל-`dev` מריץ רק את החבילות ששונו ואת מי שתלוי בהן (`--affected`); push ל-`dev`, Pull Request ל-`main` והרצה ידנית מריצים הכול מאפס (`--force`), כדי ששגיאה שהסינון או המטמון החמיצו תתגלה. ה-workflow מפוצל ל-jobs מקבילים (`static`, `test-api`, `test-rest`) והבדיקה החובה ב-`dev` היא ה-job המסכם `checks`. שינוי בקובץ בשורש (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `eslint-rules/`, `turbo.json`) מריץ את כל החבילות.
 
 ## Coverage ורשת משושים (החלטה 103)
 

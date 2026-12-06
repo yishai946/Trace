@@ -137,10 +137,10 @@ const point = (position: LngLat, properties: Record<string, unknown>): Feature =
   properties,
 });
 
-/** Converts mission data to the GeoJSON each overlay source expects. */
-export function toMissionSources(data: MissionMapData): Record<SourceId, FeatureCollection> {
-  return {
-    [SOURCE.polygons]: collection(
+/** How each overlay source is built from the mission data. */
+const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
+  [SOURCE.polygons]: (data) =>
+    collection(
       data.polygons.map((p) => ({
         type: 'Feature',
         id: p.id,
@@ -161,7 +161,8 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
         },
       })),
     ),
-    [SOURCE.coverage]: collection(
+  [SOURCE.coverage]: (data) =>
+    collection(
       data.coverage.flatMap((c) =>
         c.cells.map((cell): Feature => ({
           type: 'Feature',
@@ -170,14 +171,16 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
         })),
       ),
     ),
-    [SOURCE.grid]: collection(
+  [SOURCE.grid]: (data) =>
+    collection(
       data.grid.map((g): Feature => ({
         type: 'Feature',
         geometry: { type: 'MultiPolygon', coordinates: g.rings.map((ring) => [ring]) },
         properties: { polygonId: g.polygonId },
       })),
     ),
-    [SOURCE.tracks]: collection(
+  [SOURCE.tracks]: (data) =>
+    collection(
       data.tracks
         .filter((t) => t.positions.length > 1)
         .map((t) => ({
@@ -186,20 +189,23 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
           properties: { unitId: t.unitId, status: t.status },
         })),
     ),
-    [SOURCE.units]: collection(
+  [SOURCE.units]: (data) =>
+    collection(
       data.units.map((u) => point(u.position, { id: u.id, state: u.state, callsign: formatCallsign(u.callsign) })),
     ),
-    [SOURCE.lkp]: collection(
-      data.lkp ? [point(data.lkp.position, { label: `נראה לאחרונה ${data.lkp.time ?? ''}`.trim() })] : [],
-    ),
-    [SOURCE.lkpHistory]: collection(
+  [SOURCE.lkp]: (data) =>
+    collection(data.lkp ? [point(data.lkp.position, { label: `נראה לאחרונה ${data.lkp.time ?? ''}`.trim() })] : []),
+  [SOURCE.lkpHistory]: (data) =>
+    collection(
       data.lkpHistory.map((p) => point(p.position, { id: p.id, label: `נראה לאחרונה ${p.time ?? ''}`.trim() })),
     ),
-    [SOURCE.sightings]: collection(
+  [SOURCE.sightings]: (data) =>
+    collection(
       data.sightings.map((p) => point(p.position, { id: p.id, label: p.label, suggested: p.suggested ?? false })),
     ),
-    [SOURCE.rally]: collection(data.rally ? [point(data.rally, {})] : []),
-    [SOURCE.reports]: collection(
+  [SOURCE.rally]: (data) => collection(data.rally ? [point(data.rally, {})] : []),
+  [SOURCE.reports]: (data) =>
+    collection(
       data.reports.map((r) =>
         point(r.position, {
           id: r.id,
@@ -209,7 +215,8 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
         }),
       ),
     ),
-    [SOURCE.sosTracks]: collection(
+  [SOURCE.sosTracks]: (data) =>
+    collection(
       data.sos.flatMap((s) => {
         const pieces = (s.track ?? []).filter((piece) => piece.length > 1);
         if (pieces.length === 0) return [];
@@ -218,8 +225,55 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
         ];
       }),
     ),
-    [SOURCE.sos]: collection(
-      data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` })),
-    ),
+  [SOURCE.sos]: (data) =>
+    collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
+};
+
+/** The field of the mission data each overlay source is built from. */
+const INPUT: Record<SourceId, keyof MissionMapData> = {
+  [SOURCE.polygons]: 'polygons',
+  [SOURCE.tracks]: 'tracks',
+  [SOURCE.coverage]: 'coverage',
+  [SOURCE.grid]: 'grid',
+  [SOURCE.units]: 'units',
+  [SOURCE.lkp]: 'lkp',
+  [SOURCE.lkpHistory]: 'lkpHistory',
+  [SOURCE.sightings]: 'sightings',
+  [SOURCE.rally]: 'rally',
+  [SOURCE.reports]: 'reports',
+  [SOURCE.sosTracks]: 'sos',
+  [SOURCE.sos]: 'sos',
+};
+
+const SOURCE_IDS = Object.values(SOURCE);
+
+/** Converts mission data to the GeoJSON each overlay source expects. */
+export function toMissionSources(data: MissionMapData): Record<SourceId, FeatureCollection> {
+  return {
+    [SOURCE.polygons]: BUILDERS[SOURCE.polygons](data),
+    [SOURCE.tracks]: BUILDERS[SOURCE.tracks](data),
+    [SOURCE.coverage]: BUILDERS[SOURCE.coverage](data),
+    [SOURCE.grid]: BUILDERS[SOURCE.grid](data),
+    [SOURCE.units]: BUILDERS[SOURCE.units](data),
+    [SOURCE.lkp]: BUILDERS[SOURCE.lkp](data),
+    [SOURCE.lkpHistory]: BUILDERS[SOURCE.lkpHistory](data),
+    [SOURCE.sightings]: BUILDERS[SOURCE.sightings](data),
+    [SOURCE.rally]: BUILDERS[SOURCE.rally](data),
+    [SOURCE.reports]: BUILDERS[SOURCE.reports](data),
+    [SOURCE.sosTracks]: BUILDERS[SOURCE.sosTracks](data),
+    [SOURCE.sos]: BUILDERS[SOURCE.sos](data),
   };
+}
+
+/**
+ * Only the sources whose input changed since `previous`, rebuilt. A field the caller keeps by reference (the hex grid,
+ * the covered cells) is not rebuilt or sent to the map again on every position update: the grid of a large polygon
+ * has tens of thousands of cells, and re-tiling it each time made the map crawl.
+ */
+export function changedMissionSources(
+  previous: MissionMapData | null,
+  data: MissionMapData,
+): Partial<Record<SourceId, FeatureCollection>> {
+  const changed = SOURCE_IDS.filter((id) => !previous || previous[INPUT[id]] !== data[INPUT[id]]);
+  return Object.fromEntries(changed.map((id) => [id, BUILDERS[id](data)]));
 }

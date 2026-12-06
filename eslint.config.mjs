@@ -71,6 +71,7 @@ export default defineConfig(
       '**/build/**',
       '**/coverage/**',
       'qa-runs/**',
+      '**/.turbo/**',
       '**/generated/**',
       '**/playwright-report/**',
       '**/test-results/**',

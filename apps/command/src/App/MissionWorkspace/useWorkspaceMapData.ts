@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { missionKeys, useAssignments, useCoverageCells, useParticipantTracks } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
-import { coverageOverlay, gridOverlay } from '../../mission/hexOverlay';
+import { coverageOverlay, useStableGrid } from '../../mission/hexOverlay';
 import { trackOverlay } from '../../mission/trackOverlay';
 
 interface WorkspaceMapInput {
@@ -65,13 +65,14 @@ export function useWorkspaceMapData({
   }, [queryClient, mission.id, assignmentKey]);
   const { data: assignments } = useAssignments(mission.id, true);
   const { data: covered } = useCoverageCells(mission.id);
+  const grid = useStableGrid(polygons, covered);
   const overlay = useMemo(
     () => ({
       ...trackOverlay({ polygons, assignments: assignments ?? [], points }),
       coverage: coverageOverlay(polygons, covered ?? []),
-      grid: gridOverlay(polygons, covered ?? []),
+      grid,
     }),
-    [polygons, assignments, points, covered],
+    [polygons, assignments, points, covered, grid],
   );
 
   const saved = useMemo(
