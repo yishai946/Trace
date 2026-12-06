@@ -1,3 +1,4 @@
+import { OFFLINE_AFTER_MS } from '@trace/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BATTERY_REPORT_MS, reportBattery, resetBatteryReport } from '.';
 import { useSession } from '../../state/session';
@@ -60,6 +61,18 @@ describe('reportBattery', () => {
     vi.advanceTimersByTime(BATTERY_REPORT_MS);
     await reportBattery(async () => 0.49);
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('repeats within the time a searcher without a connection still counts as online, so it works as a heartbeat', () => {
+    expect(BATTERY_REPORT_MS).toBeLessThan(OFFLINE_AFTER_MS);
+  });
+
+  it('sends an unchanged level at once when it is forced (the app goes to the background)', async () => {
+    const fetch = okFetch();
+    vi.stubGlobal('fetch', fetch);
+    await reportBattery(async () => 0.5);
+    await reportBattery(async () => 0.5, true);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('reports again for another participant with the same level', async () => {

@@ -95,6 +95,8 @@ export function useOutboxSync(): void {
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void syncOutbox();
+      // The live connection drops in the background: one last report keeps the commander's view Online meanwhile (#520).
+      else void reportBattery(undefined, true);
     });
     // The phone tells when the level changes, so a drop below the threshold warns at once, not at the next trigger (UC-S04).
     const battery = addBatteryLevelListener(({ batteryLevel }) => void reportBattery(async () => batteryLevel));
