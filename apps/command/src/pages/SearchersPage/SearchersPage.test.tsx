@@ -198,8 +198,10 @@ describe('assigning from the pool (UC-C09)', () => {
     expect(within(first).getByText('—')).toBeTruthy();
     expect(within(second).getByText('לא מקוון')).toBeTruthy();
     expect(within(second).getByText('12%')).toBeTruthy();
-    expect(second.querySelector('svg[data-level="12"]')).not.toBeNull();
-    expect(first.querySelector('svg[data-level]')).toBeNull();
+    expect(within(second).getByText('12%').parentElement?.querySelector('svg')).toBeNull();
+    expect(within(first).getByText('—').parentElement?.querySelector('svg')).toBeNull();
+    expect(within(second).getByText('12%').className).toMatch(/warning/);
+    expect(within(first).getByText('—').className).not.toMatch(/warning/);
 
     fireEvent.click(within(first).getByRole('button', { name: 'דנה כהן' }));
     expect(onOpen).toHaveBeenCalledWith(dana.id);
