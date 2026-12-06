@@ -1,8 +1,8 @@
 import type { ThemeId } from '@trace/design';
 import type { LngLat, Bounds } from '@trace/geo';
-import { toMissionSources, type MapView, type MissionMapData, type TerrainOptions } from '@trace/map';
+import { changedMissionSources, type MapView, type MissionMapData, type TerrainOptions } from '@trace/map';
 import { GeoJSONSource, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type {
   TerraDraw,
   TerraDrawCircleMode,
@@ -65,14 +65,17 @@ export function useMapSync({ mapRef, drawRef, ready, themeId, terrain, view, dat
     // `style` reads the latest props through a ref, so it is not a dependency.
   }, [mapRef, drawRef, ready, themeId, terrain, view]); // eslint-disable-line react-hooks/exhaustive-deps -- `style` is rebuilt from the latest props on every render
 
-  // Mission data updates only replace the overlay sources' data.
+  // Mission data updates only replace the data of the overlay sources whose input changed: a position update must not
+  // send the hex grid to the map again.
+  const sent = useRef<MissionMapData | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    for (const [id, collection] of Object.entries(toMissionSources(data))) {
+    for (const [id, collection] of Object.entries(changedMissionSources(sent.current, data))) {
       const source = map.getSource(id);
       if (source instanceof GeoJSONSource) source.setData(collection);
     }
+    sent.current = data;
   }, [mapRef, ready, data]);
 
   useEffect(() => {
