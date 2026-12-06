@@ -25,7 +25,7 @@ export function AddMenu({ onSearchArea, onSighting, onLastSeen, onMeasure }: Add
     { id: 'searchArea', label: 'הוסף אזור חיפוש', run: onSearchArea },
     { id: 'sighting', label: 'תצפית חדשה', run: onSighting },
     { id: 'lastSeen', label: 'נקודה אחרונה שנראה חדשה', run: onLastSeen },
-    { id: 'measure', label: 'מדידת מרחק', run: onMeasure },
+    { id: 'measure', label: 'הוסף מד מרחק', run: onMeasure },
   ];
   return (
     <MenuTrigger>

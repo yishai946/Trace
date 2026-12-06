@@ -28,6 +28,8 @@ interface DrawRefs {
   onDrawnRef: RefObject<((polygon: Polygon) => void) | undefined>;
   /** The points of the measuring line after each change; empty when it is removed. */
   onMeasureRef: RefObject<((points: LngLat[]) => void) | undefined>;
+  /** The measuring line was finished: it stays on the map and the tool ends. */
+  onMeasureFinishRef: RefObject<(() => void) | undefined>;
   /** A point was refused because the outline would cross itself. */
   onCrossingRef: RefObject<(() => void) | undefined>;
 }
@@ -37,7 +39,7 @@ const POLYGON_MODES = ['polygon', 'rectangle', 'circle'];
 
 /** Terra Draw on the map: a polygon drawing mode and a selection mode with draggable vertices. */
 export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): TerraDraw {
-  const { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef, onCrossingRef } = refs;
+  const { editFeatureRef, onEditChangeRef, onDrawnRef, onMeasureRef, onMeasureFinishRef, onCrossingRef } = refs;
   const draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map: map, prefixId: DRAW_PREFIX }),
     // Escape removes the last point (see escapeDrawing); Terra Draw's own Escape would drop the whole drawing.
@@ -94,6 +96,7 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
       measure.finished = true;
       const line = draw.getSnapshotFeature(id);
       if (line?.geometry.type === 'LineString') onMeasureRef.current?.(toPoints(line.geometry.coordinates));
+      onMeasureFinishRef.current?.();
     }
     if (!POLYGON_MODES.includes(mode)) return;
     const feature = draw.getSnapshotFeature(id);
