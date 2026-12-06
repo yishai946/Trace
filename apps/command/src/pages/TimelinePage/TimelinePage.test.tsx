@@ -116,10 +116,10 @@ describe('TimelinePage', () => {
     const onGo = vi.fn();
     render(<TimelinePage {...props({ onGo })} />);
 
-    fireEvent.click(within(rows()[2] as HTMLElement).getByRole('link', { name: /^לוח מבצעי: / }));
+    fireEvent.click(within(rows()[2] as HTMLElement).getByRole('link', { name: /^מפה: / }));
     expect(onGo).toHaveBeenCalledWith('map');
     expect(screen.getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toContain(
-      'לוח מבצעי: הגבול של ואדי צפוני שונה',
+      'מפה: הגבול של ואדי צפוני שונה',
     );
     // An event with no screen of its own has no link.
     expect(within(rows().at(-1) as HTMLElement).queryByRole('link')).toBeNull();

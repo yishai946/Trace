@@ -3,12 +3,13 @@
   flex-direction: column;
   gap: var(--space-1);
   /* As wide as the panels under it and the corner panels' offset, so none covers the navigation. */
-  inline-size: var(--panel-end-w);
-  max-inline-size: 100%;
+  inline-size: max-content;
+  min-inline-size: 0;
+  max-inline-size: min(100%, var(--panel-end-w));
   /* Scrolls when the window is shorter than the menu. */
   min-block-size: 0;
   overflow-y: auto;
-  padding: var(--space-3);
+  padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
@@ -25,8 +26,8 @@
 .label {
   flex: 1;
   min-width: 0;
-  padding-block: var(--space-5) var(--space-2);
-  padding-inline: var(--space-5);
+  padding-block: var(--space-3) var(--space-2);
+  padding-inline: var(--space-3);
   overflow: hidden;
   color: var(--ink-muted);
   font: var(--text-meta);
@@ -102,9 +103,9 @@
 .item {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3);
   height: var(--control-h);
-  padding-inline: var(--space-5);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-md);
   color: var(--ink-secondary);
   cursor: pointer;

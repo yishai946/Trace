@@ -64,22 +64,22 @@ describe('App: what is new', () => {
     fireEvent.click(await screen.findByText(mission.name));
     expect(await screen.findByRole('alert', { name: 'חדש: תצפית על הנעדר' })).toHaveTextContent('חדש · 2');
     expect(screen.getByRole('link', { name: 'דיווחים, 1 חדשים' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'לוח מבצעי, 1 חדשים' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'מפה, 1 חדשים' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'דיווחים, 1 חדשים' }));
     await waitFor(() => expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('link', { name: /לוח מבצעי/ }));
+    fireEvent.click(screen.getByRole('link', { name: /מפה/ }));
     expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /דיווחים, .* חדשים/ })).not.toBeInTheDocument();
     // Coming back to the map is how the sighting is seen.
-    await waitFor(() => expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /מפה, .* חדשים/ })).not.toBeInTheDocument());
   });
 
   it('marks a sighting seen when the commander opens it from the banner', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
     fireEvent.click(await screen.findByRole('button', { name: 'פתח' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: /לוח מבצעי, .* חדשים/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /מפה, .* חדשים/ })).not.toBeInTheDocument());
     expect(screen.getByRole('alert', { name: 'חדש: דיווח, ממצא / רמז' })).toBeInTheDocument();
   });
 

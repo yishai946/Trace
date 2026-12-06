@@ -3,7 +3,6 @@ import styles from './ProfileMenu.module.css';
 import { Button } from '../Button';
 import { PhoneSection } from '../PhoneSection';
 import { SignOutIcon } from '../icons';
-import { ThemeSelect } from '../ThemeSelect';
 
 export const ROLE_LABELS: Record<SessionUser['role'], string> = { commander: 'מנהל מסע', searcher: 'מחפש שטח' };
 
@@ -25,7 +24,7 @@ export interface ProfileDetailsProps {
   onSignOut: () => void;
 }
 
-/** What the profile popover and the profile sheet hold: identity, the phone number, the theme choice and sign-out. */
+/** What the profile popover and the profile sheet hold: identity, the phone number and sign-out. */
 export function ProfileDetails({ user, canSignOut, signingOut, signOutFailed, onSignOut }: ProfileDetailsProps) {
   return (
     <>
@@ -46,10 +45,6 @@ export function ProfileDetails({ user, canSignOut, signingOut, signOutFailed, on
 
       <div className={styles.section}>
         <PhoneSection phoneNumber={user.phoneNumber} />
-      </div>
-
-      <div className={styles.section}>
-        <ThemeSelect layout="stacked" />
       </div>
 
       <div className={styles.section}>

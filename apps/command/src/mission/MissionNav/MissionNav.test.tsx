@@ -8,7 +8,7 @@ describe('MissionNav', () => {
 
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' }).textContent).toContain('מסע 0412');
     expect(screen.getByRole('link', { name: 'ציר זמן' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('link', { name: 'לוח מבצעי' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('link', { name: 'מפה' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('goes to the Timeline, and back to the map', () => {
@@ -18,7 +18,7 @@ describe('MissionNav', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('timeline');
 
     rerender(<MissionNav missionName="מסע 0412" view="timeline" onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByRole('link', { name: 'לוח מבצעי' }));
+    fireEvent.click(screen.getByRole('link', { name: 'מפה' }));
     expect(onNavigate).toHaveBeenLastCalledWith('map');
   });
 
@@ -37,7 +37,7 @@ describe('MissionNav', () => {
     const onNavigate = vi.fn();
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names.slice(0, 7)).toEqual(['לוח מבצעי', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
+    expect(names.slice(0, 7)).toEqual(['מפה', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'הודעות', 'SOS', 'ציר זמן']);
     fireEvent.click(screen.getByRole('link', { name: 'דיווחים' }));
     expect(onNavigate).toHaveBeenLastCalledWith('reports');
   });
@@ -87,7 +87,7 @@ describe('MissionNav', () => {
       expect(onNavigate).toHaveBeenLastCalledWith(view);
       rerender(<MissionNav missionName="מסע 0412" view={view} onNavigate={onNavigate} />);
       expect(screen.getByRole('link', { name }).getAttribute('aria-current')).toBe('page');
-      expect(screen.getByRole('link', { name: 'לוח מבצעי' }).getAttribute('aria-current')).toBeNull();
+      expect(screen.getByRole('link', { name: 'מפה' }).getAttribute('aria-current')).toBeNull();
     }
   });
 

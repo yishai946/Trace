@@ -5,7 +5,7 @@ import type { MissionView } from '../MissionNav';
 export type EventDestination = Extract<MissionView, 'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos'>;
 
 export const DESTINATION_LABEL: Record<EventDestination, string> = {
-  map: 'לוח מבצעי',
+  map: 'מפה',
   polygons: 'אזורי חיפוש',
   searchers: 'מחפשים',
   reports: 'דיווחים',
