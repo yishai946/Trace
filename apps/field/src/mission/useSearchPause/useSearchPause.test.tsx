@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe('useSearchPause (UC-F07)', () => {
-  it('pauses and keeps safety tracking on', async () => {
+  it('pauses and stops location tracking', async () => {
     const fetch = vi.fn(async () => json({ ...searching, taskStatus: 'paused' }));
     vi.stubGlobal('fetch', fetch);
     const { result } = renderHook(() => useSearchPause(), { wrapper });
@@ -42,7 +42,7 @@ describe('useSearchPause (UC-F07)', () => {
       `https://api.test/api/missions/${MISSION_ID}/participation/search/pause`,
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(useSession.getState().tracking).toBe(true);
+    expect(useSession.getState().tracking).toBe(false);
   });
 
   it('counts the wait for the answer as paused, so fixes taken meanwhile are safety (decision 71)', async () => {
