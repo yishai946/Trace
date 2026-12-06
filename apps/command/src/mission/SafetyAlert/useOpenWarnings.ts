@@ -11,13 +11,22 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function closeWarning(key: string): void {
-  closed = new Set([...closed, key]);
+/** One event: a searcher that goes out again later, or a new GPS loss, is a new event and pops up again. */
+const eventId = (w: SafetyWarning) => `${w.key}@${w.since ?? ''}`;
+
+export function closeWarning(warning: SafetyWarning): void {
+  closed = new Set([...closed, eventId(warning)]);
   listeners.forEach((listener) => listener());
 }
 
 /** The warnings the commander has not closed. */
 export function useOpenWarnings(warnings: SafetyWarning[]): SafetyWarning[] {
   const hidden = useSyncExternalStore(subscribe, () => closed);
-  return warnings.filter((w) => !hidden.has(w.key));
+  return warnings.filter((w) => !hidden.has(eventId(w)));
+}
+
+/** The warnings the commander closed whose condition still holds. */
+export function useClosedWarnings(warnings: SafetyWarning[]): SafetyWarning[] {
+  const hidden = useSyncExternalStore(subscribe, () => closed);
+  return warnings.filter((w) => hidden.has(eventId(w)));
 }

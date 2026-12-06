@@ -53,12 +53,29 @@ describe('SafetyAlert', () => {
     expect(screen.getByRole('alert', { name: 'אזהרה: כיסוי פוליגון' })).toBeTruthy();
   });
 
-  it('lets the commander close a Coverage warning', () => {
-    const { unmount } = render(<SafetyAlert warnings={[coverage]} onOpen={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+  it('lets the commander close any warning and keeps it in the active list', () => {
+    const onOpen = vi.fn();
+    const { unmount } = render(<SafetyAlert warnings={[dana]} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור אזהרה' }));
     expect(screen.queryByRole('alert')).toBeNull();
     unmount();
-    render(<SafetyAlert warnings={[coverage]} onOpen={vi.fn()} />);
+    render(<SafetyAlert warnings={[dana]} onOpen={onOpen} />);
     expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'אזהרות פעילות · 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פתח את דנה כהן' }));
+    expect(onOpen).toHaveBeenCalledWith(dana.participantId);
+  });
+
+  it('closes a Coverage warning and drops it from the list when its condition is over', () => {
+    const { rerender } = render(<SafetyAlert warnings={[coverage]} onOpen={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור אזהרה' }));
+    expect(screen.getByRole('button', { name: 'אזהרות פעילות · 1' })).toBeTruthy();
+    rerender(<SafetyAlert warnings={[]} onOpen={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /אזהרות פעילות/ })).toBeNull();
+  });
+
+  it('pops up again when the same searcher goes out in a new event', () => {
+    render(<SafetyAlert warnings={[{ ...dana, since: '2026-10-03T15:00:00.000Z' }]} onOpen={vi.fn()} />);
+    expect(screen.getByRole('alert', { name })).toBeTruthy();
   });
 });
