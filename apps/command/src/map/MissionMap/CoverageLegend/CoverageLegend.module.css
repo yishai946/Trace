@@ -44,8 +44,10 @@
 }
 
 @media (width <= 768px) {
-  /* Above the layers picker at the inline start, over the collapsed bottom sheet. */
+  /* Beside the layers picker (same height, next to it at the inline start), clear of the nav column and the "+" button. */
   .legend {
-    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 3 + var(--map-thumb));
+    inset-inline-start: calc(var(--space-6) * 2 + var(--map-thumb));
+    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
+    max-width: calc(var(--touch-target) * 4);
   }
 }
