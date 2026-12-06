@@ -11,7 +11,7 @@ export function useSightingPanel(missionId: string) {
   const mutations = useSightingMutations(missionId);
   const [open, setOpen] = useState(false);
   /** The add-sighting form is open; its position comes from a click on the map. */
-  const [adding, setAdding] = useState<{ position: LngLat | null; asLkp: boolean } | null>(null);
+  const [adding, setAdding] = useState<{ position: LngLat | null } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fail = (e: Error) => setError(sightingErrorMessage(e));
@@ -52,16 +52,16 @@ export function useSightingPanel(missionId: string) {
       setAdding(null);
       setSelectedId(null);
     },
-    /** Opens the add form; with `asLkp` the sighting becomes the last-seen point once saved, if it is newer. */
-    startAdd: (asLkp = false) => {
+    /** Opens the add form. */
+    startAdd: () => {
       show(null);
-      setAdding({ position: null, asLkp });
+      setAdding({ position: null });
     },
     cancelAdd: () => setAdding(null),
-    place: (position: LngLat) => setAdding((current) => ({ asLkp: false, ...current, position })),
+    place: (position: LngLat) => setAdding({ position }),
     clearError: () => setError(null),
-    submit: (body: CreateSightingBody) => {
-      const asLkp = adding?.asLkp ?? false;
+    /** With `asLkp` the sighting becomes the last-seen point once saved, if it is newer. */
+    submit: (body: CreateSightingBody, asLkp: boolean) => {
       let accept: string | null = null;
       mutations.create(body, {
         onSuccess: (created) => {

@@ -31,9 +31,9 @@ describe('useSightingPanel adding as the last-seen point', () => {
   it('accepts the new sighting as the LKP when it is newer', () => {
     saveWith(true);
     const { result } = renderHook(() => useSightingPanel('m1'));
-    act(() => result.current.startAdd(true));
+    act(() => result.current.startAdd());
     act(() => result.current.place([35.1, 31.7]));
-    act(() => result.current.submit(body));
+    act(() => result.current.submit(body, true));
     expect(decide).toHaveBeenCalledWith({ sightingId: 's1', decision: 'accepted' }, expect.anything());
     expect(result.current.error).toBeNull();
   });
@@ -41,8 +41,8 @@ describe('useSightingPanel adding as the last-seen point', () => {
   it('keeps the sighting and says why it did not become the LKP when it is not newer', () => {
     saveWith(false);
     const { result } = renderHook(() => useSightingPanel('m1'));
-    act(() => result.current.startAdd(true));
-    act(() => result.current.submit(body));
+    act(() => result.current.startAdd());
+    act(() => result.current.submit(body, true));
     expect(decide).not.toHaveBeenCalled();
     expect(result.current.error).toContain('לא הפכה לנקודה האחרונה');
     expect(result.current.selectedId).toBe('s1');
@@ -52,7 +52,7 @@ describe('useSightingPanel adding as the last-seen point', () => {
     saveWith(true);
     const { result } = renderHook(() => useSightingPanel('m1'));
     act(() => result.current.startAdd());
-    act(() => result.current.submit(body));
+    act(() => result.current.submit(body, false));
     expect(decide).not.toHaveBeenCalled();
     expect(result.current.error).toBeNull();
   });

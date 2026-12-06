@@ -9,7 +9,6 @@ import styles from './MissionMap.module.css';
 
 export interface AddActions {
   onSighting?: () => void;
-  onLastSeen?: () => void;
 }
 
 interface MapControlsProps {
@@ -64,13 +63,6 @@ export function MapControls({
             (() => {
               onToolChange('select');
               add.onSighting?.();
-            })
-          }
-          onLastSeen={
-            add.onLastSeen &&
-            (() => {
-              onToolChange('select');
-              add.onLastSeen?.();
             })
           }
         />
