@@ -14,8 +14,12 @@ interface DrawModeInput {
   /** The polygon whose boundary is being reshaped. */
   editing: { polygonId: string; geometry: Polygon } | null | undefined;
   tool: MapTool;
-  /** A finished measuring line stays on the map: it is not cleared with the tool. */
-  measureKept: boolean;
+  measure: {
+    /** A finished measuring line stays on the map: it is not cleared with the tool. */
+    kept: boolean;
+    /** Changes each time a measurement is started, even while the measure tool is already on. */
+    run: number;
+  };
   /** A click on the map places a point: the cursor is a crosshair. */
   placing: boolean;
   /** Ends the drawing tool. */
@@ -49,7 +53,7 @@ export function useDrawMode({
   ready,
   editing,
   tool,
-  measureKept,
+  measure,
   placing,
   onExitDrawing,
 }: DrawModeInput) {
@@ -75,12 +79,13 @@ export function useDrawMode({
   useEffect(() => {
     const draw = drawRef.current;
     if (!draw || !ready || editingId) return;
+    // The measuring line lives while the tool is on, and after it is finished until it is deleted; a new start drops it.
+    draw.setMode('static');
+    if (tool === 'measure' || !measure.kept) clearMeasure(draw);
     draw.setMode(DRAW_MODE[tool]);
-    // The measuring line lives while the tool is on, and after it is finished until it is deleted.
-    if (tool !== 'measure' && !measureKept) clearMeasure(draw);
     const canvas = mapRef.current?.getCanvas();
     if (canvas) canvas.style.cursor = tool === 'select' ? '' : 'crosshair';
-  }, [drawRef, mapRef, ready, tool, measureKept, editingId]);
+  }, [drawRef, mapRef, ready, tool, measure.kept, measure.run, editingId]);
 
   // Placing a point shows a crosshair over the whole map.
   useEffect(() => {

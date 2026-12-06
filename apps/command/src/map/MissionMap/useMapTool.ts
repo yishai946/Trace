@@ -1,5 +1,5 @@
 import type { LngLat, Polygon } from '@trace/geo';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MapTool } from '../MapToolbar';
 
 const CROSSING_NOTICE_MS = 5000;
@@ -27,12 +27,15 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     const timer = setTimeout(() => setCrossings(0), CROSSING_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [crossings]);
-  const clearMeasure = () => {
+  const clearMeasure = useCallback(() => {
     setMeasurePoints([]);
     setMeasureKept(false);
-  };
+  }, []);
+  // Counts the starts of a measurement, so choosing "measure" again while measuring starts a new line.
+  const [measureRun, setMeasureRun] = useState(0);
   const changeTool = (next: MapTool) => {
     if (!measureKept || next === 'measure') clearMeasure();
+    if (next === 'measure') setMeasureRun((n) => n + 1);
     setCrossings(0);
     setTool(next);
   };
@@ -57,6 +60,7 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     changeTool,
     measurePoints,
     measureKept,
+    measureRun,
     clearMeasure,
     crossing: crossings > 0,
     drawCallbacks: { onMeasureRef, onMeasureFinishRef, onDrawnRef, onCrossingRef },

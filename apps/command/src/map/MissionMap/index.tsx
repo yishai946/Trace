@@ -97,7 +97,7 @@ export function MissionMap({
   const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
-  const { tool, toolRef, changeTool, measurePoints, measureKept, clearMeasure, crossing, drawCallbacks } =
+  const { tool, toolRef, changeTool, measurePoints, measureKept, measureRun, clearMeasure, crossing, drawCallbacks } =
     useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
@@ -166,7 +166,7 @@ export function MissionMap({
     ready,
     editing,
     tool,
-    measureKept,
+    measure: { kept: measureKept, run: measureRun },
     placing,
     onExitDrawing: () => changeTool('select'),
   });

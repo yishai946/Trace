@@ -43,3 +43,20 @@ describe('useMapTool measurement', () => {
     expect(result.current.measureKept).toBe(false);
   });
 });
+
+describe('useMapTool restarting', () => {
+  it('starts a new run when measuring is chosen while already measuring', () => {
+    const { result } = measured();
+    const run = result.current.measureRun;
+    act(() => result.current.changeTool('measure'));
+    expect(result.current.measureRun).toBe(run + 1);
+    expect(result.current.measurePoints).toEqual([]);
+  });
+
+  it('keeps the same delete function across renders', () => {
+    const { result, rerender } = measured();
+    const first = result.current.clearMeasure;
+    rerender();
+    expect(result.current.clearMeasure).toBe(first);
+  });
+});
