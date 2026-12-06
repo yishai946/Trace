@@ -15,9 +15,9 @@ const DETAIL_MIN_ZOOM = 16;
  */
 export const GRID_MIN_ZOOM = 18;
 /** From this many different searchers in a cell, it is fully red. */
-const HEAT_FULL_VISITORS = 4;
+export const HEAT_FULL_VISITORS = 4;
 
-/** Polygons, tracks and the LKP history. */
+/** Polygons, their covered cells and grid, and the LKP history. */
 function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
   // One searcher: the polygon's color; the more different searchers passed through a cell, the redder it is.
@@ -59,6 +59,13 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       paint: { 'fill-color': heat, 'fill-opacity': 0.4 },
     },
     {
+      // The open searcher's own cells, at every zoom: where they searched, in place of their route.
+      id: 'mission-coverage-focus',
+      type: 'line',
+      source: SOURCE.coverageFocus,
+      paint: { 'line-color': c.ink, 'line-width': 1.2 },
+    },
+    {
       id: 'mission-grid',
       type: 'line',
       source: SOURCE.grid,
@@ -73,17 +80,6 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
         'line-color': ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
         'line-width': ['case', ['get', 'selected'], 2.8, ['match', status, 'active', 2.2, 1.6]],
         'line-dasharray': ['match', status, 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
-      },
-    },
-    {
-      id: 'mission-tracks',
-      type: 'line',
-      source: SOURCE.tracks,
-      layout: { 'line-join': 'round' },
-      paint: {
-        'line-color': ['match', status, 'completed', c.inkMuted, c.accent],
-        'line-width': 1.6,
-        'line-opacity': 0.8,
       },
     },
     {

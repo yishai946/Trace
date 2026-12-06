@@ -33,11 +33,9 @@ export function verifySighting(list: Sighting[], callsign?: number): Verdict {
 }
 
 /** The searcher's phone sent a position, and the route holds points. */
-export function verifyLocation(participant: Participant, routePoints: number): Verdict {
-  if (!participant.position) return fail(`${participant.callsign} has no last position`);
-  return routePoints > 0
-    ? pass(`position set, ${routePoints} route point(s)`)
-    : fail(`${participant.callsign} has no route points`);
+export function verifyLocation(participant: Participant): Verdict {
+  // No route is stored since decision 103: the last position is what the commander sees.
+  return participant.position ? pass('position set') : fail(`${participant.callsign} has no last position`);
 }
 
 /** The newest critical message, or else the newest message, was read (acknowledged, when critical) by the searcher, or by everyone without a callsign. */

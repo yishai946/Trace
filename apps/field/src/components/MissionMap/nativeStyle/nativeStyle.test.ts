@@ -24,7 +24,7 @@ describe('withoutMarkerLayers', () => {
     }
   });
 
-  it('keeps the polygons, tracks and the labels the style draws itself', () => {
+  it('keeps the polygons and the labels the style draws itself', () => {
     const ids = withoutMarkerLayers(style).layers.map((layer) => layer.id);
     expect(ids).toEqual(
       expect.arrayContaining(['mission-polygon-fill', 'mission-polygon-label', 'mission-lkp-history-label']),

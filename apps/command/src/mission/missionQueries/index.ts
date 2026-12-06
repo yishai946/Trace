@@ -10,4 +10,3 @@ export * from './reports';
 export * from './seen';
 export * from './sightings';
 export * from './sos';
-export * from './tracking';

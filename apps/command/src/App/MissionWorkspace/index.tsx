@@ -108,8 +108,8 @@ export function MissionWorkspace({
     sos,
     selectedPolygonId: polygon.selectedId,
     editingPolygonId: polygon.editing?.polygonId ?? null,
+    focusSearcherId: searcherPanel.searcher?.id ?? null,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
-    route: searcherPanel.route,
   });
 
   const { selectPolygon, toggleAddSighting, startAddSighting, selectPoint } = useSlotSelection({
@@ -129,6 +129,7 @@ export function MissionWorkspace({
         data={map.data}
         initialView={map.initialView}
         onVisibleAreaChange={map.onVisibleAreaChange}
+        coverageFailed={map.coverageFailed}
         focus={focus}
         onMapClick={onMapClick}
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}

@@ -5,11 +5,9 @@ import type { ReactNode } from 'react';
 import { mission } from '../../mission/fixtures';
 import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
 
+const cells = vi.hoisted(() => ({ query: { data: [] as unknown[] | undefined, isError: false, refetch: vi.fn() } }));
 vi.mock('../../mission/missionQueries', () => ({
-  missionKeys: { assignments: (id: string) => ['assignments', id] },
-  useAssignments: () => ({ data: [] }),
-  useParticipantTracks: () => [],
-  useCoverageCells: () => ({ data: [] }),
+  useCoverageCells: () => cells.query,
 }));
 
 const input = {
@@ -22,7 +20,7 @@ const input = {
   sos: [],
   selectedPolygonId: null,
   editingPolygonId: null,
-  route: null,
+  focusSearcherId: null,
 };
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -62,5 +60,24 @@ describe('draftSpot', () => {
     expect(draftSpot([1, 2], [3, 4])).toEqual({ position: [1, 2], kind: 'sighting' });
     expect(draftSpot(null, [3, 4])).toEqual({ position: [3, 4], kind: 'located' });
     expect(draftSpot(null, null)).toBeNull();
+  });
+});
+
+describe('useWorkspaceMapData coverage failure', () => {
+  const run = () => renderHook(() => useWorkspaceMapData({ ...input, draft: null }), { wrapper }).result.current;
+
+  it('reports a failed first load and retries it', () => {
+    cells.query = { data: undefined, isError: true, refetch: vi.fn() };
+    const { coverageFailed } = run();
+    coverageFailed?.onRetry();
+    expect(cells.query.refetch).toHaveBeenCalledOnce();
+    expect(coverageFailed).not.toBeNull();
+  });
+
+  it('stays quiet when the cells loaded, or an earlier answer is still shown', () => {
+    cells.query = { data: [], isError: false, refetch: vi.fn() };
+    expect(run().coverageFailed).toBeNull();
+    cells.query = { data: [], isError: true, refetch: vi.fn() };
+    expect(run().coverageFailed).toBeNull();
   });
 });

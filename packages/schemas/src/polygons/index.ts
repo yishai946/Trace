@@ -1,7 +1,7 @@
 import { POLYGON_STATUSES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
-import { LngLat, MultiPolygonGeometry, PolygonGeometry } from '../geo';
+import { LngLat, PolygonGeometry } from '../geo';
 
 export const PolygonStatus = z.enum(POLYGON_STATUSES).meta({ id: 'PolygonStatus' });
 
@@ -28,16 +28,17 @@ export const MissionPolygon = z
 export const MissionPolygonList = z.array(MissionPolygon).meta({ id: 'MissionPolygonList' });
 
 /** The ground searched so far in one polygon, cut to the polygon's boundary (UC-S02), for the map to draw. */
-export const CoverageArea = z
-  .object({
-    polygonId: z.uuid(),
-    geometry: z.union([PolygonGeometry, MultiPolygonGeometry]),
-  })
-  .meta({ id: 'CoverageArea' });
-
-/** A cell of a polygon's hex grid (axial coordinates) and how many different searchers covered it. */
+/**
+ * A cell of a polygon's hex grid (axial coordinates), how many different searchers covered it, and which: each searcher
+ * keeps their own covered area (decision 103).
+ */
 export const CoverageCell = z
-  .object({ q: z.number().int(), r: z.number().int(), visitors: z.number().int().min(1) })
+  .object({
+    q: z.number().int(),
+    r: z.number().int(),
+    visitors: z.number().int().min(1),
+    participantIds: z.array(z.uuid()).default([]),
+  })
   .meta({ id: 'CoverageCell' });
 
 /**
@@ -50,9 +51,7 @@ export const PolygonCoverageCells = z
 
 export const PolygonCoverageCellsList = z.array(PolygonCoverageCells).meta({ id: 'PolygonCoverageCellsList' });
 export type PolygonCoverageCells = z.infer<typeof PolygonCoverageCells>;
-
-export const CoverageAreaList = z.array(CoverageArea).meta({ id: 'CoverageAreaList' });
-export type CoverageArea = z.infer<typeof CoverageArea>;
+export type CoverageCell = z.infer<typeof CoverageCell>;
 
 // Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
 // A blank name on create means "give it the default name".

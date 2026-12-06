@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
+import { HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mission, participants, polygonA } from '../../mission/fixtures';
@@ -23,14 +24,22 @@ describe('useSearcherPanel', () => {
     expect(result.current.searcher).toBeNull();
   });
 
-  it('shows their route once the mission ended (UC-C20)', async () => {
-    const points = [
-      { position: [35.1, 31.7], recordedAt: '2026-11-08T06:10:00Z', accuracy: null, context: 'search' },
-      { position: [35.2, 31.8], recordedAt: '2026-11-08T06:11:00Z', accuracy: null, context: 'search' },
+  it('shows the area they covered once the mission ended (UC-C20), counted from their own cells', async () => {
+    const other = '00000000-0000-4000-8000-0000000000ff';
+    const coverage = [
+      {
+        polygonId: polygonA.id,
+        origin: [35.1, 31.7],
+        cells: [
+          { q: 0, r: 0, visitors: 2, participantIds: [searcherId, other] },
+          { q: 1, r: 0, visitors: 1, participantIds: [searcherId] },
+          { q: 2, r: 0, visitors: 1, participantIds: [other] },
+        ],
+      },
     ];
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(Response.json({ participantId: searcherId, points }))),
+      vi.fn(() => Promise.resolve(Response.json(coverage))),
     );
     const { result } = renderHook(
       () =>
@@ -44,6 +53,6 @@ describe('useSearcherPanel', () => {
       { wrapper },
     );
     expect(result.current.searcher?.id).toBe(searcherId);
-    await waitFor(() => expect(result.current.route?.positions).toHaveLength(2));
+    await waitFor(() => expect(result.current.coveredSquareMeters).toBeCloseTo(2 * HEX_AREA_SQUARE_METERS));
   });
 });

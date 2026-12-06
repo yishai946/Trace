@@ -9,7 +9,7 @@ import {
 } from '@trace/schemas';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { assignments, missions, participations, trackPoints } from '../../db/schema';
+import { assignments, missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -258,7 +258,7 @@ describe('what a searcher sees of other searchers (UC-F04, decisions 31, 32)', (
     });
     const polygonId = (polygon.json() as { id: string }).id;
     // Another searcher, assigned and with a known position.
-    const participantId = await addParticipant(ctx.db, {
+    await addParticipant(ctx.db, {
       missionId: mission.id,
       callsign: 1,
       polygonId,
@@ -276,7 +276,7 @@ describe('what a searcher sees of other searchers (UC-F04, decisions 31, 32)', (
     });
 
     for (const searcher of [waiting, injectAs(ctx, assignedUser)]) {
-      for (const path of ['participants', 'sightings', 'timeline', `participants/${participantId}/track`]) {
+      for (const path of ['participants', 'sightings', 'timeline']) {
         const res = await searcher({ method: 'GET', url: `/api/missions/${mission.id}/${path}` });
         expect(res.statusCode, path).toBe(403);
       }
@@ -475,7 +475,8 @@ describe('assigning a searcher (UC-C09)', () => {
     expect(res.statusCode).toBe(200);
     expect(Participant.parse(res.json())).toMatchObject({ status: 'ended', polygonId: null, taskStatus: null });
     expect((await history(id)).every((row) => row.endedAt !== null)).toBe(true);
-    expect(await ctx.db.select().from(trackPoints).where(eq(trackPoints.participationId, id))).toHaveLength(1);
+    const [row] = await ctx.db.select().from(participations).where(eq(participations.id, id));
+    expect(row?.lastPositionAt).not.toBeNull();
     expect((await end()).statusCode).toBe(200);
 
     const rejoin = await injectAs(ctx, user)({ method: 'POST', url: `/api/join/${mission.joinCode}` });

@@ -1,7 +1,7 @@
 import { ApiError, Mission, OwnParticipation, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions, participations, trackPoints } from '../../db/schema';
+import { missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -167,7 +167,7 @@ describe('Pause and Resume the search (UC-F07)', () => {
     expect((await ctx.app.inject({ method: 'POST', url })).statusCode).toBe(401);
   });
 
-  it('keeps taking route points while paused, kept as safety points so they stay out of Coverage (decision 71)', async () => {
+  it('keeps taking route points while paused, as safety points that stay out of Coverage (decision 71)', async () => {
     await send('pause');
     const upload = await injectAs(
       ctx,
@@ -180,7 +180,9 @@ describe('Pause and Resume the search (UC-F07)', () => {
       },
     });
     expect(upload.statusCode).toBe(200);
-    const rows = await ctx.db.select({ context: trackPoints.context }).from(trackPoints);
-    expect(rows).toEqual([{ context: 'safety' }]);
+    // A safety point moves the last position but is not counted into the cells (decision 103).
+    const [row] = await ctx.db.select().from(participations);
+    expect(row?.lastPositionAt).not.toBeNull();
+    expect(row?.coverageSample).toBeNull();
   });
 });

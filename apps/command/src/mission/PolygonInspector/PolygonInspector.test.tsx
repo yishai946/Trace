@@ -33,7 +33,7 @@ describe('PolygonInspector', () => {
     render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     expect(screen.getByRole('button', { name: 'מחק' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByText(/מחיקה חסומה/)).toBeTruthy();
-    expect(screen.getByText(/היסטוריית מסלולים ודיווחים נשמרת/)).toBeTruthy();
+    expect(screen.getByText(/היסטוריית כיסוי ודיווחים נשמרת/)).toBeTruthy();
   });
 
   it('describes the disabled delete button by the reason it is blocked', () => {
@@ -59,7 +59,7 @@ describe('PolygonInspector', () => {
     const h = handlers();
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
     fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
-    expect(screen.getByText(/היסטוריית מסלולים ודיווחים נשמרת/)).toBeTruthy();
+    expect(screen.getByText(/היסטוריית כיסוי ודיווחים נשמרת/)).toBeTruthy();
     expect(h.onDelete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'מחק פוליגון' }));
     expect(h.onDelete).toHaveBeenCalledOnce();

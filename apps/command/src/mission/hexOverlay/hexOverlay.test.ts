@@ -2,7 +2,7 @@ import { distanceMeters, HEX_AREA_SQUARE_METERS } from '@trace/geo';
 import type { MissionPolygon, PolygonCoverageCells } from '@trace/schemas';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { coarseCells, coverageOverlay, gridOverlay, useStableCoverage, useStableGrid } from '.';
+import { coarseCells, coverageOverlay, focusRings, gridOverlay, useStableCoverage, useStableGrid } from '.';
 
 const polygon: MissionPolygon = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -35,7 +35,7 @@ const entry = (cells: PolygonCoverageCells['cells']): PolygonCoverageCells => ({
 
 describe('coverageOverlay', () => {
   it('draws each covered cell as a hexagon with its visitors, in the polygon status', () => {
-    const [coverage] = coverageOverlay([polygon], [entry([{ q: 1, r: 0, visitors: 3 }])]);
+    const [coverage] = coverageOverlay([polygon], [entry([{ q: 1, r: 0, visitors: 3, participantIds: [] }])]);
     expect(coverage).toMatchObject({ polygonId: polygon.id, status: 'active' });
     expect(coverage?.cells).toHaveLength(1);
     const cell = coverage?.cells[0];
@@ -46,7 +46,7 @@ describe('coverageOverlay', () => {
 
   it('leaves out a polygon without covered cells and one that is not on the map', () => {
     expect(coverageOverlay([polygon], [entry([])])).toEqual([]);
-    expect(coverageOverlay([], [entry([{ q: 0, r: 0, visitors: 1 }])])).toEqual([]);
+    expect(coverageOverlay([], [entry([{ q: 0, r: 0, visitors: 1, participantIds: [] }])])).toEqual([]);
   });
 });
 
@@ -86,7 +86,10 @@ describe('useStableGrid', () => {
     });
     const first = result.current;
     expect(first[0]?.rings.length).toBeGreaterThan(0);
-    rerender({ polygons: [{ ...polygon, coverage: 40 }], covered: [entry([{ q: 1, r: 0, visitors: 1 }])] });
+    rerender({
+      polygons: [{ ...polygon, coverage: 40 }],
+      covered: [entry([{ q: 1, r: 0, visitors: 1, participantIds: [] }])],
+    });
     expect(result.current).toBe(first);
     const moved: MissionPolygon = {
       ...polygon,
@@ -126,7 +129,7 @@ describe('coarseCells', () => {
 
 describe('useStableCoverage', () => {
   it('keeps the same rings while a polygon changes but its status does not, and draws again on a new status', () => {
-    const covered = [entry([{ q: 0, r: 0, visitors: 1 }])];
+    const covered = [entry([{ q: 0, r: 0, visitors: 1, participantIds: [] }])];
     const { result, rerender } = renderHook(({ polygons }) => useStableCoverage(polygons, covered), {
       initialProps: { polygons: [polygon] },
     });
@@ -136,5 +139,19 @@ describe('useStableCoverage', () => {
     rerender({ polygons: [{ ...polygon, status: 'completed' }] });
     expect(result.current).not.toBe(first);
     expect(result.current[0]?.status).toBe('completed');
+  });
+});
+
+describe('focusRings', () => {
+  it('outlines only the cells the searcher covered, and nothing with no searcher open', () => {
+    const covered = [
+      entry([
+        { q: 0, r: 0, visitors: 2, participantIds: ['a', 'b'] },
+        { q: 1, r: 0, visitors: 1, participantIds: ['b'] },
+      ]),
+    ];
+    expect(focusRings(covered, 'a')).toHaveLength(1);
+    expect(focusRings(covered, 'b')).toHaveLength(2);
+    expect(focusRings(covered, null)).toEqual([]);
   });
 });

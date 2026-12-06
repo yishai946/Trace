@@ -1,18 +1,9 @@
 import { sql } from 'drizzle-orm';
-import {
-  bigserial,
-  doublePrecision,
-  index,
-  integer,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from 'drizzle-orm/pg-core';
+import { index, jsonb, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { pointColumn } from '../geometry';
+import type { CoverageSample } from './coverageSample';
 import { timestamps } from './columns';
-import { participationStatus, taskStatus, trackContext } from './enums';
+import { participationStatus, taskStatus } from './enums';
 import { users } from './auth';
 import { missions, polygons } from './missions';
 
@@ -45,6 +36,11 @@ export const participations = pgTable(
     taskStatus: taskStatus('task_status'),
     lastPosition: pointColumn('last_position'),
     lastPositionAt: timestamp('last_position_at', { withTimezone: true }),
+    /**
+     * The newest Searching fix counted into the hex cells, so the next batch continues the walk from it (decision 103).
+     * The server keeps no route: only this one fix.
+     */
+    coverageSample: jsonb('coverage_sample').$type<CoverageSample>(),
     /** Since when the searcher's phone reports no GPS (decision 42); null while it works. */
     gpsUnavailableSince: timestamp('gps_unavailable_since', { withTimezone: true }),
     /** The phone's last reported battery level, in percent (decision 13); null before the first report. */
@@ -88,25 +84,4 @@ export const assignments = pgTable(
       .on(t.participationId)
       .where(sql`${t.endedAt} is null`),
   ],
-);
-
-/**
- * A searcher's GPS route (UC-S01): every fix their phone recorded, with what it was for. Kept after the mission ends
- * (mission history, UC-C20). The phone may send a batch again after a lost connection: one point per recording time.
- */
-export const trackPoints = pgTable(
-  'track_points',
-  {
-    id: bigserial({ mode: 'number' }).primaryKey(),
-    participationId: uuid('participation_id')
-      .notNull()
-      .references(() => participations.id, { onDelete: 'cascade' }),
-    position: pointColumn().notNull(),
-    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull(),
-    /** Meters, as the phone reported it. */
-    accuracy: doublePrecision(),
-    context: trackContext().notNull(),
-    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex('track_points_participation_recorded_idx').on(t.participationId, t.recordedAt)],
 );

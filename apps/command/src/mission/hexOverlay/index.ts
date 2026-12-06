@@ -35,6 +35,21 @@ export function coverageOverlay(
   return coverage;
 }
 
+const NO_RINGS: LngLat[][] = [];
+
+/**
+ * The cells one searcher covered, in every polygon, as rings to outline on the map: where they searched, in place of
+ * the route that is no longer kept (decision 103).
+ */
+export function focusRings(covered: readonly PolygonCoverageCells[], participantId: string | null): LngLat[][] {
+  if (!participantId) return NO_RINGS;
+  return covered.flatMap((entry) =>
+    entry.cells
+      .filter((cell) => cell.participantIds.includes(participantId))
+      .map((cell) => hexCorners(entry.origin, cell)),
+  );
+}
+
 const COARSE_SIZE = HEX_CIRCUMRADIUS_METERS * HEX_COARSE_FACTOR;
 /** About how many fine cells one coarse cell holds (the ratio of their areas). */
 const FINE_PER_COARSE = HEX_COARSE_FACTOR ** 2;

@@ -71,12 +71,17 @@ describe('mission sources', () => {
     ]);
   });
 
-  it('draws each track in its polygon status', () => {
-    const sources = toMissionSources({
-      ...sampleData,
-      tracks: [{ unitId: 'u7', status: 'active', positions: sampleData.tracks[0]?.positions ?? [] }],
-    });
-    expect(sources[SOURCE.tracks].features[0]?.properties).toEqual({ unitId: 'u7', status: 'active' });
+  it("outlines the open searcher's cells as one multi-polygon, and nothing without them", () => {
+    const ring: LngLat[] = [
+      [35.1, 31.7],
+      [35.1001, 31.7],
+      [35.1, 31.7001],
+      [35.1, 31.7],
+    ];
+    expect(toMissionSources({ ...sampleData, focus: [ring] })[SOURCE.coverageFocus].features).toEqual([
+      { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[ring]] }, properties: {} },
+    ]);
+    expect(toMissionSources(sampleData)[SOURCE.coverageFocus].features).toEqual([]);
   });
 
   it('draws one feature per covered cell with its visitors, and one multi-polygon grid per polygon', () => {

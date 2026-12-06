@@ -4,7 +4,6 @@ import type {
   MissionEvent,
   MissionPolygon,
   Participant,
-  ParticipantTrack,
   Sighting,
   TimelineEvent,
 } from '@trace/schemas';
@@ -103,28 +102,6 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
         })),
       );
       return;
-    case 'participant.tracked': {
-      // Only a route the commander opened is patched (an updater that returns nothing leaves the cache alone); a
-      // closed one is fetched whole when opened.
-      const key = missionKeys.track(missionId, event.participantId);
-      queryClient.setQueryData<ParticipantTrack>(
-        key,
-        (track) =>
-          track && {
-            ...track,
-            points: [
-              ...track.points,
-              ...event.points.filter((n) => !track.points.some((p) => p.recordedAt === n.recordedAt)),
-            ],
-          },
-      );
-      // A fetch in flight may have read the server before these points: fetch again instead of trusting it.
-      // (Cancelled first: a first fetch in flight is otherwise reused by the refetch.)
-      if (queryClient.isFetching({ queryKey: key })) {
-        void queryClient.cancelQueries({ queryKey: key }).then(() => queryClient.invalidateQueries({ queryKey: key }));
-      }
-      return;
-    }
     case 'participant.connectivity':
       participants(patchById(event.participantId, (p) => ({ ...p, offline: event.offline })));
       return;
