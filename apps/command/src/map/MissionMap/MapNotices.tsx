@@ -16,6 +16,8 @@ interface MapNoticesProps {
   satelliteFailed: boolean;
   /** The browser could not give the commander's position. */
   locationFailed: boolean;
+  /** The covered cells could not be loaded: the map shows none. Retry loads them again. */
+  coverageFailed?: { onRetry: () => void } | null;
 }
 
 /** Short messages over the map: how to draw a polygon, and that the satellite imagery did not load. */
@@ -27,6 +29,7 @@ export function MapNotices({
   crossing,
   satelliteFailed,
   locationFailed,
+  coverageFailed,
 }: MapNoticesProps) {
   return (
     <>
@@ -38,6 +41,14 @@ export function MapNotices({
       {locationFailed && (
         <p className={styles.hint} role="status">
           לא ניתן לקבל את המיקום שלך. בדוק שהדפדפן מורשה לגשת למיקום.
+        </p>
+      )}
+      {coverageFailed && (
+        <p className={styles.hint} role="status">
+          כיסוי השטחים לא נטען, ולכן המפה לא מציגה אותו.
+          <button type="button" className={styles.hintAction} onClick={coverageFailed.onRetry}>
+            נסה שוב
+          </button>
         </p>
       )}
       {(tool === 'rectangle' || tool === 'circle') && !editing && (

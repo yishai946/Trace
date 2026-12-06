@@ -10,12 +10,14 @@ import {
 import { Map as MapLibreMap } from 'maplibre-gl';
 import '../maplibre-worker';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { preloadMapIcons, registerMapIcons } from '../icons';
 import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
+import { CoverageLegend } from './CoverageLegend';
+import { useLatestRef } from './useLatestRef';
 import { useMapSync } from './useMapSync';
 import { useVisibleArea, type VisibleArea } from './useVisibleArea';
 import { useMeasureLabels } from './useMeasureLabels';
@@ -68,6 +70,8 @@ interface MissionMapProps {
   controls?: boolean;
   /** What the map shows, once ready and after each move: the hex grid is drawn only there. */
   onVisibleAreaChange?: (area: VisibleArea) => void;
+  /** Set when the covered cells failed to load: the map says so, and the button loads them again. */
+  coverageFailed?: { onRetry: () => void } | null;
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
@@ -93,34 +97,27 @@ export function MissionMap({
   add = {},
   controls = true,
   onVisibleAreaChange,
+  coverageFailed,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
   // Latest props for map callbacks that are registered once.
-  const dataRef = useRef(data);
-  const onSelectRef = useRef(onPolygonSelect);
-  const onEditChangeRef = useRef(onEditChange);
-  const onMapClickRef = useRef(onMapClick);
-  const onPointSelectRef = useRef(onPointSelect);
+  const dataRef = useLatestRef(data);
+  const onSelectRef = useLatestRef(onPolygonSelect);
+  const onEditChangeRef = useLatestRef(onEditChange);
+  const onMapClickRef = useLatestRef(onMapClick);
+  const onPointSelectRef = useLatestRef(onPointSelect);
   const editFeatureRef = useRef<string | null>(null);
   const mapView = useMapView();
   const { view, satelliteFailed } = mapView;
-  const onSatelliteErrorRef = useRef(mapView.onSatelliteError);
+  const onSatelliteErrorRef = useLatestRef(mapView.onSatelliteError);
 
   const [ready, setReady] = useState(false);
   const { tool, toolRef, changeTool, measurePoints, measureKept, measureRun, clearMeasure, crossing, drawCallbacks } =
     useMapTool(onPolygonDrawn);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
-  useLayoutEffect(() => {
-    dataRef.current = data;
-    onSelectRef.current = onPolygonSelect;
-    onEditChangeRef.current = onEditChange;
-    onMapClickRef.current = onMapClick;
-    onPointSelectRef.current = onPointSelect;
-    onSatelliteErrorRef.current = mapView.onSatelliteError;
-  });
 
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
@@ -212,7 +209,9 @@ export function MissionMap({
         crossing={crossing}
         satelliteFailed={satelliteFailed}
         locationFailed={locationFailed}
+        coverageFailed={coverageFailed}
       />
+      {controls && data.coverage.some((c) => c.cells.length > 0) && <CoverageLegend />}
     </div>
   );
 }

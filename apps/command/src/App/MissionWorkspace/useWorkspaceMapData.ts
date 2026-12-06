@@ -52,7 +52,7 @@ export function useWorkspaceMapData({
   });
 
   // The covered cells are counted by the server and only drawn here (decision 103).
-  const { data: covered } = useCoverageCells(mission.id);
+  const { data: covered, isError: coverageError, refetch: retryCoverage } = useCoverageCells(mission.id);
   // What the map shows: the grid is drawn only there.
   const [visible, setVisible] = useState<{ box: LngLatBox; zoom: number; tilted: boolean } | null>(null);
   const grid = useStableGrid(polygons, covered, visible);
@@ -90,5 +90,8 @@ export function useWorkspaceMapData({
     [saved, draft, focus],
   );
 
-  return { initialView, data, onVisibleAreaChange: setVisible };
+  // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.
+  const coverageFailed = coverageError && !covered ? { onRetry: () => void retryCoverage() } : null;
+
+  return { initialView, data, onVisibleAreaChange: setVisible, coverageFailed };
 }
