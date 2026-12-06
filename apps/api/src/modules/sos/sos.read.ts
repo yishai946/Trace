@@ -19,6 +19,7 @@ const sosColumns = {
   position: asGeoJson(sosAlerts.position),
   positionRecordedAt: sosAlerts.positionRecordedAt,
   positionAccuracy: sosAlerts.positionAccuracy,
+  track: sosAlerts.track,
   recipientCount: sql<number>`(select count(*) from ${sosAlertRecipients} where ${sosAlertRecipients.sosId} = ${sosAlerts.id})::int`,
   activatedAt: sosAlerts.activatedAt,
   closedAt: sosAlerts.closedAt,
@@ -53,6 +54,7 @@ function toSos(row: SosRow): Sos {
             accuracy: row.positionAccuracy,
           }
         : null,
+    track: row.track,
     recipientCount: row.recipientCount,
     activatedAt: row.activatedAt.toISOString(),
     closedAt: row.closedAt?.toISOString() ?? null,
@@ -88,7 +90,8 @@ export async function listSos(db: Db, { missionId, actor }: { missionId: string;
   const rows = await selectSos(db)
     .where(and(eq(sosAlerts.missionId, missionId), visible))
     .orderBy(desc(sosAlerts.activatedAt), desc(sosAlerts.id));
-  return rows.map(toSos);
+  // The route an SOS carries is the commander's alone (decisions 32, 103).
+  return rows.map((row) => toSos(visible ? { ...row, track: [] } : row));
 }
 
 /**

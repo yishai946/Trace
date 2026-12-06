@@ -1,6 +1,6 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 let opened: Promise<SQLiteDatabase> | null = null;
 
@@ -20,6 +20,14 @@ export function database(): Promise<SQLiteDatabase> {
             created_at INTEGER NOT NULL
           );
           CREATE INDEX IF NOT EXISTS outbox_stream ON outbox (kind, mission_id, seq);
+          CREATE TABLE IF NOT EXISTS route_points (
+            mission_id TEXT NOT NULL,
+            recorded_at INTEGER NOT NULL,
+            lng REAL NOT NULL,
+            lat REAL NOT NULL,
+            accuracy REAL,
+            PRIMARY KEY (mission_id, recorded_at)
+          );
           PRAGMA user_version = ${SCHEMA_VERSION};
         `);
       }

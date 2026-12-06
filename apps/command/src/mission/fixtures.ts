@@ -622,6 +622,7 @@ export const sosActive: Sos = {
   activatedAt: '2026-10-03T13:58:10.000Z',
   closedAt: null,
   closedBy: null,
+  track: [],
 };
 
 /** An SOS from searcher 09 closed by the commander: history. No message, no location. */
@@ -642,6 +643,7 @@ export const sosClosed: Sos = {
   activatedAt: '2026-10-03T12:20:00.000Z',
   closedAt: '2026-10-03T12:26:00.000Z',
   closedBy: { role: 'commander', name: 'מנהל' },
+  track: [],
 };
 
 /** The mission's SOS, newest first. */

@@ -110,10 +110,15 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
   it('draws an SOS in the danger color with a ring and its label', () => {
     const c = themes[themeId].color;
     const ids = style.layers.map((l) => l.id);
-    expect(ids).toEqual(expect.arrayContaining(['mission-sos-ring', 'mission-sos', 'mission-sos-label']));
+    expect(ids).toEqual(
+      expect.arrayContaining(['mission-sos-track', 'mission-sos-ring', 'mission-sos', 'mission-sos-label']),
+    );
     expect(style.layers.find((l) => l.id === 'mission-sos')?.paint).toMatchObject({ 'circle-color': c.danger });
     expect(style.layers.find((l) => l.id === 'mission-sos-label')?.paint).toMatchObject({ 'text-color': c.onDanger });
     expect(ids.indexOf('mission-sos')).toBeGreaterThan(ids.indexOf('mission-units'));
+    // The route of an SOS goes under the units, so their dots stay readable.
+    expect(ids.indexOf('mission-sos-track')).toBeLessThan(ids.indexOf('mission-units'));
+    expect(ids.indexOf('mission-sos-track-casing')).toBeLessThan(ids.indexOf('mission-sos-track'));
   });
 
   it('keeps point labels on their own side so they do not overlap at one position', () => {

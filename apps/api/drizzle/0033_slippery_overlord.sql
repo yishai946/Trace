@@ -1,0 +1,1 @@
+ALTER TABLE "sos_alerts" ADD COLUMN "track" jsonb DEFAULT '[]'::jsonb NOT NULL;

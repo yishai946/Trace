@@ -44,6 +44,7 @@ const commanderRoom = (missionId: string) => `mission:${missionId}:commander`;
 const commanderUserRoom = (userId: string) => `commander:${userId}`;
 const commanderUserRooms = (commanderId: string | undefined) => (commanderId ? [commanderUserRoom(commanderId)] : []);
 const searcherRoom = (missionId: string, searcherId: string) => `mission:${missionId}:searcher:${searcherId}`;
+const isSearcherRoom = (room: string) => room.includes(':searcher:');
 
 function roomsFor(actor: Actor, missionId: string): string[] {
   if (actor.role === 'commander') return [membersRoom(missionId), commanderRoom(missionId)];
@@ -211,7 +212,17 @@ export function createRealtime({
       // the watcher looks again when that time is over.
       if (event.type === 'participant.moved') watcher.rearm(event.missionId, event.searcherId);
       if (event.type === 'participant.updated') watcher.rearm(event.missionId, event.participant.searcherId);
-      io.to(audienceOf(event, options?.searcherIds, options?.commanderId)).emit('mission:event', event);
+      const rooms = audienceOf(event, options?.searcherIds, options?.commanderId);
+      if (event.type !== 'sos.saved') {
+        io.to(rooms).emit('mission:event', event);
+        return;
+      }
+      // The route an SOS carries is the commander's alone (decisions 32, 103): searchers get the call without it.
+      const searcherRooms = rooms.filter(isSearcherRoom);
+      io.to(rooms.filter((room) => !isSearcherRoom(room))).emit('mission:event', event);
+      if (searcherRooms.length > 0) {
+        io.to(searcherRooms).emit('mission:event', { ...event, sos: { ...event.sos, track: [] } });
+      }
     },
     async connectedSearcherIds(missionId) {
       const sockets = await io.in(membersRoom(missionId)).fetchSockets();

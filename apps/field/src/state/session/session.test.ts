@@ -8,6 +8,7 @@ import { useNotificationCenter } from '../../notifications/center';
 import { forgetRestored, restoreNotifications, startPersisting } from '../../notifications/persistence';
 import { loadSavedMission, saveMission } from '../savedMission';
 import { taskStatusAt } from '../../tracking/taskIntervals';
+import { appendRoute, routeForSos } from '../../routeLog';
 
 describe('useSession', () => {
   beforeEach(() => useSession.setState(useSession.getInitialState()));
@@ -59,6 +60,38 @@ describe('useSession', () => {
     await saveStep('m1', 'mission', { json: {} });
     await useSession.getState().signOut();
     expect(await savedSteps('m1')).toEqual([]);
+  });
+
+  describe('the route kept for an SOS (decision 103)', () => {
+    const fix = { coords: { latitude: 31.78, longitude: 35.13, accuracy: 5 }, timestamp: Date.now() - 1000 };
+    const searching = {
+      id: 'p1',
+      callsign: 7,
+      status: 'assigned' as const,
+      polygonId: 'a',
+      taskStatus: 'searching' as const,
+    };
+
+    it('goes at sign-out', async () => {
+      await appendRoute('m1', [fix]);
+      await useSession.getState().signOut();
+      expect(await routeForSos('m1')).toEqual([]);
+    });
+
+    it('goes when the searcher leaves the mission', async () => {
+      await appendRoute('m1', [fix]);
+      useSession.getState().setMissionId(null);
+      await vi.waitFor(async () => expect(await routeForSos('m1')).toEqual([]));
+    });
+
+    it('goes when the activity ends, and stays while it goes on', async () => {
+      useSession.getState().enterMission('m1', searching);
+      await appendRoute('m1', [fix]);
+      useSession.getState().updateParticipation({ ...searching, taskStatus: 'paused' });
+      expect(await routeForSos('m1')).toHaveLength(1);
+      useSession.getState().updateParticipation({ ...searching, status: 'ended', polygonId: null, taskStatus: null });
+      await vi.waitFor(async () => expect(await routeForSos('m1')).toEqual([]));
+    });
   });
 
   it('still signs in when the device refuses to store the token', async () => {

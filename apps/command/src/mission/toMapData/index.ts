@@ -1,5 +1,5 @@
 import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
-import type { LngLat } from '@trace/geo';
+import { TRACK_MAX_GAP_SECONDS, type LngLat } from '@trace/geo';
 import {
   emptyMissionMapData,
   type MapCoverage,
@@ -31,6 +31,19 @@ interface MapDataSource {
   coverage?: MapCoverage[];
   /** The hex grid of each polygon, faint when zoomed in. */
   grid?: MapGrid[];
+}
+
+/** The route of an SOS in walked pieces: a gap longer than the track filter's breaks the line (decision 103). */
+export function trackPieces(track: Sos['track']): LngLat[][] {
+  const pieces: LngLat[][] = [];
+  let last = -Infinity;
+  for (const point of track) {
+    const at = new Date(point.recordedAt).getTime();
+    if (at - last > TRACK_MAX_GAP_SECONDS * 1000 || pieces.length === 0) pieces.push([]);
+    pieces.at(-1)?.push(point.position);
+    last = at;
+  }
+  return pieces;
 }
 
 const unitState = (p: Participant): MapUnit['state'] =>
@@ -113,10 +126,11 @@ export function toMapData({
       hazard: r.type === 'hazard',
       located: r.type === 'located',
     })),
-    sos: sos.flatMap((s) =>
-      s.status === 'active' && s.location
-        ? [{ id: s.id, position: s.location.position.coordinates, callsign: s.sender.callsign }]
-        : [],
-    ),
+    sos: sos.flatMap((s) => {
+      const track = trackPieces(s.track);
+      // Without a location, the newest point of the route the phone sent still places the call.
+      const position = s.location?.position.coordinates ?? track.at(-1)?.at(-1);
+      return s.status === 'active' && position ? [{ id: s.id, position, callsign: s.sender.callsign, track }] : [];
+    }),
   };
 }

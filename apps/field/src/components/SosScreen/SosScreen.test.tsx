@@ -80,6 +80,7 @@ describe('SosScreen activation', () => {
         recordedAt: new Date(1_790_000_000_000).toISOString(),
         accuracy: 5,
       },
+      track: [],
     });
     expect(await screen.findByLabelText('SOS פעיל')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();

@@ -89,7 +89,7 @@ interface ActivatedSos {
  */
 export async function activateSos(
   { db, realtime, push }: ServiceDeps,
-  { missionId, actor, message, location }: { missionId: string; actor: SosActor } & Body,
+  { missionId, actor, message, location, track }: { missionId: string; actor: SosActor } & Body,
 ): Promise<{ sos: Sos; created: boolean }> {
   const result: ActivatedSos = await db.transaction(async (tx) => {
     await assertMissionOpen(tx, missionId);
@@ -133,6 +133,7 @@ export async function activateSos(
         position: fix?.position ?? null,
         positionRecordedAt: fix?.recordedAt ?? null,
         positionAccuracy: fix?.accuracy ?? null,
+        track,
       })
       .returning({ id: sosAlerts.id });
     if (!row) throw new Error('SOS insert returned no row');
@@ -182,7 +183,8 @@ interface ClosedSos {
 }
 
 /**
- * Closes an SOS (UC-F13, UC-C14): the commander closes any SOS of the mission, a searcher only their own (decision 99).
+ * Closes an SOS (UC-F13, UC-C14), and drops the route it carried: the server keeps no route (decision 103).
+ * The commander closes any SOS of the mission, a searcher only their own (decision 99).
  * The sender may close it in any participation or mission state. Closing it again changes nothing. Permission is
  * checked before the state, so another searcher is refused on a closed SOS as well.
  */
@@ -212,7 +214,7 @@ export async function closeSos(
     if (changed) {
       await tx
         .update(sosAlerts)
-        .set({ status: 'closed', closedAt: sql`now()`, closedBy: actor.userId })
+        .set({ status: 'closed', closedAt: sql`now()`, closedBy: actor.userId, track: [] })
         .where(eq(sosAlerts.id, sosId));
       event = await recordEvent(tx, {
         missionId,

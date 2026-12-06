@@ -76,6 +76,8 @@ export interface MapSos {
   id: string;
   position: LngLat;
   callsign: number;
+  /** The route the phone sent with the call (decision 103), in walked pieces: the line breaks across a long gap. */
+  track?: LngLat[][];
 }
 
 /** Everything a mission shows on the map. */
@@ -119,6 +121,7 @@ export const SOURCE = {
   rally: 'trace-rally',
   reports: 'trace-reports',
   sos: 'trace-sos',
+  sosTracks: 'trace-sos-tracks',
 } as const;
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
@@ -205,6 +208,15 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
           label: r.located ? `אותר ${r.time ?? ''}`.trim() : '',
         }),
       ),
+    ),
+    [SOURCE.sosTracks]: collection(
+      data.sos.flatMap((s) => {
+        const pieces = (s.track ?? []).filter((piece) => piece.length > 1);
+        if (pieces.length === 0) return [];
+        return [
+          { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: pieces }, properties: { id: s.id } },
+        ];
+      }),
     ),
     [SOURCE.sos]: collection(
       data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` })),

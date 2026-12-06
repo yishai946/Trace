@@ -1,10 +1,19 @@
-import { Sos, type CreateSosBody } from '@trace/schemas';
+import { Sos, type CreateSosBody, type SosTrackPoint } from '@trace/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { upsertSos } from '@trace/mission-cache';
 import { getNetworkStateAsync } from 'expo-network';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../../api';
 import { missionKeys } from '../../mission/queries';
+import { routeForSos } from '../../routeLog';
 import { useSession } from '../../state/session';
+
+/** How long the SOS waits for the kept route to be read. */
+const ROUTE_READ_LIMIT_MS = 1000;
+
+function withinTime(read: Promise<SosTrackPoint[]>, ms: number): Promise<SosTrackPoint[]> {
+  const late = new Promise<SosTrackPoint[]>((resolve) => setTimeout(() => resolve([]), ms));
+  return Promise.race([read.catch(() => []), late]);
+}
 
 /**
  * Sends an SOS (UC-F13). It needs the server. With no connection it fails at once with `NETWORK_ERROR` instead of
@@ -24,11 +33,13 @@ export function useActivateSos() {
       if (!network.isConnected || network.isInternetReachable === false) {
         throw new ApiRequestError(0, 'NETWORK_ERROR', 'No connection');
       }
+      // The route kept on this phone goes with the call (decision 103); without it, or when it is slow, the SOS goes alone.
+      const track = missionId ? await withinTime(routeForSos(missionId), ROUTE_READ_LIMIT_MS) : [];
       return apiRequest(`/missions/${missionId}/sos`, {
         baseUrl: apiBaseUrl,
         token,
         method: 'POST',
-        body,
+        body: { ...body, track },
         schema: Sos,
       });
     },

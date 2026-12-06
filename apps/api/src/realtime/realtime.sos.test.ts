@@ -112,6 +112,26 @@ describe('realtime', () => {
       for (const key of ['b1', 'waiting', 'otherCommander'] as const) expect(sosEvents(recorded[key])).toEqual([]);
     });
 
+    it('sends the route to the commander only', async () => {
+      const { mission, users, sockets } = await setup();
+      const recorded = { commander: record(sockets.commander), sender: record(sockets.sender), a1: record(sockets.a1) };
+      const track = [
+        { position: [35.13, 31.78], recordedAt: '2026-10-03T10:00:00.000Z' },
+        { position: [35.1301, 31.7801], recordedAt: '2026-10-03T10:00:10.000Z' },
+      ];
+      const res = await injectAs(
+        rt.ctx,
+        users.sender,
+      )({ method: 'POST', url: `/api/missions/${mission.id}/sos`, payload: { track } });
+      expect(res.statusCode).toBe(201);
+      await settle();
+      const trackOf = (events: MissionEvent[]) =>
+        sosEvents(events).map((e) => (e.type === 'sos.saved' ? e.sos.track.length : -1));
+      expect(trackOf(recorded.commander)).toEqual([2]);
+      expect(trackOf(recorded.sender)).toEqual([0]);
+      expect(trackOf(recorded.a1)).toEqual([0]);
+    });
+
     it('sends nothing for a refused or a repeated activation', async () => {
       const { mission, users, sockets } = await setup();
       const first = await injectAs(
