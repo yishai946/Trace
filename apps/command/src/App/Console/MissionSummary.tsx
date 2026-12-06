@@ -27,7 +27,7 @@ export function MissionSummary({ mission, data, nav }: MissionSummaryProps) {
         sos={data.sos.data}
         events={data.timeline.data}
         assignments={assignments.data}
-        onOpenSearcher={nav.setSelectedSearcherId}
+        onOpenSearcher={nav.openSearcher}
         onOpenTimeline={() => nav.setView('timeline')}
       />
     </div>
