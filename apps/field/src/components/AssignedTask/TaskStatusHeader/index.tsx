@@ -1,12 +1,14 @@
-import { radius, size, spacing, typography } from '@trace/design';
+import { size, spacing, typography } from '@trace/design';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../../theme';
 import { Steps } from '../../Steps';
-import { TASK_PHASES, type TaskState } from '../taskState';
+import { missionStops, TASK_PHASES, type TaskState } from '../taskState';
 
 interface TaskStatusHeaderProps {
   state: TaskState;
+  /** The task's status, which with `missionPaused` says whether the search is stopped. */
+  status: string | null;
   /** The commander paused the whole mission: the search is stopped whatever the task says. */
   missionPaused: boolean;
   /** "מחפש אחד בפוליגון" and the like, under the title. */
@@ -19,9 +21,9 @@ interface TaskStatusHeaderProps {
  * The top of the task card (Fm05 to Fm07): where the searcher is in the whole flow, the state in one word with its
  * color, and in two short lines what is happening now and what comes next.
  */
-export function TaskStatusHeader({ state, missionPaused, meta, trailing }: TaskStatusHeaderProps) {
+export function TaskStatusHeader({ state, status, missionPaused, meta, trailing }: TaskStatusHeaderProps) {
   const { color } = useTheme().theme;
-  const stopped = missionPaused && state.phase < 3;
+  const stopped = missionStops(status, missionPaused);
   const tones = { ok: color.success, warn: color.warning, accent: color.accent, neutral: color.inkMuted };
   const dot = stopped ? color.warning : tones[state.tone];
   return (
@@ -56,7 +58,7 @@ export function TaskStatusHeader({ state, missionPaused, meta, trailing }: TaskS
 const styles = StyleSheet.create({
   header: { gap: spacing.space5 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.space4 },
-  dot: { width: size.dot * 2, height: size.dot * 2, borderRadius: radius.radiusSm },
+  dot: { width: size.dot * 2, height: size.dot * 2, borderRadius: size.dot },
   grow: { flex: 1 },
   lines: { gap: spacing.space2 },
 });

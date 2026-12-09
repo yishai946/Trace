@@ -91,6 +91,7 @@ export function AssignedTask({
       ) : null}
       <TaskStatusHeader
         state={state}
+        status={participation.taskStatus}
         missionPaused={missionPaused}
         meta={
           polygon

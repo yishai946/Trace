@@ -6,7 +6,12 @@ import { taskState } from '../taskState';
 
 const show = (status: string | null, missionPaused = false) =>
   render(
-    <TaskStatusHeader state={taskState(status, 'ואדי')} missionPaused={missionPaused} meta="3 מחפשים בפוליגון" />,
+    <TaskStatusHeader
+      state={taskState(status, 'ואדי')}
+      status={status}
+      missionPaused={missionPaused}
+      meta="3 מחפשים בפוליגון"
+    />,
     {
       wrapper: TestProviders,
     },
@@ -19,6 +24,12 @@ describe('TaskStatusHeader', () => {
     expect(screen.getByText('המסלול שלך נרשם והמנהל רואה אותך על המפה.')).toBeInTheDocument();
     expect(screen.getByText('מצאת משהו? דווח. צריך הפסקה? השהה.')).toBeInTheDocument();
     expect(screen.getByText('3 מחפשים בפוליגון')).toBeInTheDocument();
+  });
+
+  it('says a personal pause and that tracking is off', () => {
+    show('paused');
+    expect(screen.getByLabelText('שלב 3 מתוך 4, חיפוש')).toBeInTheDocument();
+    expect(screen.getByText('החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.')).toBeInTheDocument();
   });
 
   it('puts an assigned searcher at the preparation step', () => {

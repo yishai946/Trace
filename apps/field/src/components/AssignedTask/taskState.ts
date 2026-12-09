@@ -6,7 +6,6 @@ export const TASK_PHASES = ['שיבוץ', 'הכנה', 'חיפוש', 'סיום'];
 
 export interface TaskState {
   title: string;
-  badge: string;
   tone: BadgeTone;
   /** Index into `TASK_PHASES`. */
   phase: number;
@@ -15,13 +14,17 @@ export interface TaskState {
   next: string | null;
 }
 
+/** The commander paused the mission: the search is stopped whatever the personal status says (UC-C15). */
+export function missionStops(taskStatus: string | null, missionPaused: boolean): boolean {
+  return missionPaused && taskStatus !== 'finished';
+}
+
 /** The heading and stage of the assigned task by its status: Ready, Searching, Paused or Finished (Fm05, Fm06, Fm07). */
 export function taskState(taskStatus: string | null, polygonName: string | undefined): TaskState {
   const suffix = polygonName ? `, ${isolate(polygonName)}` : '';
   if (taskStatus === 'paused') {
     return {
       title: `מושהה${suffix}`,
-      badge: 'מושהה',
       tone: 'warn',
       phase: 2,
       now: 'החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.',
@@ -29,12 +32,11 @@ export function taskState(taskStatus: string | null, polygonName: string | undef
     };
   }
   if (taskStatus === 'finished') {
-    return { title: `החיפוש הסתיים${suffix}`, badge: 'הסתיים', tone: 'neutral', phase: 3, now: null, next: null };
+    return { title: `החיפוש הסתיים${suffix}`, tone: 'neutral', phase: 3, now: null, next: null };
   }
   if (taskStatus === 'searching') {
     return {
       title: `בחיפוש${suffix}`,
-      badge: 'בחיפוש',
       tone: 'ok',
       phase: 2,
       now: 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
@@ -43,7 +45,6 @@ export function taskState(taskStatus: string | null, polygonName: string | undef
   }
   return {
     title: `שיבוץ ${polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון'}`,
-    badge: 'שיבוץ',
     tone: 'accent',
     phase: 1,
     now: 'קיבלת פוליגון. הדרך אליו עוד לא נספרת כחיפוש.',
