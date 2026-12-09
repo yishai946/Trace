@@ -1,21 +1,52 @@
 import { isolate } from '../../i18n/rtl';
 import type { BadgeTone } from '../Badge';
 
+/** The stages the searcher moves through, in order; `phase` is the index of the one they are on. */
+export const TASK_PHASES = ['שיבוץ', 'הכנה', 'חיפוש', 'סיום'];
+
 export interface TaskState {
   title: string;
   badge: string;
   tone: BadgeTone;
+  /** Index into `TASK_PHASES`. */
+  phase: number;
+  /** What is happening now and what comes next; null where the screen says it in its own words (finished, mission paused). */
+  now: string | null;
+  next: string | null;
 }
 
-/** The heading and badge of the assigned task by its status: Ready, Searching, Paused or Finished (Fm05, Fm06, Fm07). */
+/** The heading and stage of the assigned task by its status: Ready, Searching, Paused or Finished (Fm05, Fm06, Fm07). */
 export function taskState(taskStatus: string | null, polygonName: string | undefined): TaskState {
   const suffix = polygonName ? `, ${isolate(polygonName)}` : '';
-  if (taskStatus === 'paused') return { title: `מושהה${suffix}`, badge: 'מושהה', tone: 'warn' };
-  if (taskStatus === 'finished') return { title: `החיפוש הסתיים${suffix}`, badge: 'הסתיים', tone: 'neutral' };
-  if (taskStatus === 'searching') return { title: `בחיפוש${suffix}`, badge: 'בחיפוש', tone: 'ok' };
+  if (taskStatus === 'paused') {
+    return {
+      title: `מושהה${suffix}`,
+      badge: 'מושהה',
+      tone: 'warn',
+      phase: 2,
+      now: 'החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.',
+      next: 'חוזרים לחפש, או מסיימים אם סיימתם את האזור.',
+    };
+  }
+  if (taskStatus === 'finished') {
+    return { title: `החיפוש הסתיים${suffix}`, badge: 'הסתיים', tone: 'neutral', phase: 3, now: null, next: null };
+  }
+  if (taskStatus === 'searching') {
+    return {
+      title: `בחיפוש${suffix}`,
+      badge: 'בחיפוש',
+      tone: 'ok',
+      phase: 2,
+      now: 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
+      next: 'מצאת משהו? דווח. צריך הפסקה? השהה.',
+    };
+  }
   return {
     title: `שיבוץ ${polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון'}`,
     badge: 'שיבוץ',
     tone: 'accent',
+    phase: 1,
+    now: 'קיבלת פוליגון. הדרך אליו עוד לא נספרת כחיפוש.',
+    next: 'כשאתה באזור והכול מוכן, לחץ על "התחל חיפוש".',
   };
 }

@@ -65,7 +65,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         style={[styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }]}
         contentContainerStyle={styles.bodyContent}
       >
-        <OfflineDownload />
+        <OfflineDownload hideWhenReady />
         {assigned ? (
           <AssignedTask
             participation={assigned}

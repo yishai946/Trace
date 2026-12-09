@@ -9,6 +9,8 @@ export interface SearchFinishControlsProps {
   onFinish?: () => void;
   /** The finish is on its way to the server: no second tap. */
   pending: boolean;
+  /** While searching, finishing is a quiet link, not a button next to the main action. */
+  quiet?: boolean;
   /** Why the last finish failed, in Hebrew; the searcher can press again. */
   error: string | null;
 }
@@ -17,7 +19,7 @@ export interface SearchFinishControlsProps {
  * "סיימתי חיפוש…" (UC-F08, Fm07). The searcher cannot undo it (only the commander can start them again), so a tap
  * first asks to confirm and says what finishing means: still assigned, not Activity Ended, polygon not completed.
  */
-export function SearchFinishControls({ onFinish, pending, error }: SearchFinishControlsProps) {
+export function SearchFinishControls({ onFinish, pending, quiet = false, error }: SearchFinishControlsProps) {
   const { color } = useTheme().theme;
   const [confirming, setConfirming] = useState(false);
   return (
@@ -42,7 +44,14 @@ export function SearchFinishControls({ onFinish, pending, error }: SearchFinishC
           <Button label="ביטול" size="lg" block disabled={pending} onPress={() => setConfirming(false)} />
         </View>
       ) : (
-        <Button label="סיימתי חיפוש…" size="lg" block icon="stop" onPress={() => setConfirming(true)} />
+        <Button
+          label="סיימתי חיפוש…"
+          variant={quiet ? 'ghost' : 'secondary'}
+          size="lg"
+          block
+          icon={quiet ? undefined : 'stop'}
+          onPress={() => setConfirming(true)}
+        />
       )}
       {error ? (
         <Text accessibilityRole="alert" style={[typography.caption, styles.center, { color: color.dangerInk }]}>

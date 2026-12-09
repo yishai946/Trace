@@ -1,5 +1,5 @@
-import { typography } from '@trace/design';
-import { Text } from 'react-native';
+import { spacing, typography } from '@trace/design';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import type { SearchFinishControlsProps } from './SearchFinishControls';
 import { SearchFinishControls } from './SearchFinishControls';
@@ -30,7 +30,10 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
     return (
       <>
         <SearchPauseControls paused={status === 'paused'} {...pause} />
-        <SearchFinishControls {...finish} />
+        {/* Finishing is never next to the main action: a gap while paused, a quiet link while searching. */}
+        <View style={status === 'paused' ? styles.apart : undefined}>
+          <SearchFinishControls {...finish} quiet={status === 'searching'} />
+        </View>
       </>
     );
   }
@@ -44,3 +47,5 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
   }
   return <StartSearchControls {...start} />;
 }
+
+const styles = StyleSheet.create({ apart: { marginTop: spacing.space7 } });

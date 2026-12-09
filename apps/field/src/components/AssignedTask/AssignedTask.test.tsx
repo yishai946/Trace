@@ -126,7 +126,7 @@ describe('AssignedTask', () => {
   it('replaces Start Search with the searching state once the search started', () => {
     renderTask({ participation: { ...participation, taskStatus: 'searching' } });
     expect(screen.getByText(`בחיפוש, ${isolate('ואדי צפוני')}`)).toBeInTheDocument();
-    expect(screen.getByText('המסלול שלך נרשם והמנהל רואה אותך על המפה')).toBeInTheDocument();
+    expect(screen.getByText('המסלול שלך נרשם והמנהל רואה אותך על המפה.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).not.toBeInTheDocument();
   });
 
