@@ -4,10 +4,10 @@ import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AssignmentNotice } from '../../state/session';
 import { useTheme } from '../../theme';
-import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { CallsignChip } from '../CallsignChip';
 import { TaskActions } from './TaskActions';
+import { TaskStatusHeader } from './TaskStatusHeader';
 import { taskState } from './taskState';
 
 /** What the commander's change of the assignment says; the end of the activity has its own screen. */
@@ -89,18 +89,19 @@ export function AssignedTask({
           <Button label="הבנתי" variant="ghost" onPress={onDismissNotice} />
         </View>
       ) : null}
-      <View style={styles.row}>
-        <CallsignChip callsign={participation.callsign} />
-        <View style={styles.grow}>
-          <Text style={[typography.title, { color: color.ink }]}>{state.title}</Text>
-          {polygon ? (
-            <Text style={[typography.meta, { color: color.inkMuted }]}>
-              {polygon.activeSearchers === 1 ? 'מחפש אחד בפוליגון' : `${polygon.activeSearchers} מחפשים בפוליגון`}
-            </Text>
-          ) : null}
-        </View>
-        <Badge label={state.badge} tone={state.tone} />
-      </View>
+      <TaskStatusHeader
+        state={state}
+        status={participation.taskStatus}
+        missionPaused={missionPaused}
+        meta={
+          polygon
+            ? polygon.activeSearchers === 1
+              ? 'מחפש אחד בפוליגון'
+              : `${polygon.activeSearchers} מחפשים בפוליגון`
+            : null
+        }
+        trailing={<CallsignChip callsign={participation.callsign} />}
+      />
       <TaskActions
         status={participation.taskStatus}
         missionPaused={missionPaused}
@@ -114,7 +115,6 @@ export function AssignedTask({
 
 const styles = StyleSheet.create({
   task: { gap: spacing.space5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.space5 },
   grow: { flex: 1 },
   notice: {
     flexDirection: 'row',

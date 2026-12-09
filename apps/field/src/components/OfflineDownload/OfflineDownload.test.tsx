@@ -10,7 +10,11 @@ import { TestProviders } from '../../test/providers';
 
 const MISSION = '00000000-0000-4000-8000-000000000001';
 
-function showing(saved: OfflineStep[], extra: { failed?: boolean; loaded?: boolean; refused?: boolean } = {}) {
+function showing(
+  saved: OfflineStep[],
+  extra: { failed?: boolean; loaded?: boolean; refused?: boolean } = {},
+  hideWhenReady = false,
+) {
   useSession.setState({ missionId: MISSION });
   useOfflineState.setState({
     missionId: MISSION,
@@ -21,7 +25,7 @@ function showing(saved: OfflineStep[], extra: { failed?: boolean; loaded?: boole
     refused: false,
     ...extra,
   });
-  return render(<OfflineDownload />, { wrapper: TestProviders });
+  return render(<OfflineDownload hideWhenReady={hideWhenReady} />, { wrapper: TestProviders });
 }
 
 afterEach(() => {
@@ -31,6 +35,16 @@ afterEach(() => {
 });
 
 describe('OfflineDownload', () => {
+  it('can leave out the ready card where something else is to be done', () => {
+    showing(['mission', 'photo', 'polygons', 'map'], {}, true);
+    expect(screen.queryByText('מידע ללא חיבור')).not.toBeInTheDocument();
+  });
+
+  it('still shows an unfinished download when the ready card is left out', () => {
+    showing(['mission'], {}, true);
+    expect(screen.getByText('הורדת מידע ללא חיבור')).toBeInTheDocument();
+  });
+
   it('shows nothing until the device says what it holds', () => {
     showing([], { loaded: false });
     expect(screen.queryByText('הורדת מידע ללא חיבור')).not.toBeInTheDocument();

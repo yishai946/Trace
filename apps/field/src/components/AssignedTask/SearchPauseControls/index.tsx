@@ -23,9 +23,6 @@ export function SearchPauseControls({ paused, onPause, onResume, pending, error 
   const action = paused ? onResume : onPause;
   return (
     <View style={styles.controls}>
-      <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
-        {paused ? 'החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.' : 'המסלול שלך נרשם והמנהל רואה אותך על המפה'}
-      </Text>
       <Button
         label={paused ? 'המשך חיפוש' : 'השהה'}
         variant={paused ? 'primary' : 'secondary'}

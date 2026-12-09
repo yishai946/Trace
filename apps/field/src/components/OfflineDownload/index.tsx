@@ -11,10 +11,11 @@ import { Meter } from '../Meter';
  * Fm03 "הורדת מידע ללא חיבור" and Fm05 "מידע Offline": the progress of the download that starts after joining, and
  * "מוכן לעבודה ללא חיבור" once the essential package is saved (UC-F03). A cut-off download says so and resumes by itself.
  */
-export function OfflineDownload() {
+export function OfflineDownload({ hideWhenReady = false }: { hideWhenReady?: boolean }) {
   const { color } = useTheme().theme;
   const { status, progress, refused, retry } = useOfflinePackage();
-  if (status === 'checking') return null;
+  // Ready needs no action: where something else is to be done, the card makes room for it.
+  if (status === 'checking' || (hideWhenReady && status === 'ready')) return null;
 
   if (status === 'ready') {
     return (

@@ -1,6 +1,7 @@
-import { typography } from '@trace/design';
-import { Text } from 'react-native';
+import { spacing, typography } from '@trace/design';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
+import { missionStops } from './taskState';
 import type { SearchFinishControlsProps } from './SearchFinishControls';
 import { SearchFinishControls } from './SearchFinishControls';
 import { SearchPauseControls, type SearchPauseControlsProps } from './SearchPauseControls';
@@ -18,7 +19,7 @@ interface TaskActionsProps {
 /** What the searcher can press for the task's status: Start Search, Pause or Resume and Finish, or nothing once finished. */
 export function TaskActions({ status, start, pause, finish, missionPaused = false }: TaskActionsProps) {
   const { color } = useTheme().theme;
-  if (missionPaused && status !== 'finished') {
+  if (missionStops(status, missionPaused)) {
     return (
       <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
         המנהל השהה את החיפוש. חזרו לנקודת הכינוס והמתינו להודעת חידוש. מעקב המיקום כבוי. בחידוש המסע השיבוץ נשמר ויהיה
@@ -30,7 +31,10 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
     return (
       <>
         <SearchPauseControls paused={status === 'paused'} {...pause} />
-        <SearchFinishControls {...finish} />
+        {/* Finishing is never next to the main action: a gap while paused, a quiet link while searching. */}
+        <View style={status === 'paused' ? styles.apart : undefined}>
+          <SearchFinishControls {...finish} quiet={status === 'searching'} />
+        </View>
       </>
     );
   }
@@ -44,3 +48,5 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
   }
   return <StartSearchControls {...start} />;
 }
+
+const styles = StyleSheet.create({ apart: { marginTop: spacing.space7 } });
