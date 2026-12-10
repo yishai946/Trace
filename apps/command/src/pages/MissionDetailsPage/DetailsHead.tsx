@@ -1,26 +1,24 @@
 import { Button } from '../../components/Button';
-import { Checkbox } from '../../components/Checkbox';
 import styles from './MissionDetailsPage.module.css';
 
 interface DetailsHeadProps {
   readOnly: boolean;
   canSave: boolean;
   saving: boolean;
-  /** The commander marks the change as significant: the searchers get a push and the Timeline records it. */
-  notify: boolean;
-  onNotifyChange: (notify: boolean) => void;
+  /** Something was typed or chosen that is not saved yet. */
+  changed: boolean;
   onClose: () => void;
 }
 
-/** The title of the details panel and its actions: notify the searchers, cancel and save. */
-export function DetailsHead({ readOnly, canSave, saving, notify, onNotifyChange, onClose }: DetailsHeadProps) {
+/** The title of the details panel, whether it holds unsaved changes, and its actions: cancel and save. */
+export function DetailsHead({ readOnly, canSave, saving, changed, onClose }: DetailsHeadProps) {
   return (
     <div className={styles.head}>
       <h2 className={styles.title}>פרטי מסע ונעדר</h2>
-      {!readOnly && (
-        <Checkbox isSelected={notify} onChange={onNotifyChange} isDisabled={saving}>
-          עדכן את המחפשים
-        </Checkbox>
+      {!readOnly && changed && (
+        <span className={styles.unsaved} role="status">
+          יש שינויים שלא נשמרו
+        </span>
       )}
       <Button onPress={onClose}>בטל</Button>
       {!readOnly && (

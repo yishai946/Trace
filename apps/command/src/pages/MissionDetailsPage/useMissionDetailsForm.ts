@@ -25,8 +25,10 @@ export function useMissionDetailsForm({ mission, online }: Input) {
   const [errors, setErrors] = useState<DetailsErrors>({});
   const [saved, setSaved] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
-  // The commander marks a change as significant (decision 34); it is off for every save.
-  const [notify, setNotify] = useState(false);
+  // The commander marks a change as significant (decision 34); the searchers are told by default, and the commander can switch it off.
+  const [notify, setNotify] = useState(true);
+  // The details were saved with the notice and only the photo is left to retry: the notice must not go out twice.
+  const [notified, setNotified] = useState(false);
   const save = useUpdateMissionDetails(mission.id);
 
   const readOnly = !canEditMissionDetails(mission.status);
@@ -38,6 +40,7 @@ export function useMissionDetailsForm({ mission, online }: Input) {
     setForm(next);
     setSaved(false);
     setPhotoFailed(false);
+    setNotified(false);
     // Once the commander has tried to save, the marks follow what they fix.
     if (Object.keys(errors).length > 0) setErrors(validate(next));
   };
@@ -54,13 +57,12 @@ export function useMissionDetailsForm({ mission, online }: Input) {
     setErrors(found);
     if (Object.keys(found).length > 0 || !canSave) return;
     save.mutate(
-      { body: toUpdateBody(form, notify), photo },
+      { body: toUpdateBody(form, notify && !notified), photo },
       {
         onSuccess: (result) => {
           setSaved(!result.photoFailed);
           setPhotoFailed(result.photoFailed);
-          // The details are saved either way: a retry of the photo must not send the flag again.
-          setNotify(false);
+          setNotified(true);
           if (!result.photoFailed) setPhoto(null);
         },
       },
@@ -78,6 +80,7 @@ export function useMissionDetailsForm({ mission, online }: Input) {
     save,
     readOnly,
     canSave,
+    changed,
     update,
     choosePhoto,
     submit,

@@ -49,9 +49,29 @@ export function JoinCodePanel({ mission, onClose }: JoinCodePanelProps) {
         )}
       </div>
       <div className={styles.body}>
-        <QrCode value={link} label="קוד QR להצטרפות למסע" />
-        <div className={styles.code} aria-label={`קוד ${mission.joinCode}`} dir="ltr">
-          {mission.joinCode}
+        <div className={styles.top}>
+          <QrCode value={link} label="קוד QR להצטרפות למסע" />
+          <div className={styles.codeBlock}>
+            <div className={styles.code} aria-label={`קוד ${mission.joinCode}`} dir="ltr">
+              {mission.joinCode}
+            </div>
+            <div className={styles.actions}>
+              <Button onPress={() => void copy('code')}>העתק קוד</Button>
+              {canShare && (
+                <Button
+                  onPress={() =>
+                    void navigator.share({
+                      title: 'הצטרפות למסע',
+                      text: `קוד הצטרפות: ${mission.joinCode}`,
+                      url: link,
+                    })
+                  }
+                >
+                  שתף
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
         <div className={styles.link}>
           <span className={styles.url} dir="ltr">
@@ -63,18 +83,6 @@ export function JoinCodePanel({ mission, onClose }: JoinCodePanelProps) {
               <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
             </svg>
           </Button>
-        </div>
-        <div className={styles.actions}>
-          <Button onPress={() => void copy('code')}>העתק קוד</Button>
-          {canShare && (
-            <Button
-              onPress={() =>
-                void navigator.share({ title: 'הצטרפות למסע', text: `קוד הצטרפות: ${mission.joinCode}`, url: link })
-              }
-            >
-              שתף
-            </Button>
-          )}
         </div>
         <span className={styles.copied} role="status">
           {copied === 'code' ? 'הקוד הועתק.' : copied === 'link' ? 'הקישור הועתק.' : ''}

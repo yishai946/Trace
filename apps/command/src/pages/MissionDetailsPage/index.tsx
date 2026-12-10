@@ -8,6 +8,7 @@ import { DetailsHead } from './DetailsHead';
 import { DetailsNotices } from './DetailsNotices';
 import { DetailsSide } from './DetailsSide';
 import { MissionFacts } from './MissionFacts';
+import { NotifyRow } from './NotifyRow';
 import type { RecentChangesProps } from './RecentChanges';
 import { useMissionDetailsForm } from './useMissionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
@@ -51,20 +52,20 @@ export function MissionDetailsPage({
     save,
     readOnly,
     canSave,
+    changed,
     update,
     choosePhoto,
     submit,
   } = useMissionDetailsForm({ mission, online });
 
   return (
-    <>
+    <div className={styles.details}>
       <Form className={styles.panel} aria-label="פרטי מסע ונעדר" onSubmit={submit} validationBehavior="aria">
         <DetailsHead
           readOnly={readOnly}
           canSave={canSave}
           saving={save.isPending}
-          notify={notify}
-          onNotifyChange={setNotify}
+          changed={changed}
           onClose={onClose}
         />
 
@@ -132,12 +133,8 @@ export function MissionDetailsPage({
             isReadOnly={readOnly}
             value={form.additionalInfo}
             onChange={(additionalInfo) => update({ additionalInfo })}
-            description={
-              readOnly
-                ? undefined
-                : 'מסתנכרן ל-TRACE Field בשמירה. עם "עדכן את המחפשים" נשלחת התראה למחפשים ורשומה בציר הזמן.'
-            }
           />
+          {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
 
         <DetailsNotices
@@ -149,6 +146,6 @@ export function MissionDetailsPage({
         />
       </Form>
       <DetailsSide mission={mission} control={control} changes={{ ...changes, onOpenTimeline }} />
-    </>
+    </div>
   );
 }

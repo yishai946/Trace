@@ -50,10 +50,26 @@
   padding: var(--space-6);
 }
 
+/* The QR and the code with its buttons sit side by side, so the panel stays short. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.codeBlock {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
 /* Scanners need dark modules on a light ground: the light token of each theme behind its dark ink. */
 .qr {
-  /* Fills the panel's width (panel-end-w), so the code is as large as the panel allows. */
-  width: 100%;
+  flex: 0 0 calc(var(--control-h) * 3.4);
+  width: calc(var(--control-h) * 3.4);
   aspect-ratio: 1;
   padding: var(--space-4);
   border-radius: var(--radius-md);
@@ -103,6 +119,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
   width: 100%;
 }
