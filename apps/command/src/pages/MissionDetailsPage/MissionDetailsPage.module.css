@@ -127,15 +127,34 @@
   width: calc(var(--control-h) * 2);
 }
 
-.photoRow {
+/* The content keeps a readable width on a wide screen instead of stretching across it. */
+.content {
   display: flex;
-  align-items: stretch;
-  gap: var(--space-6);
+  flex-direction: column;
+  gap: var(--space-7);
+  width: 100%;
+  max-width: calc(var(--panel-end-w) * 3.6);
+  margin-inline: auto;
 }
 
-.grow {
+/* The missing person: the fields, and beside them the photo. */
+.person {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-7);
+}
+
+.fields {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: var(--space-6);
   min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  font: var(--text-title);
 }
 
 .footer {
@@ -366,7 +385,8 @@
     grid-template-columns: 1fr;
   }
 
-  .photoRow {
-    flex-direction: column;
+  .person {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 }

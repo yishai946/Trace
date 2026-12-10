@@ -70,71 +70,77 @@ export function MissionDetailsPage({
         />
 
         <div className={styles.scroll}>
-          <MissionFacts mission={mission} commanderName={commanderName} searcherCount={searcherCount} />
+          <div className={styles.content}>
+            <MissionFacts mission={mission} commanderName={commanderName} searcherCount={searcherCount} />
 
-          <div className={styles.pair}>
-            <TextField
-              label="שם / מזהה מסע"
-              autoFocus={!readOnly}
-              isReadOnly={readOnly}
-              value={form.name}
-              onChange={(name) => update({ name })}
-              isInvalid={!!errors.name}
-              errorMessage={errors.name}
-            />
-            <TextField
-              label="שם הנעדר"
-              isReadOnly={readOnly}
-              value={form.personName}
-              onChange={(personName) => update({ personName })}
-            />
+            <section className={styles.person} aria-labelledby="person-title">
+              <div className={styles.fields}>
+                <h3 id="person-title" className={styles.sectionTitle}>
+                  פרטי הנעדר
+                </h3>
+                <div className={styles.pair}>
+                  <TextField
+                    label="שם / מזהה מסע"
+                    autoFocus={!readOnly}
+                    isReadOnly={readOnly}
+                    value={form.name}
+                    onChange={(name) => update({ name })}
+                    isInvalid={!!errors.name}
+                    errorMessage={errors.name}
+                  />
+                  <TextField
+                    label="שם הנעדר"
+                    isReadOnly={readOnly}
+                    value={form.personName}
+                    onChange={(personName) => update({ personName })}
+                  />
+                </div>
+
+                <div className={styles.ageTime}>
+                  <TextField
+                    className={styles.age}
+                    label="גיל"
+                    ltr
+                    inputMode="numeric"
+                    isReadOnly={readOnly}
+                    value={form.age}
+                    onChange={(age) => update({ age })}
+                    isInvalid={!!errors.age}
+                    errorMessage={errors.age}
+                  />
+                  <DateTimeField
+                    label="זמן היעלמות"
+                    isReadOnly={readOnly}
+                    value={form.disappearedAt}
+                    onChange={(disappearedAt) => update({ disappearedAt })}
+                  />
+                </div>
+
+                <TextField
+                  label="תיאור / לבוש"
+                  rows={3}
+                  isReadOnly={readOnly}
+                  value={form.description}
+                  onChange={(description) => update({ description })}
+                />
+                <TextField
+                  label="מידע רלוונטי"
+                  rows={3}
+                  isReadOnly={readOnly}
+                  value={form.additionalInfo}
+                  onChange={(additionalInfo) => update({ additionalInfo })}
+                />
+              </div>
+              <PhotoPicker
+                photo={photo}
+                onChange={choosePhoto}
+                currentUrl={mission.missingPerson.photoUrl}
+                readOnly={readOnly}
+              />
+            </section>
+
+            {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
           </div>
-
-          <div className={styles.ageTime}>
-            <TextField
-              className={styles.age}
-              label="גיל"
-              ltr
-              inputMode="numeric"
-              isReadOnly={readOnly}
-              value={form.age}
-              onChange={(age) => update({ age })}
-              isInvalid={!!errors.age}
-              errorMessage={errors.age}
-            />
-            <DateTimeField
-              label="זמן היעלמות"
-              isReadOnly={readOnly}
-              value={form.disappearedAt}
-              onChange={(disappearedAt) => update({ disappearedAt })}
-            />
-          </div>
-
-          <div className={styles.photoRow}>
-            <PhotoPicker
-              photo={photo}
-              onChange={choosePhoto}
-              currentUrl={mission.missingPerson.photoUrl}
-              readOnly={readOnly}
-            />
-            <TextField
-              className={styles.grow}
-              label="תיאור / לבוש"
-              rows={5}
-              isReadOnly={readOnly}
-              value={form.description}
-              onChange={(description) => update({ description })}
-            />
-          </div>
-
-          <TextField
-            label="מידע רלוונטי"
-            rows={4}
-            isReadOnly={readOnly}
-            value={form.additionalInfo}
-            onChange={(additionalInfo) => update({ additionalInfo })}
-          />
-          {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
 
         <DetailsNotices

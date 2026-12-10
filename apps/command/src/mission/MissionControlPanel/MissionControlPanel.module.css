@@ -142,6 +142,11 @@
   outline: none;
 }
 
+/* Stopping the search ends the mission without the person found: its own tone, so it is not taken for "found". */
+.segStop {
+  color: var(--warning);
+}
+
 .segOption[data-hovered] {
   background-color: var(--surface-hover);
 }

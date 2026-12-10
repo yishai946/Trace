@@ -133,7 +133,7 @@ export function MissionControlPanel({
                 <Radio value="located" className={styles.segOption}>
                   הנעדר אותר
                 </Radio>
-                <Radio value="stopped" className={styles.segOption}>
+                <Radio value="stopped" className={`${styles.segOption} ${styles.segStop}`}>
                   הפסק חיפוש
                 </Radio>
               </div>
