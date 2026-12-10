@@ -1,4 +1,12 @@
 /* The details and the column beside them sit in the page beside the navigation, as every page does (wireframe Cd05). */
+.details {
+  display: flex;
+  flex: 1;
+  gap: var(--space-6);
+  min-width: 0;
+  min-height: 0;
+}
+
 .panel {
   display: flex;
   flex: 1;
@@ -23,13 +31,6 @@
 
 .side > * {
   flex-shrink: 0;
-}
-
-/* The mission control and the join code (it has no tab of its own) stay at every width; the recent changes give way on a narrow window. */
-@media (width < 1280px) {
-  .extras {
-    display: none;
-  }
 }
 
 .head {
@@ -269,4 +270,103 @@
 
 .changesState p {
   margin: 0;
+}
+
+.hidden {
+  /* Empty, but kept in the page so a screen reader announces the text when it appears. */
+  position: absolute;
+  inline-size: 0;
+  overflow: hidden;
+}
+
+.unsaved {
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--accent);
+  font: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--badge-h);
+  white-space: nowrap;
+}
+
+/* "Update the searchers" is a row of its own under the form, with what each choice does. */
+.notify {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+  padding-inline: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.notifyHint {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+/* A narrow window: the column beside the details goes under them and the page scrolls, so nothing is hidden. */
+@media (width <= 1100px) {
+  .details {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .panel {
+    flex: none;
+  }
+
+  .scroll {
+    overflow-y: visible;
+  }
+
+  .side {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+    overflow-y: visible;
+  }
+
+  .side > section,
+  .side > div {
+    flex: 1 1 var(--panel-end-w);
+    width: auto;
+    max-width: none;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phone width: one column, and the head wraps its actions under the title. */
+@media (width <= 768px) {
+  .head {
+    flex-wrap: wrap;
+    padding-inline: var(--space-6);
+  }
+
+  .title {
+    flex: 1 0 100%;
+  }
+
+  .scroll {
+    padding: var(--space-6);
+  }
+
+  .pair {
+    grid-template-columns: 1fr;
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+  }
+
+  .photoRow {
+    flex-direction: column;
+  }
 }

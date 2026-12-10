@@ -104,8 +104,17 @@ describe('MissionDetailsPage', () => {
         description: 'מעיל חום, כובע צמר',
         additionalInfo: null,
       },
-      notifySearchers: false,
+      notifySearchers: true,
     });
+  });
+
+  it('says there are unsaved changes only while there are', () => {
+    renderPage();
+    expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
+    type('תיאור / לבוש', 'מעיל חום, כובע');
+    expect(screen.getByText('יש שינויים שלא נשמרו')).toBeInTheDocument();
+    type('תיאור / לבוש', 'מעיל חום');
+    expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
   });
 
   it('blocks saving while offline', () => {
@@ -208,29 +217,34 @@ describe('MissionDetailsPage', () => {
   describe('notifying the searchers', () => {
     const notify = () => screen.getByRole('checkbox', { name: 'עדכן את המחפשים' });
 
-    it('offers it unchecked, with the hint that names it', () => {
+    it('offers it checked by default, with the hint that names it', () => {
       renderPage();
-      expect(notify()).not.toBeChecked();
+      expect(notify()).toBeChecked();
       expect(
         screen.getByText('מסתנכרן ל-TRACE Field בשמירה. עם "עדכן את המחפשים" נשלחת התראה למחפשים ורשומה בציר הזמן.'),
       ).toBeInTheDocument();
     });
 
-    it('sends the choice with the save and is unchecked again after it', async () => {
+    it('says what unchecking it does', () => {
+      renderPage();
+      fireEvent.click(notify());
+      expect(screen.getByText('השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה.')).toBeInTheDocument();
+    });
+
+    it('sends the choice with the save, and stays as the commander left it', async () => {
       const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
       renderPage();
       type('תיאור / לבוש', 'מעיל חום, כובע');
       fireEvent.click(notify());
-      expect(notify()).toBeChecked();
-      expect(saveButton()).toBeEnabled();
+      expect(notify()).not.toBeChecked();
       fireEvent.click(saveButton());
 
       expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
-      expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({ notifySearchers: true });
+      expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({ notifySearchers: false });
       expect(notify()).not.toBeChecked();
     });
 
-    it('is unchecked after the details were saved even when the photo was not, so a retry does not resend it', async () => {
+    it('does not resend the notice when only the photo is retried', async () => {
       const fetch = vi
         .spyOn(globalThis, 'fetch')
         .mockResolvedValueOnce(json(mission))
@@ -238,16 +252,27 @@ describe('MissionDetailsPage', () => {
         .mockResolvedValue(json(mission));
       renderPage();
       chooseFile();
-      fireEvent.click(notify());
       await waitFor(() => expect(saveButton()).toBeEnabled());
       fireEvent.click(saveButton());
       expect(await screen.findByRole('alert')).toHaveTextContent(PHOTO_SAVE_FAILED);
       expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({ notifySearchers: true });
-      expect(notify()).not.toBeChecked();
+      expect(notify()).toBeChecked();
 
       fireEvent.click(saveButton());
       await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(3));
       expect(JSON.parse(String(fetch.mock.calls[2]?.[1]?.body))).toMatchObject({ notifySearchers: false });
+    });
+
+    it('sends the notice again for a change made after the save', async () => {
+      const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
+      renderPage();
+      type('תיאור / לבוש', 'מעיל חום, כובע');
+      fireEvent.click(saveButton());
+      expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
+      type('תיאור / לבוש', 'מעיל חום, כובע, צעיף');
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2));
+      expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({ notifySearchers: true });
     });
 
     it('does not by itself allow saving', () => {
