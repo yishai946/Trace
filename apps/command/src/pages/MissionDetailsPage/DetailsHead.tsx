@@ -15,9 +15,9 @@ export function DetailsHead({ readOnly, canSave, saving, changed, onClose }: Det
   return (
     <div className={styles.head}>
       <h2 className={styles.title}>פרטי מסע ונעדר</h2>
-      {!readOnly && changed && (
-        <span className={styles.unsaved} role="status">
-          יש שינויים שלא נשמרו
+      {!readOnly && (
+        <span className={changed ? styles.unsaved : styles.hidden} role="status">
+          {changed ? 'יש שינויים שלא נשמרו' : ''}
         </span>
       )}
       <Button onPress={onClose}>בטל</Button>

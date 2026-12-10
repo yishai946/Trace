@@ -272,6 +272,13 @@
   margin: 0;
 }
 
+.hidden {
+  /* Empty, but kept in the page so a screen reader announces the text when it appears. */
+  position: absolute;
+  inline-size: 0;
+  overflow: hidden;
+}
+
 .unsaved {
   padding-inline: var(--space-4);
   border-radius: var(--radius-sm);
@@ -352,6 +359,10 @@
   }
 
   .pair {
+    grid-template-columns: 1fr;
+  }
+
+  .facts {
     grid-template-columns: 1fr;
   }
 
