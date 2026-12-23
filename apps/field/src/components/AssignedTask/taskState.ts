@@ -20,7 +20,11 @@ export function missionStops(taskStatus: string | null, missionPaused: boolean):
 }
 
 /** The heading and stage of the assigned task by its status: Ready, Searching, Paused or Finished (Fm05, Fm06, Fm07). */
-export function taskState(taskStatus: string | null, polygonName: string | undefined, offline = false): TaskState {
+export function taskState(
+  taskStatus: string | null,
+  polygonName: string | undefined,
+  { offline = false, gpsLost = false }: { offline?: boolean; gpsLost?: boolean } = {},
+): TaskState {
   const suffix = polygonName ? `, ${isolate(polygonName)}` : '';
   if (taskStatus === 'paused') {
     return {
@@ -39,9 +43,11 @@ export function taskState(taskStatus: string | null, polygonName: string | undef
       title: `בחיפוש${suffix}`,
       tone: 'ok',
       phase: 2,
-      now: offline
-        ? 'אין חיבור. המסלול נרשם בטלפון ויישלח כשהחיבור יחזור; המנהל רואה את המיקום האחרון שהגיע אליו.'
-        : 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
+      now: gpsLost
+        ? 'ה-GPS לא זמין, ולכן המסלול לא נרשם. יש להפעיל את שירותי המיקום בטלפון.'
+        : offline
+          ? 'אין חיבור. המסלול נרשם בטלפון ויישלח כשהחיבור יחזור; המנהל רואה את המיקום האחרון שהגיע אליו.'
+          : 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
       next: 'מצאתם משהו? אפשר לדווח. צריך הפסקה? אפשר להשהות.',
     };
   }

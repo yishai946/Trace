@@ -29,7 +29,7 @@ describe('TaskStatusHeader', () => {
   it('does not say the commander sees the searcher on the map while the phone has no connection', () => {
     render(
       <TaskStatusHeader
-        state={taskState('searching', 'ואדי', true)}
+        state={taskState('searching', 'ואדי', { offline: true })}
         status="searching"
         missionPaused={false}
         meta={null}
@@ -38,6 +38,20 @@ describe('TaskStatusHeader', () => {
     );
     expect(screen.queryByText(/המנהל רואה אותך/)).toBeNull();
     expect(screen.getByText(/המנהל רואה את המיקום האחרון/)).toBeInTheDocument();
+  });
+
+  it('says the route is not recorded when the GPS is lost, whatever the connection', () => {
+    render(
+      <TaskStatusHeader
+        state={taskState('searching', 'ואדי', { offline: true, gpsLost: true })}
+        status="searching"
+        missionPaused={false}
+        meta={null}
+      />,
+      { wrapper: TestProviders },
+    );
+    expect(screen.getByText(/המסלול לא נרשם/)).toBeInTheDocument();
+    expect(screen.queryByText(/יישלח כשהחיבור יחזור/)).toBeNull();
   });
 
   it('says a personal pause and that tracking is off', () => {

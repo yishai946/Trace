@@ -2,7 +2,7 @@ import { isolate } from '../../i18n/rtl';
 import { radius, spacing, typography } from '@trace/design';
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
-import type { AssignmentNotice } from '../../state/session';
+import { useSession, type AssignmentNotice } from '../../state/session';
 import { useConnectivity } from '../../connectivity';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -75,8 +75,9 @@ export function AssignedTask({
   const noticeName = polygons.find((p) => p.id === notice?.polygonId)?.name;
   const to = (polygonName: string | undefined) => (polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון');
 
+  const gpsLost = useSession((s) => s.gpsAvailable === false);
   const offline = useConnectivity((s) => s.online === false);
-  const state = taskState(participation.taskStatus, name, offline);
+  const state = taskState(participation.taskStatus, name, { offline, gpsLost });
   return (
     <View style={styles.task} accessibilityLabel="המשימה שלי">
       {notice ? (
