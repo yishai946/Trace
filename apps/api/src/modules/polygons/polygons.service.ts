@@ -20,6 +20,7 @@ import { recordEvent } from '../timeline/timeline.service';
 import { refreshCoverage } from './polygons.coverage';
 import { alertSearchersOutside, searchersOutside } from './polygons.outside';
 import { selectPolygons, toPolygon, type PolygonRow } from './polygons.read';
+import { markScanRoutesStale } from '../scanRoutes/scanRoutes.stale';
 
 export type CreatePolygonInput = z.output<typeof CreatePolygonBody>;
 export type UpdatePolygonInput = z.output<typeof UpdatePolygonBody>;
@@ -153,6 +154,8 @@ export async function updatePolygon(
         ...(input.name !== undefined ? { name: input.name } : {}),
       })
       .where(eq(polygons.id, polygonId));
+    // The approved scan routes were cut for the old boundary (UC-C27).
+    if (input.geometry) await markScanRoutesStale(tx, [polygonId]);
     // A new boundary changes what part of the searched routes lies inside it (UC-S02).
     const coverage = input.geometry ? await refreshCoverage(tx, polygonId) : null;
     const events: TimelineEvent[] = [];

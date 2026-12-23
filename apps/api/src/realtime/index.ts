@@ -82,6 +82,9 @@ function audienceOf(event: MissionEvent, searcherIds: readonly string[] = [], co
   // A message with its recipients is the commander's; each recipient gets only their own copy (decision 32).
   if (event.type === 'message.sent' || event.type === 'message.receipt') return [commanderRoom(event.missionId)];
   if (event.type === 'message.received') return [searcherRoom(event.missionId, event.searcherId)];
+  // All the routes of a polygon are the commander's; each searcher gets only their own (UC-C27, decision 32).
+  if (event.type === 'scan-routes.saved') return [commanderRoom(event.missionId)];
+  if (event.type === 'scan-route.assigned') return [searcherRoom(event.missionId, event.searcherId)];
   return [membersRoom(event.missionId)];
 }
 
