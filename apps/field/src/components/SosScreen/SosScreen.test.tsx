@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { Linking } from 'react-native';
+import { Linking, Vibration } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SosScreen } from '.';
@@ -106,11 +106,15 @@ describe('SosScreen activation', () => {
   it('says the SOS was not delivered with no connection, sends nothing and offers to dial emergency services', async () => {
     network.state = { isConnected: false, isInternetReachable: false };
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const vibrate = vi.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     view();
     fireEvent.change(screen.getByLabelText('הודעה קצרה (אופציונלי)'), { target: { value: 'עזרה' } });
     hold(SOS_HOLD_MS);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ה-SOS לא נמסר');
+    // At the top of the screen, above the hold button, so it is never cut off below the fold; and the phone vibrates.
+    expect(alert.compareDocumentPosition(sosButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vibrate).toHaveBeenCalledTimes(1);
     expect(alert).toHaveTextContent(/אין חיבור/);
     expect(posts('/sos')).toHaveLength(0);
     expect(screen.getByLabelText('הודעה קצרה (אופציונלי)')).toHaveValue('עזרה');
