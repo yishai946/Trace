@@ -160,4 +160,22 @@ describe('NotificationsPage', () => {
     fireEvent.click(outside);
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('leaves Escape typed in a field to the field, such as the place search', () => {
+    const { onClose } = renderPage();
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'Escape' });
+    field.remove();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('stays open when a text selection starts on the list and ends beside it', () => {
+    const { onClose } = renderPage();
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'התראות' }));
+    fireEvent.click(document.body);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { focusBell } from '../../components/NotificationBell';
 import { openNotificationTarget } from '../../notifications/openNotificationTarget';
 import type { AppNotification } from '../../notifications/types';
 import { useNotificationCenter } from '../../notifications/useNotificationCenter';
@@ -12,16 +13,16 @@ export function useConsoleNotifications(missionId: string | undefined, nav: Cons
     center.closePopups();
     nav.openNotifications();
   };
-  const focusBell = useRef(false);
+  const toBell = useRef(false);
   const closePage = () => {
-    focusBell.current = true;
+    toBell.current = true;
     nav.closeNotifications();
   };
   // After the render: the phone's bell is back only with the mission screen.
   useEffect(() => {
-    if (!focusBell.current || nav.view === 'notifications') return;
-    focusBell.current = false;
-    document.querySelector<HTMLElement>('[data-notification-bell]')?.focus();
+    if (!toBell.current || nav.view === 'notifications') return;
+    toBell.current = false;
+    focusBell();
   }, [nav.view]);
   const pageOpen = nav.view === 'notifications';
   const open = (notification: AppNotification) => {

@@ -5,6 +5,9 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="li
 /** What does its own thing when clicked: the controls, the mission navigation and the bell (which closes the list itself). */
 const OWN_ACTION = 'a, button, input, select, textarea, label, nav, [role="button"], [role="link"]';
 
+/** Escape in a field belongs to the field, such as the place search of the app bar. */
+const FIELD = 'input, textarea, select';
+
 const overlayOpen = () => document.querySelector(OVERLAY) !== null;
 
 /** Escape, or a click on the empty space around the list, closes it. The returned ref goes on the list. */
@@ -16,19 +19,22 @@ export function useLeaveList(onClose: () => void) {
     close.current = onClose;
   });
   useEffect(() => {
-    // Read on the press: by the time of the click the overlay it dismissed is already gone.
-    let pressedOverOverlay = false;
-    const onPointerDown = () => {
-      pressedOverOverlay = overlayOpen();
+    // Read on the press: by the time of the click the overlay it dismissed is already gone, and a drag that began on the
+    // list (selecting text) ends as a click beside it.
+    let pressIsTaken = false;
+    const onPointerDown = ({ target }: Event) => {
+      pressIsTaken = overlayOpen() || (target instanceof Node && !!list.current?.contains(target));
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !overlayOpen()) close.current();
+      if (event.key !== 'Escape' || event.defaultPrevented || overlayOpen()) return;
+      if (event.target instanceof Element && event.target.matches(FIELD)) return;
+      close.current();
     };
     const onClick = (event: MouseEvent) => {
       const { target } = event;
-      const dismissedOverlay = pressedOverOverlay || overlayOpen();
-      pressedOverOverlay = false;
-      if (dismissedOverlay || !(target instanceof Element) || !target.isConnected) return;
+      const taken = pressIsTaken || overlayOpen();
+      pressIsTaken = false;
+      if (taken || !(target instanceof Element) || !target.isConnected) return;
       if (!list.current?.contains(target) && !target.closest(OWN_ACTION)) close.current();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
