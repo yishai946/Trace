@@ -79,6 +79,8 @@ jobs:
             -c "select pg_reload_conf()"
         env:
           PGPASSWORD: trace
+      # The terrain import test runs the real osm2pgsql on a small file; it skips itself when the program is missing.
+      - run: sudo apt-get install -y --no-install-recommends osm2pgsql
       - run: pnpm exec turbo run test --filter=@trace/api $TURBO_FLAGS
 
   test-rest:
