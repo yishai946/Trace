@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clockOf, israelDateTimeOf, israelDateTimeToIso, localDateTimeOf, padNumber } from './index';
+import {
+  clockOf,
+  israelDateTimeOf,
+  israelDateTimeToIso,
+  isIsraelDateTimeInFuture,
+  localDateTimeOf,
+  padNumber,
+} from './index';
 
 describe('padNumber', () => {
   it('pads to two digits by default', () => {
@@ -57,5 +64,21 @@ describe('israelDateTimeToIso', () => {
   it('throws for an invalid value', () => {
     expect(() => israelDateTimeToIso('')).toThrow(RangeError);
     expect(() => israelDateTimeToIso('nope')).toThrow(RangeError);
+  });
+});
+
+describe('isIsraelDateTimeInFuture', () => {
+  const now = new Date('2026-12-23T15:50:00Z');
+
+  it('is true only for a time later than now', () => {
+    expect(isIsraelDateTimeInFuture('2026-12-23T23:59', now)).toBe(true);
+    expect(isIsraelDateTimeInFuture('2026-12-23T17:52', now)).toBe(true);
+    expect(isIsraelDateTimeInFuture('2026-12-23T17:50', now)).toBe(false);
+    expect(isIsraelDateTimeInFuture('2026-12-22T23:59', now)).toBe(false);
+  });
+
+  it('is false for an empty or invalid value', () => {
+    expect(isIsraelDateTimeInFuture('', now)).toBe(false);
+    expect(isIsraelDateTimeInFuture('soon', now)).toBe(false);
   });
 });

@@ -36,7 +36,9 @@ describe('CreateMissionBody', () => {
 
   it('refuses a last-seen time in the future', () => {
     const future = new Date(Date.now() + 3_600_000).toISOString();
-    expect(CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp: { ...lkp, observedAt: future } }).success).toBe(false);
+    expect(CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp: { ...lkp, observedAt: future } }).success).toBe(
+      false,
+    );
   });
 
   it('accepts an LKP with its observation time', () => {
