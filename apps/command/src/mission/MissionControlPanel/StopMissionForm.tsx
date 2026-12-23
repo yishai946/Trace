@@ -11,6 +11,7 @@ interface StopMissionFormProps {
   busy: boolean;
   error: string | null;
   offline: boolean;
+  inField?: string[];
   onStop: (body: StopMissionBody) => void;
   onEdit: () => void;
 }
@@ -18,7 +19,7 @@ interface StopMissionFormProps {
 const isReason = (value: string): value is MissionStopReason => MISSION_STOP_REASONS.some((reason) => reason === value);
 
 /** "הפסק חיפוש": a reason from the list and an optional note; the end is confirmed in a popover first (UC-C17). */
-export function StopMissionForm({ busy, error, offline, onStop, onEdit }: StopMissionFormProps) {
+export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit }: StopMissionFormProps) {
   const [reason, setReason] = useState<MissionStopReason | null>(null);
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
@@ -62,9 +63,7 @@ export function StopMissionForm({ busy, error, offline, onStop, onEdit }: StopMi
           setNote(value);
         }}
       />
-      <p className={styles.hint}>
-        המסע מסתיים בלי שהנעדר אותר ונשמר לקריאה בלבד. המעקב הבטיחותי נמשך עד סיום הפעילות של כל מחפש.
-      </p>
+      <p className={styles.hint}>המסע מסתיים בלי שהנעדר אותר ונשמר לקריאה בלבד.</p>
       {offline && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
       {error && (
         <p className={styles.error} role="alert">
@@ -77,6 +76,7 @@ export function StopMissionForm({ busy, error, offline, onStop, onEdit }: StopMi
           question="להפסיק את החיפוש ולסיים את המסע?"
           busy={busy}
           offline={offline}
+          inField={inField}
           onConfirm={() => onStop({ reason, note: note.trim() })}
         />
       ) : (
