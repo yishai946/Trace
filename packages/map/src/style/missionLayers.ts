@@ -2,6 +2,7 @@ import { themes, typography, type ThemeId } from '@trace/design';
 import type { ExpressionSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
+import { lkpLayer } from './lkpLayer';
 import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
 
@@ -173,7 +174,7 @@ function unitLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
 }
 
 /** Reports, sightings, the rally point and the LKP. */
-function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[]): LayerSpecification[] {
+function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[], lkpLabel: boolean): LayerSpecification[] {
   return [
     {
       id: 'mission-reports',
@@ -235,33 +236,23 @@ function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[]): Laye
       source: SOURCE.rally,
       layout: { 'icon-image': iconId(themeId, 'rally'), 'icon-allow-overlap': true },
     },
-    {
-      id: 'mission-lkp',
-      type: 'symbol',
-      source: SOURCE.lkp,
-      layout: {
-        'icon-image': iconId(themeId, 'lkp'),
-        'icon-allow-overlap': true,
-        'text-field': ['get', 'label'],
-        'text-font': boldFont,
-        'text-size': labelSize,
-        'text-anchor': 'right',
-        'text-offset': [-1.6, 0],
-        'text-allow-overlap': true,
-      },
-      paint: { 'text-color': c.mapHalo, 'text-halo-color': c.ink, 'text-halo-width': 3 },
-    },
+    lkpLayer(themeId, c, boldFont, lkpLabel),
   ];
 }
 
 /** Mission overlays from the Trace Console MapSymbols guidelines. */
-export function missionLayers(themeId: ThemeId, boldFont: string[], regularFont: string[]): LayerSpecification[] {
+export function missionLayers(
+  themeId: ThemeId,
+  boldFont: string[],
+  regularFont: string[],
+  lkpLabel = true,
+): LayerSpecification[] {
   const c = themes[themeId].color;
   return [
     ...areaLayers(c, boldFont, regularFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),
     ...sosLayers(c, boldFont),
-    ...pointLayers(themeId, c, boldFont),
+    ...pointLayers(themeId, c, boldFont, lkpLabel),
   ];
 }

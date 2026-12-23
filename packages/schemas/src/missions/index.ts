@@ -1,6 +1,6 @@
 import { MISSION_STATUSES, MISSION_STOP_REASONS } from '@trace/domain';
 import { z } from 'zod';
-import { IsoDateTime } from '../datetime';
+import { IsoDateTime, NotInTheFuture } from '../datetime';
 import { PointGeometry } from '../geo';
 
 export const MissionStatus = z.enum(MISSION_STATUSES).meta({ id: 'MissionStatus' });
@@ -64,7 +64,7 @@ export const CreateMissionBody = z.object({
   missingPerson: MissingPersonInput.prefault({}),
   rallyPoint: PointGeometry,
   /** Required: the search is planned from it (UC-C02 step 2, decision 1). */
-  lkp: Lkp,
+  lkp: Lkp.extend({ observedAt: IsoDateTime.refine(NotInTheFuture, { error: 'observedAt cannot be in the future' }) }),
 });
 
 /** UC-C05: the commander's new rally point. */

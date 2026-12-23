@@ -19,6 +19,7 @@ import { PhoneScreenBar } from '../../mission/PhoneScreenBar';
 import { ReportControls } from './ReportControls';
 import { usePhoneReports } from './usePhoneReports';
 import { choose } from '../../choose';
+import { SightingsLink } from './SightingsLink';
 import styles from './PhoneReportsPage.module.css';
 
 const VIEWS = ['list', 'map'] as const;
@@ -45,6 +46,8 @@ export interface PhoneReportsPageProps {
   busy: boolean;
   error: string | null;
   ended: boolean;
+  /** Opens the Sightings screen: the phone has no tab for it. */
+  onOpenSightings?: () => void;
 }
 
 /**
@@ -71,6 +74,7 @@ export function PhoneReportsPage({
   busy,
   error,
   ended,
+  onOpenSightings,
 }: PhoneReportsPageProps) {
   const {
     view,
@@ -120,6 +124,7 @@ export function PhoneReportsPage({
   return (
     <div ref={root} className={styles.page}>
       <PhoneScreenBar title="דיווחים" heading={heading} connection={connection} />
+      {onOpenSightings && <SightingsLink onOpen={onOpenSightings} />}
       <Tabs selectedKey={view} onSelectionChange={(key) => setView(choose(VIEWS, key, 'list'))} className={styles.tabs}>
         <ReportControls chip={chip} counts={counts} onChip={setChip} />
         <TabPanel id="list" className={styles.listPanel}>

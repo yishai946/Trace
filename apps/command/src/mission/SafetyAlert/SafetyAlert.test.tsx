@@ -88,3 +88,16 @@ describe('SafetyAlert', () => {
     expect(screen.getByRole('alert', { name: 'אזהרה: כיסוי פוליגון' })).toBeTruthy();
   });
 });
+
+describe('SafetyAlert on the phone with closed warnings', () => {
+  it('counts every warning on the banner and opens the whole list from it, with no second chip', () => {
+    const onOpen = vi.fn();
+    render(<SafetyAlert compact warnings={[dana, coverage]} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור אזהרה' }));
+    expect(screen.queryByRole('button', { name: 'אזהרות פעילות · 2', expanded: false })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'אזהרות פעילות' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'אזהרות פעילות · 2' }));
+    expect(screen.getByText('מחוץ לואדי צפוני', { exact: false })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^פתח את/ }).length).toBeGreaterThan(0);
+  });
+});
