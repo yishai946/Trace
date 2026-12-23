@@ -6,8 +6,6 @@ export function UploadIcon() {
     <svg
       className={styles.uploadIcon}
       viewBox="0 0 24 24"
-      width="24"
-      height="24"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
