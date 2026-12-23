@@ -1,7 +1,6 @@
 import { formatLatLng, type LngLat } from '@trace/geo';
 import type { SightingSource } from '@trace/schemas';
 import { Button } from '../../../components/Button';
-import { Checkbox } from '../../../components/Checkbox';
 import { TextField } from '../../../components/TextField';
 import type { SightingFormErrors } from '../sightingForm';
 import styles from './AddSighting.module.css';
@@ -9,10 +8,8 @@ import { SourceField } from './SourceField';
 import { WhenField } from './WhenField';
 import type { WhenId } from './whenOptions';
 
-interface DetailsStepProps {
+interface SightingFieldsProps {
   position: LngLat;
-  asLkp: boolean;
-  onAsLkp: (value: boolean) => void;
   source: SightingSource | null;
   when: WhenId;
   resolved: string;
@@ -26,11 +23,9 @@ interface DetailsStepProps {
   onDescription: (value: string) => void;
 }
 
-/** Step 2: where it was (changeable), who saw it, when, and an optional short description. */
-export function DetailsStep({
+/** The fields of the add-sighting form: where it was (changeable until saved), who saw it, when and a description. */
+export function SightingFields({
   position,
-  asLkp,
-  onAsLkp,
   source,
   when,
   resolved,
@@ -42,7 +37,7 @@ export function DetailsStep({
   onWhen,
   onExact,
   onDescription,
-}: DetailsStepProps) {
+}: SightingFieldsProps) {
   return (
     <>
       <div className={styles.spot}>
@@ -64,10 +59,6 @@ export function DetailsStep({
         error={errors.observedAt}
       />
       <TextField label="תיאור קצר (לא חובה)" value={description} onChange={onDescription} rows={3} maxLength={2000} />
-      <Checkbox isSelected={asLkp} onChange={onAsLkp}>
-        הצע כנקודה אחרונה
-      </Checkbox>
-      {asLkp && <p className={styles.hint}>התצפית תהפוך לנקודה האחרונה שנראה, אם היא מאוחרת מהנוכחית.</p>}
     </>
   );
 }

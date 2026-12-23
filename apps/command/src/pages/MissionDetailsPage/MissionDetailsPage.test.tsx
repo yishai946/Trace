@@ -157,7 +157,7 @@ describe('MissionDetailsPage', () => {
   it('adds a photo to a mission whose upload failed at creation', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
     renderPage();
-    expect(screen.getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'הוספת תמונה' })).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
     chooseFile();
     await waitFor(() => expect(saveButton()).toBeEnabled());
@@ -198,8 +198,8 @@ describe('MissionDetailsPage', () => {
       expect(field(name)).toHaveAttribute('readonly');
     }
     expect(screen.getByText('המסע הסתיים. הפרטים לקריאה בלבד.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'החלף' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'הוסף תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'החלפת תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'הוספת תמונה' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('form', { name: 'פרטי מסע ונעדר' })).getByRole('img', { name: 'תמונת הנעדר' }),
     ).toBeInTheDocument();

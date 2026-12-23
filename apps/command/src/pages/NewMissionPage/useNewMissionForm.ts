@@ -11,13 +11,11 @@ import type { PlaceMode } from './PointPicker';
 
 export type PointKind = 'lkp' | 'rally';
 
-/** Only one point follows map clicks, so choosing "map" for one sends the other to "search". */
-function withMode(modes: Record<PointKind, PlaceMode>, kind: PointKind, mode: PlaceMode): Record<PointKind, PlaceMode> {
-  const next: Record<PointKind, PlaceMode> = { ...modes };
-  const other: PointKind = kind === 'lkp' ? 'rally' : 'lkp';
-  next[kind] = mode;
-  if (mode === 'map' && next[other] === 'map') next[other] = 'search';
-  return next;
+/** The point whose "map" way is open and that map clicks go to; with both open, the one chosen last. */
+function mapTarget(modes: Record<PointKind, PlaceMode>, last: PointKind): PointKind | null {
+  if (modes[last] === 'map') return last;
+  const other: PointKind = last === 'lkp' ? 'rally' : 'lkp';
+  return modes[other] === 'map' ? other : null;
 }
 
 interface Input {
@@ -35,8 +33,9 @@ export function useNewMissionForm({ online, onCreated }: Input) {
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const create = useCreateMission();
 
-  // Only one point follows map clicks: the one whose "map" tab is open.
-  const placing: PointKind | null = modes.lkp === 'map' ? 'lkp' : modes.rally === 'map' ? 'rally' : null;
+  // The two points choose their way independently; a map click goes to one of them: the one asked for last.
+  const [lastOnMap, setLastOnMap] = useState<PointKind>('lkp');
+  const placing = mapTarget(modes, lastOnMap);
 
   const update = (changes: Partial<NewMissionForm>) => {
     const next = { ...form, ...changes };
@@ -46,7 +45,8 @@ export function useNewMissionForm({ online, onCreated }: Input) {
   };
 
   const setMode = (kind: PointKind, mode: PlaceMode) => {
-    setModes((current) => withMode(current, kind, mode));
+    setModes((current) => ({ ...current, [kind]: mode }));
+    if (mode === 'map') setLastOnMap(kind);
   };
 
   const setPoint = (kind: PointKind, point: LngLat) => update(kind === 'lkp' ? { lkp: point } : { rally: point });
@@ -88,6 +88,7 @@ export function useNewMissionForm({ online, onCreated }: Input) {
     focus,
     setFocus,
     placing,
+    activateMap: setLastOnMap,
     mapData,
     failure,
     creating: create.isPending,

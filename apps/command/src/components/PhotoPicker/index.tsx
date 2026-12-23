@@ -1,7 +1,8 @@
 import { isPhotoType, MAX_PHOTO_BYTES, PHOTO_TYPES } from '@trace/domain';
 import { useEffect, useState } from 'react';
-import { FileTrigger } from 'react-aria-components';
+import { Button as AriaButton, FileTrigger } from 'react-aria-components';
 import { Button } from '../Button';
+import { UploadIcon } from './UploadIcon';
 import { PhotoLightbox } from '../PhotoLightbox';
 import styles from './PhotoPicker.module.css';
 import { shrinkPhoto } from './shrinkPhoto';
@@ -56,21 +57,38 @@ export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = fal
   };
 
   const src = preview ?? currentUrl;
+  if (readOnly) {
+    return (
+      <div className={styles.photo}>
+        {src ? (
+          <PhotoLightbox src={src} alt="תמונת הנעדר" imageClassName={styles.photoImage} />
+        ) : (
+          <div className={styles.photoEmpty} aria-hidden="true">
+            תמונה
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={styles.photo}>
-      {src ? (
-        <PhotoLightbox src={src} alt="תמונת הנעדר" imageClassName={styles.photoImage} />
-      ) : (
-        <div className={styles.photoEmpty} aria-hidden="true">
-          תמונה
-        </div>
-      )}
-      {!readOnly && (
-        <FileTrigger acceptedFileTypes={[...PHOTO_TYPES]} onSelect={(files) => void choose(files)}>
-          <Button>{photo || currentUrl ? 'החלף' : 'הוסף תמונה'}</Button>
-        </FileTrigger>
-      )}
-      {!readOnly && photo && (
+      {/* The square is the upload button, for a first photo and for another one. */}
+      <FileTrigger acceptedFileTypes={[...PHOTO_TYPES]} onSelect={(files) => void choose(files)}>
+        <AriaButton className={styles.square} aria-label={src ? 'החלפת תמונה' : 'הוספת תמונה'}>
+          {src ? (
+            <>
+              <img className={styles.photoImage} src={src} alt="תמונת הנעדר" />
+              <span className={styles.squareHint}>לחצו להחלפה</span>
+            </>
+          ) : (
+            <span className={styles.photoEmpty}>
+              <UploadIcon />
+              לחצו כאן להעלאת תמונה
+            </span>
+          )}
+        </AriaButton>
+      </FileTrigger>
+      {photo && (
         <Button variant="danger-outline" onPress={() => onChange(null)}>
           הסר
         </Button>
