@@ -1,5 +1,6 @@
 import { radius, spacing, typography } from '@trace/design';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ltr } from '../../i18n/rtl';
 import { formatDateTime } from '../../mission/missionArea';
 import type { FieldNotification } from '../../notifications/center';
 import { useTheme } from '../../theme';
@@ -34,7 +35,7 @@ export function NotificationRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${read ? '' : 'חדשה, '}${title}: ${text}, ${formatDateTime(occurredAt)}`}
+      accessibilityLabel={`${read ? '' : 'חדשה, '}${title}: ${text}, ${ltr(formatDateTime(occurredAt))}`}
       onPress={() => onOpen(notification)}
       style={[styles.row, { backgroundColor: color.surface, borderColor: read ? color.border : color.borderStrong }]}
     >
@@ -42,7 +43,7 @@ export function NotificationRow({
       <View style={styles.body}>
         <Text style={[read ? typography.body : typography.bodyStrong, { color: color.ink }]}>{title}</Text>
         <Text style={[typography.meta, { color: color.inkSecondary }]}>{text}</Text>
-        <Text style={[typography.meta, { color: color.inkMuted }]}>{formatDateTime(occurredAt)}</Text>
+        <Text style={[typography.meta, { color: color.inkMuted }]}>{ltr(formatDateTime(occurredAt))}</Text>
       </View>
       {read ? null : <Badge label="חדשה" tone="accent" dot />}
     </Pressable>

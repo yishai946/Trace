@@ -52,6 +52,20 @@ interface CenterState {
   clearMission: () => void;
 }
 
+/**
+ * A pause or a resume reaches the phone as several events (the mission, the searcher's task, an alert), each with its
+ * own id, and a notification must not be listed once per event: the same kind, title and text within this long is one.
+ */
+const SAME_EVENT_MS = 60_000;
+
+/** Only state changes merge: two messages or two new LKPs with the same words are still two news. */
+const MERGEABLE: ReadonlySet<FieldNotification['kind']> = new Set(['mission', 'assignment']);
+
+function isSameEvent(a: FieldNotification, b: FieldNotification): boolean {
+  if (!MERGEABLE.has(a.kind) || a.kind !== b.kind || a.title !== b.title || a.text !== b.text) return false;
+  return Math.abs(Date.parse(a.occurredAt) - Date.parse(b.occurredAt)) < SAME_EVENT_MS;
+}
+
 function newestFirst(items: FieldNotification[]): FieldNotification[] {
   return [...items].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)).slice(0, MAX_NOTIFICATIONS);
 }
@@ -66,7 +80,7 @@ export const useNotificationCenter = create<CenterState>()((set) => ({
   baseline: null,
   add: (notification) =>
     set((s) => {
-      if (s.items.some((n) => n.id === notification.id)) return s;
+      if (s.items.some((n) => n.id === notification.id || isSameEvent(n, notification))) return s;
       const items = [notification, ...s.items].slice(0, MAX_NOTIFICATIONS);
       const kept = new Set(items.map((n) => n.id));
       return { items, read: s.read.filter((id) => kept.has(id)) };

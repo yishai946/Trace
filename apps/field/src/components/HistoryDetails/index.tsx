@@ -1,4 +1,4 @@
-import { isolate } from '../../i18n/rtl';
+import { isolate, ltr } from '../../i18n/rtl';
 import { radius, spacing, typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -39,9 +39,9 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
       </View>
       <View>
         <DetailLine first label="תוצאה" value={outcome.result} />
-        {outcome.endedAt ? <DetailLine label="הסתיים" value={formatDateTime(outcome.endedAt)} /> : null}
+        {outcome.endedAt ? <DetailLine label="הסתיים" value={ltr(formatDateTime(outcome.endedAt))} /> : null}
         {mine ? <DetailLine label="סימן קריאה" value={String(mine.callsign)} /> : null}
-        {mine ? <DetailLine label="הצטרפתי" value={formatDateTime(mine.joinedAt)} /> : null}
+        {mine ? <DetailLine label="הצטרפתי" value={ltr(formatDateTime(mine.joinedAt))} /> : null}
         {mine?.polygon ? <DetailLine label="הפוליגון שלי" value={`פוליגון ${isolate(mine.polygon.name)}`} /> : null}
       </View>
       {notes.map((note) => (
