@@ -154,7 +154,7 @@ export async function updatePolygon(
         ...(input.name !== undefined ? { name: input.name } : {}),
       })
       .where(eq(polygons.id, polygonId));
-    // The approved scan routes were cut for the old boundary (UC-C27).
+    // The approved scan routes were cut for the old boundary (#605).
     if (input.geometry) await markScanRoutesStale(tx, [polygonId]);
     // A new boundary changes what part of the searched routes lies inside it (UC-S02).
     const coverage = input.geometry ? await refreshCoverage(tx, polygonId) : null;

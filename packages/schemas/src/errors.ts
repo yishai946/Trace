@@ -29,7 +29,7 @@ export const ERROR_CODES = [
   'SEARCHERS_OUTSIDE_POLYGON',
   /** A boundary change that leaves an Offline searcher outside is blocked until they are back (decision 86). */
   'SEARCHER_OFFLINE',
-  /** Splitting a polygon into scan routes needs at least two searchers assigned to it (UC-C27). */
+  /** Splitting a polygon into scan routes needs at least two searchers assigned to it (#605). */
   'TOO_FEW_SEARCHERS',
   'UNSUPPORTED_PHOTO',
   'PHOTO_TOO_LARGE',

@@ -46,7 +46,7 @@ export async function polygonOf(db: Db, missionId: string, polygonId: string) {
   return polygon;
 }
 
-/** The searchers assigned to the polygon now, by callsign. Splitting needs at least two (UC-C27). */
+/** The searchers assigned to the polygon now, by callsign. Splitting needs at least two (#605). */
 export async function searchersOfPolygon(
   deps: ParticipantReadDeps,
   missionId: string,
@@ -60,7 +60,7 @@ export async function searchersOfPolygon(
 }
 
 /**
- * What TRACE suggests for the polygon (UC-C27 step 1): one scan route per assigned searcher (#604), on the ground the
+ * What TRACE suggests for the polygon (#605 step 1): one scan route per assigned searcher (#604), on the ground the
  * terrain layers know, a fitter searcher walking longer (UC-F18). Nothing is saved.
  */
 export async function proposeScanRoutes(

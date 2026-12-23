@@ -4,7 +4,7 @@ import { SOURCE } from '../data';
 import type { ThemeColors } from './types';
 
 /**
- * The scan routes of the open polygon (UC-C27): an accent line on a halo casing, dashed while it is only a proposal,
+ * The scan routes of the open polygon (#605): an accent line on a halo casing, dashed while it is only a proposal,
  * with the searcher's callsign along it. Under the units, so their dots stay readable.
  */
 export function scanRouteLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {

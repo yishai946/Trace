@@ -38,7 +38,7 @@ const INSIDE: [number, number] = [35.1235, 31.7713];
 
 const errorCode = (res: { json: () => unknown }) => ApiError.parse(res.json()).error.code;
 
-describe('scan routes (UC-C27)', () => {
+describe('scan routes (#605)', () => {
   let ctx: TestContext;
   let commander: ReturnType<typeof injectAs>;
   let missionId: string;

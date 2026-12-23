@@ -152,14 +152,14 @@ const ReportSaved = z.object({ type: z.literal('report.saved'), missionId: z.uui
 /** The commander deleted a report (UC-C11, decision 89). It goes to the same audience as `report.saved`. */
 const ReportDeleted = z.object({ type: z.literal('report.deleted'), missionId: z.uuid(), reportId: z.uuid() });
 
-/** The commander approved the scan routes of a polygon (UC-C27). Only the commander gets them all. */
+/** The commander approved the scan routes of a polygon (#605). Only the commander gets them all. */
 const ScanRoutesSaved = z.object({
   type: z.literal('scan-routes.saved'),
   missionId: z.uuid(),
   scanRoutes: PolygonScanRoutes,
 });
 
-/** A searcher's own approved scan route (UC-C27); each searcher of the polygon gets only theirs. */
+/** A searcher's own approved scan route (#605); each searcher of the polygon gets only theirs. */
 const ScanRouteAssigned = z.object({
   type: z.literal('scan-route.assigned'),
   missionId: z.uuid(),

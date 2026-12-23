@@ -2,7 +2,7 @@ import { formatCallsign } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { Feature, FeatureCollection } from 'geojson';
 
-/** One searcher's scan route in a polygon (UC-C27): a proposal being reviewed, or the approved route. */
+/** One searcher's scan route in a polygon (#605): a proposal being reviewed, or the approved route. */
 export interface MapScanRoute {
   participantId: string;
   callsign: number;

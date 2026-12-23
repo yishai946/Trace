@@ -20,7 +20,7 @@ const RouteGeometry = MultiLineStringGeometry.refine(
   'The route has too many points',
 );
 
-/** One searcher's scan route in a polygon (UC-C27). */
+/** One searcher's scan route in a polygon (#605). */
 export const ScanRoute = z
   .object({
     participantId: z.uuid(),
@@ -33,7 +33,7 @@ export const ScanRoute = z
   })
   .meta({ id: 'ScanRoute' });
 
-/** What TRACE suggests: nothing is saved or sent until the commander approves it (UC-C27). */
+/** What TRACE suggests: nothing is saved or sent until the commander approves it (#605). */
 export const ScanRoutesProposal = z
   .object({ polygonId: z.uuid(), spacingMeters: Spacing, routes: z.array(ScanRoute) })
   .meta({ id: 'ScanRoutesProposal' });

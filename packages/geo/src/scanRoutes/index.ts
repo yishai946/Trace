@@ -53,7 +53,7 @@ function stripeAngle(polygon: Polygon, terrain: readonly TerrainSample[]): numbe
 }
 
 /**
- * Splits a polygon into one scan route per searcher (UC-C27, #604): parallel stripes walked back and forth
+ * Splits a polygon into one scan route per searcher (#605, #604): parallel stripes walked back and forth
  * (boustrophedon), at a spacing that follows what can be seen across the ground, running along the contours where the
  * ground slopes. The walk is cut into consecutive routes with walking times in proportion to the searchers' weights,
  * timed by Tobler's hiking function on the slope. Every point of a route lies inside the polygon. Pure: no I/O.

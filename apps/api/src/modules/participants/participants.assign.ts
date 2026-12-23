@@ -73,7 +73,7 @@ export async function assignParticipant(
       .update(participations)
       .set({ status: 'assigned', polygonId: polygon.id, taskStatus: 'ready' })
       .where(eq(participations.id, participation.id));
-    // The scan routes of both polygons were cut for the searchers they had (UC-C27).
+    // The scan routes of both polygons were cut for the searchers they had (#605).
     await markScanRoutesStale(tx, [participation.polygonId, polygon.id]);
     const actor: EventActor = { role: 'commander', userId: input.commanderId };
     const events = [

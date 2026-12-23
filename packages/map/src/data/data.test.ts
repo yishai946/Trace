@@ -156,7 +156,7 @@ const line = (lat: number): LngLat[] => [
   [35.11, lat],
 ];
 
-describe('scan routes (UC-C27)', () => {
+describe('scan routes (#605)', () => {
   it('draws each route as a line labeled with its callsign, dashed while a proposal', () => {
     const scanRoutes = [
       { participantId: 'p1', callsign: 4, lines: [line(31.7)], draft: true },

@@ -33,7 +33,7 @@ function checkRoutes(body: SaveScanRoutesBody, assignedIds: readonly string[], p
 }
 
 /**
- * Saves the routes the commander approved (UC-C27 step 3), replacing the polygon's earlier ones, and sends each
+ * Saves the routes the commander approved (#605 step 3), replacing the polygon's earlier ones, and sends each
  * searcher of the polygon their own. The task of an Offline searcher does not change (decision 86).
  */
 export async function saveScanRoutes(

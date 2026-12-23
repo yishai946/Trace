@@ -95,7 +95,7 @@ export interface MissionMapData {
   sos: MapSos[];
   /** The cells one searcher covered, outlined over the rest: their searched ground, in place of a route. */
   focus?: LngLat[][];
-  /** The scan routes of the open polygon (UC-C27). */
+  /** The scan routes of the open polygon (#605). */
   scanRoutes?: MapScanRoute[];
 }
 

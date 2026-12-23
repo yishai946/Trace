@@ -16,7 +16,7 @@ import { saveScanRoutes } from './scanRoutes.save';
 
 const PATH = '/missions/:missionId/polygons/:polygonId/scan-routes';
 
-/** Automatic scan routes in a polygon (UC-C27): proposed by TRACE, approved by the commander, sent to the searchers. */
+/** Automatic scan routes in a polygon (#605): proposed by TRACE, approved by the commander, sent to the searchers. */
 export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
   app.get(
@@ -24,7 +24,7 @@ export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, d
     {
       schema: {
         tags: ['scan-routes'],
-        summary: "The polygon's approved scan routes (UC-C27)",
+        summary: "The polygon's approved scan routes",
         params: ScanRoutesParams,
         response: { 200: PolygonScanRoutes, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
       },
@@ -38,7 +38,7 @@ export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, d
     {
       schema: {
         tags: ['scan-routes'],
-        summary: 'Propose one scan route per searcher in the polygon (UC-C27)',
+        summary: 'Propose one scan route per searcher in the polygon',
         description: 'Needs at least two searchers assigned to the polygon. Nothing is saved or sent.',
         params: ScanRoutesParams,
         body: ProposeScanRoutesBody,
@@ -61,7 +61,7 @@ export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, d
     {
       schema: {
         tags: ['scan-routes'],
-        summary: "Approve the polygon's scan routes and send them to the searchers (UC-C27)",
+        summary: "Approve the polygon's scan routes and send them to the searchers",
         description:
           'Replaces the earlier routes. Every searcher assigned to the polygon needs exactly one route inside it. ' +
           'Blocked while a searcher is Offline (decision 86). Each searcher gets only their own route.',

@@ -5,7 +5,7 @@ import { polygons } from './missions';
 import { participations } from './participants';
 
 /**
- * The scan routes the commander approved for a polygon (UC-C27): one row per searcher. A new approval replaces the
+ * The scan routes the commander approved for a polygon (#605): one row per searcher. A new approval replaces the
  * polygon's rows. The route is kept as GeoJSON coordinates: nothing queries it spatially, and the coverage is still
  * counted from the cells actually walked (decision 103). `stale` once the polygon's boundary changed after approval.
  */

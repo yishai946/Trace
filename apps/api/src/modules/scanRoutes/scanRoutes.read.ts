@@ -4,7 +4,7 @@ import type { Db } from '../../db';
 import { participations, scanRoutes } from '../../db/schema';
 import { polygonOf } from './scanRoutes.propose';
 
-/** The approved routes of a polygon, by the searchers' callsigns; empty while it has none (UC-C27). */
+/** The approved routes of a polygon, by the searchers' callsigns; empty while it has none (#605). */
 export async function readScanRoutes(db: Db, missionId: string, polygonId: string): Promise<PolygonScanRoutes> {
   await polygonOf(db, missionId, polygonId);
   const rows = await db
