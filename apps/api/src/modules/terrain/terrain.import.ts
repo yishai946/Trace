@@ -19,6 +19,8 @@ export interface ImportOptions extends LandCoverOptions {
 }
 
 const BATCH_SIZE = 20;
+/** Copernicus GLO-30 has 1 arc second pixels up to 50° of latitude; beyond it the longitude spacing grows. */
+const MAX_LATITUDE = 50;
 
 /** Writes tiles over any earlier tile with the same layer and key, so the import can run again on the same or a wider area. */
 async function writeTiles(db: Db, tiles: AsyncIterable<BuiltTile>, onTile?: ImportOptions['onTile']): Promise<number> {
@@ -47,6 +49,11 @@ async function writeTiles(db: Db, tiles: AsyncIterable<BuiltTile>, onTile?: Impo
 /** Loads elevation, slope and land cover of `bbox` into `terrain_tiles`; returns how many tiles were written. */
 export async function importTerrain(db: Db, sources: ImportSources, options: ImportOptions): Promise<number> {
   const { bbox, onTile, ...landCover } = options;
+  if (bbox.south < -MAX_LATITUDE || bbox.north > MAX_LATITUDE) {
+    throw new Error(
+      `The area must lie between ${MAX_LATITUDE}°S and ${MAX_LATITUDE}°N: further out the DEM pixels are wider than the grid assumes`,
+    );
+  }
   const elevation = await writeTiles(db, elevationTiles(sources.dem, bbox), onTile);
   const cover = await writeTiles(db, landCoverTiles(sources.landCover, bbox, landCover), onTile);
   return elevation + cover;

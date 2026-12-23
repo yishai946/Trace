@@ -124,6 +124,11 @@ describe('importTerrain', () => {
     await db.delete(terrainTiles);
   });
 
+  it('refuses an area past 50 degrees of latitude, where the DEM grid changes', async () => {
+    await expect(importTerrain(db, sources, { bbox: { ...bbox, north: 55 } })).rejects.toThrow(/50/);
+    expect(await db.$count(terrainTiles)).toBe(0);
+  });
+
   it('can run again on the same area without duplicating tiles', async () => {
     const first = await importTerrain(db, sources, { bbox, blockSize: 128, step: 3 });
     const second = await importTerrain(db, sources, { bbox, blockSize: 128, step: 3 });
