@@ -1,4 +1,4 @@
-import { canEndMissionLocated, canResumeMission } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission, isMissionEnded } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
@@ -106,6 +106,7 @@ export function MissionPages({
         <SearchersPage
           participants={data.participants.data}
           outside={outsideIds(data)}
+          missionEnded={isMissionEnded(mission.status)}
           polygons={polygons}
           loadFailed={data.participants.isError}
           onRetry={() => void data.participants.refetch()}

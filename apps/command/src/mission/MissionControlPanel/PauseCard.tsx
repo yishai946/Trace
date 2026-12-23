@@ -10,10 +10,12 @@ interface PauseCardProps {
   offline: boolean;
   onPause: () => void;
   onResume: () => void;
+  /** Focus the resume button when it shows (the pause banner led here). */
+  focusResume?: boolean;
 }
 
 /** "השהיית חיפוש": pauses the search (UC-C15) after a confirmation, or resumes a paused mission. Safety tracking goes on. */
-export function PauseCard({ status, busy, offline, onPause, onResume }: PauseCardProps) {
+export function PauseCard({ status, busy, offline, onPause, onResume, focusResume }: PauseCardProps) {
   if (!canPauseMission(status) && !canResumeMission(status)) return null;
   const disabled = busy || offline;
   return (
@@ -24,7 +26,7 @@ export function PauseCard({ status, busy, offline, onPause, onResume }: PauseCar
             החיפוש מושהה. אחרי "חדש את החיפוש" המסע יחזור להיות פעיל, וכל מחפש ילחץ שוב "התחל חיפוש" באפליקציה שלו.
             השיבוצים נשמרים. עריכת פוליגונים נחסמת בזמן ההשהיה.
           </p>
-          <Button variant="primary" isDisabled={disabled} onPress={onResume}>
+          <Button variant="primary" isDisabled={disabled} onPress={onResume} autoFocus={focusResume}>
             חדש את החיפוש
           </Button>
         </>

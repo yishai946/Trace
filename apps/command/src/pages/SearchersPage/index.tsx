@@ -10,6 +10,8 @@ export interface SearchersPageProps {
   polygons: MissionPolygon[];
   /** The searchers outside the polygon they are searching in (UC-S04): marked in their row. */
   outside?: ReadonlySet<string>;
+  /** The mission ended: everyone has ended their activity, and the page lists who took part. */
+  missionEnded?: boolean;
   loadFailed: boolean;
   onRetry: () => void;
   /** Opens a searcher's panel over the map (UC-C10, wireframe Cd09). */
@@ -42,6 +44,7 @@ export function SearchersPage({
   participants,
   polygons,
   outside,
+  missionEnded = false,
   loadFailed,
   onRetry,
   onOpen,
@@ -51,7 +54,7 @@ export function SearchersPage({
   assignError,
 }: SearchersPageProps) {
   const inMission = participants
-    ?.filter((p) => p.status !== 'ended')
+    ?.filter((p) => missionEnded || p.status !== 'ended')
     .sort((a, b) => groupOf(a) - groupOf(b) || a.callsign - b.callsign);
   const waiting = inMission?.filter((p) => p.status === 'available').length ?? 0;
   const polygonName = (id: string | null) => polygons.find((p) => p.id === id)?.name ?? '—';
@@ -62,7 +65,7 @@ export function SearchersPage({
         <h1 className={styles.title}>מאגר מחפשים</h1>
         {inMission && (
           <span className={styles.meta}>
-            {inMission.length} במסע, {waiting} ממתינים לשיבוץ
+            {missionEnded ? `${inMission.length} השתתפו` : `${inMission.length} במסע, ${waiting} ממתינים לשיבוץ`}
           </span>
         )}
       </div>
@@ -82,7 +85,7 @@ export function SearchersPage({
           text={{
             failed: 'לא ניתן לטעון מחפשים מהשרת.',
             loading: 'טוען מחפשים…',
-            empty: 'עוד לא הצטרפו מחפשים. שתפו את קוד ההצטרפות.',
+            empty: missionEnded ? 'לא השתתפו מחפשים במסע.' : 'עוד לא הצטרפו מחפשים. שתפו את קוד ההצטרפות.',
           }}
         >
           {(inMission) => (

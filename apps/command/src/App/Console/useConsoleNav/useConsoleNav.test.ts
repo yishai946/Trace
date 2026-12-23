@@ -85,4 +85,17 @@ describe('useConsoleNav panels', () => {
     act(() => result.current.openMission('m2'));
     expect(result.current.addSightingRequested).toBe(false);
   });
+
+  it('opens the map with a request to show one sighting, and clears it once taken or when another mission opens', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.setView('searchers'));
+    act(() => result.current.openSighting('s1'));
+    expect(result.current.view).toBe('map');
+    expect(result.current.sightingRequestId).toBe('s1');
+    act(() => result.current.clearSightingRequest());
+    expect(result.current.sightingRequestId).toBeNull();
+    act(() => result.current.openSighting('s2'));
+    act(() => result.current.openMission('m2'));
+    expect(result.current.sightingRequestId).toBeNull();
+  });
 });

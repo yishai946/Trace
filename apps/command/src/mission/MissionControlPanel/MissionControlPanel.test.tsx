@@ -1,5 +1,5 @@
 import type { MapProvider } from '@trace/map';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { mission } from '../fixtures';
 import { MissionControlPanel } from '.';
@@ -241,6 +241,11 @@ describe('MissionControlPanel: pause and resume (UC-C15)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onPause).not.toHaveBeenCalled();
+  });
+
+  it('puts focus on "חדש את החיפוש" when asked to, so the banner button lands on the action it promised', async () => {
+    setup({ mission: { ...mission, status: 'paused' }, focusPause: true, onClose: undefined });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'חדש את החיפוש' })).toHaveFocus());
   });
 
   it('shows a paused mission and resumes it, telling that searchers press Start Search again', () => {

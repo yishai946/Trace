@@ -68,6 +68,16 @@ describe('MissionDetailsPage', () => {
     expect(within(group).queryByRole('textbox', { name: 'שם / מזהה מסע' })).toBeNull();
   });
 
+  it('does not put focus in the name field when the page was opened to reach the mission control', () => {
+    renderPage({ focusName: false });
+    expect(screen.getByRole('textbox', { name: 'שם / מזהה מסע' })).not.toHaveFocus();
+  });
+
+  it('puts focus in the name field when the details are opened', () => {
+    renderPage();
+    expect(screen.getByRole('textbox', { name: 'שם / מזהה מסע' })).toHaveFocus();
+  });
+
   it('shows the mission as saved', () => {
     renderPage();
     expect(field('שם / מזהה מסע')).toHaveValue('מסע 0412');

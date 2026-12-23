@@ -31,7 +31,7 @@ export function useArrivalAlerts(
     onOpen: (arrival) => {
       if (arrival.kind === 'report') return nav.openReport(arrival.id);
       arrivals.markSeen([arrival.id]);
-      nav.setView('map');
+      nav.openSighting(arrival.id);
       onFocus({ center: arrival.position });
     },
   };

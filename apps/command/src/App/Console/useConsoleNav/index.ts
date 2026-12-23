@@ -26,6 +26,8 @@ export function useConsoleNav() {
 
   /** The Sightings page asked to start adding a sighting: the map opens and its panel takes the request. */
   const [addSightingRequested, setAddSightingRequested] = useState(false);
+  /** A sighting to open on the map: a notification or an arrival asked for it, and the map's panel takes the request. */
+  const [sightingRequestId, setSightingRequestId] = useState<string | null>(null);
 
   const setView = setViewState;
   const panel = asPanel(view);
@@ -38,6 +40,7 @@ export function useConsoleNav() {
     view,
     selectedReportId,
     addSightingRequested,
+    sightingRequestId,
     selectedSearcherId,
     selectedPolygonId,
     setSelectedPolygonId,
@@ -53,6 +56,7 @@ export function useConsoleNav() {
       setSelectedSearcherId(null);
       setSelectedPolygonId(null);
       setAddSightingRequested(false);
+      setSightingRequestId(null);
       setCreatedNotice(null);
     },
     /** A mission just created opens with its join code showing (UC-C02 step 4). */
@@ -85,6 +89,12 @@ export function useConsoleNav() {
       setViewState('map');
     },
     clearAddSightingRequest: () => setAddSightingRequested(false),
+    /** Opens the map with the sighting open in the sightings panel. */
+    openSighting: (id: string) => {
+      setSightingRequestId(id);
+      setViewState('map');
+    },
+    clearSightingRequest: () => setSightingRequestId(null),
     /** Opens the mission control, where the commander verifies and ends the mission (UC-C16). */
     openControl: () => setView('control'),
     /** The bell opens the notifications page, or the notifications screen on the phone. */

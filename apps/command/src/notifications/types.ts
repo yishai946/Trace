@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const NotificationTarget = z.discriminatedUnion('view', [
   z.object({ view: z.literal('sos') }),
   z.object({ view: z.literal('map') }),
+  z.object({ view: z.literal('sighting'), id: z.string() }),
   z.object({ view: z.literal('searchers') }),
   z.object({ view: z.literal('reports'), id: z.string() }),
 ]);
