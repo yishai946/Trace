@@ -6,8 +6,9 @@ import {
   requestForegroundPermissionsAsync,
 } from 'expo-location';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCenterOnMe } from './useCenterOnMe';
+import { useCenterOnMe } from '.';
 
+vi.mock('../../../location/useCurrentFix', () => ({ FIX_TIMEOUT_MS: 50 }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   getCurrentPositionAsync: vi.fn(),
@@ -51,6 +52,23 @@ describe('useCenterOnMe', () => {
     await act(() => result.current.centerOnMe());
     expect(easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [35.2, 31.8] }));
     expect(result.current.locateError).toBeNull();
+  });
+
+  it('does not wait forever: a fix that never comes gives the last known position, and a late one is ignored', async () => {
+    let late: (value: ReturnType<typeof at>) => void = () => {};
+    vi.mocked(getCurrentPositionAsync).mockReturnValue(new Promise((resolve) => (late = resolve)));
+    vi.mocked(getLastKnownPositionAsync).mockResolvedValue(at(35.3, 31.9));
+    const { result } = show();
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = result.current.centerOnMe();
+    });
+    await waitFor(() => expect(result.current.locating).toBe(true));
+    await act(() => pending);
+    expect(result.current.locating).toBe(false);
+    await act(async () => late(at(1, 1)));
+    expect(easeTo).toHaveBeenCalledTimes(1);
+    expect(easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [35.3, 31.9] }));
   });
 
   it('says it cannot locate only when there is no position at all', async () => {

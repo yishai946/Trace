@@ -50,7 +50,7 @@ export function MissionMap({
 }: MissionMapProps) {
   const { themeId } = useTheme();
   const { camera, showArea } = useCameraControls(area.bounds, controls);
-  const { locateError, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
+  const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
@@ -99,6 +99,7 @@ export function MissionMap({
         <MapControls
           onCenterOnMe={() => void centerOnMe()}
           onShowArea={showArea}
+          locating={locating}
           locateError={locateError}
           onAttribution={() => void map.current?.showAttribution()}
         />

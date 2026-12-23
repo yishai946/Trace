@@ -3,9 +3,9 @@ import type { LngLat } from '@trace/geo';
 import { iconId, mapIcons, type MapIconName } from '@trace/map';
 import { Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { loadMapLibre } from '../../map/provider';
-import { useTheme } from '../../theme';
-import { markerStyles as styles } from './markerStyles';
+import { loadMapLibre } from '../../../map/provider';
+import { useTheme } from '../../../theme';
+import { markerStyles as styles } from '../markerStyles';
 
 const mapLibre = loadMapLibre();
 
@@ -17,14 +17,17 @@ export function PointMarker({ name, label, lngLat }: { name: MapIconName; label:
   const { themeId, theme } = useTheme();
   const icon = mapIcons(themeId)[iconId(themeId, name)];
   if (!mapLibre || !icon) return null;
+  // The symbol sits exactly on the point and the name hangs off it: above for the sighting, below for the others, so a
+  // sighting at the rally point leaves both names readable.
+  const above = name === 'sighting';
   return (
-    <mapLibre.Marker id={name} lngLat={lngLat}>
-      {/* The sighting's name sits above its mark, so it does not cover the rally point's name under it. */}
-      <View
-        accessibilityRole="image"
-        accessibilityLabel={label}
-        style={[styles.symbol, name === 'sighting' && styles.labelAbove]}
-      >
+    <mapLibre.Marker
+      id={name}
+      lngLat={lngLat}
+      anchor={above ? 'bottom' : 'top'}
+      offset={[0, above ? icon.size / 2 : -icon.size / 2]}
+    >
+      <View accessibilityRole="image" accessibilityLabel={label} style={[styles.symbol, above && styles.labelAbove]}>
         <SvgXml xml={icon.svg} width={icon.size} height={icon.size} />
         <Text
           numberOfLines={1}
