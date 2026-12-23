@@ -14,7 +14,7 @@ import { phoneScreenOf } from '../../mission/phoneScreen';
 import { phoneScreens } from './phoneScreens';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
 interface PhoneMissionProps {
@@ -29,6 +29,7 @@ interface PhoneMissionProps {
   themeId: ThemeId;
   reportActions: ReportActions;
   sosActions: SosActions;
+  sightingActions: SightingActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;
   notifications: ConsoleNotifications;
@@ -70,6 +71,7 @@ export function PhoneMission({
   themeId,
   reportActions,
   sosActions,
+  sightingActions,
   messageSending,
   arrivals,
   notifications,
@@ -126,6 +128,7 @@ export function PhoneMission({
         notifications,
         reportActions,
         sosActions,
+        sightingActions,
         messageSending,
         onOpenPolygon,
       })}

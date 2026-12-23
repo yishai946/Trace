@@ -288,3 +288,14 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+.sightingsLink {
+  display: flex;
+  flex: 0 0 auto;
+  padding-block-start: var(--space-5);
+  padding-inline: var(--space-6);
+}
+
+.sightingsLink > * {
+  flex: 1;
+}

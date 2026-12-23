@@ -3,6 +3,8 @@ import { Button } from '../../components/Button';
 import { CurrentLkp } from '../../mission/LkpPanel/CurrentLkp';
 import { PanelNotices } from '../../mission/LkpPanel/PanelNotices';
 import { SightingList } from '../../mission/LkpPanel/SightingList';
+import type { Connection } from '../../components/ConnectionStatus';
+import { PhoneScreenBar } from '../../mission/PhoneScreenBar';
 import styles from './SightingsPage.module.css';
 
 export interface SightingsPageProps {
@@ -24,6 +26,8 @@ export interface SightingsPageProps {
   onDecide: ((sightingId: string, decision: LkpDecision) => void) | undefined;
   busy: boolean;
   error: string | null;
+  /** The phone layout: a top bar with the connection light, and a way back to the Reports screen. */
+  phone?: { connection: Connection; onBack: () => void };
 }
 
 const count = (n: number) => (n === 1 ? 'תצפית אחת' : `${n} תצפיות`);
@@ -42,15 +46,26 @@ export function SightingsPage({
   onDecide,
   busy,
   error,
+  phone,
 }: SightingsPageProps) {
   const writable = !ended;
   return (
-    <section className={styles.panel} aria-label="נראה לאחרונה ותצפיות">
+    <section className={styles.panel} data-phone={phone ? '' : undefined} aria-label="נראה לאחרונה ותצפיות">
+      {phone && <PhoneScreenBar title="תצפיות" connection={phone.connection} />}
       <div className={styles.head}>
         <div className={styles.titles}>
-          <h1 className={styles.title}>נראה לאחרונה ותצפיות</h1>
+          {phone ? (
+            <h2 className={styles.title}>נראה לאחרונה ותצפיות</h2>
+          ) : (
+            <h1 className={styles.title}>נראה לאחרונה ותצפיות</h1>
+          )}
           <span className={styles.meta}>נקודה אחת פעילה, {count(sightings?.length ?? 0)}, מהחדשה לישנה</span>
         </div>
+        {phone && (
+          <Button variant="secondary" onPress={phone.onBack}>
+            חזרה לדיווחים
+          </Button>
+        )}
         {writable && (
           <Button variant="primary" isDisabled={!canAdd} onPress={onAdd}>
             הוסף תצפית
