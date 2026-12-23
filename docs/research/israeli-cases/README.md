@@ -4,7 +4,7 @@ A small dataset to check whether ISRID-based probability tables fit Israeli terr
 
 ## Status
 
-`cases.json` is empty so far. A case enters only after a person has opened its published source and read the facts there. Search-engine summaries are not a source.
+`cases.json` holds 10 cases, fewer than the 15 to 30 the issue asks for. A case enters only after its published source was opened and read. Search-engine summaries are not a source. Cases whose pages could not be opened (blocked by the site or the network) were left out.
 
 ## What a case holds
 
@@ -24,6 +24,6 @@ The repository is public. No names, photos, initials, street addresses, relative
 
 1. Use only published reports. Do not contact families. Contacting rescue units for anonymous cases is optional and needs a team decision first, recorded in #600.
 2. Take a case only if the report gives the person's profile, where they were last seen and where they were found.
-3. Place points from the place named in the text. The error is usually hundreds of metres, sometimes more.
+3. Place points from the place named in the text. Points taken from a place name are given to 2 decimals (about 1 km) and the error can be several km; only the `reported` basis means the source gave the point. A case may lack a point when the source names no place.
 4. Publication bias: the press covers children, dramatic searches and happy endings far more than routine ones, and rarely says where the search ended. The set shows whether the tables are plausible for Israel. It is not a sample for estimating probabilities.
 5. A few dozen cases cannot validate a table. A large gap from the table is a reason to look closer.
