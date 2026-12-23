@@ -12,6 +12,7 @@ import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
 import { DetailsSlot } from './DetailsSlot';
+import { missionWarnings, outsideIds } from './missionWarnings';
 import { PageAlerts } from './PageAlerts';
 import { PolygonsSlot } from './PolygonsSlot';
 import { SightingsSlot } from './SightingsSlot';
@@ -71,6 +72,7 @@ export function MissionPages({
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
+  const warnings = missionWarnings(mission, data);
   return (
     <MissionLayout
       missionName={mission.name}
@@ -86,6 +88,8 @@ export function MissionPages({
             arrivals={arrivals}
             status={mission.status}
             onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+            warnings={warnings}
+            onOpenSearcher={nav.openSearcher}
           />
           <NotificationToast
             toasts={notifications.popups}
@@ -101,6 +105,7 @@ export function MissionPages({
       {view === 'searchers' && (
         <SearchersPage
           participants={data.participants.data}
+          outside={outsideIds(data)}
           polygons={polygons}
           loadFailed={data.participants.isError}
           onRetry={() => void data.participants.refetch()}

@@ -1,5 +1,5 @@
 import { formatCallsign, isCriticalReport } from '@trace/domain';
-import type { MissionEvent } from '@trace/schemas';
+import type { MissionEvent, TimelineEvent } from '@trace/schemas';
 import type { AppNotification } from '../types';
 
 const searcher = (callsign: number, name: string) => `${formatCallsign(callsign)} ${name}`;
@@ -71,6 +71,36 @@ export function notificationFromEvent(event: MissionEvent, receivedAt: string): 
         target: { view: 'searchers' },
       };
     }
+    case 'timeline.recorded':
+      return warningNotification(event.event);
+    default:
+      return null;
+  }
+}
+
+/** A safety warning of the system (UC-S04): the searcher left their polygon, the battery is low, the GPS is lost. */
+function warningNotification(event: TimelineEvent): AppNotification | null {
+  const { callsign, label } = event.subject;
+  const who = typeof callsign === 'number' ? searcher(callsign, label ?? '') : (label ?? '');
+  const base = {
+    id: `warning:${event.id}`,
+    missionId: event.missionId,
+    kind: 'warning',
+    occurredAt: event.occurredAt,
+    target: { view: 'searchers' },
+  } as const;
+  switch (event.type) {
+    case 'searcher.left_polygon':
+      return {
+        ...base,
+        severity: 'critical',
+        title: 'מחפש מחוץ לפוליגון',
+        detail: `${who}: ${event.details.polygonName}, ${event.details.meters} מ׳ מהגבול`,
+      };
+    case 'battery.low':
+      return { ...base, severity: 'info', title: 'סוללה חלשה', detail: `${who}: ${event.details.level}%` };
+    case 'gps.lost_escalated':
+      return { ...base, severity: 'critical', title: 'GPS אבד', detail: `${who}: ללא GPS זמן רב` };
     default:
       return null;
   }

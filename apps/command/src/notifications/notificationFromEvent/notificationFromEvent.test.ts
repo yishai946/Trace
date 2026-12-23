@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  eventSamples,
   mission,
   participants,
   reportFinding,
@@ -84,6 +85,29 @@ describe('notificationFromEvent', () => {
       target: { view: 'searchers' },
     });
     expect(n?.detail).toBe('04 דנה כהן');
+  });
+
+  it.each([
+    ['searcher.left_polygon', 'מחפש מחוץ לפוליגון', 'ואדי צפוני, 80 מ׳ מהגבול'],
+    ['battery.low', 'סוללה חלשה', '19%'],
+    ['gps.lost_escalated', 'GPS אבד', 'ללא GPS זמן רב'],
+  ] as const)('raises a warning for %s, leading to the searchers view (UC-S04)', (type, title, detail) => {
+    const event = eventSamples[type];
+    const n = notificationFromEvent({ type: 'timeline.recorded', missionId, event }, now);
+    expect(n).toMatchObject({
+      id: `warning:${event.id}`,
+      kind: 'warning',
+      occurredAt: event.occurredAt,
+      target: { view: 'searchers' },
+    });
+    expect(n?.title).toBe(title);
+    expect(n?.detail).toContain('07 אלון שגיא');
+    expect(n?.detail).toContain(detail);
+  });
+
+  it('raises nothing for a timeline event that is not a warning', () => {
+    const event = eventSamples['searcher.returned_to_polygon'];
+    expect(notificationFromEvent({ type: 'timeline.recorded', missionId, event }, now)).toBeNull();
   });
 
   it('raises nothing for other events', () => {
