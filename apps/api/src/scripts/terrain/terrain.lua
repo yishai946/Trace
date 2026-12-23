@@ -2,13 +2,15 @@
 -- Data © OpenStreetMap contributors, ODbL. The tables are created in the schema named by TERRAIN_SCHEMA and copied
 -- into `terrain` by the import script, so a failed import never leaves half a map.
 local schema = os.getenv('TERRAIN_SCHEMA') or 'terrain_import'
-local ITM = 2039
+-- osm2pgsql writes WGS84 and the import script moves it to ITM inside PostGIS (replace.ts), so the coordinates come
+-- from the same PROJ as the distance queries: the PROJ build of osm2pgsql differs between versions and shifted the data by metres.
+local WGS84 = 4326
 
 local function lines(name, with_kind)
   local columns = {}
   if with_kind then columns[#columns + 1] = { column = 'kind', type = 'text', not_null = true } end
   columns[#columns + 1] = { column = 'name', type = 'text' }
-  columns[#columns + 1] = { column = 'geom', type = 'linestring', projection = ITM, not_null = true }
+  columns[#columns + 1] = { column = 'geom', type = 'linestring', projection = WGS84, not_null = true }
   return osm2pgsql.define_table({
     name = name, schema = schema, ids = { type = 'way', id_column = 'osm_id' }, columns = columns,
   })
@@ -20,7 +22,7 @@ local function areas(name)
     columns = {
       { column = 'kind', type = 'text', not_null = true },
       { column = 'name', type = 'text' },
-      { column = 'geom', type = 'multipolygon', projection = ITM, not_null = true },
+      { column = 'geom', type = 'multipolygon', projection = WGS84, not_null = true },
     },
   })
 end
