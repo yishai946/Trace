@@ -52,7 +52,7 @@ export function phoneScreens({
   const polygons = data.polygons.data ?? [];
   return {
     details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
-    polygons: <PolygonsSlot data={data} onOpen={onOpenPolygon} phone />,
+    polygons: <PolygonsSlot {...{ mission, operational, data, nav }} onOpen={onOpenPolygon} phone />,
     notifications: (
       <NotificationsPage
         phone={{ connection }}

@@ -11,6 +11,7 @@ import { useSlotSelection } from './useSlotSelection';
 import { addActions } from './addActions';
 import { useEndLocated } from './useEndLocated';
 import { useAddSightingRequest } from './useAddSightingRequest';
+import { useBoundaryEditRequest, type BoundaryEditRequest } from './useBoundaryEditRequest';
 import { useSightingRequest } from './useSightingRequest';
 import { useMapClick } from './useMapClick';
 import { useSearcherPanel } from './useSearcherPanel';
@@ -61,6 +62,8 @@ interface MissionWorkspaceProps {
   /** A notification or an arrival asked to open this sighting: the panel shows it once, and the request is cleared. */
   sightingRequestId: string | null;
   onSightingRequestHandled: () => void;
+  /** The search areas page asked to edit this polygon's boundary: the edit starts once, and the request is cleared. */
+  boundaryEditRequest: BoundaryEditRequest;
 }
 
 /** The live map of one mission: polygons from the server, drawing, the panels that float on it and boundary editing. */
@@ -92,6 +95,7 @@ export function MissionWorkspace({
   onAddSightingHandled,
   sightingRequestId,
   onSightingRequestHandled,
+  boundaryEditRequest,
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
@@ -128,6 +132,7 @@ export function MissionWorkspace({
   const add = addActions({ access, startAddSighting });
   useAddSightingRequest({ requested: addSightingRequested, start: add.onSighting, onHandled: onAddSightingHandled });
   useSightingRequest({ id: sightingRequestId, show: sighting.show, onHandled: onSightingRequestHandled });
+  useBoundaryEditRequest(boundaryEditRequest, polygon, access.canEditPolygons);
 
   return (
     <>

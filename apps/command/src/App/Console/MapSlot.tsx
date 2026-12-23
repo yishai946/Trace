@@ -74,6 +74,7 @@ export function MapSlot({
       onAddSightingHandled={nav.clearAddSightingRequest}
       sightingRequestId={nav.sightingRequestId}
       onSightingRequestHandled={nav.clearSightingRequest}
+      boundaryEditRequest={{ id: nav.boundaryEditRequestId, onHandled: nav.clearBoundaryEditRequest }}
     />
   );
 }
