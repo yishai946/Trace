@@ -1,4 +1,4 @@
-import { canEndMissionLocated, canResumeMission } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission, isMissionEnded } from '@trace/domain';
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
@@ -72,7 +72,6 @@ export function MissionPages({
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
-  const warnings = missionWarnings(mission, data);
   return (
     <MissionLayout
       missionName={mission.name}
@@ -88,7 +87,7 @@ export function MissionPages({
             arrivals={arrivals}
             status={mission.status}
             onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
-            warnings={warnings}
+            warnings={missionWarnings(mission, data)}
             onOpenSearcher={nav.openSearcher}
           />
           <NotificationToast
@@ -106,6 +105,7 @@ export function MissionPages({
         <SearchersPage
           participants={data.participants.data}
           outside={outsideIds(data)}
+          missionEnded={isMissionEnded(mission.status)}
           polygons={polygons}
           loadFailed={data.participants.isError}
           onRetry={() => void data.participants.refetch()}

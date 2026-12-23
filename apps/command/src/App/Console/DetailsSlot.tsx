@@ -45,9 +45,11 @@ export function DetailsSlot({ mission, user, data, nav, provider, themeId, opera
       }}
       onOpenTimeline={phone ? undefined : () => nav.setView('timeline')}
       onClose={() => nav.setView('map')}
+      focusName={nav.view !== 'control'}
       rally={<RallyPointSection mission={mission} provider={provider} themeId={themeId} online={operational} />}
       control={
         <MissionControlPanel
+          focusPause={nav.view === 'control'}
           mission={mission}
           provider={provider}
           point={control.point}

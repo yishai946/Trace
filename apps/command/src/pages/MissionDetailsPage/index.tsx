@@ -30,6 +30,8 @@ export interface MissionDetailsPageProps {
   control?: ReactNode;
   /** The rally point card (UC-C05), under the control; it edits through the mission, so the caller builds it. */
   rally?: ReactNode;
+  /** The name field takes focus when the page opens; off when the page was opened to reach the mission control. */
+  focusName?: boolean;
 }
 
 /** The mission and missing-person details, editable while the mission runs (UC-C03, wireframe Cd05). */
@@ -43,6 +45,7 @@ export function MissionDetailsPage({
   onOpenTimeline,
   control,
   rally,
+  focusName = true,
 }: MissionDetailsPageProps) {
   const {
     form,
@@ -77,7 +80,7 @@ export function MissionDetailsPage({
 
           <TextField
             label="שם / מזהה מסע"
-            autoFocus={!readOnly}
+            autoFocus={!readOnly && focusName}
             isReadOnly={readOnly}
             value={form.name}
             onChange={(name) => update({ name })}

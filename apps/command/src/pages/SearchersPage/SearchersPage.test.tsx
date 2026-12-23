@@ -39,6 +39,19 @@ describe('SearchersPage', () => {
     expect(within(second).queryByText('מחוץ לפוליגון')).toBeNull();
   });
 
+  it('lists the searchers who took part once the mission ended, instead of saying nobody joined', () => {
+    const finished = [dana, michal].map((p) => ({ ...p, status: 'ended' as const, taskStatus: 'finished' as const }));
+    render(<SearchersPage {...props({ participants: finished, missionEnded: true })} />);
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByText('2 השתתפו')).toBeTruthy();
+    expect(screen.queryByText(/עוד לא הצטרפו/)).toBeNull();
+  });
+
+  it('says nobody took part when an ended mission had no searchers', () => {
+    render(<SearchersPage {...props({ participants: [], missionEnded: true })} />);
+    expect(screen.getByText('לא השתתפו מחפשים במסע.')).toBeTruthy();
+  });
+
   it('puts those searching first, then waiting, then assigned, each by callsign', () => {
     const at = (callsign: number, status: Participant['status'], taskStatus: Participant['taskStatus']) => ({
       ...dana,

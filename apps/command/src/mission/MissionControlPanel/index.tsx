@@ -43,6 +43,8 @@ interface MissionControlPanelProps {
   onEdit: () => void;
   /** Closes the panel that floats over the map. Without it the panel is a part of the mission details: no close button, no map. */
   onClose?: () => void;
+  /** The pause banner led here: a paused mission's resume button takes focus. */
+  focusPause?: boolean;
 }
 
 const STATUS_LABELS = {
@@ -62,6 +64,7 @@ export function MissionControlPanel({
   onPause,
   onResume,
   onWayChange,
+  focusPause,
   ...form
 }: MissionControlPanelProps) {
   const { located, stopped } = mission;
@@ -91,6 +94,7 @@ export function MissionControlPanel({
           offline={form.offline}
           onPause={onPause}
           onResume={onResume}
+          focusResume={focusPause}
         />
         {located ? (
           <dl className={styles.facts} aria-label="פרטי האיתור">

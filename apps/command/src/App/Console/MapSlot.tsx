@@ -72,6 +72,8 @@ export function MapSlot({
       onPlaceFound={onPlaceFound}
       addSightingRequested={nav.addSightingRequested}
       onAddSightingHandled={nav.clearAddSightingRequest}
+      sightingRequestId={nav.sightingRequestId}
+      onSightingRequestHandled={nav.clearSightingRequest}
     />
   );
 }

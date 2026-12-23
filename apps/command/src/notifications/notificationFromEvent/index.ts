@@ -80,7 +80,7 @@ function sightingNotification({
     title: `תצפית חדשה מס׳ ${sighting.number}`,
     detail: `${callsign === null ? name : searcher(callsign, name)}${sighting.description ? `: ${sighting.description}` : ''}`,
     occurredAt: sighting.createdAt,
-    target: { view: 'map' },
+    target: { view: 'sighting', id: sighting.id },
   };
 }
 

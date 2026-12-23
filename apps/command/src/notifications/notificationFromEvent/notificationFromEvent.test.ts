@@ -55,13 +55,13 @@ describe('notificationFromEvent', () => {
     expect(notificationFromEvent({ type: 'report.saved', missionId, report: own }, now)).toBeNull();
   });
 
-  it('raises an info notification for a searcher sighting that is still undecided, leading to the map', () => {
+  it('raises an info notification for a searcher sighting that is still undecided, leading to the sighting', () => {
     const n = notificationFromEvent({ type: 'sighting.saved', missionId, sighting: sightingC }, now);
     expect(n).toMatchObject({
       id: `sighting:${sightingC.id}`,
       kind: 'sighting',
       severity: 'info',
-      target: { view: 'map' },
+      target: { view: 'sighting', id: sightingC.id },
     });
     expect(n?.title).toContain('3');
     expect(n?.detail).toContain('07 אלון שגיא');
