@@ -13,17 +13,19 @@ const located = {
   note: '',
 };
 
-function setup(inField: boolean) {
+function setup(inField: boolean, cached = true) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  queryClient.setQueryData(
-    missionKeys.participants(mission.id),
-    participants.map((p, i) => ({ ...p, status: i === 0 && inField ? ('assigned' as const) : ('ended' as const) })),
-  );
+  const list = participants.map((p, i) => ({
+    ...p,
+    status: i === 0 && inField ? ('assigned' as const) : ('ended' as const),
+  }));
+  if (cached) queryClient.setQueryData(missionKeys.participants(mission.id), list);
   const urls: string[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       urls.push(String(url));
+      if (String(url).endsWith('/participants')) return json(list);
       if (String(url).includes('/end')) {
         const id = String(url).split('/participants/')[1]?.split('/')[0];
         return json({ ...participants.find((p) => p.id === id), status: 'ended' });
@@ -50,6 +52,15 @@ describe('useEndLocated: searchers in the field (decision 102)', () => {
     act(() => result.current.end(located));
     await waitFor(() => expect(urls.some((u) => u.endsWith('/end-located'))).toBe(true));
     expect(urls[0]).toContain(`/participants/${participants[0]?.id}/end`);
+  });
+
+  it('fetches the searchers first when the list has not loaded yet, never assuming nobody is in the field', async () => {
+    const { result, urls } = setup(true, false);
+    act(() => result.current.end(located));
+    await waitFor(() => expect(urls.some((u) => u.endsWith('/end-located'))).toBe(true));
+    expect(urls.findIndex((u) => u.includes('/end-located'))).toBeGreaterThan(
+      urls.findIndex((u) => u.includes(`/participants/${participants[0]?.id}/end`)),
+    );
   });
 
   it('ends the mission at once when nobody is in the field', async () => {

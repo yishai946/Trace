@@ -35,7 +35,9 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const clearFieldThen = async (finish: () => void) => {
     setError(null);
     try {
-      for (const participant of inField) {
+      // Without the list in hand (still loading) the searchers in the field are not known: fetch it, never assume nobody is.
+      const current = participants.data ?? (await participants.refetch()).data ?? [];
+      for (const participant of current.filter((p) => p.status !== 'ended')) {
         await endParticipation.mutateAsync({ missionId: mission.id, participantId: participant.id });
       }
     } catch (e) {
