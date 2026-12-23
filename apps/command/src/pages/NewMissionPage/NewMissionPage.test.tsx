@@ -145,12 +145,29 @@ describe('NewMissionPage', () => {
     expect(lat).toHaveValue(String(CLICKED[1]));
   });
 
-  it('only one point follows map clicks at a time', () => {
+  it('keeps the way of setting each point separate', () => {
     renderPage();
-    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
+    const lkpMap = () => lkpSection().getByRole('tab', { name: 'מפה' });
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(rallySection().getByRole('tab', { name: 'מפה' }));
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(rallySection().getByRole('tab', { name: 'חיפוש' }));
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(lkpSection().getByRole('tab', { name: 'קואורדינטות' }));
+    expect(rallySection().getByRole('tab', { name: 'חיפוש' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('places only the point that is waiting for a map click, and the other can take over', () => {
+    renderPage();
     placeRallyOnMap();
-    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'false');
+    expect(rallySection().getByText('הוגדרה')).toBeInTheDocument();
     expect(lkpSection().getByText('חובה, לא הוגדר')).toBeInTheDocument();
+    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(lkpSection().getByRole('button', { name: 'הציבו על המפה את נקודת נראה לאחרונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'לחיצה על המפה' }));
+    expect(lkpSection().getByText('הוגדר')).toBeInTheDocument();
+    expect(rallySection().getByRole('button', { name: 'הציבו על המפה את נקודת כינוס' })).toBeInTheDocument();
   });
 
   it('creates the mission and hands it over to be opened', async () => {

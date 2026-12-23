@@ -47,6 +47,10 @@
   font: var(--text-meta);
 }
 
+.activate {
+  width: 100%;
+}
+
 .coords {
   display: grid;
   grid-template-columns: 1fr 1fr;
