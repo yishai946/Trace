@@ -27,6 +27,28 @@ describe('MissionsPage', () => {
     expect(onOpen).toHaveBeenCalledWith('m2');
   });
 
+  it('shows the searcher count and the Coverage of each mission, a dash until they are read', () => {
+    const overviews = [
+      { missionId: 'm1', searcherCount: 24, coverage: 58 },
+      { missionId: 'm2', searcherCount: 0, coverage: null },
+    ];
+    const { rerender } = render(
+      <MissionsPage missions={missions} overviews={undefined} loadFailed={false} onOpen={vi.fn()} {...create} />,
+    );
+    expect(within(rows()[0]!).getAllByText('—')).toHaveLength(2);
+
+    rerender(
+      <MissionsPage missions={missions} overviews={overviews} loadFailed={false} onOpen={vi.fn()} {...create} />,
+    );
+    expect(within(rows()[0]!).getByText('24')).toBeTruthy();
+    expect(within(rows()[0]!).getByRole('progressbar', { name: 'כיסוי מסע 0412' }).getAttribute('aria-valuenow')).toBe(
+      '58',
+    );
+    expect(within(rows()[1]!).getByText('0')).toBeTruthy();
+    expect(within(rows()[1]!).queryByRole('progressbar')).toBeNull();
+    expect(within(rows()[2]!).getAllByText('—')).toHaveLength(2);
+  });
+
   it('opens a mission by clicking anywhere on its row', () => {
     const onOpen = vi.fn();
     render(<MissionsPage missions={missions} loadFailed={false} onOpen={onOpen} {...create} />);

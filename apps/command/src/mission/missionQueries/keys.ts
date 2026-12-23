@@ -4,6 +4,8 @@ import { ApiRequestError } from '../../api';
 
 export const missionKeys = {
   all: ['missions'] as const,
+  /** The searcher count and Coverage beside each mission of the list. */
+  overview: ['missions', 'overview'] as const,
   /** The active SOS of all the commander's missions. */
   activeSos: ['sos', 'active'] as const,
   /** The acknowledged SOS of all the commander's missions. */

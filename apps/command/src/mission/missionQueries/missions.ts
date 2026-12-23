@@ -2,6 +2,7 @@ import type { LngLat } from '@trace/geo';
 import {
   Mission,
   MissionList,
+  MissionOverviewList,
   type CreateMissionBody,
   type EndMissionLocatedBody,
   type StopMissionBody,
@@ -20,6 +21,16 @@ export function useMissions() {
     queryKey: missionKeys.all,
     queryFn: ({ signal }) => apiRequest('/missions', { schema: MissionList, signal }),
     // A mission made in another window of the same account has no live event: the list is read again from time to time.
+    refetchInterval: MISSIONS_REFRESH_MS,
+  });
+}
+
+/** The searcher count and Coverage of each mission, for the list; read again with it. Off while the list is not shown. */
+export function useMissionOverviews(enabled: boolean) {
+  return useQuery({
+    queryKey: missionKeys.overview,
+    queryFn: ({ signal }) => apiRequest('/missions/overview', { schema: MissionOverviewList, signal }),
+    enabled,
     refetchInterval: MISSIONS_REFRESH_MS,
   });
 }
