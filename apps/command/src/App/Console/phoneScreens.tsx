@@ -51,7 +51,7 @@ export function phoneScreens({
 }: PhoneScreensInput) {
   const polygons = data.polygons.data ?? [];
   return {
-    details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} />,
+    details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
     polygons: <PolygonsSlot data={data} onOpen={onOpenPolygon} phone />,
     notifications: (
       <NotificationsPage

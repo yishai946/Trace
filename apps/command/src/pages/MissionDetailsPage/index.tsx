@@ -25,7 +25,7 @@ export interface MissionDetailsPageProps {
   /** The mission's Timeline, for "שינויים אחרונים". */
   changes: Omit<RecentChangesProps, 'onOpenTimeline'>;
   /** Closes the details and opens the Timeline view. */
-  onOpenTimeline: () => void;
+  onOpenTimeline?: () => void;
   /** The mission control (pause, end the mission), at the top of the side column; it needs the mission's actions, so the caller builds it. */
   control?: ReactNode;
   /** The rally point card (UC-C05), under the control; it edits through the mission, so the caller builds it. */
