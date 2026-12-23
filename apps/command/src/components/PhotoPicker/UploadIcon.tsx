@@ -1,3 +1,5 @@
+import styles from './PhotoPicker.module.css';
+
 /** An arrow rising out of a tray: the empty photo square asks for a file. */
 export function UploadIcon() {
   return (

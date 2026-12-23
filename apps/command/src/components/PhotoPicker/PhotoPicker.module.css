@@ -73,3 +73,8 @@
   color: var(--ink);
   font: var(--text-meta);
 }
+
+.uploadIcon {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
