@@ -6,6 +6,7 @@ import styles from '../App.module.css';
 import { BoundaryEditBar } from '../../mission/BoundaryEditBar';
 import { LkpPanel } from '../../mission/LkpPanel';
 import { PolygonInspector } from '../../mission/PolygonInspector';
+import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
@@ -13,6 +14,8 @@ interface WorkspacePanelsProps {
   mission: Mission;
   participants: Participant[];
   polygon: ReturnType<typeof usePolygonEdit>;
+  /** The selected polygon's scan routes (#605). */
+  scanRoutes: ScanRoutesPlan;
   sighting: ReturnType<typeof useSightingPanel>;
   /** Undefined until loaded; the panel shows loading or the failure. */
   sightings: Sighting[] | undefined;
@@ -40,6 +43,7 @@ export function WorkspacePanels({
   mission,
   participants,
   polygon,
+  scanRoutes,
   sighting,
   sightings,
   lkps,
@@ -74,12 +78,13 @@ export function WorkspacePanels({
   }
 
   if (selected) {
+    const assigned = participants.filter((p) => isActiveInPolygon(p, selected.id));
     return (
       <div className={`${styles.inspector} ${styles.scrolling}`}>
         <PolygonInspector
           key={selected.id}
           polygon={selected}
-          assigned={participants.filter((p) => isActiveInPolygon(p, selected.id))}
+          assigned={assigned}
           canEdit={canEditPolygons}
           busy={polygon.busy}
           error={polygon.error}
@@ -88,7 +93,11 @@ export function WorkspacePanels({
           onEditBoundary={polygon.startBoundaryEdit}
           onDelete={polygon.remove}
           onSetStatus={polygon.setStatus}
-        />
+        >
+          {(canEditPolygons || scanRoutes.saved?.approvedAt) && (
+            <ScanRoutesPanel plan={scanRoutes} assigned={assigned} canEdit={canEditPolygons} />
+          )}
+        </PolygonInspector>
       </div>
     );
   }

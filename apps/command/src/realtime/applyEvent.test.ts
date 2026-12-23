@@ -1,4 +1,4 @@
-import type { Participant } from '@trace/schemas';
+import type { MissionEvent, Participant } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { mission, participants, polygonA } from '../mission/fixtures';
@@ -52,6 +52,39 @@ describe('applyEvent: searched ground', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygonA });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: key });
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+});
+
+describe('applyEvent: scan routes', () => {
+  const scanRoutes = {
+    polygonId: polygonA.id,
+    spacingMeters: 25,
+    approvedAt: '2026-12-23T20:00:00.000Z',
+    stale: false,
+    routes: [],
+  };
+
+  it('caches the scan routes a commander approved', () => {
+    const queryClient = new QueryClient();
+    applyEvent(queryClient, { type: 'scan-routes.saved', missionId, scanRoutes });
+    expect(queryClient.getQueryData(missionKeys.scanRoutes(missionId, polygonA.id))).toEqual(scanRoutes);
+  });
+
+  const events: [string, MissionEvent][] = [
+    ['polygon.saved', { type: 'polygon.saved', missionId, polygon: polygonA }],
+    ...participants
+      .slice(0, 1)
+      .map((participant): [string, MissionEvent] => [
+        'participant.updated',
+        { type: 'participant.updated', missionId, participant },
+      ]),
+  ];
+  it.each(events)('refetches the scan routes after %s, which can make them not current', (_, event) => {
+    const queryClient = new QueryClient();
+    const key = missionKeys.scanRoutes(missionId, polygonA.id);
+    queryClient.setQueryData(key, scanRoutes);
+    applyEvent(queryClient, event);
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
