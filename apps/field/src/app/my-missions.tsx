@@ -10,7 +10,7 @@ import { routes } from '../navigation/routes';
 export default function MyMissionsScreen() {
   const router = useRouter();
   // Once the activity has ended there is no mission to return to: the history below is what is left.
-  const ended = useSession((s) => s.participation?.status === 'ended');
+  const ended = useSession((s) => s.participation?.status === 'ended' || !s.missionId);
   return (
     <Screen
       title="המסעות שלי"

@@ -1,7 +1,7 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import type { Bounds } from '@trace/geo';
 import { getCurrentPositionAsync, requestForegroundPermissionsAsync } from 'expo-location';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { framePadding } from './framePadding';
 
 /** The zoom at which the searcher sees where they stand. */
@@ -27,6 +27,13 @@ export function useCameraControls(bounds: Bounds | null, overlays = false) {
   );
 
   const showArea = useCallback(() => fit(400), [fit]);
+
+  // A new assignment or a changed boundary moves the area: show it again, also when the searcher had panned away.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else if (overlays) fit(400);
+  }, [fit, overlays]);
 
   const centerOnMe = useCallback(async () => {
     setLocateError(null);

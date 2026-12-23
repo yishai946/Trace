@@ -32,7 +32,7 @@ const wrongCode = () => json(400, { code: 'INVALID_OTP', message: 'Invalid OTP' 
 
 async function enterPhone(phone = '050-123 4567') {
   fireEvent.change(screen.getByLabelText('מספר טלפון'), { target: { value: phone } });
-  fireEvent.click(screen.getByRole('button', { name: 'שלח קוד' }));
+  fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד' }));
 }
 async function toCodeStep() {
   await enterPhone();
@@ -53,7 +53,7 @@ describe('SignIn', () => {
     expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('מספר טלפון'), { target: { value: '052-340 1187' } });
-    fireEvent.click(screen.getByRole('button', { name: 'שלח קוד' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד' }));
 
     await screen.findByRole('heading', { name: 'הזנת הקוד שנשלח אליך' });
     expect(JSON.parse(callsTo(fetch, SEND)[0]![1].body as string)).toEqual({ phoneNumber: '+972523401187' });
@@ -88,7 +88,7 @@ describe('SignIn', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('אין חיבור לשרת');
   });
 
-  it("a wrong code shows an error and a 'שלח קוד חדש' button", async () => {
+  it("a wrong code shows an error and a 'שליחת קוד חדש' button", async () => {
     stubApi({ verify: wrongCode });
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
     await toCodeStep();
@@ -97,7 +97,7 @@ describe('SignIn', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('הקוד שגוי או שפג תוקפו');
     await waitFor(() => expect(screen.getByLabelText(codeLabel)).toHaveValue(''));
     expect(screen.getByLabelText(codeLabel)).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('button', { name: 'שלח קוד חדש' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'שליחת קוד חדש' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows the resend failure, not the earlier wrong-code error', async () => {
@@ -111,7 +111,7 @@ describe('SignIn', () => {
     typeCode('000000');
     await screen.findByText(/הקוד שגוי או שפג תוקפו/);
 
-    fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד חדש' }));
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('התבקשו יותר מדי קודים'));
   });
@@ -121,7 +121,7 @@ describe('SignIn', () => {
     stubApi({ verify: wrongCode, send: () => (++sends === 1 ? json(200, {}) : json(500, {})) });
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
     await toCodeStep();
-    fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד חדש' }));
     await screen.findByText('שליחת הקוד נכשלה. אפשר לנסות שוב.');
 
     typeCode('000000');
@@ -147,14 +147,14 @@ describe('SignIn', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('יותר מדי ניסיונות שגויים');
   });
 
-  it("'שלח קוד חדש' sends a new code to the same number and clears the error", async () => {
+  it("'שליחת קוד חדש' sends a new code to the same number and clears the error", async () => {
     const fetch = stubApi({ verify: wrongCode });
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
     await toCodeStep();
     typeCode('000000');
     await screen.findByRole('alert');
 
-    fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד חדש' }));
 
     expect(await screen.findByText('נשלח קוד חדש')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -173,15 +173,15 @@ describe('SignIn', () => {
     render(<SignIn onSignedIn={() => {}} />, { wrapper: TestProviders });
     await toCodeStep();
 
-    fireEvent.click(screen.getByRole('button', { name: 'שלח קוד חדש' }));
-    const waiting = await screen.findByRole('button', { name: /שלח קוד חדש בעוד/ });
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת קוד חדש' }));
+    const waiting = await screen.findByRole('button', { name: /שליחת קוד חדש בעוד/ });
     expect(waiting).toHaveTextContent('00:02');
     expect(waiting).toHaveAttribute('aria-disabled', 'true');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2100);
     });
-    expect(screen.getByRole('button', { name: 'שלח קוד חדש' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'שליחת קוד חדש' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('a right code signs in and keeps the session on the device', async () => {
