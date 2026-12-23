@@ -11,6 +11,7 @@ export type MissionView =
   | 'polygons'
   | 'searchers'
   | 'reports'
+  | 'sightings'
   | 'messages'
   | 'sos'
   | 'timeline'
@@ -50,6 +51,7 @@ const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
   { view: 'polygons', label: 'אזורי חיפוש', group: 'pages' },
   { view: 'searchers', label: 'מחפשים', group: 'pages' },
   { view: 'reports', label: 'דיווחים', group: 'pages' },
+  { view: 'sightings', label: 'תצפיות', group: 'pages' },
   { view: 'messages', label: 'הודעות', group: 'pages' },
   { view: 'sos', label: 'SOS', group: 'pages' },
   { view: 'timeline', label: 'ציר זמן', group: 'pages' },
