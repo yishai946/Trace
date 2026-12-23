@@ -2,6 +2,7 @@ import { REPORT_TYPE_LABELS } from '@trace/domain';
 import { spacing, typography } from '@trace/design';
 import type { OwnActivity } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
+import { ltr } from '../../i18n/rtl';
 import { formatDateTime } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { Badge } from '../Badge';
@@ -32,7 +33,7 @@ export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'repor
         <View key={row.key} style={[styles.row, { borderTopColor: color.borderSubtle }]}>
           <View style={styles.head}>
             <Badge label={row.badge} />
-            <Text style={[typography.meta, { color: color.inkSecondary }]}>{formatDateTime(row.time)}</Text>
+            <Text style={[typography.meta, { color: color.inkSecondary }]}>{ltr(formatDateTime(row.time))}</Text>
           </View>
           {row.text ? <Text style={[typography.body, { color: color.ink }]}>{row.text}</Text> : null}
         </View>
