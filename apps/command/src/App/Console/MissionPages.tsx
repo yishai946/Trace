@@ -72,7 +72,6 @@ export function MissionPages({
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
-  const warnings = missionWarnings(mission, data);
   return (
     <MissionLayout
       missionName={mission.name}
@@ -88,7 +87,7 @@ export function MissionPages({
             arrivals={arrivals}
             status={mission.status}
             onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
-            warnings={warnings}
+            warnings={missionWarnings(mission, data)}
             onOpenSearcher={nav.openSearcher}
           />
           <NotificationToast
