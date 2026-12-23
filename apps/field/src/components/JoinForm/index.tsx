@@ -38,6 +38,8 @@ export function toTypedCode(text: string): string {
     .slice(0, 6);
 }
 
+// A Latin keyboard: the code is letters and digits, and the searcher's keyboard is Hebrew.
+const CODE_KEYBOARD = Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password';
 const NETWORK = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
 const UNKNOWN_CODE = 'לא נמצא מסע עם הקוד הזה. יש לבדוק את הקוד ולנסות שוב.';
 
@@ -138,8 +140,7 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
           value={code}
           onChangeText={change}
           autoCapitalize="characters"
-          // A Latin keyboard: the code is letters and digits, and the searcher's keyboard is Hebrew.
-          keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password'}
+          keyboardType={CODE_KEYBOARD}
           autoCorrect={false}
           autoComplete="off"
           maxLength={64}
