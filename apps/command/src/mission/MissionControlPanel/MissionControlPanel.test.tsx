@@ -175,6 +175,8 @@ describe('MissionControlPanel: stop the search (UC-C17)', () => {
   it('refuses to stop without a reason, without asking for confirmation', () => {
     const { onStop } = setup();
     open();
+    // The stop-search button carries the warning look, so it does not read as "הנעדר אותר".
+    expect(screen.getByRole('button', { name: 'הפסק חיפוש…' }).className).toContain('stopButton');
     fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
     expect(screen.getByRole('alert')).toHaveTextContent('בחרו את סיבת ההפסקה.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -186,6 +188,8 @@ describe('MissionControlPanel: stop the search (UC-C17)', () => {
     open();
     fireEvent.click(screen.getByRole('radio', { name: 'מזג אוויר ותנאי שטח' }));
     fireEvent.change(screen.getByRole('textbox', { name: /הערה/ }), { target: { value: ' ערפל ' } });
+    // Once a reason is chosen, the confirming trigger keeps the warning look.
+    expect(screen.getByRole('button', { name: 'הפסק חיפוש…' }).className).toContain('stopButton');
     fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
     expect(screen.getByRole('dialog', { name: 'אישור סיום המסע' })).toHaveTextContent('להפסיק את החיפוש');
     expect(onStop).not.toHaveBeenCalled();

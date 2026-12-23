@@ -73,6 +73,7 @@ export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit 
       {reason ? (
         <ConfirmEnd
           label="הפסק חיפוש…"
+          warning
           question="להפסיק את החיפוש ולסיים את המסע?"
           busy={busy}
           offline={offline}
