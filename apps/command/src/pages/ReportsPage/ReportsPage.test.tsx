@@ -200,6 +200,15 @@ describe('ReportsPage', () => {
 
     renderPage({ reports: [] });
     expect(screen.getByText('עוד לא התקבלו דיווחים במסע הזה.')).toBeTruthy();
+    // Nothing to filter: no status tabs or categories showing zeros.
+    expect(screen.queryByRole('tablist', { name: 'סטטוס' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'קטגוריה' })).toBeNull();
+  });
+
+  it('keeps the filters once there are reports', () => {
+    renderPage();
+    expect(screen.getByRole('tablist', { name: 'סטטוס' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'קטגוריה' })).toBeTruthy();
   });
 
   it('RP9: shows the critical alert and the located note, and "פתח" selects the report', () => {
