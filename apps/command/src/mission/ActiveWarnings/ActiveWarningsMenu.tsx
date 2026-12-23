@@ -40,7 +40,15 @@ export function ActiveWarningsMenu({
       </Tip>
       <Popover className={styles.popover} placement="bottom start">
         <Dialog aria-label="אזהרות פעילות" className={styles.dialog}>
-          <WarningList warnings={warnings} onOpen={onOpen} />
+          {({ close }) => (
+            <WarningList
+              warnings={warnings}
+              onOpen={(id) => {
+                onOpen(id);
+                close();
+              }}
+            />
+          )}
         </Dialog>
       </Popover>
     </DialogTrigger>
