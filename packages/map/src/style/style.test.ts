@@ -85,15 +85,22 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
       'line-dasharray': ['match', ['get', 'status'], 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
     });
     expect(layer('mission-polygon-fill')?.paint).toMatchObject({
-      'fill-color': ['match', ['get', 'status'], 'active', c.accent, 'completed', c.success, c.warning],
-      // By status, unless one polygon is the viewer's own (Field): that one stands out and the others step back.
+      // By status, unless one polygon is the viewer's own (Field): that one keeps its status color and stands out,
+      // and the ones they are not assigned to get a neutral background of their own.
+      'fill-color': [
+        'match',
+        ['get', 'emphasis'],
+        'other',
+        c.inkMuted,
+        ['match', ['get', 'status'], 'active', c.accent, 'completed', c.success, c.warning],
+      ],
       'fill-opacity': [
         'match',
         ['get', 'emphasis'],
         'mine',
         0.28,
         'other',
-        0.05,
+        0.2,
         ['match', ['get', 'status'], 'active', 0.18, 'completed', 0.12, 0],
       ],
     });

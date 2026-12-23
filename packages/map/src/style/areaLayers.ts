@@ -35,15 +35,21 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
       type: 'fill',
       source: SOURCE.polygons,
       paint: {
-        'fill-color': ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
-        // The viewer's own polygon stands out, and the others step back.
+        // The viewer's own polygon keeps its status color; one they are not assigned to gets a neutral background.
+        'fill-color': [
+          'match',
+          emphasis,
+          'other',
+          c.inkMuted,
+          ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
+        ],
         'fill-opacity': [
           'match',
           emphasis,
           'mine',
           0.28,
           'other',
-          0.05,
+          0.2,
           ['match', status, 'active', 0.18, 'completed', 0.12, 0],
         ],
       },

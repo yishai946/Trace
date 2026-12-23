@@ -19,7 +19,7 @@ export function polygonFeatures(polygons: MapPolygon[]): FeatureCollection {
           id: p.id,
           status: p.status,
           selected: p.selected ?? false,
-          emphasis: p.mine ? 'mine' : anyMine ? 'other' : 'none',
+          emphasis: p.mine ? 'mine' : anyMine || p.mine === false ? 'other' : 'none',
           area: formatSquareKm(areaSquareMeters(p.geometry)),
           // Two lines: the name, then the coverage or the state under it.
           label: [p.mine ? `${p.name} · שלי` : p.name, state].join('\n'),
