@@ -12,7 +12,7 @@ import { Lobby } from './Lobby';
 import { MissionPages } from './MissionPages';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SearcherActions, SightingActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
 interface DesktopProps {
@@ -40,6 +40,7 @@ interface DesktopProps {
   onOpenPolygon: (polygon: MissionPolygon) => void;
   reportActions: ReportActions;
   sosActions: SosActions;
+  sightingActions: SightingActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;

@@ -6,7 +6,6 @@ import { AddSighting } from './AddSighting';
 import { CurrentLkp } from './CurrentLkp';
 import styles from './LkpPanel.module.css';
 import { PanelHead } from './PanelHead';
-import { RallyPoint } from './RallyPoint';
 import { PanelNotices } from './PanelNotices';
 import { SightingList } from './SightingList';
 
@@ -85,7 +84,6 @@ export function LkpPanel({
       {/* The head and the add button stay; the current LKP and the timeline between them scroll as one. */}
       <div className={styles.body} data-testid="lkp-panel-body">
         <CurrentLkp mission={mission} lkps={lkps} />
-        <RallyPoint point={mission.rallyPoint} />
 
         <div className={`${styles.section} ${styles.sightings}`}>
           <div className={styles.titleRow}>

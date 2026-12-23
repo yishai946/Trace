@@ -21,7 +21,13 @@ import { SosDialogs } from './SosDialogs';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
 import { useConsoleNotifications } from './useConsoleNotifications';
-import { useMessageSending, useReportActions, useSearcherActions, useSosActions } from './useMissionActions';
+import {
+  useMessageSending,
+  useReportActions,
+  useSearcherActions,
+  useSightingActions,
+  useSosActions,
+} from './useMissionActions';
 import { useMissionData } from './useMissionData';
 
 /** The signed-in console: the mission list, a new mission, or the live map of the mission the commander opened. */
@@ -44,6 +50,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const reportActions = useReportActions(mission, operational);
   const searcherActions = useSearcherActions(mission, operational);
   const sosActions = useSosActions(mission, operational);
+  const sightingActions = useSightingActions(mission, operational);
   const messageSending = useMessageSending(mission, operational);
   const connection = connectionOf(network, mission ? live : null);
   /** The mission on screen: none on the mission list and while a new mission is created. */
@@ -57,6 +64,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     connection,
     reportActions,
     sosActions,
+    sightingActions,
     arrivals,
     notifications,
     onPlaceFound: setFocus,

@@ -1,11 +1,12 @@
-import { canChangeReport, canSendMessage, isMissionEnded } from '@trace/domain';
-import type { Message, Mission, SendMessageBody, UpdateReportBody } from '@trace/schemas';
-import { useRef } from 'react';
+import { canChangeLkp, canChangeReport, canSendMessage, isMissionEnded } from '@trace/domain';
+import type { LkpDecision, Message, Mission, SendMessageBody, UpdateReportBody } from '@trace/schemas';
+import { useRef, useState } from 'react';
 import {
   assignErrorMessage,
   endErrorMessage,
   messageErrorMessage,
   reportErrorMessage,
+  sightingErrorMessage,
   sosErrorMessage,
 } from '../../mission/errorMessage';
 import {
@@ -14,6 +15,7 @@ import {
   useEndParticipation,
   useReportMutations,
   useSendMessage,
+  useSightingMutations,
 } from '../../mission/missionQueries';
 
 // The mutations here live with the console, not with a page: a failure stays on screen when the commander leaves the
@@ -126,7 +128,29 @@ export function useSosActions(mission: Mission | undefined, operational: boolean
   };
 }
 
+/** Making a sighting the last-seen point, or rejecting it (UC-C04), for the Sightings page. */
+export function useSightingActions(mission: Mission | undefined, operational: boolean) {
+  const { decide, isPending } = useSightingMutations(mission?.id ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const writable = !!mission && canChangeLkp(mission.status);
+  return {
+    ended: !!mission && isMissionEnded(mission.status),
+    /** Adding a sighting needs the map, so the page only asks for it: `nav.openAddSighting` does the rest. */
+    canAdd: writable && operational,
+    onDecide:
+      writable && operational
+        ? (sightingId: string, decision: LkpDecision) => {
+            setError(null);
+            decide({ sightingId, decision }, { onError: (e) => setError(sightingErrorMessage(e)) });
+          }
+        : undefined,
+    busy: isPending,
+    error,
+  };
+}
+
 export type ReportActions = ReturnType<typeof useReportActions>;
+export type SightingActions = ReturnType<typeof useSightingActions>;
 export type SearcherActions = ReturnType<typeof useSearcherActions>;
 export type SosActions = ReturnType<typeof useSosActions>;
 export type MessageSending = ReturnType<typeof useMessageSending>;
