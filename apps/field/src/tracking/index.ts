@@ -15,6 +15,7 @@ import { sightingSender } from '../sightings/sender';
 import { reportBattery } from './batteryReport';
 import { noteGps } from './gpsStatus';
 import { reportPhotoSender, reportSender } from '../reports/senders';
+import { profileSender } from '../profile/sender';
 import { noteLocalPresence } from './polygonPresence';
 import { LOCATION_TASK, recordFixes, trackPointSender } from './locationTask';
 import type { Fix } from './trackPoints';
@@ -67,7 +68,8 @@ async function stopTrackingIfCurrent(endedMissionId: string): Promise<void> {
 const trackSender = trackPointSender((missionId) => void stopTrackingIfCurrent(missionId));
 
 /**
- * Sends what waits in the outbox: track points, sightings, field reports and their photos (UC-S01, UC-F10, UC-F09, UC-S03), then the battery level.
+ * Sends what waits in the outbox: track points, sightings, field reports and their photos, and the searcher profile
+ * (UC-S01, UC-F10, UC-F09, UC-S03, UC-F18), then the battery level.
  * Never throws: what fails stays queued for the next trigger.
  */
 export async function syncOutbox(): Promise<void> {
@@ -76,6 +78,7 @@ export async function syncOutbox(): Promise<void> {
     sighting: sightingSender,
     report: reportSender,
     'report-photo': reportPhotoSender,
+    profile: profileSender,
   }).catch(() => undefined);
   // The battery level goes with the points (UC-C10, decision 13).
   await reportBattery();

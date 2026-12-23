@@ -1,0 +1,90 @@
+import {
+  FITNESS_LABELS,
+  FITNESS_LEVELS,
+  SAR_EXPERIENCE_LABELS,
+  SAR_EXPERIENCE_LEVELS,
+  SEARCHER_EQUIPMENT,
+  SEARCHER_EQUIPMENT_LABELS,
+  SEARCHER_SKILL_LABELS,
+  SEARCHER_SKILLS,
+} from '@trace/domain';
+import type { SearcherFieldProfile } from '@trace/schemas';
+import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { useFieldProfile } from '../../profile/useFieldProfile';
+import { useTheme } from '../../theme';
+import { ChoiceList } from '../ChoiceList';
+import { Notice } from '../Notice';
+import { Screen } from '../Screen';
+import { DeleteProfile } from './DeleteProfile';
+import { ProfileTexts } from './ProfileTexts';
+
+const optionsOf = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
+  values.map((value) => ({ value, label: labels[value] }));
+
+const fitnessOptions = optionsOf(FITNESS_LEVELS, FITNESS_LABELS);
+const experienceOptions = optionsOf(SAR_EXPERIENCE_LEVELS, SAR_EXPERIENCE_LABELS);
+const skillOptions = optionsOf(SEARCHER_SKILLS, SEARCHER_SKILL_LABELS);
+const equipmentOptions = optionsOf(SEARCHER_EQUIPMENT, SEARCHER_EQUIPMENT_LABELS);
+
+/**
+ * "הפרופיל שלי" (UC-F18): what the searcher tells about themselves so the commander can assign them well. Nothing is
+ * required, and each change is kept on the phone at once and reaches the commander when there is a connection.
+ */
+export function ProfileScreen() {
+  const { color } = useTheme().theme;
+  const { profile, save, remove } = useFieldProfile();
+  // A new form after a deletion, so the text fields start empty.
+  const [generation, setGeneration] = useState(0);
+
+  if (!profile) {
+    return (
+      <Screen title="הפרופיל שלי">
+        <ActivityIndicator accessibilityLabel="טוען את הפרופיל" color={color.inkMuted} />
+      </Screen>
+    );
+  }
+
+  const change = (patch: Partial<SearcherFieldProfile>) => void save({ ...profile, ...patch });
+
+  return (
+    <Screen title="הפרופיל שלי">
+      <Notice>
+        ספר על עצמך כדי שישבצו אותך נכון. כל השדות רשות, וכל שינוי נשמר בטלפון מיד ומגיע למנהל כשיש קליטה.
+      </Notice>
+      <ChoiceList
+        single
+        label="כושר גופני"
+        options={fitnessOptions}
+        selected={profile.fitness ? [profile.fitness] : []}
+        onChange={([fitness]) => change({ fitness: fitness ?? null })}
+      />
+      <ChoiceList
+        single
+        label="ניסיון בחיפוש והצלה"
+        options={experienceOptions}
+        selected={profile.experience ? [profile.experience] : []}
+        onChange={([experience]) => change({ experience: experience ?? null })}
+      />
+      <ChoiceList
+        label="מיומנויות"
+        options={skillOptions}
+        selected={profile.skills}
+        onChange={(skills) => change({ skills })}
+      />
+      <ChoiceList
+        label="ציוד"
+        options={equipmentOptions}
+        selected={profile.equipment}
+        onChange={(equipment) => change({ equipment })}
+      />
+      <ProfileTexts key={generation} profile={profile} onSave={change} />
+      <DeleteProfile
+        onDelete={() => {
+          setGeneration((n) => n + 1);
+          void remove();
+        }}
+      />
+    </Screen>
+  );
+}

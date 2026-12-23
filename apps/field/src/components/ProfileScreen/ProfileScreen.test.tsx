@@ -1,0 +1,130 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ProfileScreen } from '.';
+import { pendingOf } from '../../outbox';
+import { PROFILE_STREAM } from '../../profile/sender';
+import { useSession } from '../../state/session';
+import { TestProviders } from '../../test/providers';
+import { syncOutbox } from '../../tracking';
+
+// The real outbox send runs; only the GPS task module, which needs the native runtime, is replaced.
+vi.mock('expo-task-manager', () => ({ defineTask: vi.fn() }));
+vi.mock('expo-location', () => ({ Accuracy: { High: 4 } }));
+
+const json = (status: number, body: unknown) =>
+  new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+const empty = {
+  fitness: null,
+  experience: null,
+  skills: [],
+  equipment: [],
+  organization: null,
+  links: [],
+  note: null,
+  updatedAt: null,
+};
+
+/** The server: the profile it has, whether it can be reached, and the requests it got. */
+const server = { profile: empty as Record<string, unknown>, online: true, requests: [] as { method: string; body: unknown }[] };
+
+beforeEach(() => {
+  server.profile = { ...empty };
+  server.online = true;
+  server.requests = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (!server.online) throw new TypeError('Network request failed');
+      if (!url.endsWith('/searchers/me/profile')) return json(404, { error: { code: 'NOT_FOUND', message: 'x' } });
+      const method = init?.method ?? 'GET';
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      if (method !== 'GET') server.requests.push({ method, body });
+      if (method === 'PUT') server.profile = { ...body, updatedAt: '2026-10-03T13:00:00.000Z' };
+      if (method === 'DELETE') {
+        server.profile = { ...empty };
+        return new Response(null, { status: 204 });
+      }
+      return json(200, server.profile);
+    }),
+  );
+  useSession.setState({ ...useSession.getInitialState(), restored: true, token: 'tok' });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const show = () => render(<ProfileScreen />, { wrapper: TestProviders });
+const waiting = () => pendingOf('profile', PROFILE_STREAM);
+
+describe('ProfileScreen (UC-F18)', () => {
+  it('shows what the server has, with nothing required', async () => {
+    server.profile = { ...empty, fitness: 'medium', skills: ['drone'], organization: 'יחידה', updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    expect(await screen.findByRole('radio', { name: 'בינוני' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'רחפן' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'ניווט' })).not.toBeChecked();
+    expect(screen.getByLabelText('ארגון / יחידה')).toHaveValue('יחידה');
+  });
+
+  it('saves each change at once and sends the whole profile', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'ניווט' }));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'ניווט' })).toBeChecked());
+    await waitFor(() => expect(server.requests).toHaveLength(1));
+    expect(server.requests[0]).toEqual({ method: 'PUT', body: expect.objectContaining({ skills: ['navigation'], fitness: null }) });
+    await waitFor(async () => expect(await waiting()).toHaveLength(0));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'חבר ביחידת חילוץ' }));
+    await waitFor(() => expect(server.requests).toHaveLength(2));
+    expect(server.requests[1]?.body).toMatchObject({ skills: ['navigation'], experience: 'rescue_unit' });
+  });
+
+  it('keeps a change made without reception and sends it when the connection returns', async () => {
+    show();
+    await screen.findByRole('checkbox', { name: 'פנס' });
+    server.online = false;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'פנס' }));
+    await waitFor(async () => expect(await waiting()).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'פנס' })).toBeChecked());
+
+    server.online = true;
+    await syncOutbox();
+    expect(await waiting()).toHaveLength(0);
+    expect(server.profile).toMatchObject({ equipment: ['flashlight'] });
+  });
+
+  it('saves a text when the field is left, and refuses a link that is not https', async () => {
+    show();
+    const organization = await screen.findByLabelText('ארגון / יחידה');
+    fireEvent.change(organization, { target: { value: '  כיתת כוננות  ' } });
+    fireEvent.blur(organization);
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ organization: 'כיתת כוננות' }));
+
+    const link = screen.getByLabelText('קישור 1');
+    fireEvent.change(link, { target: { value: 'http://example.org' } });
+    fireEvent.blur(link);
+    expect(await screen.findByText('קישור צריך להתחיל ב-https://')).toBeTruthy();
+    fireEvent.change(link, { target: { value: 'https://example.org' } });
+    fireEvent.blur(link);
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ links: ['https://example.org'] }));
+    expect(screen.queryByText('קישור צריך להתחיל ב-https://')).toBeNull();
+  });
+
+  it('deletes every field after asking once more', async () => {
+    server.profile = { ...empty, fitness: 'high', note: 'הערה', updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    expect(await screen.findByLabelText('הערה')).toHaveValue('הערה');
+    fireEvent.click(screen.getByRole('button', { name: 'מחק את הפרופיל' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(server.requests).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'מחק את הפרופיל' }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
+    await waitFor(() => expect(server.requests).toEqual([{ method: 'DELETE', body: undefined }]));
+    const fitness = within(screen.getByRole('radiogroup', { name: 'כושר גופני' }));
+    await waitFor(() => expect(fitness.getByRole('radio', { name: 'לא צוין' })).toBeChecked());
+    expect(screen.getByLabelText('הערה')).toHaveValue('');
+  });
+});
