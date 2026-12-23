@@ -296,5 +296,88 @@
     "id": "IL-010",
     "reportedDistanceKm": null,
     "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2014-08-22",
+    "ageGroup": "adult-18-64",
+    "ageYears": 23,
+    "isridCategory": "hiker",
+    "terrain": "forest",
+    "lastKnownPoint": {
+      "lat": 31.78,
+      "lon": 35.12,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.77,
+      "lon": 35.13,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/articles/0,7340,L-4565461,00.html",
+        "publisher": "ynet",
+        "publishedOn": "2014-08-29"
+      }
+    ],
+    "notes": "Last seen on a Friday noon in the Jerusalem forest; body found about a week later in the forest near Ein Karem, no suspicion of a crime. Exact points are not in the source.",
+    "id": "IL-011",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2022-07-14",
+    "ageGroup": "adult-18-64",
+    "ageYears": 22,
+    "isridCategory": "other",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 31.77,
+      "lon": 35.15,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/423161.html",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2022-07-17"
+      }
+    ],
+    "notes": "Last seen on a Thursday evening leaving the Hadassah Ein Karem compound; found almost three days later, the source gives no found place.",
+    "id": "IL-012",
+    "foundPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2025-08-10",
+    "ageGroup": "senior-65-plus",
+    "ageYears": 73,
+    "isridCategory": "dementia",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 31.88,
+      "lon": 34.74,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.88,
+      "lon": 34.74,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.maariv.co.il/news/israel/article-1230824",
+        "publisher": "Maariv",
+        "publishedOn": "2025-09-07"
+      }
+    ],
+    "notes": "From Ashkelon. Spent the night at the Yavne train station; body found next afternoon in open ground in the city of Yavne. Dementia is the daughter's statement, not confirmed. Points are the town only.",
+    "id": "IL-013",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
   }
 ]

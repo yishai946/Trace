@@ -4,7 +4,7 @@ A small dataset to check whether ISRID-based probability tables fit Israeli terr
 
 ## Status
 
-`cases.json` holds 10 cases, fewer than the 15 to 30 the issue asks for. A case enters only after its published source was opened and read. Search-engine summaries are not a source. Cases whose pages could not be opened (blocked by the site or the network) were left out.
+`cases.json` holds 13 cases, fewer than the 15 to 30 the issue asks for. A case enters only after its published source was opened and read. Search-engine summaries are not a source. Cases whose pages could not be opened (blocked by the site or the network) were left out.
 
 ## What a case holds
 
