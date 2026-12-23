@@ -119,6 +119,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.space4 },
   action: { flex: 1 },
   sheet: {
+    flexShrink: 1,
     gap: spacing.space4,
     padding: spacing.space6,
     borderTopStartRadius: radius.radiusXl,

@@ -52,7 +52,7 @@ export function MapScreen() {
   return (
     <View style={styles.fill}>
       {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
-      <View style={styles.fill} testID="map-area">
+      <View style={styles.map} testID="map-area">
         <MissionMap area={area} controls />
         <MapBanner
           polygons={polygons}
@@ -97,6 +97,8 @@ export function MapScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // Room for the banner, the map controls and the buttons over it also under an alert: the sheet scrolls instead.
+  map: { flex: 1, minHeight: '40%' },
   // Fm06: over the map, at the start side, just above the sheet whatever its height.
   reportsButton: { position: 'absolute', start: spacing.space6, bottom: spacing.space6 },
   // Over the map, at the end side just above the sheet, opposite the reports button; the banners keep the top.

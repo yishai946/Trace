@@ -1,7 +1,7 @@
 import { size } from '@trace/design';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActiveSosBar } from '../../components/ActiveSosBar';
 import { AlertBanners } from '../../components/AlertBanners';
 import { useConnectivityWatch } from '../../connectivity';
@@ -28,8 +28,11 @@ export default function MissionLayout() {
 
   return (
     <Tabs style={styles.fill}>
-      <TabSlot />
       <AlertBanners />
+      {/* Its own insets: below an alert the screens must not pad the status bar a second time. */}
+      <SafeAreaProvider>
+        <TabSlot />
+      </SafeAreaProvider>
       <ActiveSosBar />
       <TabList
         role="navigation"

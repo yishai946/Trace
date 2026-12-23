@@ -13,11 +13,14 @@ export function Notice({
   tone = 'neutral',
   children,
   live = false,
+  lines,
 }: {
   icon?: IconName;
   tone?: 'neutral' | 'warn';
   children: string;
   live?: boolean;
+  /** Cuts a longer text with "…" after this many lines; only where the full text is shown elsewhere. */
+  lines?: number;
 }) {
   const { color } = useTheme().theme;
   const warn = tone === 'warn';
@@ -30,6 +33,7 @@ export function Notice({
     >
       {icon ? <Icon name={icon} color={ink} /> : null}
       <Text
+        numberOfLines={lines}
         style={[typography.meta, styles.text, { color: ink }, warn && { fontWeight: typography.bodyStrong.fontWeight }]}
       >
         {children}
