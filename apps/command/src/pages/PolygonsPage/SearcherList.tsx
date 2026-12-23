@@ -14,20 +14,31 @@ const matches = (p: Participant, query: string) => {
 };
 
 /** Many searchers in one polygon: their count in the row, and a popover with a search and a shortened list. */
-export function SearcherList({ label, searchers }: { label: string; searchers: Participant[] }) {
+export function SearcherList({
+  label,
+  noun,
+  searchers,
+}: {
+  label: string;
+  /** What the count is of: `משובצים` or `מחפשים`. */
+  noun: string;
+  searchers: Participant[];
+}) {
   const [query, setQuery] = useState('');
   const found = searchers.filter((p) => matches(p, query));
   const shown = found.slice(0, LIST_LIMIT);
   return (
     <DialogTrigger onOpenChange={(open) => open && setQuery('')}>
-      <Button aria-label={`${searchers.length} ${label}`}>{searchers.length} משובצים</Button>
+      <Button aria-label={`${searchers.length} ${label}`}>
+        {searchers.length} {noun}
+      </Button>
       <Popover className={styles.popover} placement="bottom end">
         <Dialog className={styles.roster} aria-label={label}>
-          <SearchField aria-label="חיפוש משובץ" value={query} onChange={setQuery} className={styles.search}>
+          <SearchField aria-label={`חיפוש ${noun}`} value={query} onChange={setQuery} className={styles.search}>
             <Input placeholder="שם או מספר" className={styles.searchInput} />
           </SearchField>
           {found.length === 0 ? (
-            <p className={styles.meta}>לא נמצא משובץ</p>
+            <p className={styles.meta}>לא נמצאו {noun}</p>
           ) : (
             <ul className={styles.rosterList} aria-label={label}>
               {shown.map((p) => (

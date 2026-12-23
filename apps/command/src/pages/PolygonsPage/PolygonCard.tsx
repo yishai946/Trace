@@ -31,11 +31,11 @@ export function PolygonCard({ row, onOpen }: { row: PolygonRosterRow; onOpen: (p
       <Coverage polygon={polygon} />
       <div className={styles.cardLine}>
         <span className={styles.meta}>מחפשים עכשיו</span>
-        <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} searchers={row.searching} none="—" />
+        <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} noun="מחפשים" searchers={row.searching} none="—" />
       </div>
       <div className={styles.cardLine}>
         <span className={styles.meta}>משובצים</span>
-        <Callsigns label={`משובצים ב${polygon.name}`} searchers={row.assigned} none="אין משובצים" />
+        <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
       </div>
     </li>
   );

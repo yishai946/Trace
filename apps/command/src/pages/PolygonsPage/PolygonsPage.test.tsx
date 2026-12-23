@@ -66,16 +66,36 @@ describe('PolygonsPage', () => {
       expect(within(list).getAllByRole('listitem').length).toBeLessThanOrEqual(50);
       expect(screen.getByText(/ועוד 250/)).toBeTruthy();
 
-      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובץ' }), { target: { value: 'מחפש 207' } });
+      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }), { target: { value: 'מחפש 207' } });
       expect(within(list).getAllByRole('listitem')).toHaveLength(1);
       expect(within(list).getByText('מחפש 207')).toBeTruthy();
+    });
+
+    it('keeps chips up to six, and counts searching ones in their own words', () => {
+      const six = many.slice(0, 6);
+      const { rerender } = render(<PolygonsPage {...props({ polygons: [polygonA], participants: six })} />);
+      expect(within(rows()[0] as HTMLElement).queryByRole('button', { name: /משובצים ב/ })).toBeNull();
+      rerender(<PolygonsPage {...props({ polygons: [polygonA], participants: many.slice(0, 7) })} />);
+      expect(within(rows()[0] as HTMLElement).getByRole('button', { name: /7 משובצים ב/ })).toBeTruthy();
+      expect(within(rows()[0] as HTMLElement).getByRole('button', { name: /7 מחפשים עכשיו ב/ }).textContent).toBe(
+        '7 מחפשים',
+      );
+    });
+
+    it('does not open the polygon from a click inside the list', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ polygons: [polygonA], participants: many, onOpen })} />);
+      fireEvent.click(within(rows()[0] as HTMLElement).getByRole('button', { name: /300 משובצים ב/ }));
+      fireEvent.click(screen.getByText('מחפש 1'));
+      fireEvent.click(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }));
+      expect(onOpen).not.toHaveBeenCalled();
     });
 
     it('says so when nobody matches', () => {
       render(<PolygonsPage {...props({ polygons: [polygonA], participants: many })} />);
       fireEvent.click(within(rows()[0] as HTMLElement).getByRole('button', { name: /300 משובצים ב/ }));
-      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובץ' }), { target: { value: 'אין כזה' } });
-      expect(screen.getByText('לא נמצא משובץ')).toBeTruthy();
+      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }), { target: { value: 'אין כזה' } });
+      expect(screen.getByText('לא נמצאו משובצים')).toBeTruthy();
     });
   });
 

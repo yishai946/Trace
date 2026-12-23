@@ -7,9 +7,20 @@ import { SearcherList } from './SearcherList';
 export const CHIPS_LIMIT = 6;
 
 /** A list of callsign chips (a count with a searchable list when there are many), or the words for none. */
-export function Callsigns({ label, searchers, none }: { label: string; searchers: Participant[]; none: string }) {
+export function Callsigns({
+  label,
+  noun,
+  searchers,
+  none,
+}: {
+  label: string;
+  /** What the many are called in the count and the search: `משובצים` or `מחפשים`. */
+  noun: string;
+  searchers: Participant[];
+  none: string;
+}) {
   if (searchers.length === 0) return <span className={styles.meta}>{none}</span>;
-  if (searchers.length > CHIPS_LIMIT) return <SearcherList label={label} searchers={searchers} />;
+  if (searchers.length > CHIPS_LIMIT) return <SearcherList label={label} noun={noun} searchers={searchers} />;
   return (
     <ul className={styles.chips} aria-label={label}>
       {searchers.map((p) => (

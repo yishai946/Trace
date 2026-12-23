@@ -34,10 +34,10 @@ export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (po
         <Coverage polygon={polygon} />
       </td>
       <td>
-        <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} searchers={row.searching} none="—" />
+        <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} noun="מחפשים" searchers={row.searching} none="—" />
       </td>
       <td>
-        <Callsigns label={`משובצים ב${polygon.name}`} searchers={row.assigned} none="אין משובצים" />
+        <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
       </td>
     </tr>
   );

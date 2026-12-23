@@ -62,13 +62,19 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(order.every((id) => ids.includes(id))).toBe(true);
   });
 
-  it('writes the polygon area small, in the muted ink, above the polygon label', () => {
+  it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
     const c = themes[themeId].color;
-    const area = style.layers.find((l) => l.id === 'mission-polygon-area');
-    expect(area?.layout).toMatchObject({ 'text-field': ['get', 'area'], 'text-anchor': 'bottom' });
-    expect(area?.paint).toMatchObject({ 'text-color': c.inkMuted });
-    const ids = style.layers.map((l) => l.id);
-    expect(ids.indexOf('mission-polygon-area')).toBeGreaterThan(ids.indexOf('mission-polygon-fill'));
+    const label = style.layers.find((l) => l.id === 'mission-polygon-label');
+    expect(label?.layout?.['text-field']).toEqual([
+      'format',
+      ['get', 'area'],
+      { 'text-color': c.inkMuted },
+      '\n',
+      {},
+      ['get', 'label'],
+      {},
+    ]);
+    expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
   });
 
   it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
