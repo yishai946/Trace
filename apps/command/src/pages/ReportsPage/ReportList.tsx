@@ -90,32 +90,35 @@ export function ReportList({
           )
         }
       >
-        <div className={styles.filters}>
-          <TabList className={styles.seg} aria-label="סטטוס">
-            {STATUS_TABS.map((tab) => (
-              <Tab key={tab.id} id={tab.id} className={styles.segTab}>
-                {`${tab.label} ${byStatus[tab.id]}`}
-              </Tab>
-            ))}
-          </TabList>
-          <ToggleButtonGroup
-            className={styles.chips}
-            aria-label="קטגוריה"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[type]}
-            onSelectionChange={(keys) => onTypeChange(chooseFirst(['all', ...REPORT_TYPES], keys, 'all'))}
-          >
-            <ToggleButton id="all" className={styles.chip}>
-              הכל
-            </ToggleButton>
-            {REPORT_TYPES.map((t) => (
-              <ToggleButton key={t} id={t} className={styles.chip}>
-                {`${REPORT_TYPE_LABELS[t]} ${byType[t]}`}
+        {/* With no report there is nothing to filter: the filters would only show zeros. */}
+        {all.length > 0 && (
+          <div className={styles.filters}>
+            <TabList className={styles.seg} aria-label="סטטוס">
+              {STATUS_TABS.map((tab) => (
+                <Tab key={tab.id} id={tab.id} className={styles.segTab}>
+                  {`${tab.label} ${byStatus[tab.id]}`}
+                </Tab>
+              ))}
+            </TabList>
+            <ToggleButtonGroup
+              className={styles.chips}
+              aria-label="קטגוריה"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={[type]}
+              onSelectionChange={(keys) => onTypeChange(chooseFirst(['all', ...REPORT_TYPES], keys, 'all'))}
+            >
+              <ToggleButton id="all" className={styles.chip}>
+                הכל
               </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </div>
+              {REPORT_TYPES.map((t) => (
+                <ToggleButton key={t} id={t} className={styles.chip}>
+                  {`${REPORT_TYPE_LABELS[t]} ${byType[t]}`}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </div>
+        )}
         {STATUS_TABS.map((tab) => (
           <TabPanel key={tab.id} id={tab.id} className={styles.rows}>
             {rows}
