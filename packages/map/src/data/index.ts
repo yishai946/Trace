@@ -1,6 +1,7 @@
 import { formatCallsign } from '@trace/domain';
-import type { LngLat, Polygon } from '@trace/geo';
+import { areaSquareMeters, type LngLat, type Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { formatSquareKm } from '../squareKm';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -147,6 +148,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
           id: p.id,
           status: p.status,
           selected: p.selected ?? false,
+          area: formatSquareKm(areaSquareMeters(p.geometry)),
           // Two lines: the name, then the coverage or the state under it.
           label: [
             p.name,

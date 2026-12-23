@@ -2,6 +2,7 @@ import { size } from '@trace/design';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActiveSosBar } from '../../components/ActiveSosBar';
 import { AlertBanners } from '../../components/AlertBanners';
 import { useConnectivityWatch } from '../../connectivity';
 import { TabButton } from '../../components/TabButton';
@@ -29,6 +30,7 @@ export default function MissionLayout() {
     <Tabs style={styles.fill}>
       <TabSlot />
       <AlertBanners />
+      <ActiveSosBar />
       <TabList
         role="navigation"
         aria-label="ניווט ראשי"

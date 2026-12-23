@@ -113,7 +113,8 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       type: 'symbol',
       source: SOURCE.polygons,
       layout: {
-        'text-field': ['get', 'label'],
+        // The area in square kilometers sits above the name and the coverage, in the muted ink.
+        'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
         'text-font': boldFont,
         'text-size': labelSize,
         'text-padding': 4,

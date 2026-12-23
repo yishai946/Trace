@@ -36,11 +36,67 @@ describe('PolygonsPage', () => {
     expect(within(rows()[0] as HTMLElement).getByText('לא משובץ')).toBeTruthy();
   });
 
-  it('jumps to the polygon on the map', () => {
+  it('opens the polygon on the map from a click on its row or its name, with no "show on map" button', () => {
     const onOpen = vi.fn();
     render(<PolygonsPage {...props({ onOpen })} />);
-    fireEvent.click(within(rows()[1] as HTMLElement).getByRole('button', { name: `הצג במפה: ${polygonB.name}` }));
+    expect(screen.queryByRole('button', { name: /הצג במפה/ })).toBeNull();
+    fireEvent.click(within(rows()[1] as HTMLElement).getByText('אין משובצים'));
     expect(onOpen).toHaveBeenCalledWith(polygonB);
+    fireEvent.click(within(rows()[0] as HTMLElement).getByRole('button', { name: polygonA.name }));
+    expect(onOpen).toHaveBeenLastCalledWith(polygonA);
+  });
+
+  describe('many assigned searchers', () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({
+      ...participants[0]!,
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      name: `מחפש ${i + 1}`,
+      callsign: (i % 99) + 1,
+    }));
+
+    it('shows a count and a searchable, shortened list instead of every chip', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ polygons: [polygonA], participants: many, onOpen })} />);
+      const row = within(rows()[0] as HTMLElement);
+      expect(row.queryAllByRole('listitem')).toHaveLength(0);
+      fireEvent.click(row.getByRole('button', { name: /300 משובצים ב/ }));
+      expect(onOpen).not.toHaveBeenCalled();
+
+      const list = screen.getByRole('list', { name: `משובצים ב${polygonA.name}` });
+      expect(within(list).getAllByRole('listitem').length).toBeLessThanOrEqual(50);
+      expect(screen.getByText(/ועוד 250/)).toBeTruthy();
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }), { target: { value: 'מחפש 207' } });
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+      expect(within(list).getByText('מחפש 207')).toBeTruthy();
+    });
+
+    it('keeps chips up to six, and counts searching ones in their own words', () => {
+      const six = many.slice(0, 6);
+      const { rerender } = render(<PolygonsPage {...props({ polygons: [polygonA], participants: six })} />);
+      expect(within(rows()[0] as HTMLElement).queryByRole('button', { name: /משובצים ב/ })).toBeNull();
+      rerender(<PolygonsPage {...props({ polygons: [polygonA], participants: many.slice(0, 7) })} />);
+      expect(within(rows()[0] as HTMLElement).getByRole('button', { name: /7 משובצים ב/ })).toBeTruthy();
+      expect(within(rows()[0] as HTMLElement).getByRole('button', { name: /7 מחפשים עכשיו ב/ }).textContent).toBe(
+        '7 מחפשים',
+      );
+    });
+
+    it('does not open the polygon from a click inside the list', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ polygons: [polygonA], participants: many, onOpen })} />);
+      fireEvent.click(within(rows()[0] as HTMLElement).getByRole('button', { name: /300 משובצים ב/ }));
+      fireEvent.click(screen.getByText('מחפש 1'));
+      fireEvent.click(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }));
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('says so when nobody matches', () => {
+      render(<PolygonsPage {...props({ polygons: [polygonA], participants: many })} />);
+      fireEvent.click(within(rows()[0] as HTMLElement).getByRole('button', { name: /300 משובצים ב/ }));
+      fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש משובצים' }), { target: { value: 'אין כזה' } });
+      expect(screen.getByText('לא נמצאו משובצים')).toBeTruthy();
+    });
   });
 
   it('says when there are no polygons', () => {
@@ -83,11 +139,14 @@ describe('PolygonsPage', () => {
       expect(within(idle).getByText('אין משובצים')).toBeTruthy();
     });
 
-    it('jumps to the polygon on the map', () => {
+    it('opens the polygon on the map from a tap on its card, with no "show on map" button', () => {
       const onOpen = vi.fn();
       render(<PolygonsPage {...props({ phone: true, onOpen })} />);
-      fireEvent.click(within(cards()[1] as HTMLElement).getByRole('button', { name: `הצג במפה: ${polygonB.name}` }));
+      expect(screen.queryByRole('button', { name: /הצג במפה/ })).toBeNull();
+      fireEvent.click(within(cards()[1] as HTMLElement).getByText('אין משובצים'));
       expect(onOpen).toHaveBeenCalledWith(polygonB);
+      fireEvent.click(within(cards()[0] as HTMLElement).getByRole('button', { name: polygonA.name }));
+      expect(onOpen).toHaveBeenLastCalledWith(polygonA);
     });
 
     it('says when there are none, and while loading', () => {

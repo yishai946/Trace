@@ -62,6 +62,21 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(order.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
+    const c = themes[themeId].color;
+    const label = style.layers.find((l) => l.id === 'mission-polygon-label') as SymbolLayerSpecification | undefined;
+    expect(label?.layout?.['text-field']).toEqual([
+      'format',
+      ['get', 'area'],
+      { 'text-color': c.inkMuted },
+      '\n',
+      {},
+      ['get', 'label'],
+      {},
+    ]);
+    expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
+  });
+
   it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);
