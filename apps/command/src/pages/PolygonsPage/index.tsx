@@ -40,13 +40,13 @@ export function PolygonsPage({
       <div className={styles.section}>
         <h1 className={styles.title}>אזורי חיפוש</h1>
         {rows && <span className={styles.meta}>{rows.length} אזורים</span>}
+      </div>
+      <div className={styles.body}>
         {actionError && (
           <p role="alert" className={styles.error}>
             {actionError}
           </p>
         )}
-      </div>
-      <div className={styles.body}>
         <ListState
           items={rows}
           loadFailed={loadFailed}

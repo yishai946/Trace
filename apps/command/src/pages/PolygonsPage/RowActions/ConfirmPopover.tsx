@@ -33,12 +33,11 @@ export function ConfirmPopover({ label, title, icon, className, disabled, confir
             <>
               {children}
               <div className={styles.buttons}>
-                <Button size="sm" onPress={close} autoFocus>
+                <Button onPress={close} autoFocus>
                   {confirm ? 'בטל' : 'סגור'}
                 </Button>
                 {confirm && (
                   <Button
-                    size="sm"
                     variant={confirm.variant}
                     isDisabled={disabled}
                     onPress={() => {
