@@ -5,7 +5,7 @@ import {
   SEARCHER_PROFILE_NOTE_MAX,
 } from '@trace/domain';
 import type { SearcherFieldProfile } from '@trace/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TextField } from '../TextField';
 
 type Texts = Pick<SearcherFieldProfile, 'organization' | 'links' | 'note'>;
@@ -16,14 +16,18 @@ export interface ProfileTextsProps {
   onSave: (texts: Texts) => void;
 }
 
-const LINK_ERROR = 'קישור צריך להתחיל ב-https://';
+const LINK_ERROR = 'קישור לא תקין: כתובת מלאה שמתחילה ב-https://';
+
+/** How long after the last letter a text is saved, so leaving the screen mid-typing keeps it. */
+const SAVE_AFTER_MS = 800;
 
 const padLinks = (links: readonly string[]) =>
   Array.from({ length: SEARCHER_PROFILE_LINKS_MAX }, (_, i) => links[i] ?? '');
 
 /**
  * The free-text part of the profile (UC-F18): organization, up to three links and a note. A field is saved when the
- * searcher leaves it, not on every letter. A link that is not https stays in its field with an error and is not saved.
+ * searcher stops typing for a moment or leaves it, not on every letter. A link that is not https stays in its field
+ * with an error and is not saved; the same link twice is kept once.
  */
 export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
   const [organization, setOrganization] = useState(profile.organization ?? '');
@@ -36,7 +40,7 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
     setLinkErrors(filled.map((link) => (link && !isProfileLink(link) ? LINK_ERROR : null)));
     const next: Texts = {
       organization: organization.trim() || null,
-      links: filled.filter((link) => link && isProfileLink(link)),
+      links: [...new Set(filled.filter((link) => link && isProfileLink(link)))],
       note: note.trim() || null,
     };
     const unchanged =
@@ -46,12 +50,31 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
     if (!unchanged) onSave(next);
   };
 
+  // The newest `save`, for the timer and for leaving the screen.
+  const latest = useRef(save);
+  useEffect(() => {
+    latest.current = save;
+  });
+  const typed = useRef(false);
+  useEffect(() => {
+    if (!typed.current) return;
+    const timer = setTimeout(() => latest.current(), SAVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [organization, links, note]);
+  useEffect(() => () => void (typed.current && latest.current()), []);
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      typed.current = true;
+      set(value);
+    };
+
   return (
     <>
       <TextField
         label="ארגון / יחידה"
         value={organization}
-        onChangeText={setOrganization}
+        onChangeText={edit(setOrganization)}
         onBlur={save}
         maxLength={SEARCHER_ORGANIZATION_MAX}
       />
@@ -60,7 +83,7 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
           key={i}
           label={`קישור ${i + 1}`}
           value={link}
-          onChangeText={(text) => setLinks((all) => all.map((old, j) => (j === i ? text : old)))}
+          onChangeText={edit((text: string) => setLinks((all) => all.map((old, j) => (j === i ? text : old))))}
           onBlur={save}
           error={linkErrors[i]}
           ltr
@@ -73,7 +96,7 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
       <TextField
         label="הערה"
         value={note}
-        onChangeText={setNote}
+        onChangeText={edit(setNote)}
         onBlur={save}
         multiline
         maxLength={SEARCHER_PROFILE_NOTE_MAX}

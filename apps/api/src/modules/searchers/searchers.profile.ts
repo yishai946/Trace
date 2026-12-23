@@ -1,6 +1,6 @@
 import { isSearcherProfileEmpty } from '@trace/domain';
 import type { SaveSearcherFieldProfileBody, SearcherFieldProfile } from '@trace/schemas';
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { participations, searcherProfiles } from '../../db/schema';
 import { findParticipant, type ParticipantReadDeps } from '../participants/participants.read';
@@ -52,14 +52,14 @@ export async function getFieldProfile(db: Db, searcherId: string): Promise<Searc
 }
 
 /**
- * Pushes the searcher's new profile to the commander of every mission they take part in, so the searcher pool shows
- * it without a refresh (UC-F18 step 5). The event goes to the commander and the searcher only (decision 32).
+ * Pushes the searcher's new profile to the commander of every mission they take part in now, so the searcher pool
+ * shows it without a refresh (UC-F18 step 5). After a participation ended, its commander sees the change on the next read. The event goes to the commander and the searcher only (decision 32).
  */
 async function publishProfileChange(deps: ParticipantReadDeps & Pick<ServiceDeps, 'realtime'>, searcherId: string) {
   const rows = await deps.db
     .select({ id: participations.id, missionId: participations.missionId })
     .from(participations)
-    .where(eq(participations.searcherId, searcherId));
+    .where(and(eq(participations.searcherId, searcherId), ne(participations.status, 'ended')));
   for (const { id, missionId } of rows) {
     const participant = await findParticipant(deps, missionId, id);
     if (participant) deps.realtime.publish({ type: 'participant.updated', missionId, participant });

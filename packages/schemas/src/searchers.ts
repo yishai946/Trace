@@ -65,6 +65,7 @@ export const SaveSearcherFieldProfileBody = z
     links: z
       .array(z.string().trim().refine(isProfileLink, 'Only https links are allowed'))
       .max(SEARCHER_PROFILE_LINKS_MAX)
+      .refine((links) => new Set(links).size === links.length, 'A link appears twice')
       .default([]),
     note: optionalText(SEARCHER_PROFILE_NOTE_MAX).default(null),
   })

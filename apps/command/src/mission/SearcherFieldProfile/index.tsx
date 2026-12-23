@@ -33,8 +33,8 @@ function factsOf(profile: Profile): { term: string; value: ReactNode; wide?: boo
       // Shown as links and never fetched by Trace (UC-F18); a new tab, with no opener and no referrer.
       value: (
         <ul className={styles.links}>
-          {profile.links.map((link) => (
-            <li key={link}>
+          {profile.links.map((link, i) => (
+            <li key={i}>
               <a href={link} target="_blank" rel="noopener noreferrer" dir="ltr">
                 {link}
               </a>

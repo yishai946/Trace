@@ -1,4 +1,4 @@
-import { radius, size, spacing, typography } from '@trace/design';
+import { radius, size, spacing, stroke, typography } from '@trace/design';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
@@ -65,7 +65,7 @@ export function ChoiceList<T extends string>({
                   single && styles.round,
                   checked
                     ? { backgroundColor: color.accent, borderColor: color.accent }
-                    : { borderColor: color.borderStrong },
+                    : { borderColor: color.inkMuted },
                 ]}
               >
                 {checked ? <Icon name="check" size={size.checkIcon} color={color.onPrimary} /> : null}
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     height: size.checkbox,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: stroke.strokeField,
     borderRadius: radius.radiusSm,
   },
   round: { borderRadius: size.checkbox / 2 },

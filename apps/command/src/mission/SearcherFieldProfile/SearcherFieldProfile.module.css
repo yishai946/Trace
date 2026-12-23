@@ -8,8 +8,7 @@
 .title {
   margin: 0;
   margin-block-end: var(--space-5);
-  color: var(--ink-muted);
-  font: var(--text-caption);
+  font: var(--text-body-strong);
 }
 
 .facts {

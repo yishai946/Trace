@@ -118,11 +118,11 @@ describe('ProfileScreen (UC-F18)', () => {
     const link = screen.getByLabelText('קישור 1');
     fireEvent.change(link, { target: { value: 'http://example.org' } });
     fireEvent.blur(link);
-    expect(await screen.findByText('קישור צריך להתחיל ב-https://')).toBeTruthy();
+    expect(await screen.findByText('קישור לא תקין: כתובת מלאה שמתחילה ב-https://')).toBeTruthy();
     fireEvent.change(link, { target: { value: 'https://example.org' } });
     fireEvent.blur(link);
     await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ links: ['https://example.org'] }));
-    expect(screen.queryByText('קישור צריך להתחיל ב-https://')).toBeNull();
+    expect(screen.queryByText('קישור לא תקין: כתובת מלאה שמתחילה ב-https://')).toBeNull();
   });
 
   it('deletes every field after asking once more', async () => {
@@ -139,5 +139,22 @@ describe('ProfileScreen (UC-F18)', () => {
     const fitness = within(screen.getByRole('radiogroup', { name: 'כושר גופני' }));
     await waitFor(() => expect(fitness.getByRole('radio', { name: 'לא צוין' })).toBeChecked());
     expect(screen.getByLabelText('הערה')).toHaveValue('');
+  });
+
+  it('saves a text a moment after the last letter, without leaving the field', async () => {
+    show();
+    fireEvent.change(await screen.findByLabelText('הערה'), { target: { value: 'מכיר את השטח' } });
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ note: 'מכיר את השטח' }));
+  });
+
+  it('offers no form while the profile cannot be known, so nothing overwrites it', async () => {
+    server.online = false;
+    show();
+    expect(await screen.findByText('אין חיבור, ולכן הפרופיל לא נטען. אפשר לנסות שוב כשתהיה קליטה.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    server.online = true;
+    fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
+    expect(await screen.findByRole('checkbox', { name: 'ניווט' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'מחק את הפרופיל' })).toBeNull();
   });
 });

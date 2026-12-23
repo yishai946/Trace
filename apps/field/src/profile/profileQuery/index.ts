@@ -24,7 +24,7 @@ export const profileKeys = {
 
 /**
  * The profile to show: a change not sent yet wins, then the server's, then the copy on the phone when the server
- * cannot be reached. Empty when nothing is known yet.
+ * cannot be reached. Fails when the server cannot be reached and the phone has no copy.
  */
 export async function readProfile(token: string | null, signal: AbortSignal): Promise<SearcherFieldProfile> {
   const saved = await loadSavedProfile();
@@ -34,8 +34,10 @@ export async function readProfile(token: string | null, signal: AbortSignal): Pr
     const server = await getFieldProfile(token, signal);
     await saveProfileCopy(server);
     return server;
-  } catch {
-    return saved.profile ?? EMPTY_PROFILE;
+  } catch (error) {
+    // Without a copy the phone does not know the profile: an empty form would overwrite it on the next save.
+    if (saved.profile) return saved.profile;
+    throw error;
   }
 }
 

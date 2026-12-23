@@ -40,5 +40,5 @@ export function useFieldProfile() {
 
   const remove = useCallback(() => record(EMPTY_PROFILE, { action: 'delete' }), [record]);
 
-  return { profile: query.data, save, remove };
+  return { profile: query.data, failed: query.isError, retry: query.refetch, save, remove };
 }

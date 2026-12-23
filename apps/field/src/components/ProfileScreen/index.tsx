@@ -8,11 +8,13 @@ import {
   SEARCHER_SKILL_LABELS,
   SEARCHER_SKILLS,
 } from '@trace/domain';
+import { isSearcherProfileEmpty } from '@trace/domain';
 import type { SearcherFieldProfile } from '@trace/schemas';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { useFieldProfile } from '../../profile/useFieldProfile';
 import { useTheme } from '../../theme';
+import { Button } from '../Button';
 import { ChoiceList } from '../ChoiceList';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
@@ -33,9 +35,21 @@ const equipmentOptions = optionsOf(SEARCHER_EQUIPMENT, SEARCHER_EQUIPMENT_LABELS
  */
 export function ProfileScreen() {
   const { color } = useTheme().theme;
-  const { profile, save, remove } = useFieldProfile();
+  const { profile, failed, retry, save, remove } = useFieldProfile();
   // A new form after a deletion, so the text fields start empty.
   const [generation, setGeneration] = useState(0);
+
+  if (!profile && failed) {
+    // Nothing on the phone and no connection: an empty form would replace the profile on the server.
+    return (
+      <Screen title="הפרופיל שלי">
+        <Notice icon="wifiOff" tone="warn" live>
+          אין חיבור, ולכן הפרופיל לא נטען. אפשר לנסות שוב כשתהיה קליטה.
+        </Notice>
+        <Button label="נסה שוב" onPress={() => void retry()} />
+      </Screen>
+    );
+  }
 
   if (!profile) {
     return (
@@ -79,12 +93,14 @@ export function ProfileScreen() {
         onChange={(equipment) => change({ equipment })}
       />
       <ProfileTexts key={generation} profile={profile} onSave={change} />
-      <DeleteProfile
-        onDelete={() => {
-          setGeneration((n) => n + 1);
-          void remove();
-        }}
-      />
+      {isSearcherProfileEmpty(profile) ? null : (
+        <DeleteProfile
+          onDelete={() => {
+            setGeneration((n) => n + 1);
+            void remove();
+          }}
+        />
+      )}
     </Screen>
   );
 }

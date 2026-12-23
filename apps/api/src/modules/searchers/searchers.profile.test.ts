@@ -100,6 +100,7 @@ describe('searcher profile (UC-F18)', () => {
       { links: ['http://example.org'] },
       { links: ['javascript:alert(1)'] },
       { links: ['https://a.org', 'https://b.org', 'https://c.org', 'https://d.org'] },
+      { links: ['https://a.org', 'https://a.org'] },
       { skills: ['flying'] },
       { equipment: ['gps', 'gps'] },
       { fitness: 'extreme' },
@@ -157,7 +158,15 @@ describe('searcher profile (UC-F18)', () => {
       participant: { id: participantId, fieldProfile: { fitness: 'high' } },
     });
 
+    await addParticipant(ctx.db, {
+      missionId: (await createMission(commander)).id,
+      callsign: 4,
+      searcherId: user.searcherId,
+      status: 'ended',
+    });
+    published = [];
     await searcher({ method: 'DELETE', url: URL });
+    expect(published.filter((event) => event.type === 'participant.updated')).toHaveLength(1);
     const deleted = published.filter((event) => event.type === 'participant.updated').at(-1);
     expect(deleted).toMatchObject({ participant: { id: participantId, fieldProfile: null } });
     const cleared = ParticipantList.parse(
