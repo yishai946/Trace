@@ -24,11 +24,8 @@ const MESSAGE_TITLES = {
   normal: 'הודעה חדשה מהמנהל',
 };
 
-/** The alert for a change of the boundary of the searcher's own polygon; coverage and name saves are not news. */
-function boundaryAlert(polygon: MissionPolygon, ctx: AlertContext): FieldAlert | null {
-  if (polygon.id !== ctx.ownPolygonId) return null;
-  const before = ctx.cachedPolygons?.find((p) => p.id === polygon.id);
-  if (!before || JSON.stringify(before.geometry) === JSON.stringify(polygon.geometry)) return null;
+/** What is said when the boundary of the searcher's own polygon changed, in an alert or a notification. */
+export function boundaryNews(polygon: MissionPolygon): FieldAlert {
   return {
     id: `boundary-${polygon.id}`,
     kind: 'boundary',
@@ -36,6 +33,14 @@ function boundaryAlert(polygon: MissionPolygon, ctx: AlertContext): FieldAlert |
     text: `הגבול של פוליגון ${polygon.name} השתנה. בדקו את האזור במפה.`,
     href: routes.map,
   };
+}
+
+/** The alert for a change of the boundary of the searcher's own polygon; coverage and name saves are not news. */
+function boundaryAlert(polygon: MissionPolygon, ctx: AlertContext): FieldAlert | null {
+  if (polygon.id !== ctx.ownPolygonId) return null;
+  const before = ctx.cachedPolygons?.find((p) => p.id === polygon.id);
+  if (!before || JSON.stringify(before.geometry) === JSON.stringify(polygon.geometry)) return null;
+  return boundaryNews(polygon);
 }
 
 /**

@@ -42,30 +42,31 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
         >
           {title}
         </Text>
-        {action}
+        {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
+        {action ? <View>{action}</View> : null}
         {tabbed ? <NotificationBell /> : null}
       </View>
       {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        {scroll ? (
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[styles.content, !footer && { paddingBottom: spacing.space7 + bottom }]}
-          >
-            {children}
-          </ScrollView>
-        ) : (
-          <View style={styles.fill}>{children}</View>
-        )}
-        {footer ? (
-          <View
-            testID="screen-footer"
-            style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
-          >
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
+      {/* Without a footer the content ends above the home indicator, so nothing scrolls under the gesture bar. */}
+      <View testID="screen-body" style={[styles.fill, !footer && { paddingBottom: bottom }]}>
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          {scroll ? (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={styles.fill}>{children}</View>
+          )}
+          {footer ? (
+            <View
+              testID="screen-footer"
+              style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
+            >
+              {footer}
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
