@@ -37,6 +37,7 @@ export const CATEGORY_OF: Record<TimelineEventType, TimelineCategory> = {
   'message.sent': 'messages',
   'polygon.renamed': 'mission',
   'report.submitted': 'reports',
+  'sighting.added': 'reports',
   'sos.activated': 'sos',
   'sos.closed': 'sos',
   'coverage.threshold_reached': 'coverage',

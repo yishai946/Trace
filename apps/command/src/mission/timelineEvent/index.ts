@@ -4,6 +4,7 @@ import { dateTimeLabel } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
+import { sightingSegments } from './sighting';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
 export { recentChanges } from './recentChanges';
@@ -203,7 +204,8 @@ const describeRest = (
     | EventOf<'gps.lost_escalated'>
     | EventOf<'contact.no_updates'>
     | EventOf<'search.started'>
-    | EventOf<'report.submitted'>,
+    | EventOf<'report.submitted'>
+    | EventOf<'sighting.added'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -211,6 +213,8 @@ const describeRest = (
       return segmented('חיפוש', bySearcher(event, `התחיל חיפוש ב${label}`));
     case 'report.submitted':
       return segmented('דיווח', reportSegments(event, label));
+    case 'sighting.added':
+      return segmented('תצפית', sightingSegments(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);

@@ -67,6 +67,7 @@ export const sightingRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, de
         missionId,
         reportedBy: actor.userId,
         searcherId: actor.role === 'searcher' ? actor.searcherId : null,
+        actor,
       });
       return reply.status(created ? 201 : 200).send(sighting);
     },

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."timeline_event_type" ADD VALUE 'sighting.added' BEFORE 'coverage.threshold_reached';

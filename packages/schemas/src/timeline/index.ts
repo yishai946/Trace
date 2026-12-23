@@ -1,6 +1,7 @@
 import { MISSION_DETAIL_FIELDS, MISSION_STOP_REASONS, TIMELINE_EVENT_TYPES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
+import { SightingSource } from '../sightings';
 
 const callsign = z.number().int().min(0).max(99);
 
@@ -20,7 +21,7 @@ export const TimelineActor = z
 /** What the event affected, with its name at the time (polygons are renamed and deleted; history keeps the old name). */
 export const TimelineSubject = z
   .object({
-    kind: z.enum(['mission', 'lkp', 'polygon', 'participant', 'report', 'sos', 'message']),
+    kind: z.enum(['mission', 'lkp', 'polygon', 'participant', 'report', 'sighting', 'sos', 'message']),
     id: z.uuid(),
     label: z.string().nullable(),
     /** The searcher's callsign when the subject is a participant. */
@@ -128,6 +129,11 @@ export const TimelineEvent = z
     }),
     /** Subject: the report (label = its summary). Actor: a searcher or the commander. */
     z.object({ ...base, type: z.literal('report.submitted'), details: empty }),
+    /**
+     * Subject: the sighting. Actor: a searcher (UC-F10) or the commander (UC-C04). `source`: the reporter saw it
+     * themselves or a witness did. The sighting itself shows on the map, in the sightings list and in the details.
+     */
+    z.object({ ...base, type: z.literal('sighting.added'), details: z.object({ source: SightingSource }) }),
     /** Subject: the polygon. Actor: the system. The thresholds are fixed in the MVP (decision 55). */
     z.object({
       ...base,

@@ -22,6 +22,7 @@ export const TIMELINE_EVENT_TYPES = [
   'participant.ended',
   'message.sent',
   'report.submitted',
+  'sighting.added',
   'coverage.threshold_reached',
   'contact.lost',
   'contact.restored',
