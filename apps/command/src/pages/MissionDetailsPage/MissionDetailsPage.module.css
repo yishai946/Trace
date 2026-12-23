@@ -1,175 +1,92 @@
-/* The details and the column beside them sit in the page beside the navigation, as every page does (wireframe Cd05). */
+/* The approved proposal ("פרטי מסע ונעדר: ניתוח והצעה"): the main column (head, then cards that scroll) and the side panel. */
 .details {
   display: flex;
   flex: 1;
-  gap: var(--space-6);
+  gap: var(--space-7);
   min-width: 0;
   min-height: 0;
 }
 
-.panel {
+.main {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--space-6);
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
 }
 
-.side {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: var(--panel-end-w);
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.side > * {
-  flex-shrink: 0;
-}
-
+/* The head sits on the page ground, not in a card. */
 .head {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
-  padding-block: var(--space-5);
-  padding-inline: var(--space-7);
-  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--space-6);
+}
+
+.headText {
+  flex: 1 1 calc(var(--panel-end-w) * 1.5);
+  min-width: 0;
 }
 
 .title {
-  flex: 1;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
   margin: 0;
   font: var(--text-title);
 }
 
-/* The form is a column of a readable width, at the start of the panel, not the full width of the page (Cd05). */
-.scroll {
-  --content-w: calc(var(--panel-end-w) * 2.2);
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-7);
-  min-height: 0;
-  padding: var(--space-7);
-  overflow-y: auto;
-}
-
-/* Trace Console .tc-dl in four columns on a sunken card (Cd05). */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-6);
-  margin: 0;
-  padding-block: var(--space-5);
-  padding-inline: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-sunken);
-}
-
-.facts dt {
+.explain {
+  margin: var(--space-2) 0 0;
   color: var(--ink-muted);
-  font: var(--text-caption);
+  font: var(--text-meta);
 }
 
-.facts dd {
-  margin: 0;
+.headActions {
+  display: flex;
+  gap: var(--space-4);
 }
 
-.num {
-  font-variant-numeric: tabular-nums;
+.save {
+  min-width: calc(var(--control-h) * 4);
 }
 
-/* The status in a word, with a dot in its state colour (the dot is allowed next to the mission's state). */
-.state {
+.save svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.hidden {
+  /* Empty, but kept in the page so a screen reader announces the text when it appears. */
+  position: absolute;
+  inline-size: 0;
+  overflow: hidden;
+}
+
+/* Trace Console Badge, accent: something to act on. */
+.unsaved {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  height: var(--badge-h);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--accent);
+  font: var(--text-caption);
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.stateDot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-sm);
-  background-color: var(--ink-faint);
-}
-
-.state[data-tone='ok'] .stateDot {
-  background-color: var(--success);
-}
-
-.state[data-tone='warn'] .stateDot {
-  background-color: var(--warning);
-}
-
-.scroll > * {
-  width: 100%;
-  max-width: var(--content-w);
-  margin-inline: auto;
-}
-
-.person {
+.notices {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  min-width: 0;
-  margin-block: 0;
-  padding: 0;
-  border: 0;
-}
-
-.sectionTitle {
-  margin-bottom: var(--space-5);
-  padding: 0;
-  font: var(--text-title);
-}
-
-/* The photo is a column of its own beside the person's fields, as in the proposal, not a small square apart from them. */
-.personGrid {
-  display: grid;
-  grid-template-columns: calc(var(--control-h) * 4) minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: stretch;
-}
-
-.personFields {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-/* Age, date and time sit in one row. */
-.ageTime {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-6);
-}
-
-.age {
   flex: none;
-  width: calc(var(--control-h) * 2);
-}
-
-.footer {
-  display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-block: var(--space-5);
-  padding-inline: var(--space-7);
-  border-top: 1px solid var(--border-subtle);
 }
 
-.meta {
+.notice {
   margin: 0;
   color: var(--ink-secondary);
   font: var(--text-meta);
@@ -185,11 +102,249 @@
   font: var(--text-meta);
 }
 
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  padding-bottom: var(--space-2);
+  overflow-y: auto;
+}
+
+.scroll > * {
+  flex: none;
+}
+
+/* Every block of the page is a Trace Console panel: surface, border, radius-xl, shadow-panel. */
+.facts,
+.person,
+.notify {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+/* The summary in one compact card: four cells, each label right above its value. */
+.facts {
+  padding-block: var(--space-6);
+}
+
+.factsList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.factsList > div {
+  min-width: 0;
+  padding-inline: var(--space-7);
+}
+
+.factsList > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.factsList dt {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.factsList dd {
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  font: var(--text-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The state in a word, with a dot, in its state colour. */
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stateDot {
+  flex: none;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--radius-sm);
+  background-color: currentcolor;
+}
+
+.state[data-tone='ok'] {
+  color: var(--success);
+}
+
+.state[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.state[data-tone='ended'] {
+  color: var(--ink-secondary);
+}
+
+.cardTitle {
+  margin: 0;
+  font: var(--text-title);
+}
+
+/* "פרטי הנעדר": the fields and, beside them, the photo column. */
+.person {
+  display: flex;
+  gap: calc(var(--space-7) * 2);
+  padding: var(--space-7);
+}
+
+.personFields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-7);
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7);
+}
+
+/* Age, date and time: each takes the width of its content (about 84, 150 and 96px), not the row's. */
+.when {
+  --date-w: calc(var(--fact-label-w) * 1.5 + var(--space-3));
+  --time-w: var(--fact-label-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.whenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.age {
+  flex: none;
+  width: calc(var(--fact-label-w) - var(--space-6));
+}
+
+.photoColumn {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: calc(var(--control-h) * 6);
+}
+
+.photoFrame {
+  display: flex;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--chip);
+}
+
+.photoTrigger {
+  display: flex;
+  flex: 1;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoEmpty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.photoHint {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+/* "עדכן את המחפשים בשטח": a row of its own under the form; the sentence under the title says what saving does. */
+.notify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-7);
+}
+
+.notifyCheck {
+  min-width: 0;
+}
+
+.notifyTitle {
+  font: var(--text-body-strong);
+}
+
+.notifyHint {
+  grid-column: 1;
+  margin: 0;
+  /* Under the title, past the checkbox and its gap. */
+  padding-inline-start: calc(var(--checkbox) + var(--space-4));
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.syncBadge {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-h);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--ink-secondary);
+  font: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The side panel: its cards take its width; it scrolls only when the window is too short for all of them. */
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: calc(var(--panel-start-w) + var(--space-6) * 2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Doubled class: the cards set their own widths, and this must win whatever order the styles load in. */
+.details .side > * {
+  flex-shrink: 0;
+  width: 100%;
+}
+
 .changes {
   display: flex;
   flex: 1;
   flex-direction: column;
-  /* The title and a few rows stay readable; the column scrolls when the viewport is shorter. */
+  /* It takes what the side panel has left, so its newest rows are in view without scrolling; the list scrolls inside. */
   min-height: calc(var(--control-h) * 5);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -294,50 +449,14 @@
   margin: 0;
 }
 
-.hidden {
-  /* Empty, but kept in the page so a screen reader announces the text when it appears. */
-  position: absolute;
-  inline-size: 0;
-  overflow: hidden;
-}
-
-.unsaved {
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  background-color: var(--chip);
-  color: var(--accent);
-  font: var(--text-caption);
-  font-weight: 600;
-  line-height: var(--badge-h);
-  white-space: nowrap;
-}
-
-/* "Update the searchers" is a row of its own under the form, with what each choice does. */
-.notify {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-block: var(--space-5);
-  padding-inline: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-sunken);
-}
-
-.notifyHint {
-  margin: 0;
-  color: var(--ink-secondary);
-  font: var(--text-meta);
-}
-
-/* A narrow window: the column beside the details goes under them and the page scrolls, so nothing is hidden. */
+/* A narrow window: the side panel goes under the details and the page scrolls, so nothing is hidden. */
 @media (width <= 1100px) {
   .details {
     flex-direction: column;
     overflow-y: auto;
   }
 
-  .panel {
+  .main {
     flex: none;
   }
 
@@ -353,38 +472,56 @@
     overflow-y: visible;
   }
 
-  .side > section,
-  .side > div {
-    flex: 1 1 var(--panel-end-w);
+  .details .side > * {
+    flex: 1 1 var(--panel-start-w);
     width: auto;
     max-width: none;
   }
 
-  .facts {
+  .factsList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-6);
+  }
+
+  .factsList > div:nth-child(3) {
+    border-inline-start: 0;
   }
 }
 
-/* Phone width: one column, and the head wraps its actions under the title. */
+/* Phone width: one column; the head wraps its actions under the title, the photo goes under the fields (Cm05). */
 @media (width <= 768px) {
-  .head {
-    flex-wrap: wrap;
-    padding-inline: var(--space-6);
-  }
-
-  .title {
+  .headActions {
     flex: 1 0 100%;
   }
 
-  .scroll {
-    padding: var(--space-6);
+  .headActions > * {
+    flex: 1;
   }
 
-  .personGrid {
+  .person {
+    flex-direction: column;
+    gap: var(--space-7);
+  }
+
+  .photoColumn {
+    width: auto;
+  }
+
+  .photoFrame {
+    width: calc(var(--control-h) * 5);
+  }
+
+  .pair {
     grid-template-columns: 1fr;
   }
 
-  .facts {
-    grid-template-columns: 1fr;
+  .notify {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .syncBadge {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
   }
 }
