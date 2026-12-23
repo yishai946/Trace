@@ -15,6 +15,7 @@
     "db:reset": "tsx src/scripts/reset.ts",
     "auth:create-commander": "tsx src/scripts/create-commander.ts",
     "terrain:import": "tsx src/scripts/terrain/index.ts",
+    "terrain:import-raster": "tsx src/scripts/terrain/raster.ts",
     "simulate": "tsx src/scripts/simulate/index.ts",
     "commander": "tsx src/scripts/commander/index.ts"
   },
@@ -35,6 +36,7 @@
     "expo-server-sdk": "^8.0.0",
     "fastify": "^5.12.7",
     "fastify-type-provider-zod": "^7.0.0",
+    "geotiff": "^3.0.5",
     "pg-boss": "^12.39.0",
     "pino-loki": "^3.0.0",
     "postgres": "^3.4.9",

@@ -7,3 +7,4 @@ export * from './messages';
 export * from './reports';
 export * from './coverage';
 export * from './seen';
+export * from './terrain';
