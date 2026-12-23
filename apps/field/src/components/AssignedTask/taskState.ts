@@ -20,15 +20,19 @@ export function missionStops(taskStatus: string | null, missionPaused: boolean):
 }
 
 /** The heading and stage of the assigned task by its status: Ready, Searching, Paused or Finished (Fm05, Fm06, Fm07). */
-export function taskState(taskStatus: string | null, polygonName: string | undefined): TaskState {
+export function taskState(
+  taskStatus: string | null,
+  polygonName: string | undefined,
+  { offline = false, gpsLost = false }: { offline?: boolean; gpsLost?: boolean } = {},
+): TaskState {
   const suffix = polygonName ? `, ${isolate(polygonName)}` : '';
   if (taskStatus === 'paused') {
     return {
       title: `מושהה${suffix}`,
       tone: 'warn',
       phase: 2,
-      now: 'החיפוש מושהה. מעקב המיקום כבוי עד שתמשיכו.',
-      next: 'חוזרים לחפש, או מסיימים אם סיימתם את האזור.',
+      now: 'החיפוש מושהה. מעקב המיקום כבוי עד לחידוש החיפוש.',
+      next: 'אפשר לחזור לחפש, או לסיים אם האזור נסרק.',
     };
   }
   if (taskStatus === 'finished') {
@@ -39,15 +43,19 @@ export function taskState(taskStatus: string | null, polygonName: string | undef
       title: `בחיפוש${suffix}`,
       tone: 'ok',
       phase: 2,
-      now: 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
-      next: 'מצאת משהו? דווח. צריך הפסקה? השהה.',
+      now: gpsLost
+        ? 'ה-GPS לא זמין, ולכן המסלול לא נרשם. יש להפעיל את שירותי המיקום בטלפון.'
+        : offline
+          ? 'אין חיבור. המסלול נרשם בטלפון ויישלח כשהחיבור יחזור; המנהל רואה את המיקום האחרון שהגיע אליו.'
+          : 'המסלול שלך נרשם והמנהל רואה אותך על המפה.',
+      next: 'מצאתם משהו? אפשר לדווח. צריך הפסקה? אפשר להשהות.',
     };
   }
   return {
     title: `שיבוץ ${polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון'}`,
     tone: 'accent',
     phase: 1,
-    now: 'קיבלת פוליגון. הדרך אליו עוד לא נספרת כחיפוש.',
-    next: 'כשאתה באזור והכול מוכן, לחץ על "התחל חיפוש".',
+    now: 'הוקצה לכם פוליגון. הדרך אליו עוד לא נספרת כחיפוש.',
+    next: 'כשהגעתם לאזור והכול מוכן, אפשר ללחוץ על "התחל חיפוש".',
   };
 }

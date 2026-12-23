@@ -97,6 +97,8 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
         // The phone gets its own mission screen (Cm04). Its mission list and the new-mission screen use the desktop's.
         <PhoneMission
           {...shared}
+          user={user}
+          operational={operational}
           mission={shown}
           missions={missions.data ?? []}
           workspace={workspace}

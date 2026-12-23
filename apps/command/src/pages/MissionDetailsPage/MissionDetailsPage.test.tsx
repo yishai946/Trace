@@ -343,5 +343,10 @@ describe('MissionDetailsPage', () => {
       fireEvent.click(within(region()).getByRole('link', { name: 'ציר זמן' }));
       expect(onOpenTimeline).toHaveBeenCalled();
     });
+
+    it('offers no link to the Timeline where there is no such screen (the phone)', () => {
+      renderPage({ onOpenTimeline: undefined });
+      expect(within(region()).queryByRole('link', { name: 'ציר זמן' })).toBeNull();
+    });
   });
 });

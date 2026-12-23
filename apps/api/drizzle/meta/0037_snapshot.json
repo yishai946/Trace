@@ -1,5 +1,5 @@
 {
-  "id": "1d17cb9c-8ae2-4a7d-a498-adc7b1f987a0",
+  "id": "8c2eaeb9-5d59-4a39-92e4-83028a47cc09",
   "prevId": "041ad862-9695-4d7a-a8de-0407805d45cb",
   "version": "7",
   "dialect": "postgresql",
@@ -2338,6 +2338,91 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.terrain_tiles": {
+      "name": "terrain_tiles",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "terrain_tiles_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "layer": {
+          "name": "layer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tile_key": {
+          "name": "tile_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rast": {
+          "name": "rast",
+          "type": "raster",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "terrain_tiles_layer_key_idx": {
+          "name": "terrain_tiles_layer_key_idx",
+          "columns": [
+            {
+              "expression": "layer",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tile_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "terrain_tiles_extent_idx": {
+          "name": "terrain_tiles_extent_idx",
+          "columns": [
+            {
+              "expression": "ST_ConvexHull(\"rast\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -2423,7 +2508,6 @@
         "participant.ended",
         "message.sent",
         "report.submitted",
-        "sighting.added",
         "coverage.threshold_reached",
         "contact.lost",
         "contact.restored",

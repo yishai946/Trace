@@ -15,7 +15,7 @@ export const AppNotification = z.object({
   /** Stable per event, so the same event arriving twice is one notification. */
   id: z.string(),
   missionId: z.string(),
-  kind: z.enum(['sos', 'located', 'sighting', 'joined']),
+  kind: z.enum(['sos', 'located', 'sighting', 'joined', 'warning']),
   severity: NotificationSeverity,
   title: z.string(),
   detail: z.string(),

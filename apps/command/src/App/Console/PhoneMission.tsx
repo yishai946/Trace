@@ -1,7 +1,7 @@
 import type { ThemeId } from '@trace/design';
 import { canEndMissionLocated, isMissionEnded } from '@trace/domain';
 import type { MapProvider } from '@trace/map';
-import type { Mission, MissionPolygon } from '@trace/schemas';
+import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
@@ -19,6 +19,9 @@ import type { MissionData } from './useMissionData';
 
 interface PhoneMissionProps {
   mission: Mission;
+  user: SessionUser;
+  /** Connected, and the open mission is live. */
+  operational: boolean;
   missions: Mission[];
   data: MissionData;
   nav: ConsoleNav;
@@ -62,6 +65,8 @@ const phoneNotifications = (n: ConsoleNotifications) => ({
 /** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the search areas, Reports, Messages or SOS screen in its place. */
 export function PhoneMission({
   mission,
+  user,
+  operational,
   missions,
   data,
   nav,
@@ -120,6 +125,8 @@ export function PhoneMission({
       notifications={phoneNotifications(notifications)}
       screens={phoneScreens({
         mission,
+        user,
+        operational,
         data,
         nav,
         connection,

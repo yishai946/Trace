@@ -22,8 +22,8 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
   if (missionStops(status, missionPaused)) {
     return (
       <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: color.inkMuted }]}>
-        המנהל השהה את החיפוש. חזרו לנקודת הכינוס והמתינו להודעת חידוש. מעקב המיקום כבוי. בחידוש המסע השיבוץ נשמר ויהיה
-        צורך ללחוץ שוב על 'התחל חיפוש'.
+        המנהל השהה את החיפוש. יש לחזור לנקודת הכינוס ולהמתין להודעת חידוש. מעקב המיקום כבוי. בחידוש המסע השיבוץ נשמר,
+        ויהיה צורך ללחוץ שוב על 'התחל חיפוש'.
       </Text>
     );
   }

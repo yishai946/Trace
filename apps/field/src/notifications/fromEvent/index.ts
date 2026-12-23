@@ -53,7 +53,7 @@ export function participationNotifications(
   const text = {
     assigned: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון חדש',
     moved: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון אחר',
-    resumed: 'לחצו על התחלת חיפוש כדי להמשיך.',
+    resumed: 'יש ללחוץ על התחלת חיפוש כדי להמשיך.',
     ended: 'המנהל סיים את הפעילות שלך במסע.',
   }[notice.kind];
   return [
