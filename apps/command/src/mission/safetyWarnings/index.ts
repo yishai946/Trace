@@ -1,6 +1,7 @@
 import { COVERAGE_ALERT_THRESHOLDS, LOW_BATTERY_PERCENT } from '@trace/domain';
 import type { MissionPolygon, Participant, TimelineEvent } from '@trace/schemas';
 import { outsideSearchers } from '../outsideSearchers';
+import { isSearching } from '../participantStatus';
 
 /** One thing the commander should look at now (UC-S04, UC-S02). */
 export interface SafetyWarning {
@@ -107,10 +108,18 @@ function coverageWarnings({ polygons, missionEnded }: Sources): SafetyWarning[] 
   });
 }
 
-/** Everything to warn about now, most urgent first. A searcher whose activity ended is not warned about. */
+/**
+ * Everything to warn about now, most urgent first. A searcher whose activity ended is not warned about, and the
+ * device warnings (GPS, contact, battery) concern only searchers who are searching: a phone outside a search is idle.
+ */
 export function safetyWarnings(sources: Sources): SafetyWarning[] {
   const active = { ...sources, participants: sources.participants.filter((p) => p.status !== 'ended') };
-  return [outsideWarnings, gpsWarnings, contactWarnings, batteryWarnings, coverageWarnings].flatMap((rule) =>
-    rule(active),
-  );
+  const searching = { ...active, participants: active.participants.filter(isSearching) };
+  return [
+    outsideWarnings(active),
+    gpsWarnings(searching),
+    contactWarnings(searching),
+    batteryWarnings(searching),
+    coverageWarnings(active),
+  ].flat();
 }

@@ -3,7 +3,7 @@ import { Button } from '../../components/Button';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
 import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
-import { statusLabel } from '../participantStatus';
+import { isSearching, statusLabel } from '../participantStatus';
 import { timeLabel } from '../timeLabel';
 import styles from './SearcherPanel.module.css';
 
@@ -32,6 +32,11 @@ const NONE = 'אין עדיין';
 const areaLabel = (squareMeters: number) =>
   squareMeters >= 1000 ? `${(squareMeters / 1000).toFixed(1)} דונם` : `${Math.round(squareMeters)} מ״ר`;
 
+function connectivityOf(searcher: Participant, searching: boolean) {
+  if (!searching) return { text: 'לא בחיפוש', className: undefined };
+  return searcher.offline ? { text: 'לא מקוון', className: styles.warn } : { text: 'מקוון', className: styles.ok };
+}
+
 /**
  * One searcher's details over the map (UC-C10, wireframe Cd09): position, polygon, status, covered area, last update,
  * connectivity and battery (decision 13).
@@ -48,11 +53,13 @@ export function SearcherPanel({
   const labels = panelLabels(historical);
   const [lng, lat] = searcher.position ?? [];
   const updatedAt = searcher.lastUpdateAt ?? searcher.positionAt;
+  const searching = isSearching(searcher);
+  const connectivity = connectivityOf(searcher, searching);
 
   return (
     <section className={styles.panel} aria-label="פרטי מחפש">
       <div className={styles.head}>
-        <CallsignChip callsign={searcher.callsign} state={searcher.offline ? 'offline' : 'normal'} />
+        <CallsignChip callsign={searcher.callsign} state={searching && searcher.offline ? 'offline' : 'normal'} />
         <div className={styles.titles}>
           <h2 className={styles.name}>{searcher.name}</h2>
           <div className={styles.sub}>{statusLabel(searcher)}</div>
@@ -63,7 +70,7 @@ export function SearcherPanel({
           </svg>
         </Button>
       </div>
-      {searcher.gpsUnavailableSince && (
+      {searching && searcher.gpsUnavailableSince && (
         <p className={styles.warning} role="status">
           GPS לא זמין מאז <time dateTime={searcher.gpsUnavailableSince}>{timeLabel(searcher.gpsUnavailableSince)}</time>
         </p>
@@ -108,7 +115,7 @@ export function SearcherPanel({
         </div>
         <div>
           <dt>קישוריות</dt>
-          <dd className={searcher.offline ? styles.warn : styles.ok}>{searcher.offline ? 'לא מקוון' : 'מקוון'}</dd>
+          <dd className={connectivity.className}>{connectivity.text}</dd>
         </div>
         <div>
           <dt>{labels.battery}</dt>
