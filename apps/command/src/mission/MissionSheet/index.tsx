@@ -5,6 +5,7 @@ import { Button as ActionButton } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { choose } from '../../choose';
 import type { OutsideSearcher } from '../outsideSearchers';
+import { isSearching } from '../participantStatus';
 import { ReportRow } from '../ReportRow';
 import { statusCounts } from '../reportView';
 
@@ -66,7 +67,7 @@ export function MissionSheet({
                 <CallsignChip callsign={p.callsign} state={p.status === 'available' ? 'waiting' : 'normal'} />
                 <span className={styles.name}>{p.name}</span>
                 <span className={styles.status}>
-                  {p.gpsUnavailableSince && <span className={styles.warn}>אין GPS</span>}
+                  {isSearching(p) && p.gpsUnavailableSince && <span className={styles.warn}>אין GPS</span>}
                   {out && <span className={styles.warn}>{`מחוץ לגבול, ${out.meters} מ׳`}</span>}
                   <span>{p.status === 'available' ? 'זמין' : 'משובץ'}</span>
                   {polygon && <span>{polygon.name}</span>}

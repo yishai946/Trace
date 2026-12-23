@@ -50,6 +50,14 @@ describe('toMapData', () => {
     expect(state({ offline: true, gpsUnavailableSince: '2026-10-03T12:01:00.000Z' })).toBe('offline');
   });
 
+  it('does not show a searcher who is not searching as offline or without GPS', () => {
+    const [dana] = participants;
+    const state = (change: object) => toMapData({ ...base, participants: [{ ...dana!, ...change }] }).units[0]?.state;
+    const idle = { taskStatus: 'ready', offline: true, gpsUnavailableSince: '2026-10-03T12:01:00.000Z' };
+    expect(state(idle)).toBe('normal');
+    expect(state({ ...idle, taskStatus: 'paused' })).toBe('normal');
+  });
+
   it('marks the selected polygon and hides the one being reshaped', () => {
     const data = toMapData({ ...base, selectedPolygonId: polygonA.id, editingPolygonId: polygonB.id });
     expect(data.polygons.map((p) => [p.name, p.selected])).toEqual([['ואדי צפוני', true]]);
