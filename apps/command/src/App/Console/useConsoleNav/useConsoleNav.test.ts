@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { useConsoleNav } from '.';
 
 describe('useConsoleNav panels', () => {
-  it('opens the rally point, control, details and join code as views of their own, one at a time', () => {
+  it('opens the control, details and join code as views of their own, one at a time', () => {
     const { result } = renderHook(() => useConsoleNav());
-    for (const view of ['rally', 'control', 'details', 'join'] as const) {
+    for (const view of ['control', 'details', 'join'] as const) {
       act(() => result.current.setView(view));
       expect(result.current.view).toBe(view);
       expect(result.current.panel).toBe(view);
@@ -26,7 +26,7 @@ describe('useConsoleNav panels', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.setPanelOpen('join', true));
     expect(result.current.view).toBe('join');
-    act(() => result.current.setPanelOpen('rally', false));
+    act(() => result.current.setPanelOpen('details', false));
     expect(result.current.view).toBe('join');
     act(() => result.current.setPanelOpen('join', false));
     expect(result.current.view).toBe('map');

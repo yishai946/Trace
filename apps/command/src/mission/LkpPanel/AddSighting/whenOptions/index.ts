@@ -1,3 +1,4 @@
+import { dateLabel } from '../../../timeLabel';
 import { nowLocal } from '../../sightingForm';
 
 export type WhenId = 'now' | 'm5' | 'm15' | 'h1' | 'exact';
@@ -17,10 +18,9 @@ export function observedAtFor(when: WhenId, exact: string, now: Date = new Date(
   return nowLocal(new Date(now.getTime() - (chip?.minutesAgo ?? 0) * 60_000));
 }
 
-/** `21:34 · 05.12` for a `YYYY-MM-DDTHH:mm` value, or an empty string for an empty value. */
+/** `21:34 · 05/12/2026` for a `YYYY-MM-DDTHH:mm` value, or an empty string for an empty value. */
 export function observedAtLabel(local: string): string {
   const [date, time] = local.split('T');
   if (!date || !time) return '';
-  const [, month, day] = date.split('-');
-  return `${time} · ${day}.${month}`;
+  return `${time} · ${dateLabel(date)}`;
 }

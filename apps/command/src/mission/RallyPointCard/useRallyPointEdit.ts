@@ -3,16 +3,16 @@ import type { LngLat } from '@trace/geo';
 import type { Mission } from '@trace/schemas';
 import { useState } from 'react';
 import type { PlaceMode } from '../../map/PlacePicker';
-import { useUpdateRallyPoint } from '../../mission/missionQueries';
-import { rallyErrorMessage } from '../../mission/rallyErrorMessage';
+import { useUpdateRallyPoint } from '../missionQueries';
+import { rallyErrorMessage } from '../rallyErrorMessage';
 
 /**
- * Moving the mission's rally point (UC-C05) from the rally point panel. A chosen point waits for the commander's
+ * Moving the mission's rally point (UC-C05) from the rally point card in the mission details. A chosen point waits for the commander's
  * confirmation: it reaches every searcher, so two wrong clicks must not move it.
  */
 export function useRallyPointEdit(mission: Mission, online: boolean) {
   const update = useUpdateRallyPoint(mission.id);
-  const [mode, setMode] = useState<PlaceMode>('map');
+  const [mode, setMode] = useState<PlaceMode>('search');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,8 +43,6 @@ export function useRallyPointEdit(mission: Mission, online: boolean) {
     error,
     blocked,
     busy: update.isPending,
-    /** A click on the map moves the point: the panel is in map mode and nothing blocks the change. */
-    placesOnMap: editing && mode === 'map' && !blocked && !update.isPending,
     /** The point the commander chose, waiting for their confirmation. */
     pending,
     /** Chooses a new point; nothing is sent until `confirm`. */

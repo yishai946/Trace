@@ -174,11 +174,11 @@ describe('formatEventTime', () => {
 
   it('shows the time in 24 hours, with the date when asked', () => {
     expect(formatEventTime(iso, false)).toBe('16:58');
-    expect(formatEventTime(iso, true)).toBe('03.10, 16:58');
+    expect(formatEventTime(iso, true)).toBe('\u200E03/10/2026, 16:58');
   });
 
   it('shows Israel time whatever the time zone of the computer', () => {
-    expect(formatEventTime('2026-10-03T21:30:00.000Z', true)).toBe('04.10, 00:30');
+    expect(formatEventTime('2026-10-03T21:30:00.000Z', true)).toBe('\u200E04/10/2026, 00:30');
   });
 });
 

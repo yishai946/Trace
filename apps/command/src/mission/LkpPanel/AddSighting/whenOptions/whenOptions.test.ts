@@ -26,7 +26,7 @@ describe('observedAtFor', () => {
 
 describe('observedAtLabel', () => {
   it('shows the time and the day', () => {
-    expect(observedAtLabel('2026-12-05T21:34')).toBe('21:34 · 05.12');
+    expect(observedAtLabel('2026-12-05T21:34')).toBe('21:34 · 05/12/2026');
   });
 
   it('is empty for an empty value', () => {

@@ -23,7 +23,6 @@ export function SosCalls() {
       <Button
         label={`חירום ${EMERGENCY_NUMBER}`}
         accessibilityLabel={`התקשר לחירום ${EMERGENCY_NUMBER}`}
-        variant="danger"
         size="lg"
         block
         icon="phone"

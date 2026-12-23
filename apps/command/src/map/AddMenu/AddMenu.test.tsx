@@ -5,7 +5,7 @@ import { AddMenu } from '.';
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'הוסף למפה' }));
 
 describe('AddMenu', () => {
-  it('offers a search area, a sighting and measuring (a last-seen point comes from a sighting), and no rally point (the rally tab owns it)', () => {
+  it('offers a search area, a sighting and measuring (a last-seen point comes from a sighting), and no rally point (the mission details own it)', () => {
     render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);

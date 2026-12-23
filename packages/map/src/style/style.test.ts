@@ -62,6 +62,21 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(order.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
+    const c = themes[themeId].color;
+    const label = style.layers.find((l) => l.id === 'mission-polygon-label') as SymbolLayerSpecification | undefined;
+    expect(label?.layout?.['text-field']).toEqual([
+      'format',
+      ['get', 'area'],
+      { 'text-color': c.inkMuted },
+      '\n',
+      {},
+      ['get', 'label'],
+      {},
+    ]);
+    expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
+  });
+
   it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);
@@ -132,6 +147,13 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     // The LKP and the unit callsigns read to the left of their symbol; a sighting at the same point reads to the right.
     expect(layout('mission-lkp')?.['text-anchor']).toBe('right');
     expect(layout('mission-sightings')?.['text-anchor']).toBe('left');
+  });
+
+  it('can leave the last-seen text to the web map, which draws it inside the screen', () => {
+    const without = buildMapStyle({ themeId, provider, terrain: allTerrain, data: sampleData, lkpLabel: false });
+    const lkp = without.layers.find((l) => l.id === 'mission-lkp') as SymbolLayerSpecification;
+    expect(lkp.layout?.['icon-image']).toBeDefined();
+    expect(lkp.layout?.['text-field']).toBeUndefined();
   });
 
   it('includes terrain, contours and every mission overlay', () => {

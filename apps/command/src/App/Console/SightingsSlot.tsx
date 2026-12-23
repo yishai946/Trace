@@ -1,5 +1,5 @@
 import type { Mission } from '@trace/schemas';
-import { SightingsPage } from '../../pages/SightingsPage';
+import { SightingsPage, type SightingsPageProps } from '../../pages/SightingsPage';
 import type { ConsoleNav } from './useConsoleNav';
 import type { SightingActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
@@ -9,10 +9,12 @@ interface SightingsSlotProps {
   data: MissionData;
   nav: ConsoleNav;
   actions: SightingActions;
+  /** The phone layout: its top bar and the way back to the Reports screen. */
+  phone?: SightingsPageProps['phone'];
 }
 
 /** The Sightings page with the mission's data and actions; adding a sighting opens the form on the map. */
-export function SightingsSlot({ mission, data, nav, actions }: SightingsSlotProps) {
+export function SightingsSlot({ mission, data, nav, actions, phone }: SightingsSlotProps) {
   const { sightings, lkps } = data;
   return (
     <SightingsPage
@@ -30,6 +32,7 @@ export function SightingsSlot({ mission, data, nav, actions }: SightingsSlotProp
       canAdd={actions.canAdd}
       onAdd={nav.openAddSighting}
       onDecide={actions.onDecide}
+      phone={phone}
       busy={actions.busy}
       error={actions.error}
     />

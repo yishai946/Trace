@@ -1,0 +1,54 @@
+.overlay {
+  /* Above the map's controls and attribution. */
+  z-index: 100;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--map-ground);
+  opacity: 0.85;
+}
+
+.modal {
+  position: relative;
+  width: min(900px, calc(100vw - var(--space-6) * 2));
+  height: min(640px, calc(100dvh - var(--space-6) * 2));
+}
+
+.dialog {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  outline: none;
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-4);
+}

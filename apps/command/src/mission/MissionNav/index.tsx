@@ -3,8 +3,8 @@ import styles from './MissionNav.module.css';
 import { NavItem } from './NavItem';
 
 /**
- * What the mission navigation opens. The map, its pages, the rally point (it shows the map, to place a point on it) and
- * the mission details. The mission control and the join code are views too, but not items: the details page holds them.
+ * What the mission navigation opens. The map, its pages and
+ * the mission details. The rally point is a card of the details. The mission control and the join code are views too, but not items: the details page holds them.
  */
 export type MissionView =
   | 'map'
@@ -15,7 +15,6 @@ export type MissionView =
   | 'messages'
   | 'sos'
   | 'timeline'
-  | 'rally'
   | 'control'
   | 'details'
   | 'join'
@@ -26,7 +25,7 @@ export type MissionView =
 export type NavView = Exclude<MissionView, 'notifications'>;
 
 /** The views that show the live map under the navigation. */
-export const MAP_VIEWS: readonly MissionView[] = ['map', 'rally'];
+export const MAP_VIEWS: readonly MissionView[] = ['map'];
 
 /** The mission control and the join code live in the mission details: those views show the details page, and its item is current. */
 const DETAILS_VIEWS: readonly MissionView[] = ['details', 'control', 'join'];
@@ -55,13 +54,12 @@ const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
   { view: 'messages', label: 'הודעות', group: 'pages' },
   { view: 'sos', label: 'SOS', group: 'pages' },
   { view: 'timeline', label: 'ציר זמן', group: 'pages' },
-  { view: 'rally', label: 'נקודת כינוס', group: 'mission' },
   { view: 'details', label: 'פרטי מסע', group: 'mission' },
 ];
 
 /**
  * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages, then the mission's own views
- * (rally point, details), which open as pages and not as dialogs. It collapses to icons.
+ * (details), which open as pages and not as dialogs. It collapses to icons.
  */
 export function MissionNav({
   missionName,

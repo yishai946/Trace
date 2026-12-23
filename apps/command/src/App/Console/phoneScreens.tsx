@@ -5,11 +5,12 @@ import type { Connection } from '../../components/ConnectionStatus';
 import { NotificationsPage } from '../../pages/NotificationsPage';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
 import { PolygonsSlot } from './PolygonsSlot';
+import { SightingsSlot } from './SightingsSlot';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
 import { SosPage } from '../../pages/SosPage';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
 interface PhoneScreensInput {
@@ -22,11 +23,12 @@ interface PhoneScreensInput {
   notifications: ConsoleNotifications;
   reportActions: ReportActions;
   sosActions: SosActions;
+  sightingActions: SightingActions;
   messageSending: MessageSending;
   onOpenPolygon: (polygon: MissionPolygon) => void;
 }
 
-/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Messages (Cm11), SOS (Cm12) and the notifications. */
+/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), SOS (Cm12) and the notifications. */
 export function phoneScreens({
   mission,
   data,
@@ -37,6 +39,7 @@ export function phoneScreens({
   notifications,
   reportActions,
   sosActions,
+  sightingActions,
   messageSending,
   onOpenPolygon,
 }: PhoneScreensInput) {
@@ -90,7 +93,17 @@ export function phoneScreens({
         connection={connection}
         selectedId={nav.selectedReportId}
         onSelect={nav.setSelectedReportId}
+        onOpenSightings={() => nav.setView('sightings')}
         {...reportActions}
+      />
+    ),
+    sightings: (
+      <SightingsSlot
+        mission={mission}
+        data={data}
+        nav={nav}
+        actions={sightingActions}
+        phone={{ connection, onBack: () => nav.setView('reports') }}
       />
     ),
   };
