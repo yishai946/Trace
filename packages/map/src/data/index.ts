@@ -1,7 +1,10 @@
 import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import { polygonFeatures } from './polygonFeatures';
+import { polygonFeatures } from './polygons';
+import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
+
+export type { MapScanRoute } from './scanRoutes';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -94,6 +97,8 @@ export interface MissionMapData {
   sos: MapSos[];
   /** The cells one searcher covered, outlined over the rest: their searched ground, in place of a route. */
   focus?: LngLat[][];
+  /** The scan routes of the open polygon (#605). */
+  scanRoutes?: MapScanRoute[];
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -123,6 +128,7 @@ export const SOURCE = {
   reports: 'trace-reports',
   sos: 'trace-sos',
   sosTracks: 'trace-sos-tracks',
+  scanRoutes: 'trace-scan-routes',
 } as const;
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
@@ -217,6 +223,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
         ];
       }),
     ),
+  [SOURCE.scanRoutes]: (data) => scanRouteFeatures(data.scanRoutes),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
@@ -236,6 +243,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.reports]: 'reports',
   [SOURCE.sosTracks]: 'sos',
   [SOURCE.sos]: 'sos',
+  [SOURCE.scanRoutes]: 'scanRoutes',
 };
 
 const SOURCE_IDS = Object.values(SOURCE);
@@ -256,6 +264,7 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.reports]: BUILDERS[SOURCE.reports](data),
     [SOURCE.sosTracks]: BUILDERS[SOURCE.sosTracks](data),
     [SOURCE.sos]: BUILDERS[SOURCE.sos](data),
+    [SOURCE.scanRoutes]: BUILDERS[SOURCE.scanRoutes](data),
   };
 }
 

@@ -1,0 +1,73 @@
+/*
+ * The bar spans the top of the screen only to place its two groups in opposite corners; the stretch between them lets
+ * the map take clicks.
+ */
+.appbar {
+  position: absolute;
+  top: var(--space-6);
+  inset-inline: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  pointer-events: none;
+  /* Above the details screen, which covers the map and its controls. */
+  z-index: 4;
+}
+
+/* Each group floats on its own, as wide as its content, in the Trace Console AppBar style. */
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+  height: var(--header-h);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+}
+
+.group > * {
+  flex-shrink: 0;
+}
+
+/* The brand, the mission and the search: this group gives way in a narrow window. */
+.start {
+  flex-shrink: 1;
+}
+
+/* The personal tools keep their size and stay in their corner. */
+.end {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.brand {
+  padding-inline: var(--space-3);
+  font: var(--text-title);
+  font-weight: 700;
+}
+
+/* Between the brand and the mission selector (Trace Console .tc-appbar__sep). */
+.sep {
+  width: 1px;
+  height: 24px;
+  background-color: var(--border-strong);
+}
+
+/* The selector shrinks with the window; its name is cut with an ellipsis. */
+.start > .mission {
+  display: flex;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* The place search opens into a field that narrows with the window rather than pushing the group past it. */
+.start > .search {
+  display: flex;
+  flex-shrink: 1;
+  min-width: 0;
+}
