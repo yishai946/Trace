@@ -27,7 +27,13 @@
   max-height: calc(var(--control-h-sm) * 6);
   min-width: var(--control-h);
   overflow-y: auto;
+  /* Scrolls by wheel, touch and keys, without a visible scrollbar. */
+  scrollbar-width: none;
   outline: none;
+}
+
+.timeList::-webkit-scrollbar {
+  display: none;
 }
 
 .timeOption {
