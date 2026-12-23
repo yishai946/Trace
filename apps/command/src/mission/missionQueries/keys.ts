@@ -18,6 +18,7 @@ export const missionKeys = {
   coverageCells: (missionId: string) => ['missions', missionId, 'coverage-cells'] as const,
   assignments: (missionId: string) => ['missions', missionId, 'assignments'] as const,
   timeline: (missionId: string) => ['missions', missionId, 'timeline'] as const,
+  scanRoutes: (missionId: string, polygonId: string) => ['missions', missionId, 'scan-routes', polygonId] as const,
 };
 
 /** The mission ended meanwhile: reload the missions, so the screen turns read-only. */

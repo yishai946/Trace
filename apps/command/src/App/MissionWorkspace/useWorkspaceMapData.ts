@@ -1,4 +1,5 @@
 import { boundsOf, type LngLat, type LngLatBox } from '@trace/geo';
+import type { MapScanRoute } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useMemo, useState } from 'react';
 import { useCoverageCells } from '../../mission/missionQueries';
@@ -19,6 +20,8 @@ interface WorkspaceMapInput {
   focusSearcherId: string | null;
   /** A spot chosen on the map and not saved yet: a new sighting, or where the missing person was found. */
   draft: { position: LngLat; kind: 'sighting' | 'located' } | null;
+  /** The selected polygon's scan routes: a proposal under review, else the approved ones. */
+  scanRoutes?: MapScanRoute[];
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
@@ -40,6 +43,7 @@ export function useWorkspaceMapData({
   editingPolygonId,
   focusSearcherId,
   draft,
+  scanRoutes,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
   const [initialView] = useState(() => {
@@ -80,6 +84,7 @@ export function useWorkspaceMapData({
     () => ({
       ...saved,
       focus,
+      scanRoutes,
       sightings: draft
         ? [
             ...saved.sightings,
@@ -87,7 +92,7 @@ export function useWorkspaceMapData({
           ]
         : saved.sightings,
     }),
-    [saved, draft, focus],
+    [saved, draft, focus, scanRoutes],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.
