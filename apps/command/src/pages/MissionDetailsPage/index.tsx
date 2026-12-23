@@ -28,6 +28,8 @@ export interface MissionDetailsPageProps {
   onOpenTimeline: () => void;
   /** The mission control (pause, end the mission), at the top of the side column; it needs the mission's actions, so the caller builds it. */
   control?: ReactNode;
+  /** The rally point card (UC-C05), under the control; it edits through the mission, so the caller builds it. */
+  rally?: ReactNode;
 }
 
 /** The mission and missing-person details, editable while the mission runs (UC-C03, wireframe Cd05). */
@@ -40,6 +42,7 @@ export function MissionDetailsPage({
   changes,
   onOpenTimeline,
   control,
+  rally,
 }: MissionDetailsPageProps) {
   const {
     form,
@@ -145,7 +148,7 @@ export function MissionDetailsPage({
           saved={saved}
         />
       </Form>
-      <DetailsSide mission={mission} control={control} changes={{ ...changes, onOpenTimeline }} />
+      <DetailsSide mission={mission} control={control} rally={rally} changes={{ ...changes, onOpenTimeline }} />
     </div>
   );
 }

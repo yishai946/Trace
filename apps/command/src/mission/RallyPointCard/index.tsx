@@ -1,13 +1,15 @@
+import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import { Button } from '../../components/Button';
-import type { Place } from '../../map/geocoding';
 import { PlacePicker, type PlaceMode } from '../../map/PlacePicker';
 import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
-import styles from './RallyPointPanel.module.css';
+import { RallyMapDialog } from './RallyMapDialog';
+import styles from './RallyPointCard.module.css';
 
-interface RallyPointPanelProps {
+interface RallyPointCardProps {
   provider: MapProvider;
+  themeId: ThemeId;
   /** The mission's current rally point. */
   point: LngLat;
   /** The commander is changing the point; otherwise the panel only shows it. */
@@ -18,7 +20,6 @@ interface RallyPointPanelProps {
   onModeChange: (mode: PlaceMode) => void;
   /** The commander chose a new point. Ignored while a change is being saved. */
   onChange: (point: LngLat) => void;
-  onPlaceFound: (place: Place) => void;
   /** The point the commander chose, waiting for their confirmation; null when none. */
   pending?: LngLat | null;
   /** The commander confirmed replacing the rally point with `pending`. */
@@ -33,7 +34,6 @@ interface RallyPointPanelProps {
   saved: boolean;
   /** Why no change is possible now: the mission ended, or the server cannot be reached. */
   blocked: 'ended' | 'offline' | null;
-  onClose: () => void;
 }
 
 const BLOCKED_NOTICES = {
@@ -41,9 +41,10 @@ const BLOCKED_NOTICES = {
   offline: 'אין חיבור לשרת. אפשר לשנות כשהחיבור יחזור.',
 };
 
-/** The mission's rally point, and the ways to change it: map click, place search or coordinates (UC-C05, wireframe Cd06). */
-export function RallyPointPanel({
+/** The mission's rally point in the mission details, and the ways to change it: a click on a map in a dialog, place search or coordinates (UC-C05, decision 91). */
+export function RallyPointCard({
   provider,
+  themeId,
   point,
   editing,
   onEdit,
@@ -54,23 +55,20 @@ export function RallyPointPanel({
   pending = null,
   onConfirm,
   onCancelChange,
-  onPlaceFound,
   busy,
   error,
   saved,
   blocked,
-  onClose,
-}: RallyPointPanelProps) {
+}: RallyPointCardProps) {
   return (
     <section
-      className={styles.panel}
+      className={styles.card}
       aria-label="נקודת כינוס"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return;
-        // Esc steps back one level: drop the chosen point, then leave editing, then close the panel.
+        // Esc steps back one level: drop the chosen point, then leave editing.
         if (pending && editing) onCancelChange?.();
         else if (editing) onDoneEditing();
-        else onClose();
       }}
     >
       <div className={styles.head}>
@@ -79,11 +77,6 @@ export function RallyPointPanel({
           <span className={styles.dot} aria-hidden="true" />
           פעילה
         </span>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </Button>
       </div>
       <div className={styles.body}>
         <p className={styles.coords} dir="ltr">
@@ -107,9 +100,10 @@ export function RallyPointPanel({
               onChange={(next) => {
                 if (!busy) onChange(next);
               }}
-              onPlaceFound={onPlaceFound}
+              mapless
             />
             <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
+            <RallyMapDialog provider={provider} themeId={themeId} point={point} isDisabled={busy} onPick={onChange} />
             <Button size="sm" isDisabled={busy} onPress={onDoneEditing}>
               סיום עריכה
             </Button>
