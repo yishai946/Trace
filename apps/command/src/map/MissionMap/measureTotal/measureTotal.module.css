@@ -57,3 +57,10 @@
 .delete:hover {
   background-color: var(--danger-surface);
 }
+
+/* A finger needs the full touch target (phone screens). */
+@media (pointer: coarse) {
+  .delete {
+    min-height: var(--touch-target);
+  }
+}
