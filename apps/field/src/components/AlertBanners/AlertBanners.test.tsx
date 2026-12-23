@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertBanners } from '.';
 import { useAlerts } from '../../alerts';
@@ -60,6 +60,14 @@ describe('AlertBanners', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('keeps the open and close buttons inside the alert card', () => {
+    useAlerts.getState().raise({ id: 'm', kind: 'message', title: 'הודעה', text: 'x', href: '/messages' });
+    show();
+    const card = within(screen.getByRole('alert'));
+    expect(card.getByRole('button', { name: 'פתח' })).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'סגור' })).toBeInTheDocument();
+  });
+
   it('takes its own room above the screen instead of floating over the map banner', () => {
     useAlerts.getState().raise({ id: 'a', kind: 'lkp', title: 'ה-LKP עודכן', text: 'x', href: null });
     show();
@@ -83,6 +91,6 @@ describe('AlertBanners', () => {
     raise({ id: 's', kind: 'sos', title: 'SOS', text: 'x', href: null });
     raise({ id: 'm', kind: 'message', title: 'הודעה', text: 'y', href: '/messages' });
     show();
-    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['SOS: x', 'הודעה: y']);
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['SOS: xסגור', 'הודעה: yפתחסגור']);
   });
 });

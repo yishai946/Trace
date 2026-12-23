@@ -1,7 +1,7 @@
-import { size, spacing, typography } from '@trace/design';
+import { radius, size, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
-import { Button } from '../Button';
+import { MapControlButton } from './MapControlButton';
 
 interface MapControlsProps {
   onCenterOnMe: () => void;
@@ -9,33 +9,44 @@ interface MapControlsProps {
   onShowArea: (() => void) | null;
   /** Why the phone could not be located, or null. */
   locateError: string | null;
+  /** Opens the map's sources. Without it (no native map) there is no button for them. */
+  onAttribution?: () => void;
 }
 
-/** Buttons over the map's end side: back to the searcher's own position, and back to the whole area (Fm06). */
-export function MapControls({ onCenterOnMe, onShowArea, locateError }: MapControlsProps) {
+/** Buttons over the map's end side: the searcher's own position, the whole area, and the map's sources (Fm06). */
+export function MapControls({ onCenterOnMe, onShowArea, locateError, onAttribution }: MapControlsProps) {
   const { theme } = useTheme();
+  const box = { backgroundColor: theme.color.surface, boxShadow: theme.shadow.shadowPanel };
   return (
     <View style={styles.controls} pointerEvents="box-none">
-      <View style={[styles.box, { backgroundColor: theme.color.surface, boxShadow: theme.shadow.shadowPanel }]}>
-        <Button label="מרכז אליי" variant="ghost" icon="sighting" onPress={onCenterOnMe} />
-        {onShowArea ? <Button label="חזור לפוליגון" variant="ghost" icon="map" onPress={onShowArea} /> : null}
-        {locateError ? (
-          <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: theme.color.danger }]}>
-            {locateError}
-          </Text>
-        ) : null}
+      {locateError ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[typography.caption, styles.error, box, { color: theme.color.danger }]}
+        >
+          {locateError}
+        </Text>
+      ) : null}
+      <View style={[styles.column, box]}>
+        <MapControlButton label="מרכז אליי" icon="locate" onPress={onCenterOnMe} />
+        {onShowArea ? <MapControlButton label="חזור לפוליגון" icon="map" onPress={onShowArea} /> : null}
+        {onAttribution ? <MapControlButton label="מקורות המפה" icon="info" onPress={onAttribution} /> : null}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // At the end side, one button row above the bottom, so the reports button under it never overlaps whatever the width.
+  // At the end side, above the notification bell, so neither covers the other.
   controls: {
     position: 'absolute',
     end: spacing.space6,
     bottom: size.controlHLg + spacing.space6 * 2,
+    flexDirection: 'row',
     alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    gap: spacing.space3,
   },
-  box: { borderRadius: spacing.space6, padding: spacing.space2, gap: spacing.space1 },
+  column: { borderRadius: radius.radiusLg, padding: spacing.space1, gap: spacing.space1 },
+  error: { borderRadius: radius.radiusMd, padding: spacing.space3, overflow: 'hidden' },
 });

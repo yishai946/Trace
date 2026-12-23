@@ -1,6 +1,7 @@
 import { radius, spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
 import { useSession } from '../../state/session';
@@ -50,7 +51,8 @@ export function MapScreen() {
 
   const countLabel = polygonReports === null ? 'דיווחים בפוליגון' : `דיווחים בפוליגון, ${polygonReports}`;
   return (
-    <View style={styles.fill}>
+    // The map starts under the status bar, not behind it.
+    <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: theme.color.surface }]}>
       {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
       <View style={styles.map} testID="map-area">
         <MissionMap area={area} controls />
@@ -91,7 +93,7 @@ export function MapScreen() {
         missionPaused={missionPaused}
         missionEnded={mission.data?.status === 'ended_located' || missionStopped !== null}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 

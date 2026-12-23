@@ -1,7 +1,7 @@
 import { formatCallsign } from '@trace/domain';
-import { areaSquareMeters, type LngLat, type Polygon } from '@trace/geo';
+import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import { formatSquareKm } from '../squareKm';
+import { polygonFeatures } from './polygonFeatures';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -16,6 +16,8 @@ export interface MapPolygon {
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
+  /** The viewing searcher's own polygon (Field): named "שלי", and the other polygons are drawn quieter. */
+  mine?: boolean;
 }
 
 export interface MapUnit {
@@ -138,29 +140,7 @@ const point = (position: LngLat, properties: Record<string, unknown>): Feature =
 
 /** How each overlay source is built from the mission data. */
 const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
-  [SOURCE.polygons]: (data) =>
-    collection(
-      data.polygons.map((p) => ({
-        type: 'Feature',
-        id: p.id,
-        geometry: p.geometry,
-        properties: {
-          id: p.id,
-          status: p.status,
-          selected: p.selected ?? false,
-          area: formatSquareKm(areaSquareMeters(p.geometry)),
-          // Two lines: the name, then the coverage or the state under it.
-          label: [
-            p.name,
-            p.status === 'completed'
-              ? 'הושלם'
-              : p.status === 'unassigned'
-                ? 'לא משובץ'
-                : `${Math.round(p.coverage ?? 0)}%`,
-          ].join('\n'),
-        },
-      })),
-    ),
+  [SOURCE.polygons]: (data) => polygonFeatures(data.polygons),
   [SOURCE.coverage]: (data) =>
     collection(
       data.coverage.flatMap((c) =>

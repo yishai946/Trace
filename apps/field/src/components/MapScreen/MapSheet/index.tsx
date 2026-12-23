@@ -16,6 +16,7 @@ import { FinishActivity } from '../../FinishActivity';
 import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
 import { SheetToggle } from '../SheetToggle';
+import { CollapsedTask } from './CollapsedTask';
 
 /** The most of the screen the sheet may take, so the map stays visible above it. */
 const MAX_SHEET_SHARE = 0.45;
@@ -59,6 +60,14 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
       ]}
     >
       <SheetToggle collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      {collapsed && assigned ? (
+        <CollapsedTask
+          participation={assigned}
+          polygons={polygons}
+          missionPaused={missionPaused}
+          start={{ onStartSearch: startSearch.start, starting: startSearch.starting, startError: startSearch.error }}
+        />
+      ) : null}
       {/* What does not fit scrolls; the two main actions below stay in reach. */}
       <ScrollView
         testID="map-sheet-body"
@@ -66,7 +75,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         contentContainerStyle={styles.bodyContent}
       >
         <OfflineDownload hideWhenReady />
-        {assigned ? (
+        {assigned && !collapsed ? (
           <AssignedTask
             participation={assigned}
             polygons={polygons}
