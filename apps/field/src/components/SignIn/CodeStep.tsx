@@ -119,5 +119,5 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.space5, minHeight: size.controlHLg },
   phone: { flex: 1 },
-  change: { minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: spacing.space2 },
+  change: { minHeight: size.controlHLg, justifyContent: 'center', paddingHorizontal: spacing.space2 },
 });

@@ -2,7 +2,7 @@ import { radius, size, spacing, stroke, typography } from '@trace/design';
 import { isJoinCode, isMissionEnded, joinCodeFromLink } from '@trace/domain';
 import type { JoinPreview } from '@trace/schemas';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiRequestError } from '../../api';
 import { ltr } from '../../i18n/rtl';
 import { useJoinMission, useJoinPreview } from '../../mission/queries';
@@ -138,6 +138,8 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
           value={code}
           onChangeText={change}
           autoCapitalize="characters"
+          // A Latin keyboard: the code is letters and digits, and the searcher's keyboard is Hebrew.
+          keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password'}
           autoCorrect={false}
           autoComplete="off"
           maxLength={64}
