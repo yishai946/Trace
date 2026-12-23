@@ -69,6 +69,23 @@ describe('SearcherPanel', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('dates the last position by itself, not by a later battery report', () => {
+    const positionAt = '2026-10-01T09:00:00.000Z';
+    const stopped = { ...searcher, taskStatus: 'finished' as const, positionAt };
+    render(<SearcherPanel searcher={stopped} {...props} />);
+    expect(field('מיקום אחרון ידוע').getByText(dateTimeLabel(positionAt), { normalizer: (t) => t })).toBeTruthy();
+    expect(
+      field('עדכון אחרון').getByText(dateTimeLabel(searcher.lastUpdateAt!), { normalizer: (t) => t }),
+    ).toBeTruthy();
+  });
+
+  it('does not call anything last for a searcher who never reported', () => {
+    const fresh = { ...searcher, taskStatus: 'ready' as const, position: null, positionAt: null };
+    render(<SearcherPanel searcher={{ ...fresh, lastUpdateAt: null, battery: null }} {...props} />);
+    expect(field('מיקום נוכחי').getByText('אין עדיין')).toBeTruthy();
+    expect(field('סוללה').getByText('לא דווחה')).toBeTruthy();
+  });
+
   it('says the last GPS state was working, and none when nothing was reported', () => {
     const stopped = { ...searcher, taskStatus: 'paused' as const };
     const { rerender } = render(<SearcherPanel searcher={stopped} {...props} />);

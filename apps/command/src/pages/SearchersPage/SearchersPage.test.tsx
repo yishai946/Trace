@@ -103,6 +103,12 @@ describe('SearchersPage', () => {
     expect(row.getByText('—')).toBeTruthy();
   });
 
+  it('keeps the last data of those who took part once the mission ended', () => {
+    const ended = { ...dana, status: 'ended' as const, taskStatus: null };
+    render(<SearchersPage {...props({ participants: [ended], missionEnded: true })} />);
+    expect(within(rows()[0] as HTMLElement).getByText(/אחרון:/)).toBeTruthy();
+  });
+
   it('shows no device data for a searcher who never reported', () => {
     render(<SearchersPage {...props({ participants: [michal] })} />);
     const row = within(rows()[0] as HTMLElement);

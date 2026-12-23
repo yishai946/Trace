@@ -2,10 +2,10 @@ import type { Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
-import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
 import { isSearching, lastReportAt, statusLabel } from '../participantStatus';
 import { CoveredArea } from './CoveredArea';
 import { LastGpsFact } from './LastGpsFact';
+import { Position } from './Position';
 import { SearcherFieldProfile } from '../SearcherFieldProfile';
 import { timeLabel, timeLabelWithDate } from '../timeLabel';
 import styles from './SearcherPanel.module.css';
@@ -47,10 +47,10 @@ export function SearcherPanel({
   onRetryCoverage,
   onClose,
 }: SearcherPanelProps) {
-  const [lng, lat] = searcher.position ?? [];
   const updatedAt = lastReportAt(searcher);
   const searching = isSearching(searcher);
-  const last = historical || !searching;
+  // A searcher who never reported has nothing to call "last".
+  const last = historical || (!searching && !!(updatedAt || searcher.gpsUnavailableSince));
   const labels = panelLabels(last);
   // Old data may be from another day, so it carries its date.
   const updatedLabel = last ? timeLabelWithDate : timeLabel;
@@ -78,8 +78,8 @@ export function SearcherPanel({
       <dl className={styles.facts}>
         <div className={styles.wide}>
           <dt>{labels.position}</dt>
-          <dd dir="ltr" className={styles.start}>
-            {lat === undefined || lng === undefined ? NONE : `${formatCoordinate(lat)}, ${formatCoordinate(lng)}`}
+          <dd>
+            <Position position={searcher.position} takenAt={last ? searcher.positionAt : null} />
           </dd>
         </div>
         <div>
