@@ -1,0 +1,59 @@
+/* The total and, when opened, its delete tooltip above it (measureTotal). */
+.root {
+  position: relative;
+}
+
+/* The same chip as the leg labels (MissionMap.module.css .legLabel), marked as a control by its accent border. */
+.total {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  color: var(--ink);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.total:hover,
+.total[aria-expanded='true'] {
+  background-color: var(--surface-raised);
+}
+
+.total:focus-visible,
+.delete:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+/* The tooltip of the design system (Tip), centered over the total, holding the one action. */
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  box-shadow: var(--shadow-panel);
+}
+
+.delete {
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--danger-ink);
+  font: var(--text-meta);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.delete:hover {
+  background-color: var(--danger-surface);
+}
