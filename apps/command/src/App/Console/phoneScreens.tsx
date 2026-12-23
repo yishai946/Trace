@@ -53,14 +53,7 @@ export function phoneScreens({
   return {
     details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
     polygons: <PolygonsSlot data={data} onOpen={onOpenPolygon} phone />,
-    notifications: (
-      <NotificationsPage
-        phone={{ connection }}
-        notifications={notifications.notifications}
-        onOpen={notifications.open}
-        onMarkAllRead={notifications.markAllRead}
-      />
-    ),
+    notifications: <NotificationsPage phone={{ connection }} {...notifications.pageProps} />,
     sos: (
       <SosPage
         phone

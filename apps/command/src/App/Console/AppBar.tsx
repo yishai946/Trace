@@ -78,7 +78,7 @@ export function AppBar({
           <NotificationBell
             unreadCount={notifications.unreadCount}
             current={notifications.pageOpen}
-            onPress={notifications.openPage}
+            onPress={notifications.togglePage}
           />
         )}
         <ConnectionStatus connection={connection} />
