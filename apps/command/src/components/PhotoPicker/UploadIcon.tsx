@@ -4,6 +4,7 @@ import styles from './PhotoPicker.module.css';
 export function UploadIcon() {
   return (
     <svg
+      className={styles.uploadIcon}
       viewBox="0 0 24 24"
       width="24"
       height="24"
