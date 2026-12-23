@@ -66,32 +66,39 @@
 .me {
   width: 16px;
   height: 16px;
+  pointer-events: none;
+}
+
+/* The dot itself, painted over the halo so its ring stays crisp. */
+.me::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   border: var(--stroke-strong) solid var(--surface);
   border-radius: var(--radius-xl);
   background-color: var(--success);
   box-shadow: var(--shadow-panel);
-  pointer-events: none;
 }
 
 .me::before {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: -2px;
   border-radius: var(--radius-xl);
   background-color: var(--success);
   opacity: 0.2;
   animation: live-pulse 2s ease-out infinite;
 }
 
-/* The halo grows out of the dot and fades: interaction motion, not a design value. */
+/* The halo (20px, so --radius-xl makes it round) grows out of the dot and fades: motion, not a design value. */
 @keyframes live-pulse {
   from {
-    transform: scale(0.5);
+    transform: scale(0.8);
     opacity: 0.6;
   }
 
   to {
-    transform: scale(1.4);
+    transform: scale(2);
     opacity: 0;
   }
 }
