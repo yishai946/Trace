@@ -1,0 +1,92 @@
+/* The Inspector's scan routes section (.tc-dl rows, .tc-actions). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body-strong);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.routes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.facts {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.route {
+  flex-wrap: wrap;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.warning:empty {
+  display: none;
+}
+
+.warning {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--stroke-strong) solid var(--warning);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--text-meta);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Trace Console Badge, warning tone (.tc-badge--warn). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--warning);
+  font: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}

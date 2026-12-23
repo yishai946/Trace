@@ -11,6 +11,7 @@ export * from './participants';
 export * from './polygons';
 export * from './realtime';
 export * from './reports';
+export * from './scanRoutes';
 export * from './sightings';
 export * from './searchers';
 export * from './seen';
