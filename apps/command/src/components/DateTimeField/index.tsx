@@ -50,7 +50,7 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
           isReadOnly={isReadOnly}
         >
           <Group className={styles.group}>
-            <DateInput className={styles.input}>
+            <DateInput className={styles.input} dir="ltr">
               {(segment) => <DateSegment className={styles.segment} segment={segment} />}
             </DateInput>
             <Button className={styles.trigger} aria-label="פתיחת לוח שנה">

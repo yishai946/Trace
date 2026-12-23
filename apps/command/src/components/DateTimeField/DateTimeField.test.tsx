@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
+import { I18nProvider } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
 import { DateTimeField } from '.';
 
@@ -32,6 +33,17 @@ describe('DateTimeField', () => {
     const time = within(screen.getByRole('group', { name: /^שעה,/ }));
     expect(time.getAllByRole('spinbutton').map((s) => s.textContent)).toEqual(['22', '09']);
     expect(screen.getByRole('group', { name: /^שעה,/ })).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('reads the date left to right as day, month, year', () => {
+    render(
+      <I18nProvider locale="he-IL">
+        <DateTimeField label="זמן היעלמות" value="2026-10-03T22:09" onChange={() => {}} />
+      </I18nProvider>,
+    );
+    const date = within(screen.getByRole('group', { name: /^תאריך,/ }));
+    expect(date.getAllByRole('spinbutton').map((s) => s.textContent)).toEqual(['03', '10', '2026']);
+    expect(date.getAllByRole('spinbutton')[0]?.closest('[dir]')).toHaveAttribute('dir', 'ltr');
   });
 
   it('has a date field and a time field side by side, each with its own label', () => {

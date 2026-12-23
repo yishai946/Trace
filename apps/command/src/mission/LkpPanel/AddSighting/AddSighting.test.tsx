@@ -79,7 +79,7 @@ describe('AddSighting', () => {
   it('saves "now" by default, with the source and the trimmed description', () => {
     const h = renderFlow({ position: spot });
     next();
-    expect(screen.getByText('21:34 · 05.12')).toBeTruthy();
+    expect(screen.getByText('21:34 · 05/12/2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }));
     fireEvent.change(screen.getByLabelText('תיאור קצר (לא חובה)'), { target: { value: ' כובע אפור ' } });
     fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
@@ -110,7 +110,7 @@ describe('AddSighting', () => {
     next();
     fireEvent.click(screen.getByRole('radio', { name: 'אני' }));
     fireEvent.click(screen.getByRole('radio', { name: 'לפני 15 דק׳' }));
-    expect(screen.getByText('21:19 · 05.12')).toBeTruthy();
+    expect(screen.getByText('21:19 · 05/12/2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'שמור תצפית' }));
     expect(h.onSubmit.mock.calls[0]?.[0]).toMatchObject({ observedAt: '2026-12-05T19:19:00.000Z', source: 'self' });
   });
