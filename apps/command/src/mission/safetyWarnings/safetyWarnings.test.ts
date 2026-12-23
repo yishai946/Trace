@@ -8,6 +8,7 @@ const dana = {
   name: 'דנה',
   callsign: 4,
   status: 'assigned',
+  taskStatus: 'searching',
   gpsUnavailableSince: null,
   battery: null,
   lastUpdateAt: at,
@@ -51,5 +52,18 @@ describe('safetyWarnings', () => {
     expect(warn({ ...polygon, coverage: 79 })).toEqual([]);
     expect(warn({ ...polygon, status: 'completed' })).toEqual([]);
     expect(safetyWarnings({ events: [], participants: [], polygons: [polygon], missionEnded: true })).toEqual([]);
+  });
+
+  it('stays silent about GPS, contact and battery of a searcher who is not searching', () => {
+    const events = [event('contact.no_updates', { lastUpdateAt: at })];
+    const idle = {
+      ...dana,
+      taskStatus: 'paused',
+      gpsUnavailableSince: at,
+      battery: { level: 5, measuredAt: at },
+    } as Participant;
+    expect(titles(idle, events)).toEqual([]);
+    expect(titles({ ...idle, taskStatus: 'ready' } as Participant, events)).toEqual([]);
+    expect(titles({ ...idle, status: 'available', taskStatus: null } as Participant, events)).toEqual([]);
   });
 });

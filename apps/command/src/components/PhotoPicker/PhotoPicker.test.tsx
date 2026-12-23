@@ -10,15 +10,18 @@ describe('PhotoPicker', () => {
   it('shows the mission photo and offers to replace it', () => {
     render(<PhotoPicker photo={null} onChange={() => {}} currentUrl={current} />);
     expect(screen.getByRole('img', { name: 'תמונת הנעדר' })).toHaveAttribute('src', current);
-    expect(screen.getByRole('button', { name: 'החלף' })).toBeInTheDocument();
+    // The photo itself is the button: there is no separate replace button.
+    expect(screen.getByRole('button', { name: 'החלפת תמונה' })).toContainElement(screen.getByRole('img'));
+    expect(screen.getByText('לחצו להחלפה')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'החלף' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'הסר' })).not.toBeInTheDocument();
   });
 
   it('offers to add a photo when there is none', () => {
     render(<PhotoPicker photo={null} onChange={() => {}} />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.getByText('תמונה')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'הוספת תמונה' })).toHaveTextContent('לחצו כאן להעלאת תמונה');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
   it('refuses a file that is not a JPEG, PNG or WebP image', () => {
@@ -46,7 +49,7 @@ describe('PhotoPicker', () => {
 
   it('hides the buttons when read only', () => {
     render(<PhotoPicker photo={null} onChange={() => {}} currentUrl={current} readOnly />);
-    expect(screen.queryByRole('button', { name: /החלף|הוסף|הסר/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /החלפ|הוספ|הסר/ })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'תמונת הנעדר' })).toBeInTheDocument();
   });
 });

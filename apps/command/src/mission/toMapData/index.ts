@@ -2,6 +2,7 @@ import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
 import { TRACK_MAX_GAP_SECONDS, type LngLat } from '@trace/geo';
 import { emptyMissionMapData, type MapCoverage, type MapGrid, type MapUnit, type MissionMapData } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
+import { isSearching } from '../participantStatus';
 import { timeLabel } from '../timeLabel';
 
 interface MapDataSource {
@@ -36,8 +37,10 @@ export function trackPieces(track: Sos['track']): LngLat[][] {
   return pieces;
 }
 
-const unitState = (p: Participant): MapUnit['state'] =>
-  p.offline ? 'offline' : p.gpsUnavailableSince ? 'warning' : 'normal';
+const unitState = (p: Participant): MapUnit['state'] => {
+  if (!isSearching(p)) return 'normal';
+  return p.offline ? 'offline' : p.gpsUnavailableSince ? 'warning' : 'normal';
+};
 
 /** What the map shows for a mission from the server's mission, polygons and participants. */
 export function toMapData({
