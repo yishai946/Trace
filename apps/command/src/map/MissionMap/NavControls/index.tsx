@@ -68,7 +68,7 @@ export function NavControls({
           {icon(<path className={styles.chevron} d="M6 15l6-6 6 6" strokeLinecap="round" />)}
         </Button>
       </Tip>
-      <div className={styles.column} data-open={more}>
+      <div className={styles.column}>
         <div id={MORE_ID} className={styles.more} data-open={more} inert={!more} aria-hidden={!more}>
           <div className={styles.moreTools}>
             <Compass bearing={bearing} onResetNorth={onResetNorth} onTurn={onTurn} />
