@@ -104,3 +104,32 @@ describe('createMeasureTotal', () => {
     expect(deleteButton()).toBeDefined();
   });
 });
+
+describe('createMeasureTotal placement', () => {
+  const rect = (top: number) =>
+    ({ top, bottom: top + 30, left: 0, right: 60, width: 60, height: 30, x: 0, y: top }) as DOMRect;
+
+  function openWithin(mapTop: number, tooltipTop: number) {
+    const map = document.createElement('div');
+    map.getBoundingClientRect = () => rect(mapTop);
+    const total = createMeasureTotal({ length: '300 מ׳', onDelete: () => {}, container: () => map });
+    map.append(total.element);
+    document.body.append(map);
+    const tooltip = () => total.element.querySelector('[role="group"]');
+    total.element.querySelector('button')?.click();
+    const shown = tooltip();
+    if (shown instanceof HTMLElement) shown.getBoundingClientRect = () => rect(tooltipTop);
+    // The placement is measured once the tooltip is in the page: close and open again to measure with the mock.
+    total.element.querySelector('button')?.click();
+    total.element.querySelector('button')?.click();
+    return tooltip();
+  }
+
+  it('opens above the total when there is room', () => {
+    expect(openWithin(0, 40)?.getAttribute('data-placement')).toBe('top');
+  });
+
+  it('opens below the total when the top of the map would cut it', () => {
+    expect(openWithin(100, 80)?.getAttribute('data-placement')).toBe('bottom');
+  });
+});

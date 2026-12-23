@@ -31,7 +31,13 @@ export function useMeasureLabels({ mapRef, ready, points, kept, onDelete }: Meas
     });
     const end = points.length > 1 ? points[points.length - 1] : undefined;
     const total =
-      kept && end ? createMeasureTotal({ length: formatLength(measureLine(points).total), onDelete }) : null;
+      kept && end
+        ? createMeasureTotal({
+            length: formatLength(measureLine(points).total),
+            onDelete,
+            container: () => map.getContainer(),
+          })
+        : null;
     if (total && end) {
       markers.push(new Marker({ element: total.element, anchor: 'bottom', offset: [0, -8] }).setLngLat(end).addTo(map));
     }

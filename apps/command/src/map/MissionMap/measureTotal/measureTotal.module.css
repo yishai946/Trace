@@ -41,6 +41,12 @@
   box-shadow: var(--shadow-panel);
 }
 
+/* Near the top of the map, below the total instead. */
+.tooltip[data-placement='bottom'] {
+  top: calc(100% + var(--space-2));
+  bottom: auto;
+}
+
 .delete {
   min-height: var(--control-h-sm);
   padding-inline: var(--space-4);

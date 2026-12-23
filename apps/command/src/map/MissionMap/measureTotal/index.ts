@@ -4,6 +4,8 @@ interface MeasureTotalInput {
   /** The formatted length of the whole line. */
   length: string;
   onDelete: () => void;
+  /** The map's container: the tooltip opens below the total when the container's top edge would cut it. */
+  container?: () => HTMLElement | null;
 }
 
 /** Presses on the total are its own: the map under it must not pan, select or place a point. */
@@ -20,9 +22,10 @@ function button(className: string, text: string): HTMLButtonElement {
 /**
  * The total at the end of a finished measuring line (an HTML map marker). Pressing it opens a small tooltip above it
  * with the delete action, so a stray press does not remove the line; Escape or a press outside closes the tooltip.
+ * Near the top of the map the tooltip opens below the total instead.
  * `dispose` removes the listeners it adds to the page.
  */
-export function createMeasureTotal({ length, onDelete }: MeasureTotalInput) {
+export function createMeasureTotal({ length, onDelete, container }: MeasureTotalInput) {
   const element = document.createElement('div');
   element.className = styles.root ?? '';
   for (const type of MAP_EVENTS) element.addEventListener(type, (e) => e.stopPropagation());
@@ -54,7 +57,10 @@ export function createMeasureTotal({ length, onDelete }: MeasureTotalInput) {
     close(true);
   };
   const open = () => {
+    tooltip.dataset.placement = 'top';
     element.prepend(tooltip);
+    const top = container?.()?.getBoundingClientRect().top;
+    if (top !== undefined && tooltip.getBoundingClientRect().top < top) tooltip.dataset.placement = 'bottom';
     total.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', onOutsidePress, true);
     document.addEventListener('keydown', onKeyDown, true);
