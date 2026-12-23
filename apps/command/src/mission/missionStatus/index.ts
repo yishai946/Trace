@@ -1,5 +1,5 @@
 import { israelDateTimeOf, type MissionStatus } from '@trace/domain';
-import { dateLabel, timeLabel } from '../timeLabel';
+import { dateLabel, dateTimeLabel, timeLabel } from '../timeLabel';
 
 /** How each mission status reads in the list (wireframe Cd02): a word and the state of its dot. */
 export const MISSION_STATUS_LABELS: Record<MissionStatus, { label: string; tone: 'ok' | 'warn' | 'ended' }> = {
@@ -21,6 +21,6 @@ export function formatOpened(iso: string, now: Date = new Date()): string {
   const clock = timeLabel(iso);
   if (dayOf(date) === dayOf(now)) return `היום ${clock}`;
   if (dayOf(date) === dayBefore(dayOf(now))) return `אתמול ${clock}`;
-  if (dayOf(date).slice(0, 4) === dayOf(now).slice(0, 4)) return `${dateLabel(date)}, ${clock}`;
+  if (dayOf(date).slice(0, 4) === dayOf(now).slice(0, 4)) return dateTimeLabel(iso);
   return dateLabel(date);
 }

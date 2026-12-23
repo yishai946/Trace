@@ -1,6 +1,6 @@
 import { detailChangesText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
-import { dateLabel } from '../timeLabel';
+import { dateTimeLabel } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
@@ -36,7 +36,7 @@ const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
 /** "16:58", or "03/10/2026, 16:58" when the Timeline spans more than one day. */
 export function formatEventTime(iso: string, withDate: boolean): string {
   const date = new Date(iso);
-  return withDate ? `${dateLabel(date)}, ${time.format(date)}` : time.format(date);
+  return withDate ? dateTimeLabel(iso) : time.format(date);
 }
 
 /** Whether the given moments fall on more than one day in Israel. */

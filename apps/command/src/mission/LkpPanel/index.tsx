@@ -59,17 +59,18 @@ export function LkpPanel({
   const ended = isMissionEnded(mission.status);
   const disabled = !canChange || busy;
   const writable = canChangeLkp(mission.status);
+  const currentLkp = lkps?.find((p) => p.current) ?? mission.lkp;
 
   if (adding && writable) {
     return (
       <AddSighting
         position={adding.position}
+        current={currentLkp}
         busy={disabled}
         error={error}
         onSubmit={onSubmit}
         onCancel={onCancelAdd}
         onEdit={onEdit}
-        onClose={onClose}
       />
     );
   }
