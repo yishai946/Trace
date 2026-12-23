@@ -59,9 +59,7 @@ export function SightingsPage({
       </div>
 
       <div className={styles.body}>
-        <div className={styles.lkp}>
-          <CurrentLkp mission={mission} lkps={lkps} />
-        </div>
+        <CurrentLkp mission={mission} lkps={lkps} />
         <div className={styles.sightings}>
           <PanelNotices ended={ended} canChange={writable && canAdd} error={error} />
           <SightingList
