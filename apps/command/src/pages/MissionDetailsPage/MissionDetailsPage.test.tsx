@@ -57,6 +57,17 @@ describe('MissionDetailsPage', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it('groups the missing person fields under their own heading, with the photo beside them', () => {
+    renderPage();
+    const group = screen.getByRole('group', { name: 'פרטי הנעדר' });
+    for (const name of ['שם הנעדר', 'תיאור / לבוש', 'מידע רלוונטי']) {
+      expect(within(group).getByRole('textbox', { name })).toBeInTheDocument();
+    }
+    expect(within(group).getByRole('button', { name: /תמונה/ })).toBeInTheDocument();
+    // The mission's own name is not part of the person's group.
+    expect(within(group).queryByRole('textbox', { name: 'שם / מזהה מסע' })).toBeNull();
+  });
+
   it('shows the mission as saved', () => {
     renderPage();
     expect(field('שם / מזהה מסע')).toHaveValue('מסע 0412');

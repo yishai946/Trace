@@ -73,6 +73,7 @@ export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit 
       {reason ? (
         <ConfirmEnd
           label="הפסק חיפוש…"
+          warning
           question="להפסיק את החיפוש ולסיים את המסע?"
           busy={busy}
           offline={offline}
@@ -80,7 +81,7 @@ export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit 
           onConfirm={() => onStop({ reason, note: note.trim() })}
         />
       ) : (
-        <Button variant="primary" type="submit" isDisabled={busy || offline}>
+        <Button className={styles.stopButton} type="submit" isDisabled={busy || offline}>
           הפסק חיפוש…
         </Button>
       )}

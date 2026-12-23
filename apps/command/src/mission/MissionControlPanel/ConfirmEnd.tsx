@@ -11,13 +11,27 @@ interface ConfirmEndProps {
   /** Names of the searchers who have not ended their activity: the mission cannot end before they do (decision 102). */
   inField?: string[];
   onConfirm: () => void;
+  /** Stopping the search, not finding the person: the trigger carries the warning colour. */
+  warning?: boolean;
 }
 
 /** An end of the mission, confirmed in a popover first: it reaches every searcher and cannot be undone (UC-C16, C17). */
-export function ConfirmEnd({ label, question, busy, offline, inField = [], onConfirm }: ConfirmEndProps) {
+export function ConfirmEnd({
+  label,
+  question,
+  busy,
+  offline,
+  inField = [],
+  onConfirm,
+  warning = false,
+}: ConfirmEndProps) {
   return (
     <DialogTrigger>
-      <Button variant="primary" isDisabled={busy || offline}>
+      <Button
+        variant={warning ? undefined : 'primary'}
+        className={warning ? styles.stopButton : undefined}
+        isDisabled={busy || offline}
+      >
         {busy ? 'מסיים…' : label}
       </Button>
       <Popover className={styles.popover} placement="top">
