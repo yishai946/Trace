@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { changedMissionSources, SOURCE, toMissionSources } from '.';
+import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources } from '.';
 import { sampleData } from '../fixtures';
 
 describe('mission sources', () => {
@@ -148,5 +148,25 @@ describe('mission sources', () => {
       { polygonId: 'a', status: 'active', visitors: 2, share: 0.25 },
     ]);
     expect(sources[SOURCE.coverage].features).toHaveLength(1);
+  });
+});
+
+const line = (lat: number): LngLat[] => [
+  [35.1, lat],
+  [35.11, lat],
+];
+
+describe('scan routes (#605)', () => {
+  it('draws each route as a line labeled with its callsign, dashed while a proposal', () => {
+    const scanRoutes = [
+      { participantId: 'p1', callsign: 4, lines: [line(31.7)], draft: true },
+      { participantId: 'p2', callsign: 12, lines: [line(31.71)] },
+    ];
+    const features = toMissionSources({ ...emptyMissionMapData, scanRoutes })[SOURCE.scanRoutes].features;
+    expect(features.map((f) => f.properties)).toEqual([
+      { participantId: 'p1', label: '04', draft: true },
+      { participantId: 'p2', label: '12', draft: false },
+    ]);
+    expect(features[0]?.geometry).toEqual({ type: 'MultiLineString', coordinates: scanRoutes[0]?.lines });
   });
 });
