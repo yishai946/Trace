@@ -78,4 +78,12 @@ describe('SightingsPage', () => {
     renderPage({ error: 'לא ניתן לשמור' });
     expect(screen.getByRole('alert').textContent).toBe('לא ניתן לשמור');
   });
+
+  it('on the phone shows its own bar and a way back to the Reports screen', () => {
+    const onBack = vi.fn();
+    renderPage({ phone: { connection: { state: 'up', label: 'זמין', detail: 'מחובר לשרת.' }, onBack } });
+    expect(screen.getByRole('heading', { name: 'תצפיות' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה לדיווחים' }));
+    expect(onBack).toHaveBeenCalledOnce();
+  });
 });

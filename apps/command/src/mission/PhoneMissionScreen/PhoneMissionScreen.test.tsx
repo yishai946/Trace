@@ -18,6 +18,7 @@ import {
 const SCREENS = {
   polygons: <div>מסך אזורי החיפוש</div>,
   reports: <div>מסך הדיווחים</div>,
+  sightings: <div>מסך התצפיות</div>,
   messages: <div>מסך ההודעות</div>,
   sos: <div>מסך ה-SOS</div>,
   notifications: <div>מסך ההתראות</div>,
@@ -254,6 +255,12 @@ describe('PhoneMissionScreen', () => {
       />,
     );
     expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
+  });
+
+  it('keeps the Reports tab marked on the Sightings screen, which has no tab of its own', () => {
+    renderScreen({ screen: 'sightings' });
+    expect(screen.getByText('מסך התצפיות')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^דיווחים/ })).toHaveAttribute('aria-current', 'page');
   });
 
   it('PM6: shows no critical alert once the mission ended', () => {
