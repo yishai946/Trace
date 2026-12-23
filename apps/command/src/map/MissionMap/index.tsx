@@ -16,7 +16,6 @@ import { preloadMapIcons, registerMapIcons } from '../icons';
 import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
-import { CoverageLegend } from './CoverageLegend';
 import { useLatestRef } from './useLatestRef';
 import { useMapSync } from './useMapSync';
 import { useVisibleArea, type VisibleArea } from './useVisibleArea';
@@ -72,6 +71,8 @@ interface MissionMapProps {
   onVisibleAreaChange?: (area: VisibleArea) => void;
   /** Set when the covered cells failed to load: the map says so, and the button loads them again. */
   coverageFailed?: { onRetry: () => void } | null;
+  /** Names the mission: a finished distance measurement stays on its map when the map is taken off the screen and back. */
+  measureKey?: string;
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
@@ -98,6 +99,7 @@ export function MissionMap({
   controls = true,
   onVisibleAreaChange,
   coverageFailed,
+  measureKey,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -115,7 +117,7 @@ export function MissionMap({
 
   const [ready, setReady] = useState(false);
   const { tool, toolRef, changeTool, measurePoints, measureKept, measureRun, clearMeasure, crossing, drawCallbacks } =
-    useMapTool(onPolygonDrawn);
+    useMapTool(onPolygonDrawn, measureKey);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
 
@@ -172,7 +174,12 @@ export function MissionMap({
     ready,
     editing,
     tool,
-    measure: { kept: measureKept, run: measureRun },
+    measure: {
+      kept: measureKept,
+      run: measureRun,
+      points: measurePoints,
+      onRestored: (points) => drawCallbacks.onMeasureRef.current?.(points),
+    },
     placing,
     onExitDrawing: () => changeTool('select'),
   });
@@ -211,7 +218,6 @@ export function MissionMap({
         locationFailed={locationFailed}
         coverageFailed={coverageFailed}
       />
-      {controls && data.coverage.some((c) => c.cells.length > 0) && <CoverageLegend />}
     </div>
   );
 }

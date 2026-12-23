@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Compass } from './Compass';
 import { ActionButton } from '../ToolButton/ActionButton';
 import styles from './MissionMap.module.css';
@@ -20,6 +20,8 @@ export interface NavControlsProps {
   onRally: (() => void) | undefined;
 }
 
+const MORE_ID = 'map-nav-more';
+
 const icon = (children: ReactNode) => (
   <svg
     aria-hidden="true"
@@ -33,7 +35,10 @@ const icon = (children: ReactNode) => (
   </svg>
 );
 
-/** Google Maps-style column: compass, jump to my location, LKP and rally point, then zoom. */
+/**
+ * Google Maps-style column. Three tools stay in view (my location and the zoom); the arrow above them opens the rest
+ * upward: the compass and the jumps to the LKP and the rally point.
+ */
 export function NavControls({
   bearing,
   onResetNorth,
@@ -45,9 +50,35 @@ export function NavControls({
   onLkp,
   onRally,
 }: NavControlsProps) {
+  const [more, setMore] = useState(false);
   return (
     <div className={styles.nav} role="group" aria-label="ניווט במפה">
-      <Compass bearing={bearing} onResetNorth={onResetNorth} onTurn={onTurn} />
+      {more && (
+        <div id={MORE_ID} className={styles.more}>
+          <Compass bearing={bearing} onResetNorth={onResetNorth} onTurn={onTurn} />
+          <ActionButton large tipPlacement="start" aria-label="נראה לאחרונה" isDisabled={!onLkp} onPress={onLkp}>
+            {icon(
+              <>
+                <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
+                <circle cx="12" cy="11" r="2" />
+              </>,
+            )}
+          </ActionButton>
+          <ActionButton large tipPlacement="start" aria-label="נקודת כינוס" isDisabled={!onRally} onPress={onRally}>
+            {icon(<path d="M6 21V4M6 4h11l-2 4 2 4H6" />)}
+          </ActionButton>
+        </div>
+      )}
+      <ActionButton
+        large
+        tipPlacement="start"
+        aria-label={more ? 'פחות כלים' : 'עוד כלים'}
+        aria-expanded={more}
+        aria-controls={MORE_ID}
+        onPress={() => setMore((open) => !open)}
+      >
+        {icon(<path d={more ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'} strokeLinecap="round" />)}
+      </ActionButton>
       <ActionButton
         large
         tipPlacement="start"
@@ -63,17 +94,6 @@ export function NavControls({
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           </>,
         )}
-      </ActionButton>
-      <ActionButton large tipPlacement="start" aria-label="נראה לאחרונה" isDisabled={!onLkp} onPress={onLkp}>
-        {icon(
-          <>
-            <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
-            <circle cx="12" cy="11" r="2" />
-          </>,
-        )}
-      </ActionButton>
-      <ActionButton large tipPlacement="start" aria-label="נקודת כינוס" isDisabled={!onRally} onPress={onRally}>
-        {icon(<path d="M6 21V4M6 4h11l-2 4 2 4H6" />)}
       </ActionButton>
       <ActionButton large tipPlacement="start" aria-label="התקרב" onPress={onZoomIn}>
         {icon(<path d="M12 5v14M5 12h14" />)}

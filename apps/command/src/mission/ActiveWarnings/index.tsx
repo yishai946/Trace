@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
-import { CallsignChip } from '../../components/CallsignChip';
 import type { SafetyWarning } from '../safetyWarnings';
 import styles from './ActiveWarnings.module.css';
+import { WarningList } from './WarningList';
 
 export interface ActiveWarningsProps {
   /** The warnings the commander closed whose condition still holds. */
@@ -23,22 +23,7 @@ export function ActiveWarnings({ warnings, onOpen, compact }: ActiveWarningsProp
       <Button size="sm" aria-expanded={expanded} onPress={() => setExpanded((open) => !open)}>
         {`אזהרות פעילות · ${warnings.length}`}
       </Button>
-      {expanded && (
-        <ul className={styles.list}>
-          {warnings.map((w) => (
-            <li key={w.key} className={styles.item}>
-              <span className={styles.text}>
-                {w.callsign !== null && <CallsignChip callsign={w.callsign} />} <b>{w.name}</b> {w.message}
-              </span>
-              {w.participantId && (
-                <Button size="sm" aria-label={`פתח את ${w.name}`} onPress={() => onOpen(w.participantId ?? '')}>
-                  פתח
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {expanded && <WarningList warnings={warnings} onOpen={onOpen} />}
     </section>
   );
 }
