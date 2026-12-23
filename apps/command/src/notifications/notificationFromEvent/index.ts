@@ -43,21 +43,8 @@ export function notificationFromEvent(event: MissionEvent, receivedAt: string): 
         target: { view: 'reports', id: report.id },
       };
     }
-    case 'sighting.saved': {
-      const { sighting } = event;
-      if (sighting.reportedBy.role === 'commander' || sighting.lkpDecision !== null) return null;
-      const { callsign, name } = sighting.reportedBy;
-      return {
-        id: `sighting:${sighting.id}`,
-        missionId,
-        kind: 'sighting',
-        severity: 'info',
-        title: `תצפית חדשה מס׳ ${sighting.number}`,
-        detail: `${callsign === null ? name : searcher(callsign, name)}${sighting.description ? `: ${sighting.description}` : ''}`,
-        occurredAt: sighting.createdAt,
-        target: { view: 'map' },
-      };
-    }
+    case 'sighting.saved':
+      return sightingNotification(event);
     case 'participant.joined': {
       const { participant } = event;
       return {
@@ -76,6 +63,25 @@ export function notificationFromEvent(event: MissionEvent, receivedAt: string): 
     default:
       return null;
   }
+}
+
+/** A sighting a searcher or witness made that no one has decided on yet (UC-C04). */
+function sightingNotification({
+  missionId,
+  sighting,
+}: Extract<MissionEvent, { type: 'sighting.saved' }>): AppNotification | null {
+  if (sighting.reportedBy.role === 'commander' || sighting.lkpDecision !== null) return null;
+  const { callsign, name } = sighting.reportedBy;
+  return {
+    id: `sighting:${sighting.id}`,
+    missionId,
+    kind: 'sighting',
+    severity: 'info',
+    title: `תצפית חדשה מס׳ ${sighting.number}`,
+    detail: `${callsign === null ? name : searcher(callsign, name)}${sighting.description ? `: ${sighting.description}` : ''}`,
+    occurredAt: sighting.createdAt,
+    target: { view: 'map' },
+  };
 }
 
 /** A safety warning of the system (UC-S04): the searcher left their polygon, the battery is low, the GPS is lost. */
