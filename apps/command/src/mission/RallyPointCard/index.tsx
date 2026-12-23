@@ -1,12 +1,15 @@
+import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import { Button } from '../../components/Button';
 import { PlacePicker, type PlaceMode } from '../../map/PlacePicker';
 import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
+import { RallyMapDialog } from './RallyMapDialog';
 import styles from './RallyPointCard.module.css';
 
 interface RallyPointCardProps {
   provider: MapProvider;
+  themeId: ThemeId;
   /** The mission's current rally point. */
   point: LngLat;
   /** The commander is changing the point; otherwise the panel only shows it. */
@@ -38,9 +41,10 @@ const BLOCKED_NOTICES = {
   offline: 'אין חיבור לשרת. אפשר לשנות כשהחיבור יחזור.',
 };
 
-/** The mission's rally point in the mission details, and the ways to change it: place search or coordinates (UC-C05). */
+/** The mission's rally point in the mission details, and the ways to change it: a click on a map in a dialog, place search or coordinates (UC-C05, decision 91). */
 export function RallyPointCard({
   provider,
+  themeId,
   point,
   editing,
   onEdit,
@@ -99,6 +103,7 @@ export function RallyPointCard({
               mapless
             />
             <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
+            <RallyMapDialog provider={provider} themeId={themeId} point={point} isDisabled={busy} onPick={onChange} />
             <Button size="sm" isDisabled={busy} onPress={onDoneEditing}>
               סיום עריכה
             </Button>

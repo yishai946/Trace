@@ -96,7 +96,7 @@ export function MissionPages({
         </>
       }
     >
-      <DetailsSlot mission={mission} user={user} data={data} nav={nav} provider={provider} operational={operational} />
+      <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} />
       {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersPage

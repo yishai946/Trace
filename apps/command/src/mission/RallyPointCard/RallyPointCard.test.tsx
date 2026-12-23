@@ -29,6 +29,7 @@ function setup(props: Partial<Parameters<typeof RallyPointCard>[0]> = {}) {
   render(
     <RallyPointCard
       provider={{} as MapProvider}
+      themeId="night"
       point={point}
       editing
       mode="search"

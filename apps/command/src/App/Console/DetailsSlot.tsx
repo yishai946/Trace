@@ -1,3 +1,4 @@
+import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, SessionUser } from '@trace/schemas';
 import { RallyPointSection } from '../../mission/RallyPointCard/RallyPointSection';
@@ -13,6 +14,7 @@ interface DetailsSlotProps {
   data: MissionData;
   nav: ConsoleNav;
   provider: MapProvider;
+  themeId: ThemeId;
   /** Connected, and the open mission is live: the details can be saved. */
   operational: boolean;
 }
@@ -24,7 +26,7 @@ const DETAILS_VIEWS = ['details', 'join', 'control'];
  * The mission details page (UC-C03) with the join code (UC-C02) and the mission control, where the commander pauses
  * and ends the mission (UC-C15 to UC-C17), beside it. The control has no map here, so the place is searched or typed.
  */
-export function DetailsSlot({ mission, user, data, nav, provider, operational }: DetailsSlotProps) {
+export function DetailsSlot({ mission, user, data, nav, provider, themeId, operational }: DetailsSlotProps) {
   const control = useEndLocated(mission, operational);
   if (!DETAILS_VIEWS.includes(nav.view)) return null;
   return (
@@ -41,7 +43,7 @@ export function DetailsSlot({ mission, user, data, nav, provider, operational }:
       }}
       onOpenTimeline={() => nav.setView('timeline')}
       onClose={() => nav.setView('map')}
-      rally={<RallyPointSection mission={mission} provider={provider} online={operational} />}
+      rally={<RallyPointSection mission={mission} provider={provider} themeId={themeId} online={operational} />}
       control={
         <MissionControlPanel
           mission={mission}
