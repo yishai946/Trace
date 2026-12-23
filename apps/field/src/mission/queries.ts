@@ -9,28 +9,30 @@ import { useSession } from '../state/session';
 
 export const missionKeys = { ...missionDataKeys, joinPreview: (code: string) => ['join', code] as const };
 
-/** The polygons of the searcher's mission. Waits until the searcher signed in and joined a mission. */
 /** The searcher's own participation in a mission (their assignment and status), read from the server. */
 export function fetchOwnParticipation(missionId: string, token: string) {
   return apiRequest(`/missions/${missionId}/participation`, { baseUrl: apiBaseUrl, token, schema: OwnParticipation });
 }
 
+/** Reads the mission's polygons and keeps them on the phone: what the searcher saw last shows offline (UC-F04). */
+export async function fetchMissionPolygons(missionId: string, token: string | null, signal?: AbortSignal) {
+  const polygons = await apiRequest(`/missions/${missionId}/polygons`, {
+    baseUrl: apiBaseUrl,
+    token,
+    schema: MissionPolygonList,
+    signal,
+  });
+  void refreshStep(missionId, 'polygons', polygons);
+  return polygons;
+}
+
+/** The polygons of the searcher's mission. Waits until the searcher signed in and joined a mission. */
 export function useMissionPolygons() {
   const token = useSession((s) => s.token);
   const missionId = useSession((s) => s.missionId);
   const query = useQuery({
     queryKey: missionKeys.polygons(missionId ?? ''),
-    queryFn: async ({ signal }) => {
-      const polygons = await apiRequest(`/missions/${missionId}/polygons`, {
-        baseUrl: apiBaseUrl,
-        token,
-        schema: MissionPolygonList,
-        signal,
-      });
-      // What the searcher saw last is what shows without a connection (UC-F04).
-      if (missionId) void refreshStep(missionId, 'polygons', polygons);
-      return polygons;
-    },
+    queryFn: ({ signal }) => fetchMissionPolygons(missionId ?? '', token, signal),
     enabled: !!token && !!missionId && !!apiBaseUrl,
   });
   // Without a connection the copy saved by the offline package shows (UC-F04).

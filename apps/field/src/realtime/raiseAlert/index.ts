@@ -1,12 +1,24 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Mission, MissionEvent, MissionPolygon, OwnMessage } from '@trace/schemas';
 import { useAlerts } from '../../alerts';
-import { alertFromEvent } from '../../alerts/fromEvent';
+import { alertFromEvent, type AlertContext } from '../../alerts/fromEvent';
 import { missionKeys } from '../../mission/queries';
+import { followOwnBoundary, forgetOtherBoundary } from '../../notifications/boundary';
 import { useNotificationCenter } from '../../notifications/center';
 import { notificationsFromEvent } from '../../notifications/fromEvent';
 import { baselineAfterEvent } from '../../notifications/missed';
 import { useSession } from '../../state/session';
+
+/** Remembers the own polygon's boundary as a live event left it: a move, or the polygon saved. */
+function followBoundary(event: MissionEvent, context: AlertContext, announced: boolean): void {
+  if (event.type === 'participant.updated') forgetOtherBoundary(event.participant.polygonId);
+  const polygon =
+    event.type === 'polygon.saved'
+      ? event.polygon.id === context.ownPolygonId && event.polygon
+      : event.type === 'participant.updated' &&
+        context.cachedPolygons?.find((p) => p.id === event.participant.polygonId);
+  if (polygon) followOwnBoundary(polygon, new Date().toISOString(), announced);
+}
 
 /**
  * The in-app alerts (an SOS sent to this searcher, a message, a new LKP, a change of the details or of their polygon)
@@ -38,6 +50,11 @@ export function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, mis
     missionStatus: missionBefore?.status,
   });
   for (const notification of notifications) center.add(notification);
+  followBoundary(
+    event,
+    context,
+    notifications.some((n) => n.kind === 'boundary'),
+  );
   // What the phone knows of the mission now, from the event itself (the cache may not hold the mission yet): the next
   // read tells what changed after this.
   const baseline = baselineAfterEvent(event, center.baseline);

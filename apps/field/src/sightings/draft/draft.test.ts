@@ -1,5 +1,6 @@
+import type { MissionPolygon } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { clockOf, observedAtOf, parseClock, toSighting, type SightingDraft } from '.';
+import { clockOf, observedAtOf, parseClock, toSighting, type SightingDraft, placeOf } from '.';
 
 const now = new Date(2026, 9, 3, 17, 0, 30, 500);
 const id = '0192f3a0-7b2e-7c3a-9d41-5e6f7a8b9c0d';
@@ -76,5 +77,38 @@ describe('toSighting', () => {
     expect(toSighting({ ...draft, position: null, clock: '25:00' }, { now, id })).toEqual({
       errors: { position: 'יש לבחור את מקום התצפית במפה, או להמתין למיקום.', clock: 'יש להזין שעה כמו 16:58.' },
     });
+  });
+});
+
+describe('placeOf', () => {
+  const square = (id: string, x: number) =>
+    ({
+      id,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [x, 0],
+            [x + 1, 0],
+            [x + 1, 1],
+            [x, 1],
+            [x, 0],
+          ],
+        ],
+      },
+    }) satisfies Pick<MissionPolygon, 'id' | 'geometry'>;
+  const polygons = [square('other', 0), square('own', 0.5)];
+
+  it('names the own polygon first where they overlap', () => {
+    expect(placeOf([0.7, 0.5], polygons, 'own')).toMatchObject({ polygon: { id: 'own' }, outsideOwn: false });
+  });
+
+  it('marks a point outside the own polygon, inside another or in none', () => {
+    expect(placeOf([0.2, 0.5], polygons, 'own')).toMatchObject({ polygon: { id: 'other' }, outsideOwn: true });
+    expect(placeOf([5, 5], polygons, 'own')).toEqual({ polygon: null, outsideOwn: true });
+  });
+
+  it('marks nothing for a searcher without a polygon', () => {
+    expect(placeOf([5, 5], polygons, null)).toEqual({ polygon: null, outsideOwn: false });
   });
 });
