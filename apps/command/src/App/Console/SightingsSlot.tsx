@@ -19,8 +19,9 @@ export function SightingsSlot({ mission, data, nav, actions }: SightingsSlotProp
       mission={mission}
       sightings={sightings.data}
       lkps={lkps.data}
-      loading={sightings.isPending || lkps.isPending}
-      loadFailed={sightings.isError || lkps.isError}
+      // The sightings and the LKP load apart: a failed LKP does not hide the sightings that did load.
+      loading={sightings.isPending}
+      loadFailed={sightings.isError}
       onRetry={() => {
         void sightings.refetch();
         void lkps.refetch();

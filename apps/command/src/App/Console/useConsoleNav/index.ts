@@ -52,6 +52,7 @@ export function useConsoleNav() {
       setSelectedReportId(null);
       setSelectedSearcherId(null);
       setSelectedPolygonId(null);
+      setAddSightingRequested(false);
       setCreatedNotice(null);
     },
     /** A mission just created opens with its join code showing (UC-C02 step 4). */

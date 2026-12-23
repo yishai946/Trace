@@ -131,7 +131,8 @@ export function useSosActions(mission: Mission | undefined, operational: boolean
 /** Making a sighting the last-seen point, or rejecting it (UC-C04), for the Sightings page. */
 export function useSightingActions(mission: Mission | undefined, operational: boolean) {
   const { decide, isPending } = useSightingMutations(mission?.id ?? '');
-  const [error, setError] = useState<string | null>(null);
+  // The hook outlives a switch of mission: a failure belongs to the mission it happened in.
+  const [failure, setFailure] = useState<{ missionId: string; message: string } | null>(null);
   const writable = !!mission && canChangeLkp(mission.status);
   return {
     ended: !!mission && isMissionEnded(mission.status),
@@ -140,12 +141,15 @@ export function useSightingActions(mission: Mission | undefined, operational: bo
     onDecide:
       writable && operational
         ? (sightingId: string, decision: LkpDecision) => {
-            setError(null);
-            decide({ sightingId, decision }, { onError: (e) => setError(sightingErrorMessage(e)) });
+            setFailure(null);
+            decide(
+              { sightingId, decision },
+              { onError: (e) => setFailure({ missionId: mission.id, message: sightingErrorMessage(e) }) },
+            );
           }
         : undefined,
     busy: isPending,
-    error,
+    error: failure && failure.missionId === mission?.id ? failure.message : null,
   };
 }
 

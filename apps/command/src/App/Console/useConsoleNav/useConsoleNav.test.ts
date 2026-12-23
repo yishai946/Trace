@@ -78,4 +78,11 @@ describe('useConsoleNav panels', () => {
     act(() => result.current.clearAddSightingRequest());
     expect(result.current.addSightingRequested).toBe(false);
   });
+
+  it('drops a pending add-sighting request when another mission opens', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.openAddSighting());
+    act(() => result.current.openMission('m2'));
+    expect(result.current.addSightingRequested).toBe(false);
+  });
 });
