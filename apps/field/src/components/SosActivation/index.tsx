@@ -44,6 +44,7 @@ export function SosActivation({
     : 'נשלח למנהל, עם זהות ומיקום.';
   return (
     <View style={styles.stack}>
+      {failure ? <SosNotDelivered failure={failure} /> : null}
       {endedNote ? <Notice icon="check">{endedNote}</Notice> : null}
       <SosHoldButton sending={sending} onActivate={() => onActivate(message)} />
       <Text
@@ -69,7 +70,6 @@ export function SosActivation({
       <Text style={[typography.meta, { color: color.inkMuted }]}>
         {ltr(`${message.length}/${SOS_MESSAGE_MAX_LENGTH}`)}
       </Text>
-      {failure ? <SosNotDelivered failure={failure} /> : null}
     </View>
   );
 }
