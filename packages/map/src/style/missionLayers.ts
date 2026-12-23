@@ -2,6 +2,7 @@ import { themes, typography, type ThemeId } from '@trace/design';
 import type { ExpressionSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
+import { polygonAreaLayer } from './polygonAreaLayer';
 import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
 
@@ -119,6 +120,7 @@ function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): 
       },
       paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
     },
+    polygonAreaLayer(c, regularFont),
   ];
 }
 

@@ -1,20 +1,28 @@
 import type { MissionPolygon } from '@trace/schemas';
-import { Button } from '../../components/Button';
+import { Button as AriaButton } from 'react-aria-components';
+import { isRowClick } from '../../components/rowClick';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
 import styles from './PolygonsPage.module.css';
 
-/** One search area in the table: its coverage, who searches it now, who is assigned, and the jump to the map. */
+/** One search area in the table: its coverage, who searches it now and who is assigned. The row opens it on the map. */
 export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (polygon: MissionPolygon) => void }) {
   const { polygon, status } = row;
   return (
-    <tr>
+    <tr
+      className={styles.openable}
+      onClick={(event) => {
+        if (isRowClick(event)) onOpen(polygon);
+      }}
+    >
       <td>
         <span className={styles.who}>
           <PolygonMark status={status} />
-          <span>{polygon.name}</span>
+          <AriaButton className={styles.nameButton} onPress={() => onOpen(polygon)}>
+            {polygon.name}
+          </AriaButton>
         </span>
       </td>
       <td>
@@ -30,11 +38,6 @@ export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (po
       </td>
       <td>
         <Callsigns label={`משובצים ב${polygon.name}`} searchers={row.assigned} none="אין משובצים" />
-      </td>
-      <td>
-        <Button aria-label={`הצג במפה: ${polygon.name}`} onPress={() => onOpen(polygon)}>
-          הצג במפה
-        </Button>
       </td>
     </tr>
   );

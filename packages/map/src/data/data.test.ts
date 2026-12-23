@@ -11,6 +11,11 @@ describe('mission sources', () => {
     expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('נראה לאחרונה 13:05');
   });
 
+  it('gives each polygon its area in square kilometers', () => {
+    const area = toMissionSources(sampleData)[SOURCE.polygons].features[0]?.properties?.area;
+    expect(area).toMatch(/^\d+(\.\d+)? קמ״ר$/);
+  });
+
   it('labels sightings with their number and time, and past LKPs with theirs', () => {
     const sources = toMissionSources(sampleData);
     expect(sources[SOURCE.sightings].features.map((f) => f.properties)).toEqual([
