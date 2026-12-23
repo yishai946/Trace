@@ -153,6 +153,14 @@ describe('AddSighting', () => {
     expect(h.onSubmit).not.toHaveBeenCalled();
   });
 
+  it('shows a failed save inside the comparison, where the commander is looking', () => {
+    renderFlow({ error: 'השינוי לא נשמר. נסו שוב.' });
+    fireEvent.click(screen.getByRole('radio', { name: 'אני' }));
+    save();
+    const compare = within(screen.getByRole('dialog', { name: 'הפיכה לנראה לאחרונה' }));
+    expect(compare.getByRole('alert').textContent).toBe('השינוי לא נשמר. נסו שוב.');
+  });
+
   it('says there is no earlier point when the mission has no last-seen point yet', () => {
     renderFlow({ current: null });
     fireEvent.click(screen.getByRole('radio', { name: 'אני' }));

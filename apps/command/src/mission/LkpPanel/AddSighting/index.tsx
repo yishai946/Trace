@@ -136,6 +136,7 @@ export function AddSighting({ position, current, busy, error, onSubmit, onCancel
           current={current}
           next={{ observedAt: asking.observedAt, position: asking.position }}
           busy={busy}
+          error={error}
           onAccept={() => onSubmit(asking, true)}
           onKeep={() => onSubmit(asking, false)}
           onBack={() => setAsking(null)}

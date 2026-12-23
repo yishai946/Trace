@@ -51,7 +51,13 @@ export function DateTimeField({ label, value, onChange, isInvalid, errorMessage,
         >
           <Group className={styles.group}>
             <DateInput className={styles.input} dir="ltr">
-              {(segment) => <DateSegment className={styles.segment} segment={segment} />}
+              {(segment) =>
+                segment.type === 'literal' ? (
+                  <span aria-hidden="true">/</span>
+                ) : (
+                  <DateSegment className={styles.segment} segment={segment} />
+                )
+              }
             </DateInput>
             <Button className={styles.trigger} aria-label="פתיחת לוח שנה">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

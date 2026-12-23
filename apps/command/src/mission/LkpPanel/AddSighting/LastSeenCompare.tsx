@@ -10,6 +10,8 @@ interface LastSeenCompareProps {
   /** The sighting about to be saved. */
   next: LkpSide;
   busy: boolean;
+  /** Why the last save failed, if it did: the form behind the comparison is covered. */
+  error: string | null;
   /** Save and make the sighting the last-seen point. */
   onAccept: () => void;
   /** Save it as a sighting only. */
@@ -21,7 +23,7 @@ interface LastSeenCompareProps {
  * Shown on save when the sighting is newer than the last-seen point: the old point and the new one side by side, with
  * their time and place, so the commander decides with both in front of them (UC-C04 step 3).
  */
-export function LastSeenCompare({ current, next, busy, onAccept, onKeep, onBack }: LastSeenCompareProps) {
+export function LastSeenCompare({ current, next, busy, error, onAccept, onKeep, onBack }: LastSeenCompareProps) {
   return (
     <ModalOverlay className={styles.overlay} isOpen onOpenChange={(open) => !open && onBack()} isDismissable>
       <Modal className={styles.modal}>
@@ -37,6 +39,11 @@ export function LastSeenCompare({ current, next, busy, onAccept, onKeep, onBack 
               <Side title="נראה לאחרונה כעת" side={current} tone="current" />
               <Side title="התצפית החדשה" side={next} tone="new" />
             </div>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
           </div>
           <div className={`${styles.foot} ${styles.stack}`}>
             <Button variant="primary" isDisabled={busy} onPress={onAccept}>

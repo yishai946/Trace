@@ -43,6 +43,7 @@ describe('DateTimeField', () => {
     );
     const date = within(screen.getByRole('group', { name: /^תאריך,/ }));
     expect(date.getAllByRole('spinbutton').map((s) => s.textContent)).toEqual(['03', '10', '2026']);
+    expect(screen.getByRole('group', { name: /^תאריך,/ }).textContent).toContain('03/10/2026');
     expect(date.getAllByRole('spinbutton')[0]?.closest('[dir]')).toHaveAttribute('dir', 'ltr');
   });
 
