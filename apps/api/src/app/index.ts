@@ -32,6 +32,7 @@ import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
 import { sightingRoutes } from '../modules/sightings';
 import { sosRoutes } from '../modules/sos';
+import { scanRouteRoutes } from '../modules/scanRoutes';
 import { searcherRoutes } from '../modules/searchers';
 import { timelineRoutes } from '../modules/timeline';
 import { historyRoutes } from '../modules/history';
@@ -166,6 +167,7 @@ export async function buildApp({
         await signedIn.register(messageRoutes, deps);
         await signedIn.register(sosRoutes, deps);
         await signedIn.register(participantRoutes, deps);
+        await signedIn.register(scanRouteRoutes, deps);
         await signedIn.register(trackingRoutes, deps);
         await signedIn.register(reportRoutes, deps);
         await signedIn.register(searcherRoutes, deps);

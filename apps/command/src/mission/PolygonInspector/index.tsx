@@ -1,5 +1,5 @@
 import { polygonDisplayStatus } from '@trace/domain';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
@@ -23,6 +23,8 @@ interface PolygonInspectorProps {
   onDelete: () => void;
   /** Completed or back to Active; `confirmed` once the commander accepted the active-searchers warning. */
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
+  /** A section under the facts: the polygon's scan routes. */
+  children?: ReactNode;
 }
 
 /** Trace Console Inspector for a selected polygon (Cd07): name, coverage, assigned searchers and actions. */
@@ -37,6 +39,7 @@ export function PolygonInspector({
   onEditBoundary,
   onDelete,
   onSetStatus,
+  children,
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
   const panelRef = useRef<HTMLElement>(null);
@@ -86,6 +89,8 @@ export function PolygonInspector({
           </ul>
         )}
       </div>
+
+      {children && <div className={styles.section}>{children}</div>}
 
       {canEdit && (
         <div className={`${styles.section} ${styles.actions}`}>

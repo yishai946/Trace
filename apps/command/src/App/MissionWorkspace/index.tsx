@@ -14,6 +14,7 @@ import { useAddSightingRequest } from './useAddSightingRequest';
 import { useBoundaryEditRequest, type BoundaryEditRequest } from './useBoundaryEditRequest';
 import { useSightingRequest } from './useSightingRequest';
 import { useMapClick } from './useMapClick';
+import { useScanRoutePlan } from './useScanRoutePlan';
 import { useSearcherPanel } from './useSearcherPanel';
 import { useSightingPanel } from './useSightingPanel';
 import { useWorkspaceAccess } from './useWorkspaceAccess';
@@ -99,6 +100,7 @@ export function MissionWorkspace({
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
+  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants);
   const control = useEndLocated(mission, online);
   const searcherPanel = useSearcherPanel({
     missionId: mission.id,
@@ -118,6 +120,7 @@ export function MissionWorkspace({
     selectedPolygonId: polygon.selectedId,
     editingPolygonId: polygon.editing?.polygonId ?? null,
     focusSearcherId: searcherPanel.searcher?.id ?? null,
+    scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
   });
 
@@ -177,6 +180,7 @@ export function MissionWorkspace({
         mission={mission}
         participants={participants}
         polygon={polygon}
+        scanRoutes={scanRoutes}
         sighting={sighting}
         sightings={sightings}
         lkps={lkps}

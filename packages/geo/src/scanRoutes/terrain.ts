@@ -11,7 +11,7 @@ export interface TerrainSample {
 }
 
 /**
- * Stripe spacing by what a searcher can see across (UC-C27). TBD in the spec: open ground is seen far, a forest or
+ * Stripe spacing by what a searcher can see across (#605). TBD in the spec: open ground is seen far, a forest or
  * dense brush only close by, so their stripes are narrower. Meters.
  */
 export const STRIPE_SPACING_METERS: Record<LandCover | 'unknown', number> = {
