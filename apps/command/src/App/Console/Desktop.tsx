@@ -9,6 +9,7 @@ import type { MapFocus } from '../../map/MissionMap';
 import { SkipToPopups } from '../../mission/NotificationToast';
 import { AppBar } from './AppBar';
 import { Lobby } from './Lobby';
+import { missionWarnings } from './missionWarnings';
 import { MissionPages } from './MissionPages';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
@@ -121,6 +122,7 @@ export function Desktop({
           notifications={notifications}
           connection={connection}
           profileMenu={profileMenu}
+          warnings={mission ? missionWarnings(mission, data) : []}
         />
       )}
     </>

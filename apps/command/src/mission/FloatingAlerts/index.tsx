@@ -27,6 +27,8 @@ export interface FloatingAlertsProps {
   status?: MissionStatus;
   /** Opens the mission control, where a paused search is resumed; missing when it cannot be. */
   onResume?: () => void;
+  /** The closed warnings have their button in the app bar. */
+  activeInBar?: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export function FloatingAlerts({
   arrivals,
   status,
   onResume,
+  activeInBar,
 }: FloatingAlertsProps) {
   const quiet = !sosFailed && !sos.some((s) => s.status === 'active') && !reports.some(isCriticalReport);
   if (quiet && warnings.length === 0 && !arrivals?.banner.length && status !== 'paused') return null;
@@ -53,7 +56,7 @@ export function FloatingAlerts({
     <div className={styles.stack}>
       <SosAlert sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
       <CriticalReportAlert reports={reports} onOpen={onOpenReport} onFinish={onFinish} />
-      <SafetyAlert warnings={warnings} onOpen={(id) => onOpenSearcher?.(id)} />
+      <SafetyAlert warnings={warnings} onOpen={(id) => onOpenSearcher?.(id)} activeInBar={activeInBar} />
       <SecondaryAlerts arrivals={arrivals} status={status} onResume={onResume} />
     </div>
   );

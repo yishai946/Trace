@@ -9,12 +9,12 @@
 .appbar {
   position: absolute;
   top: var(--space-6);
-  inset-inline: var(--space-6);
-  /* The place search sits in the middle of the bar; the mission and the profile take what is left at each end. */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  inset-inline-start: var(--space-6);
+  /* As wide as its content: an empty stretch in the middle would only hide the map. */
+  display: flex;
   align-items: center;
   gap: var(--space-5);
+  max-width: calc(100% - var(--space-6) * 2);
   height: var(--header-h);
   padding-inline: var(--space-4);
   border: 1px solid var(--border);
@@ -33,10 +33,6 @@
   min-width: 0;
 }
 
-.barEnd {
-  justify-content: flex-end;
-}
-
 .barStart > *,
 .barEnd > * {
   flex-shrink: 0;
@@ -46,12 +42,6 @@
   padding-inline: var(--space-3);
   font: var(--text-title);
   font-weight: 700;
-}
-
-.search {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
 }
 
 .setup {
