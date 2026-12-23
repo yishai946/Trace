@@ -2,10 +2,10 @@ import type { LngLat } from '@trace/geo';
 import type { MissionMapData } from '@trace/map';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { RefObject } from 'react';
-import { pointFocus, polygonFocus } from '../focusTargets';
-import type { MapTool } from '../MapToolbar';
-import type { PointTarget } from '.';
-import { moveMapTo } from './useMapSync';
+import { pointFocus, polygonFocus } from '../../focusTargets';
+import type { MapTool } from '../../MapToolbar';
+import type { PointTarget } from '..';
+import { moveMapTo } from '../useMapSync';
 
 const POLYGON_FILL_LAYER = 'mission-polygon-fill';
 const SIGHTING_LAYER = 'mission-sightings';
@@ -48,8 +48,15 @@ export function bindMapEvents(map: MapLibreMap, refs: MapEventRefs, onCursor: (c
 
   // Selecting polygons: only with the selection tool, and not while a boundary is being reshaped.
   const selecting = () => toolRef.current === 'select' && !editFeatureRef.current && !onMapClickRef.current;
+  // The tool when the click was pressed. Terra Draw finishes a shape or a measuring line on the release, which ends the
+  // tool before the map reports the click; that click still belongs to the tool and must not select what lies under it.
+  const pressed: { tool: MapTool | null } = { tool: null };
+  map.getCanvas().addEventListener('pointerdown', () => (pressed.tool = toolRef.current), true);
   map.on('click', (e) => {
-    if (onMapClickRef.current && toolRef.current === 'select') {
+    const toolOfClick = pressed.tool ?? toolRef.current;
+    pressed.tool = null;
+    if (toolOfClick !== 'select') return;
+    if (onMapClickRef.current) {
       onMapClickRef.current([e.lngLat.lng, e.lngLat.lat]);
       return;
     }
