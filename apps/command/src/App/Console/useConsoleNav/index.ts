@@ -2,13 +2,13 @@ import { useState } from 'react';
 import type { MissionView } from '../../../mission/MissionNav';
 
 /**
- * The views opened from the mission navigation beside the pages: the join code (UC-C02), the rally point (UC-C05), the
+ * The views opened from the mission navigation beside the pages: the join code (UC-C02), the
  * mission details (UC-C03) and the mission control (UC-C16). Each is a view of its own, so one is open at a time.
  */
-export type ConsolePanel = Extract<MissionView, 'join' | 'rally' | 'details' | 'control'>;
+export type ConsolePanel = Extract<MissionView, 'join' | 'details' | 'control'>;
 
 const asPanel = (view: MissionView): ConsolePanel | null =>
-  view === 'join' || view === 'rally' || view === 'details' || view === 'control' ? view : null;
+  view === 'join' || view === 'details' || view === 'control' ? view : null;
 
 /** Where the commander is in the console: which mission, which of its views, and which panel is open over it. */
 export function useConsoleNav() {

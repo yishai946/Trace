@@ -1,4 +1,4 @@
-.panel {
+.card {
   display: flex;
   flex-direction: column;
   width: var(--panel-start-w);

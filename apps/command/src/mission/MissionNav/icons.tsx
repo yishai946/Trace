@@ -42,12 +42,6 @@ export const icons: Record<NavView, ReactNode> = {
       <circle cx="12" cy="16" r="2" />
     </>
   ),
-  rally: (
-    <>
-      <path d="M6 21V4" />
-      <path d="M6 5h11l-2.5 4 2.5 4H6" />
-    </>
-  ),
   control: (
     <>
       <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />

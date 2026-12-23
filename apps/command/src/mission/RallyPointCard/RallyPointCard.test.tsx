@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Place } from '../../map/geocoding';
 import { COORDS_ERROR } from '../../map/PlacePicker';
-import { RallyPointPanel } from '.';
+import { RallyPointCard } from '.';
 
 const FOUND: Place = { id: 'p1', name: 'נחל עמוד', description: 'נחל עמוד, ישראל', center: [35.5, 32.9] };
 
@@ -19,21 +19,19 @@ vi.mock('../../map/PlaceSearch', () => ({
 
 const point: LngLat = [35.1335, 31.7835];
 
-function setup(props: Partial<Parameters<typeof RallyPointPanel>[0]> = {}) {
+function setup(props: Partial<Parameters<typeof RallyPointCard>[0]> = {}) {
   const handlers = {
     onChange: vi.fn(),
-    onPlaceFound: vi.fn(),
     onModeChange: vi.fn(),
-    onClose: vi.fn(),
     onEdit: vi.fn(),
     onDoneEditing: vi.fn(),
   };
   render(
-    <RallyPointPanel
+    <RallyPointCard
       provider={{} as MapProvider}
       point={point}
       editing
-      mode="map"
+      mode="search"
       busy={false}
       error={null}
       saved={false}
@@ -45,19 +43,16 @@ function setup(props: Partial<Parameters<typeof RallyPointPanel>[0]> = {}) {
   return handlers;
 }
 
-describe('RallyPointPanel', () => {
+describe('RallyPointCard', () => {
   it('shows the current point and that it is active', () => {
     setup();
     expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
+    // No map is beside the card: the point is searched or typed, never clicked.
+    expect(screen.queryByRole('tab', { name: 'מפה' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'סגור' })).toBeNull();
     expect(screen.getByText('פעילה')).toBeInTheDocument();
     expect(screen.getByText('31.7835, 35.1335')).toHaveAttribute('dir', 'ltr');
     expect(screen.getByText('שינוי כינוס')).toBeInTheDocument();
-  });
-
-  it('changes by map by default, with a hint to click', () => {
-    setup();
-    expect(screen.getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('לחצו על המפה להזזת הנקודה.')).toBeInTheDocument();
   });
 
   it('says the change reaches Field at once, and offline searchers on their next connection (decision 92)', () => {
@@ -85,11 +80,10 @@ describe('RallyPointPanel', () => {
     expect(lat).toHaveValue('31.7835');
   });
 
-  it('changes the point to a found place and moves the map there', () => {
-    const { onChange, onPlaceFound } = setup({ mode: 'search' });
+  it('changes the point to a found place', () => {
+    const { onChange } = setup({ mode: 'search' });
     fireEvent.click(screen.getByRole('button', { name: 'בחירת מקום' }));
     expect(onChange).toHaveBeenCalledWith(FOUND.center);
-    expect(onPlaceFound).toHaveBeenCalledWith(FOUND);
   });
 
   it.each([
@@ -119,12 +113,6 @@ describe('RallyPointPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('נקודת הכינוס עודכנה.');
   });
 
-  it('closes', () => {
-    const { onClose } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
   describe('read-only view', () => {
     it('shows the point and an edit button, without any editing tools', () => {
       const { onEdit } = setup({ editing: false });
@@ -150,27 +138,6 @@ describe('RallyPointPanel', () => {
     it('still shows that the last change was saved', () => {
       setup({ editing: false, saved: true });
       expect(screen.getByRole('status')).toHaveTextContent('נקודת הכינוס עודכנה.');
-    });
-  });
-
-  describe('Escape', () => {
-    const panel = () => screen.getByRole('region', { name: 'נקודת כינוס' });
-
-    it('steps back: drops the chosen point, then leaves editing, then closes', () => {
-      const onCancelChange = vi.fn();
-      const handlers = setup({ pending: [35.2, 31.8], onCancelChange });
-      fireEvent.keyDown(panel(), { key: 'Escape' });
-      expect(onCancelChange).toHaveBeenCalledOnce();
-      expect(handlers.onDoneEditing).not.toHaveBeenCalled();
-      cleanup();
-      const next = setup();
-      fireEvent.keyDown(panel(), { key: 'Escape' });
-      expect(next.onDoneEditing).toHaveBeenCalledOnce();
-      expect(next.onClose).not.toHaveBeenCalled();
-      cleanup();
-      const last = setup({ editing: false });
-      fireEvent.keyDown(panel(), { key: 'Escape' });
-      expect(last.onClose).toHaveBeenCalledOnce();
     });
   });
 

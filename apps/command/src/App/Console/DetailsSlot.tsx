@@ -1,5 +1,6 @@
 import type { MapProvider } from '@trace/map';
 import type { Mission, SessionUser } from '@trace/schemas';
+import { RallyPointSection } from '../../mission/RallyPointCard/RallyPointSection';
 import { MissionControlPanel } from '../../mission/MissionControlPanel';
 import { MissionDetailsPage } from '../../pages/MissionDetailsPage';
 import { useEndLocated } from '../MissionWorkspace/useEndLocated';
@@ -40,6 +41,7 @@ export function DetailsSlot({ mission, user, data, nav, provider, operational }:
       }}
       onOpenTimeline={() => nav.setView('timeline')}
       onClose={() => nav.setView('map')}
+      rally={<RallyPointSection mission={mission} provider={provider} online={operational} />}
       control={
         <MissionControlPanel
           mission={mission}

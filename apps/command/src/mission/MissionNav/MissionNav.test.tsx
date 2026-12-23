@@ -51,12 +51,12 @@ describe('MissionNav', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('reports');
   });
 
-  it('opens the Sightings page from its own link, and the rally point stays a separate page', () => {
+  it('opens the Sightings page from its own link', () => {
     const onNavigate = vi.fn();
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     fireEvent.click(screen.getByRole('link', { name: 'תצפיות' }));
     expect(onNavigate).toHaveBeenLastCalledWith('sightings');
-    expect(screen.getByRole('link', { name: 'נקודת כינוס' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'נקודת כינוס' })).toBeNull();
   });
 
   it('shows a count only when it is above zero, and names it for screen readers', () => {
@@ -91,15 +91,12 @@ describe('MissionNav', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('polygons');
   });
 
-  it('lists the rally point and the details after the pages, with no control or join code tab, and opens them like pages', () => {
+  it('lists the details after the pages, with no rally point, control or join code tab, and opens them like pages', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names.slice(8)).toEqual(['נקודת כינוס', 'פרטי מסע']);
-    for (const [name, view] of [
-      ['נקודת כינוס', 'rally'],
-      ['פרטי מסע', 'details'],
-    ] as const) {
+    expect(names.slice(8)).toEqual(['פרטי מסע']);
+    for (const [name, view] of [['פרטי מסע', 'details']] as const) {
       fireEvent.click(screen.getByRole('link', { name }));
       expect(onNavigate).toHaveBeenLastCalledWith(view);
       rerender(<MissionNav missionName="מסע 0412" view={view} onNavigate={onNavigate} />);
