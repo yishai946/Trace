@@ -1,5 +1,6 @@
 import { SOLE, SPLASH, walk } from '@trace/design';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { prefersReducedMotion } from '../../hooks/prefersReducedMotion';
 import styles from './Splash.module.css';
 import { Sole } from './Sole';
 
@@ -17,10 +18,6 @@ const TIMING: CSSProperties = {
   '--fade': `${SPLASH.fadeMs}ms`,
   '--open': `${SPLASH.openMs}ms`,
 };
-
-function prefersReducedMotion() {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * The launch splash: five soles filled with contour lines appear one after another as if someone walks across the
