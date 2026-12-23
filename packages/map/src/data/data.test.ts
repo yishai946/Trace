@@ -164,7 +164,7 @@ describe("the searcher's own polygon", () => {
     expect(rest).toMatchObject({ emphasis: 'other', label: 'B\n82%' });
   });
 
-  it('marks every polygon as another\'s for a searcher who is assigned to none of them', () => {
+  it("marks every polygon as another's for a searcher who is assigned to none of them", () => {
     if (!polygon) throw new Error('no sample polygon');
     expect(properties([{ ...polygon, mine: false }])[0]).toMatchObject({ emphasis: 'other' });
   });
