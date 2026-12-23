@@ -292,3 +292,15 @@
 .hintAction:focus-visible {
   outline: var(--stroke-strong) solid var(--focus);
 }
+
+/* The last-seen time beside its symbol (useLkpLabel): the same reversed text as the other point labels. */
+.lkpLabel {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--ink);
+  color: var(--map-halo);
+  font: var(--text-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
