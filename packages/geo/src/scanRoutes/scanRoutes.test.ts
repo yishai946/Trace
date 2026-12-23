@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scanRoutes, type TerrainSample } from '.';
+import { frameOf } from './planar';
+import { nearestSample } from './terrain';
 import { distanceOutsideMeters, isInsidePolygon } from '../geometry';
 import { fromItm, toItm } from '../itm';
 import type { LngLat, Polygon } from '../types';
@@ -169,5 +171,19 @@ describe('scanRoutes (#604)', () => {
 
   it('gives no route without searchers', () => {
     expect(scanRoutes({ polygon: rectangle, searchers: [] }).features).toEqual([]);
+  });
+
+  it('finds the nearest terrain sample also when it lies in the next bucket', () => {
+    const at = (e: number, n: number, slopeDeg: number): TerrainSample => ({
+      position: fromItm({ easting: ORIGIN.easting + e, northing: ORIGIN.northing + n }),
+      elevationM: null,
+      slopeDeg,
+      landCover: null,
+    });
+    const frame = frameOf(rectangle, 0);
+    // Seen from (49, 5): 48 m to the sample in its own 50 m bucket, 2 m to the one just over the edge.
+    const find = nearestSample(frame, [at(1, 5, 30), at(51, 5, 5)]);
+    expect(find({ e: 49, n: 5 })?.slopeDeg).toBe(5);
+    expect(nearestSample(frame, [at(1000, 1000, 5)])({ e: 0, n: 0 })).toBeNull();
   });
 });

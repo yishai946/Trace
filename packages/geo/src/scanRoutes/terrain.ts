@@ -68,6 +68,8 @@ export function uphillOf(frame: ScanFrame, samples: readonly TerrainSample[]): {
 /** Finds the nearest sample of a point quickly: samples bucketed on a coarse grid in the frame's meters. */
 export function nearestSample(frame: ScanFrame, samples: readonly TerrainSample[]) {
   const CELL = 50;
+  /** Farther than this many buckets (about 250 m) the ground is not known there. */
+  const MAX_RINGS = 5;
   const buckets = new Map<string, { e: number; n: number; sample: TerrainSample }[]>();
   for (const sample of samples) {
     const p = toLocal(frame, sample.position);
@@ -78,17 +80,20 @@ export function nearestSample(frame: ScanFrame, samples: readonly TerrainSample[
     const cells: { e: number; n: number; sample: TerrainSample }[] = [];
     for (let i = -ring; i <= ring; i += 1)
       for (let j = -ring; j <= ring; j += 1)
-        cells.push(...(buckets.get(`${Math.floor(e / CELL) + i},${Math.floor(n / CELL) + j}`) ?? []));
+        if (Math.max(Math.abs(i), Math.abs(j)) === ring)
+          cells.push(...(buckets.get(`${Math.floor(e / CELL) + i},${Math.floor(n / CELL) + j}`) ?? []));
     return cells;
   };
   return ({ e, n }: { e: number; n: number }): TerrainSample | null => {
-    for (let ring = 0; ring <= 4; ring += 1) {
-      const cells = around(e, n, ring);
-      if (cells.length === 0) continue;
-      const distanceTo = (c: (typeof cells)[number]) => Math.hypot(c.e - e, c.n - n);
-      return cells.reduce((best, c) => (distanceTo(c) < distanceTo(best) ? c : best)).sample;
+    let best: { sample: TerrainSample; d: number } | null = null;
+    // A bucket of ring r + 1 is at least r buckets away, so the search goes on until no farther ring can be closer.
+    for (let ring = 0; ring <= MAX_RINGS && (!best || (ring - 1) * CELL < best.d); ring += 1) {
+      for (const c of around(e, n, ring)) {
+        const d = Math.hypot(c.e - e, c.n - n);
+        if (!best || d < best.d) best = { sample: c.sample, d };
+      }
     }
-    return null;
+    return best?.sample ?? null;
   };
 }
 
