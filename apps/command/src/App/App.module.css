@@ -2,8 +2,8 @@
   position: relative;
   height: 100%;
 
-  /* From the map's bottom edge up past the layers picker and the compass, jump and zoom column (6 buttons, padding, border). */
-  --map-controls-h: calc(var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--space-2) * 2 + 2px);
+  /* From the map's bottom edge up past the layers picker and the compass, jump and zoom column (7 rows when the tools are open, padding, border). */
+  --map-controls-h: calc(var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 7 + var(--space-2) * 2 + 2px);
 }
 
 .appbar {
