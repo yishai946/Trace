@@ -64,7 +64,7 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
 
   it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
     const c = themes[themeId].color;
-    const label = style.layers.find((l) => l.id === 'mission-polygon-label');
+    const label = style.layers.find((l) => l.id === 'mission-polygon-label') as SymbolLayerSpecification | undefined;
     expect(label?.layout?.['text-field']).toEqual([
       'format',
       ['get', 'area'],
