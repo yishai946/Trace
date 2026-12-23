@@ -92,6 +92,9 @@ export function useConsoleNav() {
     /** Opens the map with the sighting open in the sightings panel. */
     openSighting: (id: string) => {
       setSightingRequestId(id);
+      // A selected polygon or searcher would hold the panel's place: the sighting takes it.
+      setSelectedPolygonId(null);
+      setSelectedSearcherId(null);
       setViewState('map');
     },
     clearSightingRequest: () => setSightingRequestId(null),
