@@ -8,12 +8,19 @@ import { useTheme } from '../../theme';
 const HOLD_SECONDS = SOS_HOLD_MS / 1_000;
 const ACTIVATE = 'activate';
 
+export interface SosHoldButtonProps {
+  sending: boolean;
+  onActivate: () => void;
+  /** Whether a finger is on the button. It must stay mounted while true: see `SosScreen`. */
+  onHeldChange?: (held: boolean) => void;
+}
+
 /**
  * The round SOS button (Fm12 `.tcx-sosbtn` in its ring). Only holding it for 3 seconds sends the SOS: a tap or an
  * early release does nothing, so a pocket touch cannot raise a false alarm (UC-F13). A screen reader user cannot hold,
  * so the button offers the custom action "הפעל SOS", which they must choose on purpose; a plain double tap does not send.
  */
-export function SosHoldButton({ sending, onActivate }: { sending: boolean; onActivate: () => void }) {
+export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButtonProps) {
   const { color } = useTheme().theme;
   const { secondsLeft, progress, start, cancel } = useHoldToActivate({ onComplete: onActivate, disabled: sending });
   const ring = size.sosRing;
@@ -61,8 +68,14 @@ export function SosHoldButton({ sending, onActivate }: { sending: boolean; onAct
         }}
         accessibilityState={{ busy: sending, disabled: sending }}
         disabled={sending}
-        onPressIn={start}
-        onPressOut={cancel}
+        onPressIn={() => {
+          onHeldChange?.(true);
+          start();
+        }}
+        onPressOut={() => {
+          onHeldChange?.(false);
+          cancel();
+        }}
         // Web only (react-native-web): dragging the mouse off the button cancels the hold. On a phone the press ends
         // by itself once the finger leaves the button's retention area.
         onHoverOut={cancel}
