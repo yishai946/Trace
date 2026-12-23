@@ -47,7 +47,7 @@ describe('mapWarning', () => {
   it('says the mission ended because the missing person was located, after leaving the polygon (UC-C16)', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     expect(mapWarning({ ...base, missionLocated: true })?.text).toBe(
-      'הנעדר אותר והמסע הסתיים. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
+      'הנעדר אותר והמסע הסתיים. יש להפסיק את החיפוש ולחזור מהשטח. בסיום אפשר ללחוץ על "סיימתי פעילות" למטה.',
     );
     expect(mapWarning({ ...base, missionLocated: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionLocated: false })).toBeNull();
@@ -55,7 +55,7 @@ describe('mapWarning', () => {
 
   it('tells the searchers to return to the Rally Point while the commander paused the mission (UC-C15)', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
-    expect(mapWarning({ ...base, missionPaused: true })?.text).toBe('החיפוש הושהה, חזרו לנקודת הכינוס.');
+    expect(mapWarning({ ...base, missionPaused: true })?.text).toBe('החיפוש הושהה, יש לחזור לנקודת הכינוס.');
     expect(mapWarning({ ...base, missionPaused: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...base, missionPaused: true, missionLocated: true })?.text).toContain('הנעדר אותר');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionPaused: false })).toBeNull();
@@ -65,7 +65,7 @@ describe('mapWarning', () => {
     const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
     const stopped = { ...base, missionStopped: 'מזג אוויר' };
     expect(mapWarning(stopped)?.text).toBe(
-      'החיפוש הופסק: \u2068מזג אוויר\u2069. הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.',
+      'החיפוש הופסק: \u2068מזג אוויר\u2069. יש להפסיק את החיפוש ולחזור מהשטח. בסיום אפשר ללחוץ על "סיימתי פעילות" למטה.',
     );
     expect(mapWarning({ ...stopped, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
     expect(mapWarning({ ...stopped, missionLocated: true })?.text).toContain('הנעדר אותר');

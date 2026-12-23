@@ -81,9 +81,9 @@ describe('MessageCard', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('has no "אישרתי" on a normal or important message', () => {
+  it('has no "קראתי ומאשר/ת" on a normal or important message', () => {
     show(makeMessage({ urgency: 'important' }));
-    expect(screen.queryByRole('button', { name: 'אישרתי' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'קראתי ומאשר/ת' })).toBeNull();
     expect(screen.getByText('חשובה')).toBeInTheDocument();
   });
 
@@ -93,11 +93,11 @@ describe('MessageCard', () => {
     expect(screen.queryByRole('button', { name: /פתח הודעה/ })).toBeNull();
   });
 
-  it('shows "אישרתי" on a critical message and reports it acknowledged', async () => {
+  it('shows "קראתי ומאשר/ת" on a critical message and reports it acknowledged', async () => {
     const message = makeCritical();
     show(message, () => json({ ...message, status: 'acknowledged', acknowledgedAt: '2026-10-03T17:00:00.000Z' }));
     expect(screen.getByText('קריטית')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'אישרתי' }));
+    fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר/ת' }));
     await waitFor(() => expect(bodies()).toEqual([JSON.stringify({ receipt: 'acknowledged' })]));
   });
 
@@ -109,7 +109,7 @@ describe('MessageCard', () => {
         acknowledgedAt: '2026-10-03T17:01:00.000Z',
       }),
     );
-    expect(screen.queryByRole('button', { name: 'אישרתי' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'קראתי ומאשר/ת' })).toBeNull();
     expect(screen.getByText(/אושרה/)).toBeInTheDocument();
   });
 
@@ -118,14 +118,14 @@ describe('MessageCard', () => {
     show(message, () => json({ ...message, status: 'read', readAt: '2026-10-03T17:00:00.000Z' }));
     fireEvent.click(screen.getByRole('button', { name: 'פתח הודעה קריטית' }));
     await waitFor(() => expect(bodies()).toEqual([JSON.stringify({ receipt: 'read' })]));
-    expect(screen.getByRole('button', { name: 'אישרתי' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'קראתי ומאשר/ת' })).toBeInTheDocument();
   });
 
   it('says the acknowledgement did not reach the commander and lets the searcher try again', async () => {
     show(makeCritical(), () => json({ error: { code: 'INTERNAL', message: 'x' } }, 500));
-    fireEvent.click(screen.getByRole('button', { name: 'אישרתי' }));
+    fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר/ת' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('האישור לא נשלח');
-    expect(screen.getByRole('button', { name: 'אישרתי' })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'קראתי ומאשר/ת' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('does not tell the searcher when reading a message failed, and tries again on the next open', async () => {

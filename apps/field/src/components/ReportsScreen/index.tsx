@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { openScreen } from '../../navigation/navigate';
+import { useSession } from '../../state/session';
 import { routes } from '../../navigation/routes';
 import type { ReportFilter } from '../../reports/reportItems';
 import { Button } from '../Button';
@@ -33,6 +34,8 @@ const emptyText: Record<ReportFilter, string> = {
 export function ReportsScreen() {
   const router = useRouter();
   const screen = useReportsScreen();
+  // After the activity ended the server refuses new reports, so the screen does not offer one.
+  const ended = useSession((s) => s.participation?.status === 'ended');
   const { view, filter, assigned, items, selected, state } = screen;
   const edit = (id: string) => openScreen(router, { pathname: routes.reportEdit, params: { id } });
 
@@ -64,14 +67,16 @@ export function ReportsScreen() {
       scroll={view === 'list'}
       action={<ViewToggle value={view} onChange={screen.setView} />}
       footer={
-        <Button
-          label="דיווח חדש"
-          variant="primary"
-          size="lg"
-          block
-          icon="plus"
-          onPress={() => openScreen(router, routes.report)}
-        />
+        ended ? undefined : (
+          <Button
+            label="דיווח חדש"
+            variant="primary"
+            size="lg"
+            block
+            icon="plus"
+            onPress={() => openScreen(router, routes.report)}
+          />
+        )
       }
     >
       {view === 'list' ? (

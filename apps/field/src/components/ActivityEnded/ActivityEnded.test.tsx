@@ -52,7 +52,8 @@ describe('ActivityEnded', () => {
     );
     expect(screen.getByText('הוסרת על ידי המנהל')).toBeInTheDocument();
     rerender(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />);
-    expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(2);
+    // The ending is said once in the heading and once in the badge, not a third time as a reason row.
+    expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(1);
     expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
   });
 
