@@ -22,6 +22,7 @@ const SCREENS = {
   messages: <div>מסך ההודעות</div>,
   sos: <div>מסך ה-SOS</div>,
   notifications: <div>מסך ההתראות</div>,
+  details: <div>מסך פרטי המסע</div>,
 };
 
 type Props = Parameters<typeof PhoneMissionScreen>[0];
@@ -77,6 +78,16 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByText('מסך אזורי החיפוש')).toBeInTheDocument();
     expect(screen.queryByText('המפה')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'אזורים' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+  });
+
+  it('opens the mission details from the bar, with no tab marked, and the board brings the map back', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'פרטי מסע' }));
+    expect(screen.getByText('מסך פרטי המסע')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
     expect(screen.getByText('המפה')).toBeInTheDocument();
   });

@@ -160,6 +160,7 @@ export function PhoneMissionScreen({
             searchOpen={bar.searchOpen}
             onToggleJoin={bar.toggleJoin}
             onToggleSearch={bar.toggleSearch}
+            onOpenDetails={() => onScreenChange('details')}
             control={bar.control}
             notifications={barNotifications(notifications)}
           />
