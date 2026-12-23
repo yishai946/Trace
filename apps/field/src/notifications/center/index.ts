@@ -80,7 +80,10 @@ export const useNotificationCenter = create<CenterState>()((set) => ({
   baseline: null,
   add: (notification) =>
     set((s) => {
-      if (s.items.some((n) => n.id === notification.id || isSameEvent(n, notification))) return s;
+      if (s.items.some((n) => n.id === notification.id)) return s;
+      // Only the newest of its kind can be a copy: a pause after a resume is a new transition, not a repeat.
+      const newestOfKind = s.items.find((n) => n.kind === notification.kind);
+      if (newestOfKind && isSameEvent(newestOfKind, notification)) return s;
       const items = [notification, ...s.items].slice(0, MAX_NOTIFICATIONS);
       const kept = new Set(items.map((n) => n.id));
       return { items, read: s.read.filter((id) => kept.has(id)) };

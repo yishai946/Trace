@@ -29,6 +29,13 @@ describe('useNotificationCenter', () => {
     expect(state().items.map((n) => n.id)).toEqual(['mission-paused@3', 'mission-paused@1']);
   });
 
+  it('lists a pause that follows a resume, even within a minute of the first pause', () => {
+    state().add({ ...note('p1'), kind: 'mission', title: 'המסע הושהה' });
+    state().add({ ...note('r1', '2026-01-01T10:00:10.000Z'), kind: 'mission', title: 'המסע חודש' });
+    state().add({ ...note('p2', '2026-01-01T10:00:20.000Z'), kind: 'mission', title: 'המסע הושהה' });
+    expect(state().items.map((n) => n.id)).toEqual(['p2', 'r1', 'p1']);
+  });
+
   it('counts the unread and marks one or all as read', () => {
     state().add(note('a'));
     state().add(note('b'));
