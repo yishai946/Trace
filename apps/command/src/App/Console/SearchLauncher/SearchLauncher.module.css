@@ -1,0 +1,25 @@
+/* Grows from the width of the magnifier button to the search box. */
+.open {
+  width: 320px;
+  max-width: 100%;
+  overflow: hidden;
+  animation: open 0.18s ease-out;
+}
+
+@keyframes open {
+  from {
+    width: var(--control-h);
+    opacity: 0.4;
+  }
+
+  to {
+    width: 320px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open {
+    animation: none;
+  }
+}

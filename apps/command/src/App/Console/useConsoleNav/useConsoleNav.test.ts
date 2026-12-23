@@ -67,4 +67,22 @@ describe('useConsoleNav panels', () => {
     act(() => result.current.openMission('m2'));
     expect(result.current.selectedPolygonId).toBeNull();
   });
+
+  it('opens the map with a request to add a sighting, and clears it once taken', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.setView('sightings'));
+    expect(result.current.addSightingRequested).toBe(false);
+    act(() => result.current.openAddSighting());
+    expect(result.current.view).toBe('map');
+    expect(result.current.addSightingRequested).toBe(true);
+    act(() => result.current.clearAddSightingRequest());
+    expect(result.current.addSightingRequested).toBe(false);
+  });
+
+  it('drops a pending add-sighting request when another mission opens', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.openAddSighting());
+    act(() => result.current.openMission('m2'));
+    expect(result.current.addSightingRequested).toBe(false);
+  });
 });

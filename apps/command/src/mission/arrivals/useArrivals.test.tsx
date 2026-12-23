@@ -64,6 +64,13 @@ describe('useArrivals', () => {
     await waitFor(() => expect(result.current.unseenSightings).toBe(0));
   });
 
+  it('marks the sightings seen while the Sightings page is open', async () => {
+    const { result, rerender } = render({ ...props, viewingReports: false, viewingMap: false });
+    await waitFor(() => expect(result.current.unseenSightings).toBe(1));
+    rerender({ ...props, viewingReports: false, viewingMap: false, viewingSightings: true });
+    await waitFor(() => expect(result.current.unseenSightings).toBe(0));
+  });
+
   it('marks a sighting seen when the commander looks at it', async () => {
     const { result } = render({ ...props, viewingReports: false, viewingMap: false });
     await waitFor(() => expect(result.current.unseenSightings).toBe(1));

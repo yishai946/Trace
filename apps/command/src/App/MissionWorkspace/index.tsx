@@ -10,6 +10,7 @@ import { SearcherSlot } from './SearcherSlot';
 import { useSlotSelection } from './useSlotSelection';
 import { addActions } from './addActions';
 import { useEndLocated } from './useEndLocated';
+import { useAddSightingRequest } from './useAddSightingRequest';
 import { useMapClick } from './useMapClick';
 import { useRallyPointEdit } from './useRallyPointEdit';
 import { useSearcherPanel } from './useSearcherPanel';
@@ -57,6 +58,9 @@ interface MissionWorkspaceProps {
   onControlClose: () => void;
   /** The commander searched for a place for the rally point: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
+  /** The Sightings page asked to add a sighting: the add form opens here once, and the request is cleared. */
+  addSightingRequested: boolean;
+  onAddSightingHandled: () => void;
 }
 
 /** The live map of one mission: polygons from the server, drawing, the panels that float on it and boundary editing. */
@@ -86,6 +90,8 @@ export function MissionWorkspace({
   controlOpen,
   onControlClose,
   onPlaceFound,
+  addSightingRequested,
+  onAddSightingHandled,
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
@@ -120,6 +126,8 @@ export function MissionWorkspace({
   });
   const onMapClick = useMapClick({ rally, control, sighting, rallyOpen, controlOpen });
   const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
+  const add = addActions({ access, startAddSighting, onRallyClose });
+  useAddSightingRequest({ requested: addSightingRequested, start: add.onSighting, onHandled: onAddSightingHandled });
 
   return (
     <>
@@ -130,12 +138,13 @@ export function MissionWorkspace({
         initialView={map.initialView}
         onVisibleAreaChange={map.onVisibleAreaChange}
         coverageFailed={map.coverageFailed}
+        measureKey={mission.id}
         focus={focus}
         onMapClick={onMapClick}
         onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}
         onPolygonSelect={selectPolygon}
         onPointSelect={selectPoint}
-        add={addActions({ access, startAddSighting, onRallyClose })}
+        add={add}
         editing={polygon.editing}
         onEditChange={polygon.changeBoundary}
       />

@@ -10,6 +10,8 @@ interface Input {
   sightings: Sighting[] | undefined;
   /** The Reports view is open: every report in it counts as seen, also the ones that arrive while it is. */
   viewingReports: boolean;
+  /** The Sightings page is open: every sighting in it counts as seen, also the ones that arrive while it is. */
+  viewingSightings?: boolean;
   /** The map view (the phone's map) is open: opening it is how the sightings on it are seen. */
   viewingMap: boolean;
 }
@@ -19,13 +21,24 @@ interface Input {
  * banner read it. A report is seen once the Reports view shows it, the sightings once the map view is opened, and
  * closing the banner marks what it showed.
  */
-export function useArrivals({ missionId, reports, sightings, viewingReports, viewingMap }: Input) {
+export function useArrivals({
+  missionId,
+  reports,
+  sightings,
+  viewingReports,
+  viewingSightings = false,
+  viewingMap,
+}: Input) {
   const { ids: seen, ready, add: markSeen } = useSeenIds('seen', missionId);
 
   // Viewing the Reports view is how a report is seen: this synchronizes the stored record with what is on screen.
   useEffect(() => {
     if (viewingReports && reports) markSeen(reports.map((r) => r.id));
   }, [viewingReports, reports, markSeen]);
+
+  useEffect(() => {
+    if (viewingSightings && sightings) markSeen(sightings.map((s) => s.id));
+  }, [viewingSightings, sightings, markSeen]);
 
   // Opening the map view marks the sightings that are waiting; one that arrives while it stays open keeps its banner.
   const wasOnMap = useRef(viewingMap);

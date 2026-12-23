@@ -115,7 +115,7 @@ describe('terrain of 10,000 cells', () => {
     expect(got).toHaveLength(10_000);
     expect(got.every((t) => t.elevationM !== null && t.slopeDeg !== null && t.landCover !== null)).toBe(true);
     expect(got[0]?.elevationM).toBe(120);
-    expect(got[99]?.elevationM).toBe(Math.round(100 + 2 * Math.floor(10 + 99 * 1.1)));
+    expect(got[99]?.elevationM).toBe(Math.round(100 + 2 * Math.floor(10 + 99 * 1.1 + 0.5)));
   });
 });
 

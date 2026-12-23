@@ -44,11 +44,11 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 
 ## נתוני שטח: גובה, שיפוע וכיסוי קרקע
 
-ה-API קורא גובה (מ'), שיפוע (מעלות) וכיסוי קרקע (עצים, שיחים, עשב, בנוי, חשוף, מים ועוד) מהטבלה `terrain_tiles`, אריחי PostGIS raster של 128 על 128 פיקסלים בשכבה אחת לכל אריח. הקריאה היא `terrainAtPoints`, `terrainAtPoint` ו-`terrainAtCells` ב-`apps/api/src/modules/terrain`. 10,000 תאים נענים בשאילתה אחת, בכ-0.1 עד 0.2 שניות.
+ה-API קורא גובה (מ'), שיפוע (מעלות) וכיסוי קרקע (עצים, שיחים, עשב, בנוי, חשוף, מים ועוד) מהטבלה `terrain_tiles`, אריחי PostGIS raster של 128 על 128 פיקסלים בשכבה אחת לכל אריח. הקריאה היא `terrainAtPoints`, `terrainAtPoint` ו-`terrainAtCells` ב-`apps/api/src/modules/terrain`, ליד טבלאות ה-OSM (`terrain.*`, #584) שהן בסכמה נפרדת. 10,000 תאים נענים בשאילתה אחת, בכ-0.1 עד 0.2 שניות.
 
 - **מקורות, חינמיים, בלי חשבון:** Copernicus DEM GLO-30 (30 מ', bucket `copernicus-dem-30m` ב-AWS) ו-ESA WorldCover 2021 v200 (10 מ', bucket `esa-worldcover`). שניהם קבצי COG, והסקריפט קורא רק חלונות מהם (range requests), בלי להוריד קבצים שלמים.
 - **רישיונות:** Copernicus DEM חופשי לכל שימוש עם הייחוס הבא, ו-WorldCover הוא CC BY 4.0. הטקסטים המלאים הם `TERRAIN_ATTRIBUTION` ב-`terrain.sources.ts`, והסקריפט מדפיס אותם בסיום. כשהנתונים או נגזרות שלהם מוצגים למשתמש (למשל צל ועצים ב-#592), מציגים את הייחוס במסך אודות.
-- **טעינה:** `DATABASE_URL=<כתובת> pnpm --filter @trace/api terrain:import` (אחרי `pnpm db:migrate`, שמפעיל את `postgis_raster`). ברירת מחדל: ישראל (`--bbox 34.2,29.4,35.95,33.4`), וכיסוי הקרקע ברזולוציה של 30 מ' (`--step 3`, הצבעה לפי רוב מתוך 3 על 3 פיקסלים של 10 מ'), כדי שהטבלה תישאר קטנה. `--step 1` שומר את 10 מ' המלאים. הסקריפט חוזר על עצמו: אריח נכתב מחדש לפי השכבה והמפתח שלו.
+- **טעינה:** `DATABASE_URL=<כתובת> pnpm --filter @trace/api terrain:import-raster` (אחרי `pnpm db:migrate`, שמפעיל את `postgis_raster`). ברירת מחדל: ישראל (`--bbox 34.2,29.4,35.95,33.4`), וכיסוי הקרקע ברזולוציה של 30 מ' (`--step 3`, הצבעה לפי רוב מתוך 3 על 3 פיקסלים של 10 מ'), כדי שהטבלה תישאר קטנה. `--step 1` שומר את 10 מ' המלאים. הסקריפט חוזר על עצמו: אריח נכתב מחדש לפי השכבה והמפתח שלו.
 - **גודל וזמן:** כ-3.3 MB לכל 90 אריחי גובה ושיפוע (כ-12 קמ' על 12 קמ'), כלומר כמה מאות MB לישראל כולה. הריצה על שטח כזה לקחה כדקה, ולכן ישראל כולה עשויה לקחת כשעה. טוענים מול בסיס הנתונים של Railway דרך ה-TCP proxy, כמו "מנהל ראשון", ורק בהחלטה מפורשת: זה מוסיף נפח ל-volume.
 - **שיפוע:** חישוב Horn מתוך ה-DEM בעת הטעינה, עם פיקסל אחד נוסף מסביב לכל אריח כדי שקצה האריח לא יראה מצוק מזויף. נשמר במעלות שלמות.
 - **ים:** אין קובץ Copernicus לים פתוח, ולכן שם הגובה והשיפוע `null`. כיסוי הקרקע שם `water`.
@@ -60,6 +60,19 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 ```powershell
 pnpm --filter @trace/api auth:create-commander
 ```
+
+## נתוני שטח (OSM)
+
+טבלאות `terrain.*` (כבישים, שבילים ודרכי עפר, נחלים וערוצי ניקוז, גופי מים, קו החוף ומבנים) נועדו לחישובי הסתברות מיקום בשרת (#591). הן נוצרות במיגרציה, ומתמלאות בפקודה נפרדת, לא בפריסה: `pnpm terrain:import`.
+
+- **מקור:** [Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html) `israel-and-palestine-latest.osm.pbf` (נתוני OpenStreetMap, רישיון ODbL). הקובץ נשמר ב-`.cache/terrain` ולא יורד שוב. `pnpm terrain:import --refresh` מוריד גרסה עדכנית ומחליפה את הנתונים; `--file <path>` מייבא קובץ שכבר קיים.
+- **דרישה:** התוכנה `osm2pgsql` (גרסה 1.9 ומעלה: `apt install osm2pgsql` או `brew install osm2pgsql`) על המחשב שמריץ את הפקודה. היא לא נדרשת בשרת ה-API עצמו, ולכן ב-Railway מריצים אותה מקומית מול בסיס הנתונים, כמו `auth:create-commander`: `DATABASE_URL` בכתובת הציבורית של `postgis` (TCP proxy).
+- **איך זה עובד:** osm2pgsql (תצורת flex, `apps/api/src/scripts/terrain/terrain.lua`) כותב לסכמת ביניים `terrain_import`, ורק ייבוא שהסתיים בהצלחה מחליף את `terrain.*` בטרנזקציה אחת. כישלון באמצע משאיר את הנתונים הקודמים, וייבוא חוזר מחליף ולא מוסיף כפילויות. ייבוא בלי אף שורה נדחה.
+- **גיאומטריה:** ITM (EPSG:2039), שמומר ב-PostGIS בשלב ההחלפה (כך הנתונים והשאילתות משתמשים באותה PROJ), בטבלאות עם אינדקס GiST, כך ש-`ST_Distance` ו-`<->` נותנים מטרים. הקוד שמודד מרחק מנקודת WGS84 לכל שכבה נמצא ב-`apps/api/src/modules/terrain`.
+- **מה נכנס לכל טבלה:** `roads` (`highway`: מהרכבת ועד `service`), `trails` (`track`, `path`, `footway`, `bridleway`, `cycleway`, `steps`), `waterways` (`stream`, `river`, `drain`, `canal`, `ditch`, `wadi`), `water` (`natural=water|bay`, `landuse=reservoir`, גם מרשתות multipolygon), `coastline` (`natural=coastline`; הים עצמו אינו פוליגון ב-OSM, ולכן המרחק לים הוא המרחק לקו החוף), `buildings` (`building=*`). `terrain.import_info` שומרת את המקור ואת מועד הייבוא האחרון.
+- **גודל וזמן (הערכה, עוד לא נמדדו):** הקובץ של Geofabrik בגודל של כ-150 MB. הייבוא משתמש ב-`--slim --drop --cache 1000`, כלומר כ-1 GB זיכרון, ובסכמת הביניים נדרש מקום זמני בגודל של כמה פעמים הקובץ; בסוף הטבלאות הקבועות תופסות פחות מזה. משך הייבוא המשוער הוא דקות בודדות עד כמה עשרות דקות לפי המחשב. הסקריפט מדפיס את משך הריצה ואת מספר השורות בכל טבלה: להשלים כאן את המספרים האמיתיים אחרי הריצה הראשונה, ולבדוק שהם מתאימים לנפח האחסון של `postgis` ב-Railway לפני ייבוא לשם.
+- **בדיקות:** הן לא מורידות ולא מייבאות את ישראל. `fixtures` קטן של אזור אחד (דיונות אשקלון, `apps/api/src/scripts/terrain/fixtures/ashkelon-dunes.osm`, בנוי ידנית) נטען ל-`trace_test`; הבדיקה שמריצה את osm2pgsql עצמו מדלגת כשהתוכנה לא מותקנת.
+- **ייחוס:** כל מקום שמציג את הנתונים חייב להציג `© OpenStreetMap contributors` (הקבוע `OSM_ATTRIBUTION` ב-`modules/terrain`). כרגע הנתונים משמשים רק את השרת ואינם מוצגים.
 
 ## מגבלות ידועות
 

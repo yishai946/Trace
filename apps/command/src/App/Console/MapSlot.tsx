@@ -72,6 +72,8 @@ export function MapSlot({
       controlOpen={nav.panel === 'control'}
       onControlClose={() => nav.setPanelOpen('control', false)}
       onPlaceFound={onPlaceFound}
+      addSightingRequested={nav.addSightingRequested}
+      onAddSightingHandled={nav.clearAddSightingRequest}
     />
   );
 }

@@ -48,17 +48,9 @@ afterEach(() => {
 const timelineRows = () => within(screen.getByRole('list', { name: 'תצפיות' })).getAllByRole('listitem');
 
 describe('LkpPanel', () => {
-  it('shows the rally point above the sightings, even when no sighting is being added', () => {
+  it('does not show the rally point: it has its own page', () => {
     renderPanel();
-    const rally = screen.getByRole('region', { name: 'נקודת כינוס' });
-    const [lng, lat] = mission.rallyPoint.coordinates;
-    expect(
-      within(rally)
-        .getByText(`${lat.toFixed(4)}, ${lng.toFixed(4)}`)
-        .getAttribute('dir'),
-    ).toBe('ltr');
-    const sightings = screen.getByRole('list', { name: 'תצפיות' });
-    expect(rally.compareDocumentPosition(sightings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).toBeNull();
   });
 
   it('shows the current LKP with its time, who set it and its coordinates', () => {

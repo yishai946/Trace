@@ -1,5 +1,5 @@
 {
-  "id": "09d59105-54f7-45fc-96cc-e7cee24f94dd",
+  "id": "041ad862-9695-4d7a-a8de-0407805d45cb",
   "prevId": "08327cf9-8544-48a7-86ad-3f852a28880e",
   "version": "7",
   "dialect": "postgresql",
@@ -102,20 +102,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "accounts_user_id_users_id_fk": {
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -166,9 +166,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -246,28 +246,28 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "sessions_token_unique": {
           "name": "sessions_token_unique",
-          "nullsNotDistinct": false,
-          "columns": ["token"]
+          "columns": ["token"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -351,13 +351,13 @@
       "uniqueConstraints": {
         "users_email_unique": {
           "name": "users_email_unique",
-          "nullsNotDistinct": false,
-          "columns": ["email"]
+          "columns": ["email"],
+          "nullsNotDistinct": false
         },
         "users_phone_number_unique": {
           "name": "users_phone_number_unique",
-          "nullsNotDistinct": false,
-          "columns": ["phone_number"]
+          "columns": ["phone_number"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -420,9 +420,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -499,38 +499,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "lkp_points_mission_id_missions_id_fk": {
           "name": "lkp_points_mission_id_missions_id_fk",
           "tableFrom": "lkp_points",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "lkp_points_sighting_id_sightings_id_fk": {
           "name": "lkp_points_sighting_id_sightings_id_fk",
           "tableFrom": "lkp_points",
-          "tableTo": "sightings",
           "columnsFrom": ["sighting_id"],
+          "tableTo": "sightings",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "lkp_points_set_by_users_id_fk": {
           "name": "lkp_points_set_by_users_id_fk",
           "tableFrom": "lkp_points",
-          "tableTo": "users",
           "columnsFrom": ["set_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -575,11 +575,11 @@
         "mission_photos_mission_id_missions_id_fk": {
           "name": "mission_photos_mission_id_missions_id_fk",
           "tableFrom": "mission_photos",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -717,19 +717,19 @@
         "missions_commander_id_users_id_fk": {
           "name": "missions_commander_id_users_id_fk",
           "tableFrom": "missions",
-          "tableTo": "users",
           "columnsFrom": ["commander_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "missions_join_code_unique": {
           "name": "missions_join_code_unique",
-          "nullsNotDistinct": false,
-          "columns": ["join_code"]
+          "columns": ["join_code"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -818,20 +818,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gist",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "polygons_mission_id_missions_id_fk": {
           "name": "polygons_mission_id_missions_id_fk",
           "tableFrom": "polygons",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -927,29 +927,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sightings_mission_id_missions_id_fk": {
           "name": "sightings_mission_id_missions_id_fk",
           "tableFrom": "sightings",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "sightings_reported_by_users_id_fk": {
           "name": "sightings_reported_by_users_id_fk",
           "tableFrom": "sightings",
-          "tableTo": "users",
           "columnsFrom": ["reported_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1019,9 +1019,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "assignments_open_idx": {
           "name": "assignments_open_idx",
@@ -1034,39 +1034,39 @@
             }
           ],
           "isUnique": true,
-          "where": "\"assignments\".\"ended_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"assignments\".\"ended_at\" is null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "assignments_participation_id_participations_id_fk": {
           "name": "assignments_participation_id_participations_id_fk",
           "tableFrom": "assignments",
-          "tableTo": "participations",
           "columnsFrom": ["participation_id"],
+          "tableTo": "participations",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "assignments_polygon_id_polygons_id_fk": {
           "name": "assignments_polygon_id_polygons_id_fk",
           "tableFrom": "assignments",
-          "tableTo": "polygons",
           "columnsFrom": ["polygon_id"],
+          "tableTo": "polygons",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "assignments_assigned_by_users_id_fk": {
           "name": "assignments_assigned_by_users_id_fk",
           "tableFrom": "assignments",
-          "tableTo": "users",
           "columnsFrom": ["assigned_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1187,9 +1187,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "participations_mission_callsign_idx": {
           "name": "participations_mission_callsign_idx",
@@ -1208,9 +1208,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "participations_polygon_idx": {
           "name": "participations_polygon_idx",
@@ -1223,39 +1223,39 @@
             }
           ],
           "isUnique": false,
-          "where": "\"participations\".\"status\" = 'assigned'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"participations\".\"status\" = 'assigned'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "participations_mission_id_missions_id_fk": {
           "name": "participations_mission_id_missions_id_fk",
           "tableFrom": "participations",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "participations_searcher_id_searchers_id_fk": {
           "name": "participations_searcher_id_searchers_id_fk",
           "tableFrom": "participations",
-          "tableTo": "searchers",
           "columnsFrom": ["searcher_id"],
+          "tableTo": "searchers",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "participations_polygon_id_polygons_id_fk": {
           "name": "participations_polygon_id_polygons_id_fk",
           "tableFrom": "participations",
-          "tableTo": "polygons",
           "columnsFrom": ["polygon_id"],
+          "tableTo": "polygons",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1306,24 +1306,24 @@
         "searchers_user_id_users_id_fk": {
           "name": "searchers_user_id_users_id_fk",
           "tableFrom": "searchers",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "searchers_user_id_unique": {
           "name": "searchers_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": ["user_id"],
+          "nullsNotDistinct": false
         },
         "searchers_phone_unique": {
           "name": "searchers_phone_unique",
-          "nullsNotDistinct": false,
-          "columns": ["phone"]
+          "columns": ["phone"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1359,29 +1359,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sos_alert_recipients_sos_id_sos_alerts_id_fk": {
           "name": "sos_alert_recipients_sos_id_sos_alerts_id_fk",
           "tableFrom": "sos_alert_recipients",
-          "tableTo": "sos_alerts",
           "columnsFrom": ["sos_id"],
+          "tableTo": "sos_alerts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "sos_alert_recipients_searcher_id_searchers_id_fk": {
           "name": "sos_alert_recipients_searcher_id_searchers_id_fk",
           "tableFrom": "sos_alert_recipients",
-          "tableTo": "searchers",
           "columnsFrom": ["searcher_id"],
+          "tableTo": "searchers",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1501,9 +1501,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "sos_alerts_active_idx": {
           "name": "sos_alerts_active_idx",
@@ -1516,48 +1516,48 @@
             }
           ],
           "isUnique": true,
-          "where": "\"sos_alerts\".\"status\" = 'active'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"sos_alerts\".\"status\" = 'active'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sos_alerts_mission_id_missions_id_fk": {
           "name": "sos_alerts_mission_id_missions_id_fk",
           "tableFrom": "sos_alerts",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "sos_alerts_participation_id_participations_id_fk": {
           "name": "sos_alerts_participation_id_participations_id_fk",
           "tableFrom": "sos_alerts",
-          "tableTo": "participations",
           "columnsFrom": ["participation_id"],
+          "tableTo": "participations",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "sos_alerts_polygon_id_polygons_id_fk": {
           "name": "sos_alerts_polygon_id_polygons_id_fk",
           "tableFrom": "sos_alerts",
-          "tableTo": "polygons",
           "columnsFrom": ["polygon_id"],
+          "tableTo": "polygons",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "sos_alerts_closed_by_users_id_fk": {
           "name": "sos_alerts_closed_by_users_id_fk",
           "tableFrom": "sos_alerts",
-          "tableTo": "users",
           "columnsFrom": ["closed_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1647,28 +1647,28 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "timeline_events_mission_id_missions_id_fk": {
           "name": "timeline_events_mission_id_missions_id_fk",
           "tableFrom": "timeline_events",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "timeline_events_seq_unique": {
           "name": "timeline_events_seq_unique",
-          "nullsNotDistinct": false,
-          "columns": ["seq"]
+          "columns": ["seq"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1722,29 +1722,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "message_recipients_message_id_messages_id_fk": {
           "name": "message_recipients_message_id_messages_id_fk",
           "tableFrom": "message_recipients",
-          "tableTo": "messages",
           "columnsFrom": ["message_id"],
+          "tableTo": "messages",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "message_recipients_participation_id_participations_id_fk": {
           "name": "message_recipients_participation_id_participations_id_fk",
           "tableFrom": "message_recipients",
-          "tableTo": "participations",
           "columnsFrom": ["participation_id"],
+          "tableTo": "participations",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1839,38 +1839,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "messages_mission_id_missions_id_fk": {
           "name": "messages_mission_id_missions_id_fk",
           "tableFrom": "messages",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "messages_sent_by_users_id_fk": {
           "name": "messages_sent_by_users_id_fk",
           "tableFrom": "messages",
-          "tableTo": "users",
           "columnsFrom": ["sent_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "messages_target_participant_id_participations_id_fk": {
           "name": "messages_target_participant_id_participations_id_fk",
           "tableFrom": "messages",
-          "tableTo": "participations",
           "columnsFrom": ["target_participant_id"],
+          "tableTo": "participations",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1935,42 +1935,42 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "push_tokens_searcher_id_searchers_id_fk": {
           "name": "push_tokens_searcher_id_searchers_id_fk",
           "tableFrom": "push_tokens",
-          "tableTo": "searchers",
           "columnsFrom": ["searcher_id"],
+          "tableTo": "searchers",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "push_tokens_session_id_sessions_id_fk": {
           "name": "push_tokens_session_id_sessions_id_fk",
           "tableFrom": "push_tokens",
-          "tableTo": "sessions",
           "columnsFrom": ["session_id"],
+          "tableTo": "sessions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "push_tokens_token_unique": {
           "name": "push_tokens_token_unique",
-          "nullsNotDistinct": false,
-          "columns": ["token"]
+          "columns": ["token"],
+          "nullsNotDistinct": false
         },
         "push_tokens_session_id_unique": {
           "name": "push_tokens_session_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["session_id"]
+          "columns": ["session_id"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -2013,11 +2013,11 @@
         "report_photos_report_id_reports_id_fk": {
           "name": "report_photos_report_id_reports_id_fk",
           "tableFrom": "report_photos",
-          "tableTo": "reports",
           "columnsFrom": ["report_id"],
+          "tableTo": "reports",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2126,9 +2126,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "reports_polygon_idx": {
           "name": "reports_polygon_idx",
@@ -2141,38 +2141,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "reports_mission_id_missions_id_fk": {
           "name": "reports_mission_id_missions_id_fk",
           "tableFrom": "reports",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "reports_reported_by_users_id_fk": {
           "name": "reports_reported_by_users_id_fk",
           "tableFrom": "reports",
-          "tableTo": "users",
           "columnsFrom": ["reported_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "reports_polygon_id_polygons_id_fk": {
           "name": "reports_polygon_id_polygons_id_fk",
           "tableFrom": "reports",
-          "tableTo": "polygons",
           "columnsFrom": ["polygon_id"],
+          "tableTo": "polygons",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2227,20 +2227,20 @@
         "polygon_cells_polygon_id_polygons_id_fk": {
           "name": "polygon_cells_polygon_id_polygons_id_fk",
           "tableFrom": "polygon_cells",
-          "tableTo": "polygons",
           "columnsFrom": ["polygon_id"],
+          "tableTo": "polygons",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "polygon_cells_participation_id_participations_id_fk": {
           "name": "polygon_cells_participation_id_participations_id_fk",
           "tableFrom": "polygon_cells",
-          "tableTo": "participations",
           "columnsFrom": ["participation_id"],
+          "tableTo": "participations",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2303,29 +2303,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "commander_seen_user_id_users_id_fk": {
           "name": "commander_seen_user_id_users_id_fk",
           "tableFrom": "commander_seen",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "commander_seen_mission_id_missions_id_fk": {
           "name": "commander_seen_mission_id_missions_id_fk",
           "tableFrom": "commander_seen",
-          "tableTo": "missions",
           "columnsFrom": ["mission_id"],
+          "tableTo": "missions",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2334,91 +2334,6 @@
           "columns": ["user_id", "mission_id", "kind", "item_id"]
         }
       },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.terrain_tiles": {
-      "name": "terrain_tiles",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "terrain_tiles_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "2147483647",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "layer": {
-          "name": "layer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tile_key": {
-          "name": "tile_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rast": {
-          "name": "rast",
-          "type": "raster",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "terrain_tiles_layer_key_idx": {
-          "name": "terrain_tiles_layer_key_idx",
-          "columns": [
-            {
-              "expression": "layer",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tile_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "terrain_tiles_extent_idx": {
-          "name": "terrain_tiles_extent_idx",
-          "columns": [
-            {
-              "expression": "ST_ConvexHull(\"rast\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gist",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -2533,10 +2448,10 @@
     }
   },
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
