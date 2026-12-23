@@ -1,17 +1,24 @@
 import { radius, spacing, stroke, typography } from '@trace/design';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, Text, Vibration, View } from 'react-native';
 import { ltr } from '../../i18n/rtl';
 import { EMERGENCY_NUMBER } from '../../phone';
 import type { SosSendFailure } from '../../sos/sendFailure';
 import { canRetry, SEND_REASON } from '../../sos/sendFailure/sendFailureText';
 import { useTheme } from '../../theme';
 
+const NOT_DELIVERED_PATTERN = [0, 400, 200, 400];
+
 /**
  * UC-F13's Offline flow on Fm12: the SOS did not reach anyone, so the searcher is told so at once and can call
- * emergency services through the regular dialer (decision 24). The hold button above stays, for the next try.
+ * emergency services through the regular dialer (decision 24). It sits at the top of the SOS screen so it is never cut off or pushed below the fold; the hold button stays for the next try.
  */
 export function SosNotDelivered({ failure }: { failure: SosSendFailure }) {
   const { color } = useTheme().theme;
+  // The searcher may not be looking at the screen: a short double pulse says the SOS did not go out.
+  useEffect(() => {
+    Vibration.vibrate(NOT_DELIVERED_PATTERN);
+  }, [failure]);
   return (
     <View style={styles.stack}>
       <View
