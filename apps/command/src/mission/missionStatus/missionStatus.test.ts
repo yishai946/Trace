@@ -8,8 +8,8 @@ describe('formatOpened', () => {
   it('reads today and yesterday by name, other days by date, in Israel time', () => {
     expect(formatOpened('2026-11-01T09:16:00Z', now)).toBe('היום 11:16');
     expect(formatOpened('2026-10-31T20:40:00Z', now)).toBe('אתמול 22:40');
-    expect(formatOpened('2026-10-01T12:05:00Z', now)).toBe('01.10, 15:05');
-    expect(formatOpened('2025-10-01T12:05:00Z', now)).toBe('01.10.2025');
+    expect(formatOpened('2026-10-01T12:05:00Z', now)).toBe('\u200E01/10/2026, 15:05');
+    expect(formatOpened('2025-10-01T12:05:00Z', now)).toBe('01/10/2025');
   });
 
   it('puts a moment after Israel midnight on the next day', () => {

@@ -38,6 +38,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
     focus,
     setFocus,
     placing,
+    activateMap,
     mapData,
     failure,
     creating,
@@ -78,6 +79,8 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
               point={form.lkp}
               status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
               mode={modes.lkp}
+              mapActive={placing === 'lkp'}
+              onActivateMap={() => activateMap('lkp')}
               onModeChange={(mode) => setMode('lkp', mode)}
               onChange={(point) => setPoint('lkp', point)}
               onPlaceFound={(place) => setFocus({ center: place.center })}
@@ -100,6 +103,8 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
               point={form.rally}
               status={form.rally ? { label: 'הוגדרה', tone: 'ok' } : { label: 'חובה, לא הוגדרה', tone: 'warn' }}
               mode={modes.rally}
+              mapActive={placing === 'rally'}
+              onActivateMap={() => activateMap('rally')}
               onModeChange={(mode) => setMode('rally', mode)}
               onChange={(point) => setPoint('rally', point)}
               onPlaceFound={(place) => setFocus({ center: place.center })}

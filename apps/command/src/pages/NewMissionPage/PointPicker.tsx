@@ -19,6 +19,9 @@ interface PointPickerProps {
   status: { label: string; tone: 'ok' | 'warn' | 'muted' };
   mode: PlaceMode;
   onModeChange: (mode: PlaceMode) => void;
+  /** Whether map clicks place this point now (the other point may also be waiting for the map). */
+  mapActive: boolean;
+  onActivateMap: () => void;
   onChange: (point: LngLat) => void;
   /** A found place, so the map can move to it. */
   onPlaceFound: (place: Place) => void;
@@ -37,6 +40,8 @@ export function PointPicker({
   status,
   mode,
   onModeChange,
+  mapActive,
+  onActivateMap,
   onChange,
   onPlaceFound,
   children,
@@ -58,6 +63,8 @@ export function PointPicker({
         point={point}
         mode={mode}
         onModeChange={onModeChange}
+        mapActive={mapActive}
+        onActivateMap={onActivateMap}
         onChange={onChange}
         onPlaceFound={onPlaceFound}
       />
