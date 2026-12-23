@@ -286,3 +286,11 @@
   align-items: center;
   gap: var(--space-4);
 }
+
+/* Why the last action on an area failed. */
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--text-meta);
+}
