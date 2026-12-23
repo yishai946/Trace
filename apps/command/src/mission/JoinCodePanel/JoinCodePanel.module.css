@@ -141,3 +141,37 @@
   color: var(--success);
   font: var(--text-meta);
 }
+
+/* Compact (mission details): a smaller QR beside a larger code, so the recent changes below stay in view. */
+.panel[data-compact] {
+  max-height: none;
+  overflow-y: visible;
+}
+
+.panel[data-compact] .body {
+  gap: var(--space-5);
+}
+
+.panel[data-compact] .qr {
+  flex-basis: calc(var(--control-h) * 2.8);
+  width: calc(var(--control-h) * 2.8);
+}
+
+.panel[data-compact] .codeBlock {
+  gap: var(--space-2);
+}
+
+.panel[data-compact] .code {
+  font: var(--text-code);
+  /* The code reads left to right; its end is the right edge, under the "קוד" label of the RTL card. */
+  text-align: end;
+}
+
+.panel[data-compact] .actions {
+  margin-top: var(--space-3);
+}
+
+.codeLabel {
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
