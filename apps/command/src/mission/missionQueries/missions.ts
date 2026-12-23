@@ -12,10 +12,15 @@ import { apiRequest } from '../../api';
 import { replaceById } from '@trace/mission-cache';
 import { missionKeys, reloadIfMissionEnded } from './keys';
 
+/** How often the list of missions is read again while the console is open. */
+const MISSIONS_REFRESH_MS = 30_000;
+
 export function useMissions() {
   return useQuery({
     queryKey: missionKeys.all,
     queryFn: ({ signal }) => apiRequest('/missions', { schema: MissionList, signal }),
+    // A mission made in another window of the same account has no live event: the list is read again from time to time.
+    refetchInterval: MISSIONS_REFRESH_MS,
   });
 }
 
