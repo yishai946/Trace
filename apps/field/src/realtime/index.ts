@@ -12,10 +12,11 @@ import { useEffect } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useAlerts } from '../alerts';
 import { apiBaseUrl } from '../api';
+import { followBoundaryAfterJoin } from '../notifications/boundary';
 import { useNotificationCenter } from '../notifications/center';
 import { announceMissionChanges, announceParticipationChange, handleClosedSos } from '../notifications/catchUp';
 import { forgetRestored, restoreNotifications } from '../notifications/persistence';
-import { fetchOwnParticipation, missionKeys } from '../mission/queries';
+import { fetchMissionPolygons, fetchOwnParticipation, missionKeys } from '../mission/queries';
 import { upsertMessage } from '../messages/messageList';
 import { fetchMissionSos } from '../sos/useMissionSos';
 import { useSession } from '../state/session';
@@ -169,13 +170,24 @@ export function useMissionLive(): void {
       // An assignment made while away is not replayed either. The answer is dropped if the screen closed, the
       // mission changed or a live event came first (it is newer). A failure waits for the next reconnect.
       const seen = participationEvents;
-      fetchOwnParticipation(missionId, token).then(
+      const current = () => !closed && seen === participationEvents && useSession.getState().missionId === missionId;
+      const ownRead = fetchOwnParticipation(missionId, token);
+      ownRead.then(
         (own) => {
-          const current = !closed && seen === participationEvents && useSession.getState().missionId === missionId;
-          if (!current) return;
+          if (!current()) return;
           announceParticipationChange(queryClient, missionId, own, new Date().toISOString());
           useSession.getState().updateParticipation(own);
         },
+        () => undefined,
+      );
+      // A boundary redrawn while away is not replayed either: read the polygons again, for the map and the news.
+      const polygonsRead = queryClient.fetchQuery({
+        queryKey: missionKeys.polygons(missionId),
+        queryFn: ({ signal }) => fetchMissionPolygons(missionId, token, signal),
+        staleTime: 0,
+      });
+      void Promise.all([ownRead, polygonsRead, restoreNotifications(missionId)]).then(
+        ([own, polygons]) => current() && followBoundaryAfterJoin(polygons, own, new Date().toISOString()),
         () => undefined,
       );
     };

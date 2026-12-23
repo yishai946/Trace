@@ -76,13 +76,13 @@ const polygon: MissionPolygon = {
 
 const onCancel = vi.fn();
 const onDone = vi.fn();
-const renderForm = (polygons: MissionPolygon[] = []) =>
+const renderForm = (polygons: MissionPolygon[] = [], assignedPolygonId: string | null = null) =>
   render(
     <SightingForm
       missionId={missionId}
       mission={mission}
       polygons={polygons}
-      assignedPolygonId={null}
+      assignedPolygonId={assignedPolygonId}
       onCancel={onCancel}
       onDone={onDone}
     />,
@@ -138,6 +138,12 @@ describe('SightingForm', () => {
     fireEvent.change(screen.getByLabelText('תיאור קצר'), { target: { value: 'אדם עם כובע אפור' } });
     const sendButton = send();
     expect(await screen.findByText('התצפית נשלחה למנהל ומופיעה במפה.')).toBeInTheDocument();
+    // Sent and read-only: nothing left to edit, what was sent is shown.
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText('עד ראייה')).toBeInTheDocument();
+    expect(screen.getByText('16:58')).toBeInTheDocument();
+    expect(screen.getByText('אדם עם כובע אפור')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(backToMap(sendButton));
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -168,6 +174,35 @@ describe('SightingForm', () => {
     renderForm([polygon]);
     fireEvent.click(screen.getByRole('button', { name: 'סמן במפה' }));
     expect(stripBidi(screen.getByText(/31\.7412/).textContent)).toBe('31.7412, 35.0139, פוליגון A');
+  });
+
+  it('marks a point outside the searcher’s polygon', () => {
+    renderForm([polygon], polygon.id);
+    const line = () => stripBidi(screen.getByText(/\d+\.\d{4}, /).textContent);
+    expect(line()).toBe('31.7800, 35.1300, מחוץ לפוליגון שלך');
+    fireEvent.click(screen.getByRole('button', { name: 'סמן במפה' }));
+    expect(line()).toBe('31.7412, 35.0139, פוליגון A');
+  });
+
+  it('names another polygon the point is in, and says it is outside the own one', () => {
+    const other = { ...polygon, id: '00000000-0000-4000-8000-0000000000b1', name: 'B' };
+    const own = {
+      ...polygon,
+      geometry: {
+        type: 'Polygon' as const,
+        coordinates: [
+          [
+            [36.0, 31.7],
+            [36.02, 31.7],
+            [36.02, 31.76],
+            [36.0, 31.7],
+          ] as [number, number][],
+        ],
+      },
+    };
+    renderForm([own, other], own.id);
+    fireEvent.click(screen.getByRole('button', { name: 'סמן במפה' }));
+    expect(stripBidi(screen.getByText(/31\.7412/).textContent)).toBe('31.7412, 35.0139, פוליגון B, מחוץ לפוליגון שלך');
   });
 
   it('says it is locating, and when the location is unavailable', () => {

@@ -20,13 +20,24 @@ export interface SightingLocationProps {
   position: LngLat | null;
   /** The meta line under the map: the coordinates (written left to right) or what to do next. */
   meta: string;
+  /** The place is outside the searcher's polygon; `meta` says so, and the warning color marks it. */
+  outside: boolean;
   area: MissionArea;
   onPick: (position: LngLat) => void;
   error?: string;
 }
 
 /** Fm09 "מיקום התצפית": the choice between my position and a point on the map, the minimap and its meta line. */
-export function SightingLocation({ mode, onModeChange, position, meta, area, onPick, error }: SightingLocationProps) {
+export function SightingLocation({
+  mode,
+  onModeChange,
+  position,
+  meta,
+  outside,
+  area,
+  onPick,
+  error,
+}: SightingLocationProps) {
   const { color } = useTheme().theme;
   return (
     <View style={styles.group}>
@@ -42,7 +53,7 @@ export function SightingLocation({ mode, onModeChange, position, meta, area, onP
           accessibilityLabel="מפת מיקום התצפית"
         />
       </View>
-      <Text style={[typography.meta, { color: color.inkMuted }]}>{meta}</Text>
+      <Text style={[typography.meta, { color: outside ? color.warning : color.inkMuted }]}>{meta}</Text>
       {error ? <FieldError message={error} /> : null}
     </View>
   );

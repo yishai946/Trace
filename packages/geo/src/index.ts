@@ -6,3 +6,4 @@ export * from './itm';
 export * from './trackFilter';
 export * from './terrain';
 export * from './types';
+export * from './scanRoutes';

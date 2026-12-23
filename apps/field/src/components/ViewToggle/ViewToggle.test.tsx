@@ -28,11 +28,17 @@ describe('ViewToggle', () => {
     expect(screen.getByRole('radio', { name: 'מפה' })).toHaveStyle({ backgroundColor: themes[id].color.surfaceRaised });
   });
 
-  it('fits inside the top bar, so it does not cross the bar separator', () => {
+  it('is a full touch target that fits inside the top bar', () => {
     render(<ViewToggle value="list" onChange={() => undefined} />, { wrapper: ThemeProvider });
     const option = screen.getByRole('radio', { name: 'רשימה' });
-    expect(Number(getComputedStyle(option).minHeight.replace('px', '')) + spacing.space2 * 2).toBeLessThanOrEqual(
-      size.headerH,
-    );
+    expect(option).toHaveStyle({ minHeight: `${size.touchTarget}px` });
+    expect(size.touchTarget + spacing.space1 * 2).toBeLessThanOrEqual(size.headerH);
+    expect(screen.getByRole('radiogroup')).toHaveStyle({ paddingTop: `${spacing.space1}px` });
+  });
+
+  it('captions both segments', () => {
+    render(<ViewToggle value="list" onChange={() => undefined} />, { wrapper: ThemeProvider });
+    expect(screen.getByText('רשימה')).toBeInTheDocument();
+    expect(screen.getByText('מפה')).toBeInTheDocument();
   });
 });
