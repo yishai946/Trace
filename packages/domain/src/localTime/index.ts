@@ -44,3 +44,16 @@ export function israelDateTimeToIso(value: string): string {
   // A wall clock the spring change skips (02:30 on that night) moves forward an hour, like `Date` does.
   return new Date(asUtc - 2 * 3_600_000).toISOString();
 }
+
+/** How far ahead of the clock a typed time may be before it counts as the future (the server allows the same skew). */
+const FUTURE_SKEW_MS = 60_000;
+
+/** True when a `YYYY-MM-DDTHH:mm` wall clock in Israel is later than `now` plus a minute. An empty or invalid value is not. */
+export function isIsraelDateTimeInFuture(value: string, now = new Date()): boolean {
+  if (!value) return false;
+  try {
+    return Date.parse(israelDateTimeToIso(value)) > now.getTime() + FUTURE_SKEW_MS;
+  } catch {
+    return false;
+  }
+}

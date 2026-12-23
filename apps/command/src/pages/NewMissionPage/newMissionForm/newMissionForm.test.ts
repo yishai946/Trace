@@ -21,6 +21,18 @@ describe('validate', () => {
   });
 });
 
+describe('validate: the last-seen time', () => {
+  const base = { ...emptyForm, name: '0412', rally, lkp };
+  const now = new Date('2026-12-23T15:50:00Z');
+
+  it('refuses a time in the future', () => {
+    expect(validate({ ...base, lkpObservedAt: '2026-12-23T23:59' }, now)).toEqual({
+      lkpObservedAt: MESSAGES.lkpObservedAtFuture,
+    });
+    expect(validate({ ...base, lkpObservedAt: '2026-12-23T17:00' }, now)).toEqual({});
+  });
+});
+
 describe('missionName', () => {
   it("follows the missing person's name until a name is typed", () => {
     expect(missionName({ name: '', personName: ' נועם אברהם ' })).toBe('נועם אברהם');

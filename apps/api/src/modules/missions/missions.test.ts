@@ -73,6 +73,13 @@ describe('missions', () => {
     expect(issuePaths(res.json())).toContain('/lkp');
   });
 
+  it('refuses a last-seen time in the future', async () => {
+    const observedAt = new Date(Date.now() + 3_600_000).toISOString();
+    const res = await post({ name: 'מסע', rallyPoint, lkp: { ...lkp, observedAt } });
+    expect(res.statusCode).toBe(400);
+    expect(issuePaths(res.json())).toContain('/lkp/observedAt');
+  });
+
   it('names a missing mission name', async () => {
     const res = await post({ name: ' ', rallyPoint, lkp });
     expect(res.statusCode).toBe(400);

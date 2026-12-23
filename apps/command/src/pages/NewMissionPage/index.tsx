@@ -8,7 +8,8 @@ import { DateTimeField } from '../../components/DateTimeField';
 import { BackIcon } from '../../components/icons';
 import { MissionMap } from '../../map/MissionMap';
 import styles from './NewMissionPage.module.css';
-import { MESSAGES, errorsSummary, missionName } from './newMissionForm';
+import { missionName } from './newMissionForm';
+import { CreateFooter } from './CreateFooter';
 import { MissingPersonFields } from './MissingPersonFields';
 import { useNewMissionForm } from './useNewMissionForm';
 import { MissionNameTitle } from './MissionNameTitle';
@@ -113,35 +114,14 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
           </div>
         </div>
 
-        <div className={styles.footer}>
-          {!form.lkp && <p className={styles.meta}>{MESSAGES.lkp}</p>}
-          {!form.rally && <p className={styles.meta}>{MESSAGES.rally}</p>}
-          {!online && <p className={styles.meta}>אין חיבור לשרת. אפשר ליצור מסע כשהחיבור יחזור.</p>}
-          {errorsSummary(errors) && (
-            <p className={styles.fieldError} role="alert">
-              {errorsSummary(errors)}
-            </p>
-          )}
-          {failure && (
-            <p className={styles.fieldError} role="alert">
-              {failure}
-            </p>
-          )}
-          <div className={styles.actions}>
-            <Button className={styles.cancel} onPress={onCancel}>
-              ביטול
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              className={styles.grow}
-              isDisabled={!form.lkp || !form.rally || !online || creating}
-            >
-              {creating ? 'יוצר מסע…' : 'צור מסע'}
-            </Button>
-          </div>
-          <p className={styles.caption}>המסע נפתח מיד כפעיל, ונוצר קוד הצטרפות.</p>
-        </div>
+        <CreateFooter
+          form={form}
+          errors={errors}
+          online={online}
+          failure={failure}
+          creating={creating}
+          onCancel={onCancel}
+        />
       </Form>
     </>
   );
