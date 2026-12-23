@@ -1,19 +1,21 @@
 import type { LngLat, Polygon } from '@trace/geo';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MapTool } from '../MapToolbar';
+import { recalledMeasure, rememberMeasure } from './measureMemory';
 
 const CROSSING_NOTICE_MS = 5000;
 
 /**
  * The active map tool, the measuring line's points, and the refs Terra Draw and the map events read.
  * A finished measurement stays on the map until it is deleted or a new one starts; an unfinished one is dropped with
- * its tool. A closed polygon ends the drawing tool.
+ * its tool; with a `memoryKey` a finished one also comes back when the map is mounted again. A closed polygon ends the
+ * drawing tool.
  */
-export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefined) {
+export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefined, memoryKey?: string) {
   const [tool, setTool] = useState<MapTool>('select');
-  const [measurePoints, setMeasurePoints] = useState<LngLat[]>([]);
+  const [measurePoints, setMeasurePoints] = useState<LngLat[]>(() => recalledMeasure(memoryKey));
   // The measuring line was finished (Enter or a double click) and stays on the map.
-  const [measureKept, setMeasureKept] = useState(false);
+  const [measureKept, setMeasureKept] = useState(() => recalledMeasure(memoryKey).length > 1);
   const toolRef = useRef<MapTool>('select');
   const onDrawnRef = useRef(onPolygonDrawn);
   // The state setter is stable, so Terra Draw can be handed it once.
@@ -27,6 +29,10 @@ export function useMapTool(onPolygonDrawn: ((polygon: Polygon) => void) | undefi
     const timer = setTimeout(() => setCrossings(0), CROSSING_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [crossings]);
+  // A finished line outlives the map component: the next one with the same key starts with it.
+  useEffect(() => {
+    if (memoryKey) rememberMeasure(memoryKey, measureKept ? measurePoints : null);
+  }, [memoryKey, measureKept, measurePoints]);
   const clearMeasure = useCallback(() => {
     setMeasurePoints([]);
     setMeasureKept(false);

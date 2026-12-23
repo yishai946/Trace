@@ -1,9 +1,10 @@
-import type { Polygon } from '@trace/geo';
+import type { LngLat, Polygon } from '@trace/geo';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, type RefObject } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import type { MapTool } from '../MapToolbar';
 import { escapeDrawing } from './drawEscape';
+import { useLatestRef } from './useLatestRef';
 
 interface DrawModeInput {
   drawRef: RefObject<TerraDraw | null>;
@@ -17,6 +18,10 @@ interface DrawModeInput {
   measure: {
     /** A finished measuring line stays on the map: it is not cleared with the tool. */
     kept: boolean;
+    /** The finished line's points: drawn again when the map comes back with one that Terra Draw does not have. */
+    points: readonly LngLat[];
+    /** Sets the line's points again after it was restored: Terra Draw reports a created line as one still being drawn. */
+    onRestored: (points: LngLat[]) => void;
     /** Changes each time a measurement is started, even while the measure tool is already on. */
     run: number;
   };
@@ -34,6 +39,22 @@ const DRAW_MODE: Record<MapTool, string> = {
   circle: 'circle',
   measure: 'linestring',
 };
+
+const isMeasureFeature = (f: { properties: { mode?: unknown } }) => f.properties.mode === 'linestring';
+
+/** Puts a finished measuring line back into Terra Draw, when the map was mounted again and it is gone. */
+function restoreMeasure(draw: TerraDraw, points: readonly LngLat[], report: (points: LngLat[]) => void) {
+  if (points.length < 2 || draw.getSnapshot().some(isMeasureFeature)) return;
+  draw.addFeatures([
+    {
+      id: crypto.randomUUID(),
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: points.map((p) => [...p]) },
+      properties: { mode: 'linestring' },
+    },
+  ]);
+  report([...points]);
+}
 
 /** Removes the measuring line. */
 function clearMeasure(draw: TerraDraw) {
@@ -75,6 +96,8 @@ export function useDrawMode({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `editing` is read once per polygon: its geometry changes come from the editor
   }, [ready, editingId]);
 
+  const measureRef = useLatestRef(measure);
+
   // While editing, the effect above owns the mode.
   useEffect(() => {
     const draw = drawRef.current;
@@ -82,10 +105,11 @@ export function useDrawMode({
     // The measuring line lives while the tool is on, and after it is finished until it is deleted; a new start drops it.
     draw.setMode('static');
     if (tool === 'measure' || !measure.kept) clearMeasure(draw);
+    else restoreMeasure(draw, measureRef.current.points, measureRef.current.onRestored);
     draw.setMode(DRAW_MODE[tool]);
     const canvas = mapRef.current?.getCanvas();
     if (canvas) canvas.style.cursor = tool === 'select' ? '' : 'crosshair';
-  }, [drawRef, mapRef, ready, tool, measure.kept, measure.run, editingId]);
+  }, [drawRef, mapRef, ready, tool, measure.kept, measure.run, measureRef, editingId]);
 
   // Placing a point shows a crosshair over the whole map.
   useEffect(() => {

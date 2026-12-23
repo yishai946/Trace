@@ -13,6 +13,8 @@ export interface SafetyAlertProps {
   onOpen: (participantId: string) => void;
   /** The phone: one line under the top bar. */
   compact?: boolean;
+  /** The closed warnings have their button in the app bar, not under the banner. */
+  activeInBar?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface SafetyAlertProps {
  * condition is over (a critical alert, SOS or critical report, has no X: it is handled, see its own banner). A
  * step below SOS and the critical report: marked by the word and the warning line, never by color alone.
  */
-export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
+export function SafetyAlert({ warnings, onOpen, compact, activeInBar }: SafetyAlertProps) {
   const [index, setIndex] = useState(0);
   const shown = useOpenWarnings(warnings);
   const closed = useClosedWarnings(warnings);
@@ -65,7 +67,7 @@ export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
           </Button>
         </section>
       )}
-      <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />
+      {!activeInBar && <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />}
     </>
   );
 }

@@ -1,8 +1,8 @@
-import { canEndMissionLocated, canResumeMission, isMissionEnded } from '@trace/domain';
+import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { FloatingAlerts } from '../../mission/FloatingAlerts';
-import { safetyWarnings } from '../../mission/safetyWarnings';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
+import { missionWarnings } from './missionWarnings';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
 
@@ -24,12 +24,7 @@ export function MapAlerts({
       sos={data.sos.data ?? []}
       sosFailed={data.sos.isError}
       onRetrySos={() => void data.sos.refetch()}
-      warnings={safetyWarnings({
-        events: data.timeline.data ?? [],
-        participants: data.participants.data ?? [],
-        polygons: data.polygons.data ?? [],
-        missionEnded: isMissionEnded(mission.status),
-      })}
+      warnings={missionWarnings(mission, data)}
       onOpenSearcher={nav.openSearcher}
       onOpenReport={nav.openReport}
       onFinish={canEndMissionLocated(mission.status) ? nav.openControl : undefined}
@@ -37,6 +32,7 @@ export function MapAlerts({
       arrivals={arrivals}
       status={mission.status}
       onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+      activeInBar
     />
   );
 }

@@ -50,6 +50,19 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 pnpm --filter @trace/api auth:create-commander
 ```
 
+## נתוני שטח (OSM)
+
+טבלאות `terrain.*` (כבישים, שבילים ודרכי עפר, נחלים וערוצי ניקוז, גופי מים, קו החוף ומבנים) נועדו לחישובי הסתברות מיקום בשרת (#591). הן נוצרות במיגרציה, ומתמלאות בפקודה נפרדת, לא בפריסה: `pnpm terrain:import`.
+
+- **מקור:** [Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html) `israel-and-palestine-latest.osm.pbf` (נתוני OpenStreetMap, רישיון ODbL). הקובץ נשמר ב-`.cache/terrain` ולא יורד שוב. `pnpm terrain:import --refresh` מוריד גרסה עדכנית ומחליפה את הנתונים; `--file <path>` מייבא קובץ שכבר קיים.
+- **דרישה:** התוכנה `osm2pgsql` (גרסה 1.9 ומעלה: `apt install osm2pgsql` או `brew install osm2pgsql`) על המחשב שמריץ את הפקודה. היא לא נדרשת בשרת ה-API עצמו, ולכן ב-Railway מריצים אותה מקומית מול בסיס הנתונים, כמו `auth:create-commander`: `DATABASE_URL` בכתובת הציבורית של `postgis` (TCP proxy).
+- **איך זה עובד:** osm2pgsql (תצורת flex, `apps/api/src/scripts/terrain/terrain.lua`) כותב לסכמת ביניים `terrain_import`, ורק ייבוא שהסתיים בהצלחה מחליף את `terrain.*` בטרנזקציה אחת. כישלון באמצע משאיר את הנתונים הקודמים, וייבוא חוזר מחליף ולא מוסיף כפילויות. ייבוא בלי אף שורה נדחה.
+- **גיאומטריה:** ITM (EPSG:2039), שמומר ב-PostGIS בשלב ההחלפה (כך הנתונים והשאילתות משתמשים באותה PROJ), בטבלאות עם אינדקס GiST, כך ש-`ST_Distance` ו-`<->` נותנים מטרים. הקוד שמודד מרחק מנקודת WGS84 לכל שכבה נמצא ב-`apps/api/src/modules/terrain`.
+- **מה נכנס לכל טבלה:** `roads` (`highway`: מהרכבת ועד `service`), `trails` (`track`, `path`, `footway`, `bridleway`, `cycleway`, `steps`), `waterways` (`stream`, `river`, `drain`, `canal`, `ditch`, `wadi`), `water` (`natural=water|bay`, `landuse=reservoir`, גם מרשתות multipolygon), `coastline` (`natural=coastline`; הים עצמו אינו פוליגון ב-OSM, ולכן המרחק לים הוא המרחק לקו החוף), `buildings` (`building=*`). `terrain.import_info` שומרת את המקור ואת מועד הייבוא האחרון.
+- **גודל וזמן (הערכה, עוד לא נמדדו):** הקובץ של Geofabrik בגודל של כ-150 MB. הייבוא משתמש ב-`--slim --drop --cache 1000`, כלומר כ-1 GB זיכרון, ובסכמת הביניים נדרש מקום זמני בגודל של כמה פעמים הקובץ; בסוף הטבלאות הקבועות תופסות פחות מזה. משך הייבוא המשוער הוא דקות בודדות עד כמה עשרות דקות לפי המחשב. הסקריפט מדפיס את משך הריצה ואת מספר השורות בכל טבלה: להשלים כאן את המספרים האמיתיים אחרי הריצה הראשונה, ולבדוק שהם מתאימים לנפח האחסון של `postgis` ב-Railway לפני ייבוא לשם.
+- **בדיקות:** הן לא מורידות ולא מייבאות את ישראל. `fixtures` קטן של אזור אחד (דיונות אשקלון, `apps/api/src/scripts/terrain/fixtures/ashkelon-dunes.osm`, בנוי ידנית) נטען ל-`trace_test`; הבדיקה שמריצה את osm2pgsql עצמו מדלגת כשהתוכנה לא מותקנת.
+- **ייחוס:** כל מקום שמציג את הנתונים חייב להציג `© OpenStreetMap contributors` (הקבוע `OSM_ATTRIBUTION` ב-`modules/terrain`). כרגע הנתונים משמשים רק את השרת ואינם מוצגים.
+
 ## מגבלות ידועות
 
 - כניסת מחפש ב-Field (SMS) לא עובדת בפרודקשן: ספק ה-SMS לא נבחר, והשרת נכשל בשליחת קוד.

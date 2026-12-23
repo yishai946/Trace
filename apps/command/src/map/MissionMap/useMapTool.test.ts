@@ -60,3 +60,37 @@ describe('useMapTool restarting', () => {
     expect(result.current.clearMeasure).toBe(first);
   });
 });
+
+describe('useMapTool memory', () => {
+  const finish = (key: string) => {
+    const hook = renderHook(() => useMapTool(undefined, key));
+    act(() => hook.result.current.changeTool('measure'));
+    act(() => hook.result.current.drawCallbacks.onMeasureRef.current?.(line));
+    act(() => hook.result.current.drawCallbacks.onMeasureFinishRef.current?.());
+    return hook;
+  };
+
+  it('brings a finished line back when the map is mounted again', () => {
+    finish('mission-1').unmount();
+    const { result } = renderHook(() => useMapTool(undefined, 'mission-1'));
+    expect(result.current.measureKept).toBe(true);
+    expect(result.current.measurePoints).toEqual(line);
+  });
+
+  it('does not bring back a line that was deleted, or one of another mission', () => {
+    const first = finish('mission-2');
+    act(() => first.result.current.clearMeasure());
+    first.unmount();
+    expect(renderHook(() => useMapTool(undefined, 'mission-2')).result.current.measureKept).toBe(false);
+    finish('mission-3').unmount();
+    expect(renderHook(() => useMapTool(undefined, 'mission-4')).result.current.measurePoints).toEqual([]);
+  });
+
+  it('does not keep a line that was not finished', () => {
+    const hook = renderHook(() => useMapTool(undefined, 'mission-5'));
+    act(() => hook.result.current.changeTool('measure'));
+    act(() => hook.result.current.drawCallbacks.onMeasureRef.current?.(line));
+    hook.unmount();
+    expect(renderHook(() => useMapTool(undefined, 'mission-5')).result.current.measurePoints).toEqual([]);
+  });
+});
