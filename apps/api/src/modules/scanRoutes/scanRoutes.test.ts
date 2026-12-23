@@ -185,6 +185,47 @@ describe('scan routes (#605)', () => {
     }
   });
 
+  it('refuses a route that crosses outside between two points inside, as over a bay of the polygon', async () => {
+    // The area with a bay cut into its north side.
+    const bay: Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [35.122, 31.77],
+          [35.125, 31.77],
+          [35.125, 31.7727],
+          [35.1238, 31.7727],
+          [35.1238, 31.7715],
+          [35.1232, 31.7715],
+          [35.1232, 31.7727],
+          [35.122, 31.7727],
+          [35.122, 31.77],
+        ],
+      ],
+    };
+    const changed = await commander({
+      method: 'PATCH',
+      url: `/api/missions/${missionId}/polygons/${polygonId}`,
+      payload: { geometry: bay },
+    });
+    expect(changed.statusCode).toBe(200);
+    await assign(1);
+    await assign(2);
+    const [a, b] = (await proposalOf({ spacingMeters: 20 })).routes;
+    if (!a || !b) throw new Error('two routes expected');
+    const across: [number, number][] = [
+      [35.1225, 31.772],
+      [35.1245, 31.772],
+    ];
+    const res = await save({
+      spacingMeters: 20,
+      routes: [a, { ...b, route: { type: 'MultiLineString', coordinates: [across] } }],
+    });
+    expect(res.statusCode).toBe(400);
+    expect(errorCode(res)).toBe('VALIDATION_ERROR');
+    expect((await save({ spacingMeters: 20, routes: [a, b] })).statusCode).toBe(200);
+  });
+
   it('marks the routes stale when the boundary changes or a searcher is moved', async () => {
     await assign(1);
     const second = await assign(2);

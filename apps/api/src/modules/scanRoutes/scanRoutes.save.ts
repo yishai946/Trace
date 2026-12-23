@@ -1,12 +1,13 @@
-import { distanceOutsideMeters } from '@trace/geo';
-import type { PolygonGeometry, PolygonScanRoutes, SaveScanRoutesBody, SearcherOfflineDetails } from '@trace/schemas';
-import { eq } from 'drizzle-orm';
+import type { PolygonScanRoutes, SaveScanRoutesBody, SearcherOfflineDetails } from '@trace/schemas';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
-import { scanRoutes } from '../../db/schema';
+import type { Tx } from '../../db';
+import { SRID } from '../../db/geometry';
+import { participations, polygons, scanRoutes } from '../../db/schema';
 import { AppError } from '../../errors';
-import { lockActiveMission } from '../polygons/polygons.service';
+import { findPolygon, lockActiveMission } from '../polygons/polygons.service';
 import type { ServiceDeps } from '../serviceDeps';
-import { polygonOf, searchersOfPolygon } from './scanRoutes.propose';
+import { searchersOfPolygon } from './scanRoutes.propose';
 import { readScanRoutes } from './scanRoutes.read';
 
 /** How far a route point may lie outside the polygon, meters: rounding of the coordinates, not a way around it. */
@@ -14,8 +15,19 @@ const OUTSIDE_TOLERANCE_METERS = 1;
 
 const invalid = (message: string) => new AppError(400, 'VALIDATION_ERROR', message);
 
-/** Every searcher of the polygon has exactly one route, and every route stays inside the polygon. */
-function checkRoutes(body: SaveScanRoutesBody, assignedIds: readonly string[], polygon: PolygonGeometry) {
+/**
+ * Under the mission lock, so an assignment or a boundary saved meanwhile is seen: every searcher of the polygon has
+ * exactly one route, and every route, between its points too, stays inside the polygon (PostGIS on the stored
+ * boundary, within the tolerance).
+ */
+async function checkRoutes(tx: Tx, input: { missionId: string; polygonId: string; body: SaveScanRoutesBody }) {
+  const { missionId, polygonId, body } = input;
+  await findPolygon(tx, missionId, polygonId);
+  const assigned = await tx
+    .select({ id: participations.id })
+    .from(participations)
+    .where(and(eq(participations.polygonId, polygonId), eq(participations.status, 'assigned')));
+  const assignedIds = assigned.map((p) => p.id);
   const ids = body.routes.map((r) => r.participantId);
   if (
     new Set(ids).size !== ids.length ||
@@ -24,12 +36,16 @@ function checkRoutes(body: SaveScanRoutesBody, assignedIds: readonly string[], p
   ) {
     throw invalid('Every searcher assigned to the polygon needs exactly one route');
   }
-  const outside = body.routes.some((r) =>
-    r.route.coordinates.some((line) =>
-      line.some((point) => distanceOutsideMeters(point, polygon) > OUTSIDE_TOLERANCE_METERS),
-    ),
-  );
-  if (outside) throw invalid('A route leaves the polygon');
+  const routes = JSON.stringify(body.routes.map((r) => r.route));
+  const [row] = await tx.execute<{ outside: number }>(sql`
+    select count(*)::int as outside
+    from jsonb_array_elements(${routes}::jsonb) as r(route), ${polygons} p
+    where p.id = ${polygonId}
+      and not ST_Covers(
+        ST_Buffer(p.geometry::geography, ${OUTSIDE_TOLERANCE_METERS})::geometry,
+        ST_SetSRID(ST_GeomFromGeoJSON(r.route), ${SRID})
+      )`);
+  if ((row?.outside ?? 0) > 0) throw invalid('A route leaves the polygon');
 }
 
 /**
@@ -42,13 +58,7 @@ export async function saveScanRoutes(
 ): Promise<PolygonScanRoutes> {
   const { db, realtime } = deps;
   const { missionId, polygonId, body, actor } = input;
-  const polygon = await polygonOf(db, missionId, polygonId);
   const assigned = await searchersOfPolygon(deps, missionId, polygonId);
-  checkRoutes(
-    body,
-    assigned.map((p) => p.id),
-    polygon.geometry,
-  );
   const offline = assigned.filter((p) => p.offline);
   if (offline.length > 0) {
     const details: SearcherOfflineDetails = {
@@ -63,6 +73,7 @@ export async function saveScanRoutes(
   }
   await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
+    await checkRoutes(tx, { missionId, polygonId, body });
     await tx.delete(scanRoutes).where(eq(scanRoutes.polygonId, polygonId));
     await tx.insert(scanRoutes).values(
       body.routes.map((r) => ({
