@@ -18,7 +18,7 @@ function statusLine(message: OwnMessage): string | null {
 }
 
 /**
- * One message from the commander (Fm11). Opening an unread one reports it read; a critical one shows "אישרתי" until
+ * One message from the commander (Fm11). Opening an unread one reports it read; a critical one shows "קראתי ומאשר/ת" until
  * it is acknowledged (UC-F12, decision 27). The urgency shows in the border and the badge, never in color alone.
  */
 export function MessageCard({ message }: { message: OwnMessage }) {
@@ -82,7 +82,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
             </Notice>
           ) : null}
           <Button
-            label="אישרתי"
+            label="קראתי ומאשר/ת"
             variant="primary"
             size="lg"
             block

@@ -11,7 +11,7 @@ export const OFFLINE = 'אין חיבור. המסלול, הדיווחים והת
 
 /** What the searcher is told when the commander ended the mission: located (UC-C16) or stopped (UC-C17). */
 function endOfMission(located: boolean, stopped: string | null): string | null {
-  const finish = 'הפסיקו את החיפוש וחזרו מהשטח. כשתסיימו, לחצו "סיימתי פעילות" למטה.';
+  const finish = 'יש להפסיק את החיפוש ולחזור מהשטח. בסיום אפשר ללחוץ על "סיימתי פעילות" למטה.';
   if (located) return `הנעדר אותר והמסע הסתיים. ${finish}`;
   return stopped ? `החיפוש הופסק: ${isolate(stopped)}. ${finish}` : null;
 }
@@ -50,12 +50,12 @@ export function mapWarning({
   missionPaused?: boolean;
 }): { text: string; action: null } | null {
   if (outsidePolygon) {
-    return { text: 'יצאתם מגבול הפוליגון שלכם. חזרו לתוך האזור או פנו למנהל.', action: null };
+    return { text: 'יצאתם מגבול הפוליגון שלכם. יש לחזור לתוך האזור או לפנות למנהל.', action: null };
   }
   const ended = endOfMission(missionLocated, missionStopped);
   if (ended) return { text: ended, action: null };
   if (missionPaused) {
-    return { text: 'החיפוש הושהה, חזרו לנקודת הכינוס.', action: null };
+    return { text: 'החיפוש הושהה, יש לחזור לנקודת הכינוס.', action: null };
   }
   if (locatedWaiting) {
     return { text: 'דיווח "הנעדר אותר" עדיין לא הגיע למנהל. הוא יישלח אוטומטית כשהחיבור יחזור.', action: null };
@@ -64,7 +64,7 @@ export function mapWarning({
     return { text: 'ה-GPS לא זמין: המסלול לא נרשם. יש להפעיל את שירותי המיקום בטלפון.', action: null };
   }
   if (isLowBattery(batteryLevel)) {
-    return { text: 'הסוללה נמוכה: חברו מטען או חזרו לנקודת הכינוס.', action: null };
+    return { text: 'הסוללה נמוכה: יש לחבר מטען או לחזור לנקודת הכינוס.', action: null };
   }
   if (offline) {
     return { text: OFFLINE, action: null };
