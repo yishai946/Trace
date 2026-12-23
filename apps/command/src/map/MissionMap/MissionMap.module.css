@@ -59,13 +59,16 @@
  * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
  * The offset is the zoom box: one button wide plus its padding and border.
  */
-/* The commander's own position (useCommanderMarker): a blue dot with a white ring and a soft halo. */
+/*
+ * The commander's own position (useCommanderMarker): a green dot with a ring and a pulsing LIVE halo. Searchers are
+ * drawn in the accent color, so the commander's dot is not.
+ */
 .me {
   width: 16px;
   height: 16px;
   border: var(--stroke-strong) solid var(--surface);
   border-radius: var(--radius-xl);
-  background-color: var(--accent);
+  background-color: var(--success);
   box-shadow: var(--shadow-panel);
   pointer-events: none;
 }
@@ -75,8 +78,29 @@
   position: absolute;
   inset: -8px;
   border-radius: var(--radius-xl);
-  background-color: var(--accent);
+  background-color: var(--success);
   opacity: 0.2;
+  animation: live-pulse 2s ease-out infinite;
+}
+
+/* The halo grows out of the dot and fades: interaction motion, not a design value. */
+@keyframes live-pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Without motion the halo stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .me::before {
+    animation: none;
+  }
 }
 
 .compass {
