@@ -69,6 +69,27 @@ describe('Screen', () => {
     expect(screen.getByTestId('screen-footer')).toHaveStyle({ paddingBottom: `${spacing.space6}px` });
   });
 
+  it('centers the end action in the bar, so a badge does not float above the title', () => {
+    render(
+      <Screen title="הודעות" action={<Text>הודעה חדשה</Text>}>
+        <Text>תוכן</Text>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    const bar = screen.getByRole('heading', { name: 'הודעות' }).parentElement;
+    expect(screen.getByText('הודעה חדשה').parentElement).not.toBe(bar);
+  });
+
+  it('ends a screen without a footer above the home indicator, so nothing scrolls under it', () => {
+    render(
+      <Screen title="התראות">
+        <Text>תוכן</Text>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    expect(screen.getByTestId('screen-body')).toHaveStyle({ paddingBottom: `${HOME_INDICATOR}px` });
+  });
+
   it('can hold content that fills the screen instead of scrolling', () => {
     render(
       <Screen title="דיווחים" scroll={false}>

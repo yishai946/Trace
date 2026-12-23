@@ -18,6 +18,7 @@ const Saved = z.object({
   ),
   read: z.array(z.string()),
   baseline: z.object({ status: MissionStatus, lkp: z.string().nullable() }).nullable(),
+  boundary: z.object({ polygonId: z.string(), geometry: z.string() }).nullable().optional(),
 });
 
 let opened: Promise<SQLiteDatabase> | null = null;
@@ -115,8 +116,8 @@ export function restoreNotifications(missionId: string): Promise<void> {
 
 /** Writes the center to the device after every change, for the mission it holds. Returns the way to stop. */
 export function startPersisting(): () => void {
-  return useNotificationCenter.subscribe(({ items, read, baseline }) => {
+  return useNotificationCenter.subscribe(({ items, read, baseline, boundary }) => {
     const { missionId } = useSession.getState();
-    if (missionId && restoredFor === missionId) void save(missionId, { items, read, baseline });
+    if (missionId && restoredFor === missionId) void save(missionId, { items, read, baseline, boundary });
   });
 }

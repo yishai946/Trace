@@ -1,4 +1,4 @@
-import type { JoinMissionAck, Mission, OwnParticipation, Sos } from '@trace/schemas';
+import type { JoinMissionAck, Mission, MissionPolygon, OwnParticipation, Sos } from '@trace/schemas';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -12,7 +12,10 @@ import { makeSos } from '../sos/fixtures';
 import { useSession } from '../state/session';
 
 vi.mock('../tracking', () => ({ syncOutbox: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('../offline/store', () => ({ clearOfflinePackages: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../offline/store', () => ({
+  clearOfflinePackages: vi.fn().mockResolvedValue(undefined),
+  refreshStep: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../offline/refreshPackage', () => ({ requestOfflineRefresh: vi.fn().mockResolvedValue(undefined) }));
 
 type Handler = (...args: never[]) => void;
@@ -72,8 +75,35 @@ const before: Mission = {
 };
 const own: OwnParticipation = { id: ownId, callsign: 7, status: 'assigned', polygonId, taskStatus: 'searching' };
 
+const polygon = (x: number): MissionPolygon => ({
+  id: polygonId,
+  missionId,
+  name: 'A',
+  status: 'active',
+  coverage: null,
+  activeSearchers: 1,
+  geometry: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [x, 31.7],
+        [x + 0.01, 31.7],
+        [x + 0.01, 31.71],
+        [x, 31.7],
+      ],
+    ],
+  },
+  createdAt: '2026-11-06T10:00:00.000Z',
+  updatedAt: '2026-11-06T10:00:00.000Z',
+});
+
 /** Joins the mission with the server answering the refetches as given. */
-async function joinWith(answers: { mission: Mission; participation: OwnParticipation; sos?: Sos[] }) {
+async function joinWith(answers: {
+  mission: Mission;
+  participation: OwnParticipation;
+  sos?: Sos[];
+  polygons?: MissionPolygon[];
+}) {
   const queryClient = new QueryClient();
   queryClient.setQueryData(missionKeys.mission(missionId), before);
   queryClient.setQueryData(missionKeys.polygons(missionId), []);
@@ -85,12 +115,14 @@ async function joinWith(answers: { mission: Mission; participation: OwnParticipa
   }).subscribe(() => undefined);
   vi.stubGlobal(
     'fetch',
-    vi.fn(
-      async (url: string) =>
-        new Response(JSON.stringify(url.endsWith('/sos') ? (answers.sos ?? []) : answers.participation), {
-          headers: { 'content-type': 'application/json' },
-        }),
-    ),
+    vi.fn(async (url: string) => {
+      const body = url.endsWith('/sos')
+        ? (answers.sos ?? [])
+        : url.endsWith('/polygons')
+          ? (answers.polygons ?? [])
+          : answers.participation;
+      return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+    }),
   );
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -101,6 +133,7 @@ async function joinWith(answers: { mission: Mission; participation: OwnParticipa
     socket.fire('connect');
     socket.joins.at(-1)?.({ ok: true });
   });
+  return { queryClient, socket };
 }
 const titles = () => useNotificationCenter.getState().items.map((n) => n.title);
 
@@ -138,6 +171,29 @@ describe('what happened while the phone was away, told after the join', () => {
     await joinWith({ mission: before, participation: { ...own, status: 'ended' } });
     await vi.waitFor(() => expect(titles()).toEqual(['הפעילות שלך הסתיימה']));
     expect(useSession.getState().participation?.status).toBe('ended');
+  });
+
+  const knowBoundary = (x: number) =>
+    useNotificationCenter.getState().setBoundary({ polygonId, geometry: JSON.stringify(polygon(x).geometry) });
+
+  it('raises a new boundary of the own polygon, and puts it on the map', async () => {
+    knowBoundary(35);
+    const { queryClient } = await joinWith({ mission: before, participation: own, polygons: [polygon(35.5)] });
+    await vi.waitFor(() => expect(titles()).toEqual(['גבול הפוליגון שלך עודכן']));
+    expect(queryClient.getQueryData(missionKeys.polygons(missionId))).toEqual([polygon(35.5)]);
+  });
+
+  it('does not repeat a boundary that was already known, and remembers the one it read first', async () => {
+    await joinWith({ mission: before, participation: own, polygons: [polygon(35)] });
+    await vi.waitFor(() => expect(useNotificationCenter.getState().boundary?.polygonId).toBe(polygonId));
+    expect(titles()).toEqual([]);
+  });
+
+  it('raises nothing about the boundary after a move to another polygon', async () => {
+    useNotificationCenter.getState().setBoundary({ polygonId: 'other', geometry: '{}' });
+    await joinWith({ mission: before, participation: own, polygons: [polygon(35)] });
+    await vi.waitFor(() => expect(useNotificationCenter.getState().boundary?.polygonId).toBe(polygonId));
+    expect(titles()).toEqual([]);
   });
 
   it('raises nothing when nothing changed', async () => {
