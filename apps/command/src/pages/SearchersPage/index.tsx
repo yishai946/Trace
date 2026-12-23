@@ -8,6 +8,8 @@ export interface SearchersPageProps {
   /** `undefined` while loading. */
   participants: Participant[] | undefined;
   polygons: MissionPolygon[];
+  /** The searchers outside the polygon they are searching in (UC-S04): marked in their row. */
+  outside?: ReadonlySet<string>;
   loadFailed: boolean;
   onRetry: () => void;
   /** Opens a searcher's panel over the map (UC-C10, wireframe Cd09). */
@@ -39,6 +41,7 @@ const groupOf = (p: Participant) => {
 export function SearchersPage({
   participants,
   polygons,
+  outside,
   loadFailed,
   onRetry,
   onOpen,
@@ -102,6 +105,7 @@ export function SearchersPage({
                     participant={p}
                     polygonName={polygonName(p.polygonId)}
                     polygons={polygons}
+                    outside={outside?.has(p.id)}
                     onOpen={onOpen}
                     onAssign={assigning ? undefined : onAssign}
                     onEnd={assigning ? undefined : onEnd}

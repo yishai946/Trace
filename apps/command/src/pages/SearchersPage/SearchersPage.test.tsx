@@ -32,6 +32,13 @@ describe('SearchersPage', () => {
     expect(screen.getByText('2 במסע, 1 ממתינים לשיבוץ')).toBeTruthy();
   });
 
+  it('marks a searcher who is outside their polygon (UC-S04)', () => {
+    render(<SearchersPage {...props({ participants: [dana, michal], outside: new Set([dana.id]) })} />);
+    const [first, second] = rows() as [HTMLElement, HTMLElement];
+    expect(within(first).getByText('מחוץ לפוליגון')).toBeTruthy();
+    expect(within(second).queryByText('מחוץ לפוליגון')).toBeNull();
+  });
+
   it('puts those searching first, then waiting, then assigned, each by callsign', () => {
     const at = (callsign: number, status: Participant['status'], taskStatus: Participant['taskStatus']) => ({
       ...dana,
