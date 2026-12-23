@@ -1,5 +1,5 @@
 import { isMissionEnded } from '@trace/domain';
-import type { Mission } from '@trace/schemas';
+import type { Mission, MissionOverview } from '@trace/schemas';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Input, SearchField, Tab, TabList, TabPanel, Tabs, type Key } from 'react-aria-components';
 import { MissionCards } from './MissionCards';
@@ -22,6 +22,8 @@ const FILTER_IDS = FILTERS.map((f) => f.id);
 export interface MissionsPageProps {
   /** The commander's missions, newest first. `undefined` while loading. */
   missions: Mission[] | undefined;
+  /** How many searchers took part and the Coverage of each mission; undefined until read. */
+  overviews?: MissionOverview[];
   loadFailed: boolean;
   onOpen: (missionId: string) => void;
   /** Opens the new-mission screen (UC-C02). */
@@ -33,7 +35,15 @@ export interface MissionsPageProps {
 }
 
 /** The commander's missions (UC-C01 step 3, wireframes Cd02 and, on the phone, Cm02). Opening one shows its live map. */
-export function MissionsPage({ missions, loadFailed, onOpen, onNew, canCreate, phoneBar }: MissionsPageProps) {
+export function MissionsPage({
+  missions,
+  overviews,
+  loadFailed,
+  onOpen,
+  onNew,
+  canCreate,
+  phoneBar,
+}: MissionsPageProps) {
   const phone = usePhoneLayout();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -128,7 +138,7 @@ export function MissionsPage({ missions, loadFailed, onOpen, onNew, canCreate, p
         </div>
 
         <TabPanel id={filter} className={styles.body}>
-          {notice ?? <MissionTable missions={visible} onOpen={onOpen} />}
+          {notice ?? <MissionTable missions={visible} overviews={overviews} onOpen={onOpen} />}
         </TabPanel>
       </Tabs>
     </section>

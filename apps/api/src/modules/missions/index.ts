@@ -17,6 +17,7 @@ import { actorOf } from '../../auth/auth.plugin';
 import { forbidden, unsupportedPhoto } from '../../errors';
 import { acceptPhotoBodies, photoUploadError } from '../photoUpload';
 import type { ServiceDeps } from '../serviceDeps';
+import { missionOverviewRoutes } from './missions.overviewRoute';
 import { getMission, getMissionPhoto, listMissions } from './missions.read';
 import { endMissionLocated } from './missions.endLocated';
 import { stopMission } from './missions.stop';
@@ -26,6 +27,7 @@ import { createMission, setMissionPhoto, updateRallyPoint } from './missions.ser
 
 export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
+  await app.register(missionOverviewRoutes, deps);
   acceptPhotoBodies(app);
 
   app.get(

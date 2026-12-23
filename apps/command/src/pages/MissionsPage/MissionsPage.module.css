@@ -349,3 +349,24 @@
   color: var(--ink-muted);
   font: var(--text-meta);
 }
+
+.coverage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bar {
+  display: block;
+  width: calc(var(--grab-w) * 3);
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--track);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background-color: var(--primary);
+}

@@ -147,8 +147,23 @@ export const Mission = z
 
 export const MissionList = z.array(Mission).meta({ id: 'MissionList' });
 
+/**
+ * What the missions list shows beside each mission (wireframe Cd02): how many searchers took part and the mission's
+ * Coverage, the average of its polygons' Coverage weighted by their area; null while no polygon has one yet.
+ */
+export const MissionOverview = z
+  .object({
+    missionId: z.uuid(),
+    searcherCount: z.number().int().min(0),
+    coverage: z.number().int().min(0).max(100).nullable(),
+  })
+  .meta({ id: 'MissionOverview' });
+
+export const MissionOverviewList = z.array(MissionOverview).meta({ id: 'MissionOverviewList' });
+
 export const MissionParams = z.object({ missionId: z.uuid() });
 
+export type MissionOverview = z.infer<typeof MissionOverview>;
 export type MissionStatus = z.infer<typeof MissionStatus>;
 export type MissingPerson = z.infer<typeof MissingPerson>;
 export type CreateMissionBody = z.input<typeof CreateMissionBody>;
