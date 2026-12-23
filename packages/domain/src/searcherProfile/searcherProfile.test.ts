@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isProfileLink, isSearcherProfileEmpty, type SearcherProfileContent } from '.';
+import { isProfileLink, isSearcherProfileEmpty, routeWeightOf, type SearcherProfileContent } from '.';
 
 const empty: SearcherProfileContent = {
   fitness: null,
@@ -42,5 +42,13 @@ describe('isProfileLink', () => {
     expect(isProfileLink('example.org')).toBe(false);
     expect(isProfileLink('')).toBe(false);
     expect(isProfileLink(`https://example.org/${'a'.repeat(300)}`)).toBe(false);
+  });
+});
+
+describe('routeWeightOf', () => {
+  it('gives a fitter searcher more walking, and the norm to one who did not say', () => {
+    expect(routeWeightOf('high')).toBeGreaterThan(routeWeightOf('medium'));
+    expect(routeWeightOf('low')).toBeLessThan(routeWeightOf('medium'));
+    expect(routeWeightOf(null)).toBe(1);
   });
 });
