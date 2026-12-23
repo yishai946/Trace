@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../../hooks/prefersReducedMotion';
 
+/** A little longer than the closing animation (180 ms in the styles). */
+const CLOSE_FALLBACK_MS = 300;
+
 /** Closed: the magnifier. Open: the search box. Closing: the box plays its closing animation, then the magnifier is back. */
 export type LauncherState = 'closed' | 'open' | 'closing';
 
@@ -48,19 +51,23 @@ export function useLauncher() {
     setState(prefersReducedMotion() ? 'closed' : 'closing');
   }, []);
 
-  // The box is gone once its closing animation ends (or is cut short).
-  const boxShown = state !== 'closed';
+  // The box is gone once its closing animation ends. A cancelled animation is not that end: closing cuts the opening
+  // animation short. Should the end never come (the animation did not run), the box goes after the animation's time.
+  const closing = state === 'closing';
   useEffect(() => {
     const box = boxRef.current;
-    if (!boxShown || !box) return;
-    const onEnd = () => setState((current) => (current === 'closing' ? 'closed' : current));
-    box.addEventListener('animationend', onEnd);
-    box.addEventListener('animationcancel', onEnd);
-    return () => {
-      box.removeEventListener('animationend', onEnd);
-      box.removeEventListener('animationcancel', onEnd);
+    if (!closing || !box) return;
+    const finish = () => setState((current) => (current === 'closing' ? 'closed' : current));
+    const onEnd = (e: AnimationEvent) => {
+      if (e.target === box) finish();
     };
-  }, [boxShown]);
+    const fallback = window.setTimeout(finish, CLOSE_FALLBACK_MS);
+    box.addEventListener('animationend', onEnd);
+    return () => {
+      window.clearTimeout(fallback);
+      box.removeEventListener('animationend', onEnd);
+    };
+  }, [closing]);
 
   return { state, open: () => setState('open'), close, boxRef, buttonRef };
 }

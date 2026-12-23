@@ -1,5 +1,5 @@
 import { maptilerProvider } from '@trace/map';
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SearchLauncher } from '.';
 
@@ -109,6 +109,30 @@ describe('SearchLauncher', () => {
     expect(box()).toHaveAttribute('data-state', 'closing');
     fireEvent.animationEnd(box() ?? document.body);
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('plays the closing animation when it closes before the opening one has ended', () => {
+    render(<SearchLauncher provider={provider} onSelect={vi.fn()} />);
+    press({ key: 'k', code: 'KeyK', ctrlKey: true }, document.body);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    // Switching to the closing animation cuts the opening one short.
+    fireEvent(box() ?? document.body, new Event('animationcancel', { bubbles: true }));
+    expect(box()).toHaveAttribute('data-state', 'closing');
+    fireEvent.animationEnd(box() ?? document.body);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('still closes if the closing animation never reports its end', () => {
+    vi.useFakeTimers();
+    try {
+      render(<SearchLauncher provider={provider} onSelect={vi.fn()} />);
+      press({ key: 'k', code: 'KeyK', ctrlKey: true }, document.body);
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+      act(() => vi.advanceTimersByTime(400));
+      expect(screen.queryByRole('combobox')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens again if Ctrl+K comes while it is closing', () => {
