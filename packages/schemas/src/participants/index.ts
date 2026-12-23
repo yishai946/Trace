@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
 import { LngLat } from '../geo';
 import { Mission, MissionStatus } from '../missions';
+import { SearcherFieldProfile } from '../searchers';
 
 export const ParticipationStatus = z.enum(PARTICIPATION_STATUSES).meta({ id: 'ParticipationStatus' });
 export const TaskStatus = z.enum(TASK_STATUSES).meta({ id: 'TaskStatus' });
@@ -33,6 +34,8 @@ export const Participant = z
     lastUpdateAt: IsoDateTime.nullable().default(null),
     /** No live connection to the mission and no update within the threshold (UC-C10, decision 13). */
     offline: z.boolean().default(false),
+    /** What the searcher told about themselves (UC-F18); null while they filled in nothing. */
+    fieldProfile: SearcherFieldProfile.nullable().default(null),
   })
   .meta({ id: 'Participant' });
 
