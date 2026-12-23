@@ -47,9 +47,10 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
         {tabbed ? <NotificationBell /> : null}
       </View>
       {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
-      {/* Without a footer the content ends above the home indicator, so nothing scrolls under the gesture bar. */}
-      <View testID="screen-body" style={[styles.fill, !footer && { paddingBottom: bottom }]}>
-        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        {/* Without a footer the content ends above the home indicator, so nothing scrolls under the gesture bar. */}
+        <View testID="screen-body" style={[styles.fill, !footer && { paddingBottom: bottom }]}>
           {scroll ? (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
               {children}
@@ -57,16 +58,16 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
           ) : (
             <View style={styles.fill}>{children}</View>
           )}
-          {footer ? (
-            <View
-              testID="screen-footer"
-              style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
-            >
-              {footer}
-            </View>
-          ) : null}
-        </KeyboardAvoidingView>
-      </View>
+        </View>
+        {footer ? (
+          <View
+            testID="screen-footer"
+            style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
+          >
+            {footer}
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

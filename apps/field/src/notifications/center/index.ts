@@ -55,7 +55,7 @@ interface CenterState {
   baseline: MissionBaseline | null;
   setBaseline: (baseline: MissionBaseline) => void;
   boundary: OwnBoundary | null;
-  setBoundary: (boundary: OwnBoundary) => void;
+  setBoundary: (boundary: OwnBoundary | null) => void;
   /** Puts back what was kept on the device, next to what was raised meanwhile. */
   restore: (saved: SavedCenter) => void;
   /** Drops what was announced about a mission. */

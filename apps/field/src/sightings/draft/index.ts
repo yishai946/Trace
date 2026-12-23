@@ -65,7 +65,11 @@ export function toSighting(
  * Where a sighting's point is among the polygons: the one it is in (the searcher's own first, where they overlap) and
  * whether it is outside the searcher's own. `polygon` is null when it is in none.
  */
-export function placeOf(position: LngLat, polygons: MissionPolygon[], assignedPolygonId: string | null) {
+export function placeOf<P extends Pick<MissionPolygon, 'id' | 'geometry'>>(
+  position: LngLat,
+  polygons: P[],
+  assignedPolygonId: string | null,
+) {
   const own = polygons.find((p) => p.id === assignedPolygonId);
   const inOwn = !!own && isInsidePolygon(position, own.geometry);
   const polygon = inOwn ? own : (polygons.find((p) => isInsidePolygon(position, p.geometry)) ?? null);

@@ -3,7 +3,7 @@ import type { Mission, MissionEvent, MissionPolygon, OwnMessage } from '@trace/s
 import { useAlerts } from '../../alerts';
 import { alertFromEvent, type AlertContext } from '../../alerts/fromEvent';
 import { missionKeys } from '../../mission/queries';
-import { followOwnBoundary } from '../../notifications/boundary';
+import { followOwnBoundary, forgetOtherBoundary } from '../../notifications/boundary';
 import { useNotificationCenter } from '../../notifications/center';
 import { notificationsFromEvent } from '../../notifications/fromEvent';
 import { baselineAfterEvent } from '../../notifications/missed';
@@ -11,6 +11,7 @@ import { useSession } from '../../state/session';
 
 /** Remembers the own polygon's boundary as a live event left it: a move, or the polygon saved. */
 function followBoundary(event: MissionEvent, context: AlertContext, announced: boolean): void {
+  if (event.type === 'participant.updated') forgetOtherBoundary(event.participant.polygonId);
   const polygon =
     event.type === 'polygon.saved'
       ? event.polygon.id === context.ownPolygonId && event.polygon

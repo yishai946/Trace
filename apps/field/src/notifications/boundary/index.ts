@@ -23,13 +23,23 @@ export function followOwnBoundary(polygon: MissionPolygon, now: string, announce
   setBoundary(next);
 }
 
+/**
+ * Drops the remembered boundary once the searcher is no longer in that polygon: coming back to it later is an
+ * assignment, not a change of their boundary.
+ */
+export function forgetOtherBoundary(polygonId: string | null): void {
+  const { boundary, setBoundary } = useNotificationCenter.getState();
+  if (boundary && boundary.polygonId !== polygonId) setBoundary(null);
+}
+
 /** The own polygon among those just read, if the searcher is assigned to one. */
 export function followBoundaryAfterJoin(
   polygons: MissionPolygon[],
   own: Pick<OwnParticipation, 'status' | 'polygonId'>,
   now: string,
 ): void {
-  if (own.status !== 'assigned') return;
-  const polygon = polygons.find((p) => p.id === own.polygonId);
+  const polygonId = own.status === 'assigned' ? own.polygonId : null;
+  forgetOtherBoundary(polygonId);
+  const polygon = polygons.find((p) => p.id === polygonId);
   if (polygon) followOwnBoundary(polygon, now);
 }
