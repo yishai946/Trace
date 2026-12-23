@@ -40,7 +40,8 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
     setLinkErrors(filled.map((link) => (link && !isProfileLink(link) ? LINK_ERROR : null)));
     const next: Texts = {
       organization: organization.trim() || null,
-      links: [...new Set(filled.filter((link) => link && isProfileLink(link)))],
+      // While a link is invalid the saved links stay as they are: the PUT replaces the whole profile.
+      links: filled.some((link) => link && !isProfileLink(link)) ? profile.links : [...new Set(filled.filter(Boolean))],
       note: note.trim() || null,
     };
     const unchanged =

@@ -10,7 +10,7 @@ import {
 } from '@trace/domain';
 import { isSearcherProfileEmpty } from '@trace/domain';
 import type { SearcherFieldProfile } from '@trace/schemas';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { useFieldProfile } from '../../profile/useFieldProfile';
 import { useTheme } from '../../theme';
@@ -38,6 +38,11 @@ export function ProfileScreen() {
   const { profile, failed, retry, save, remove } = useFieldProfile();
   // A new form after a deletion, so the text fields start empty.
   const [generation, setGeneration] = useState(0);
+  // Set while a deletion replaces the form, so the old text fields cannot save their drafts back over it.
+  const deleting = useRef(false);
+  useEffect(() => {
+    deleting.current = false;
+  }, [generation]);
 
   if (!profile && failed) {
     // Nothing on the phone and no connection: an empty form would replace the profile on the server.
@@ -59,7 +64,9 @@ export function ProfileScreen() {
     );
   }
 
-  const change = (patch: Partial<SearcherFieldProfile>) => void save({ ...profile, ...patch });
+  const change = (patch: Partial<SearcherFieldProfile>) => {
+    if (!deleting.current) void save({ ...profile, ...patch });
+  };
 
   return (
     <Screen title="הפרופיל שלי">
@@ -96,6 +103,7 @@ export function ProfileScreen() {
       {isSearcherProfileEmpty(profile) ? null : (
         <DeleteProfile
           onDelete={() => {
+            deleting.current = true;
             setGeneration((n) => n + 1);
             void remove();
           }}

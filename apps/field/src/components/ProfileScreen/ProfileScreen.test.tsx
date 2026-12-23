@@ -157,4 +157,30 @@ describe('ProfileScreen (UC-F18)', () => {
     expect(await screen.findByRole('checkbox', { name: 'ניווט' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'מחק את הפרופיל' })).toBeNull();
   });
+
+  it('keeps a saved link while its field holds an invalid one', async () => {
+    server.profile = { ...empty, links: ['https://example.org'], updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    const link = await screen.findByLabelText('קישור 1');
+    fireEvent.change(link, { target: { value: 'http://example.org' } });
+    fireEvent.blur(link);
+    expect(await screen.findByText('קישור לא תקין: כתובת מלאה שמתחילה ב-https://')).toBeTruthy();
+    const note = screen.getByLabelText('הערה');
+    fireEvent.change(note, { target: { value: 'הערה' } });
+    fireEvent.blur(note);
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ note: 'הערה' }));
+    expect(server.requests.every((request) => JSON.stringify(request.body).includes('https://example.org'))).toBe(true);
+  });
+
+  it('does not save a draft back over a deletion', async () => {
+    server.profile = { ...empty, fitness: 'high', updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    fireEvent.change(await screen.findByLabelText('הערה'), { target: { value: 'טיוטה' } });
+    fireEvent.click(screen.getByRole('button', { name: 'מחק את הפרופיל' }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
+    await waitFor(() => expect(server.requests.at(-1)?.method).toBe('DELETE'));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(server.requests.map((request) => request.method)).toEqual(['DELETE']);
+    expect(server.profile).toMatchObject({ fitness: null, note: null });
+  });
 });
