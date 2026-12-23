@@ -225,6 +225,7 @@ describe('the reports screen (Fm10)', () => {
           battery: null,
           lastUpdateAt: null,
           offline: false,
+          fieldProfile: null,
         },
       });
     });

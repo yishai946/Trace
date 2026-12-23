@@ -84,4 +84,22 @@ describe('SearcherPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
     expect(props.onClose).toHaveBeenCalledOnce();
   });
+
+  it('shows the profile the searcher filled in, and updates when it changes (UC-F18)', () => {
+    const { rerender } = render(<SearcherPanel searcher={searcher} {...props} />);
+    expect(screen.getByText('המחפש עוד לא מילא פרופיל')).toBeTruthy();
+    const fieldProfile = {
+      fitness: 'medium' as const,
+      experience: null,
+      skills: ['drone' as const],
+      equipment: [],
+      organization: null,
+      links: [],
+      note: null,
+      updatedAt: '2026-10-03T13:00:00.000Z',
+    };
+    rerender(<SearcherPanel searcher={{ ...searcher, fieldProfile }} {...props} />);
+    expect(field('כושר גופני').getByText('בינוני')).toBeTruthy();
+    expect(field('מיומנויות').getByText('רחפן')).toBeTruthy();
+  });
 });

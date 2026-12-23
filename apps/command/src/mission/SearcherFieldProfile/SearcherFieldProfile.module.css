@@ -1,0 +1,51 @@
+/* Trace Console Inspector (.tc-dl), as the facts above it in the searcher panel (wireframe Cd09). */
+.section {
+  padding-block: var(--space-6);
+  padding-inline: var(--space-7);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.title {
+  margin: 0;
+  margin-block-end: var(--space-5);
+  font: var(--text-body-strong);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A link reads left to right but sits at the start edge of the row. */
+.links a {
+  color: var(--accent);
+  unicode-bidi: plaintext;
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}

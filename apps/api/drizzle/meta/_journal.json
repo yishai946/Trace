@@ -274,6 +274,13 @@
       "when": 1798058551243,
       "tag": "0038_sighting_added_event",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798062933610,
+      "tag": "0039_searcher_profiles",
+      "breakpoints": true
     }
   ]
 }

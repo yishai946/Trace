@@ -168,7 +168,7 @@ export async function buildApp({
         await signedIn.register(participantRoutes, deps);
         await signedIn.register(trackingRoutes, deps);
         await signedIn.register(reportRoutes, deps);
-        await signedIn.register(searcherRoutes, { db });
+        await signedIn.register(searcherRoutes, deps);
         await signedIn.register(notificationRoutes, { db });
         await signedIn.register(commanderRoutes, { db });
         await signedIn.register(seenRoutes, { db });

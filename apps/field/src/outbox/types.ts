@@ -3,7 +3,7 @@
  * the device, oldest first, and an item is deleted only after the server confirmed it, so a failed or interrupted send
  * loses nothing. Each kind of item has a sender that knows its endpoint; the outbox knows only order and deletion.
  */
-export type OutboxKind = 'track-point' | 'sighting' | 'report' | 'report-photo';
+export type OutboxKind = 'track-point' | 'sighting' | 'report' | 'report-photo' | 'profile';
 
 export interface OutboxItem {
   /** Time-ordered UUID, made on the phone. */

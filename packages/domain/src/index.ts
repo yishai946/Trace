@@ -22,6 +22,7 @@ export * from './role';
 export * from './seen';
 export * from './sos';
 export * from './searchFinish';
+export * from './searcherProfile';
 export * from './searchPause';
 export * from './startSearch';
 export * from './sighting';
