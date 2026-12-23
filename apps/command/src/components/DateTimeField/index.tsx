@@ -43,7 +43,14 @@ export function DateTimeField({
     return (
       <div className={styles.split}>
         <div className={styles.row}>
-          <DatePart label={label} visibleLabel className={styles.splitDate} value={date} onChange={setDate} {...common} />
+          <DatePart
+            label={label}
+            visibleLabel
+            className={styles.splitDate}
+            value={date}
+            onChange={setDate}
+            {...common}
+          />
           <TimePart
             label={timeLabel}
             visibleLabel

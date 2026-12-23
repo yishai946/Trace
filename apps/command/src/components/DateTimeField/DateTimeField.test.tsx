@@ -128,9 +128,7 @@ describe('DateTimeField', () => {
 
   describe('split into a date field and a time field, each labelled (mission details)', () => {
     it('labels each part on its own, with no shared label', () => {
-      render(
-        <DateTimeField label="תאריך היעלמות" timeLabel="שעה" value="2026-10-03T11:20" onChange={() => {}} />,
-      );
+      render(<DateTimeField label="תאריך היעלמות" timeLabel="שעה" value="2026-10-03T11:20" onChange={() => {}} />);
       expect(screen.getByText('תאריך היעלמות')).toBeVisible();
       expect(screen.getByText('שעה')).toBeVisible();
       expect(screen.getByRole('group', { name: 'תאריך היעלמות' })).toBeInTheDocument();
