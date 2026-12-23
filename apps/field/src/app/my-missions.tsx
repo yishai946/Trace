@@ -14,6 +14,8 @@ export default function MyMissionsScreen() {
   return (
     <Screen
       title="המסעות שלי"
+      // The profile is kept between missions (UC-F18): it opens here too, also with no mission.
+      action={<Button label="הפרופיל שלי" variant="ghost" onPress={() => openScreen(router, routes.profile)} />}
       footer={
         <>
           {ended ? null : (

@@ -3,9 +3,10 @@ import { PointGeometry, type JoinPreview, type OwnParticipation, type Participan
 import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { missions, participations, searchers } from '../../db/schema';
+import { missions, participations, searcherProfiles, searchers } from '../../db/schema';
 import { notFound } from '../../errors';
 import type { Realtime } from '../../realtime';
+import { commanderFieldProfile, fieldProfileColumns } from '../searchers/searchers.profile';
 
 /** The mission behind a join code, as shown before the searcher confirms (UC-F02). 404 for a code no mission has. */
 export async function previewJoin(db: Db, code: string): Promise<JoinPreview> {
@@ -72,13 +73,15 @@ export async function listParticipants(
       gpsUnavailableSince: participations.gpsUnavailableSince,
       batteryLevel: participations.batteryLevel,
       batteryMeasuredAt: participations.batteryMeasuredAt,
+      fieldProfile: fieldProfileColumns,
     })
     .from(participations)
     .innerJoin(searchers, eq(searchers.id, participations.searcherId))
+    .leftJoin(searcherProfiles, eq(searcherProfiles.searcherId, participations.searcherId))
     .where(eq(participations.missionId, missionId))
     .orderBy(asc(participations.callsign));
 
-  return rows.map(({ batteryLevel, batteryMeasuredAt, ...row }) => {
+  return rows.map(({ batteryLevel, batteryMeasuredAt, fieldProfile, ...row }) => {
     const lastUpdateAt = latestUpdateAt([row.positionAt, batteryMeasuredAt]);
     return {
       ...row,
@@ -91,6 +94,7 @@ export async function listParticipants(
       position: row.position ? PointGeometry.parse(JSON.parse(row.position)).coordinates : null,
       positionAt: row.positionAt?.toISOString() ?? null,
       gpsUnavailableSince: row.gpsUnavailableSince?.toISOString() ?? null,
+      fieldProfile: commanderFieldProfile(fieldProfile),
     };
   });
 }

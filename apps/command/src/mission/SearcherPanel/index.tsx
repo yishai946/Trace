@@ -4,6 +4,7 @@ import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
 import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
 import { isSearching, statusLabel } from '../participantStatus';
+import { SearcherFieldProfile } from '../SearcherFieldProfile';
 import { timeLabel } from '../timeLabel';
 import styles from './SearcherPanel.module.css';
 
@@ -39,7 +40,7 @@ function connectivityOf(searcher: Participant, searching: boolean) {
 
 /**
  * One searcher's details over the map (UC-C10, wireframe Cd09): position, polygon, status, covered area, last update,
- * connectivity and battery (decision 13).
+ * connectivity and battery (decision 13), then what the searcher told about themselves (UC-F18).
  */
 export function SearcherPanel({
   searcher,
@@ -122,6 +123,7 @@ export function SearcherPanel({
           <dd>{searcher.battery ? `${searcher.battery.level}%` : 'לא דווחה'}</dd>
         </div>
       </dl>
+      <SearcherFieldProfile profile={searcher.fieldProfile} />
       <div className={styles.actions}>
         <CallButton phone={searcher.phone} name={searcher.name} />
       </div>
