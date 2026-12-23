@@ -90,3 +90,13 @@ const HTTPS_LINK = /^https:\/\/[a-z0-9.-]+(:\d{1,5})?([/?#]\S*)?$/i;
 export function isProfileLink(value: string): boolean {
   return value.length <= SEARCHER_PROFILE_LINK_MAX && HTTPS_LINK.test(value);
 }
+
+/**
+ * How much walking a searcher takes in an automatic split of a polygon into routes (#604, UC-C27), relative to others:
+ * a fit searcher gets a longer or steeper route. TBD in the spec; 1 when the searcher did not say.
+ */
+export const ROUTE_WEIGHT_BY_FITNESS: Record<FitnessLevel, number> = { low: 0.8, medium: 1, high: 1.25 };
+
+export function routeWeightOf(fitness: FitnessLevel | null): number {
+  return fitness === null ? 1 : ROUTE_WEIGHT_BY_FITNESS[fitness];
+}
