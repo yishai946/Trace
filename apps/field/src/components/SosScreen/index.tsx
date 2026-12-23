@@ -33,8 +33,8 @@ export function SosScreen() {
   useEffect(() => resetClose(), [activeId, resetClose]);
   const polygonName = polygons.data?.find((p) => p.id === participation?.polygonId)?.name ?? null;
   const endedNote = endedSentence(closed);
-  // The SOS often turns active while the finger is still on the button. Android then never reports the release of a
-  // removed view, and the next tap anywhere is lost (#644), so the button stays mounted until the finger lifts.
+  // The SOS often turns active while the finger is still on the button. Removing it then made Android lose the next
+  // tap anywhere (#644), so it stays mounted until the finger lifts.
   const [held, setHeld] = useState(false);
 
   const send = (message: string) => activate.mutate({ message, location: sosLocationOf(fix) });

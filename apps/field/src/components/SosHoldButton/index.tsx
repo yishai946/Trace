@@ -1,5 +1,5 @@
 import { opacity, size, spacing, stroke, typography } from '@trace/design';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { ltr } from '../../i18n/rtl';
 import { SOS_HOLD_MS, useHoldToActivate } from '../../sos/useHoldToActivate';
@@ -11,7 +11,7 @@ const ACTIVATE = 'activate';
 export interface SosHoldButtonProps {
   sending: boolean;
   onActivate: () => void;
-  /** Whether a finger is on the button. It must stay mounted while true: see `SosScreen`. */
+  /** True from the press until the finger lifts, even after it slid off. The button must stay mounted: see `SosScreen`. */
   onHeldChange?: (held: boolean) => void;
 }
 
@@ -29,6 +29,7 @@ export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButt
     : secondsLeft === null
       ? `החזק ${ltr(HOLD_SECONDS)} שניות`
       : `המשך להחזיק, ${ltr(secondsLeft)}`;
+  const release = () => onHeldChange?.(false);
   const center = ring / 2;
   const radius = (ring - stroke.strokeRing) / 2;
   const length = 2 * Math.PI * radius;
@@ -73,9 +74,12 @@ export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButt
           start();
         }}
         onPressOut={() => {
-          onHeldChange?.(false);
           cancel();
+          // A mouse has no touch events. A finger may still be down here (it slid off), so phones wait for the lift.
+          if (Platform.OS === 'web') release();
         }}
+        onTouchEnd={release}
+        onTouchCancel={release}
         // Web only (react-native-web): dragging the mouse off the button cancels the hold. On a phone the press ends
         // by itself once the finger leaves the button's retention area.
         onHoverOut={cancel}
