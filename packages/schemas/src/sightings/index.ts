@@ -1,6 +1,6 @@
 import { LKP_DECISIONS, SIGHTING_SOURCES, USER_ROLES } from '@trace/domain';
 import { z } from 'zod';
-import { IsoDateTime } from '../datetime';
+import { IsoDateTime, NotInTheFuture } from '../datetime';
 import { PointGeometry } from '../geo';
 import { Lkp } from '../missions';
 
@@ -8,12 +8,6 @@ export const SightingSource = z.enum(SIGHTING_SOURCES).meta({ id: 'SightingSourc
 export const LkpDecision = z.enum(LKP_DECISIONS).meta({ id: 'LkpDecision' });
 
 // Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
-
-/** How far ahead of the server's clock a phone's clock may be before its sighting time counts as the future. */
-const CLOCK_SKEW_MS = 60_000;
-
-/** A sighting happened already: a time later than the server's clock plus a small skew is refused (decided on #162). */
-const NotInTheFuture = (value: string) => Date.parse(value) <= Date.now() + CLOCK_SKEW_MS;
 
 /** A new sighting (decision 61). Location, time and source are required; the description may be blank. */
 export const CreateSightingFields = z.object({
