@@ -33,27 +33,6 @@
   inset-inline-end: var(--space-6);
 }
 
-.nav {
-  position: absolute;
-  bottom: calc(var(--space-6) * 2 + var(--map-thumb));
-  inset-inline-end: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
-}
-
-/* The tools behind the arrow, above the three in view. */
-.more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 /*
  * Beside the zoom buttons, not over them. `direction: ltr` (for the numbers) flips logical insets on this element, so
  * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
@@ -216,21 +195,6 @@
     inset-inline-end: auto;
     inset-inline-start: var(--space-6);
     bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
-  }
-
-  /* Under the app bar at the inline start, clear of the tool column and the bottom sheet. */
-  .nav {
-    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
-    bottom: auto;
-    inset-inline-end: auto;
-    inset-inline-start: var(--space-6);
-
-    /* Stops above the layers picker at the same edge; scrolls instead. */
-    max-height: calc(
-      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-        var(--space-6) * 3 - var(--map-thumb)
-    );
-    overflow-y: auto;
   }
 
   /* Beside the toolbar column: one tool button plus its padding and border. */
