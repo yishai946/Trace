@@ -104,6 +104,13 @@ describe('the reports screen (Fm10)', () => {
     expect(router.push).toHaveBeenCalledWith('/report', { dangerouslySingular: true });
   });
 
+  it('offers no new report once the activity has ended', async () => {
+    useSession.setState({ participation: { ...assigned, status: 'ended' } });
+    show();
+    await screen.findByRole('heading', { name: /דיווחים/ });
+    expect(screen.queryByRole('button', { name: 'דיווח חדש' })).toBeNull();
+  });
+
   it('says it is loading, then that the polygon has no reports', async () => {
     show();
     expect(screen.getByText('טוען דיווחים…')).toBeInTheDocument();

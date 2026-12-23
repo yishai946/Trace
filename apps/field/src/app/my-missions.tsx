@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useSession } from '../state/session';
 import { Button } from '../components/Button';
 import { MissionHistory } from '../components/MissionHistory';
 import { Screen } from '../components/Screen';
@@ -8,12 +9,16 @@ import { routes } from '../navigation/routes';
 /** Fm15: my missions, the current one and the history of ended ones. */
 export default function MyMissionsScreen() {
   const router = useRouter();
+  // Once the activity has ended there is no mission to return to: the history below is what is left.
+  const ended = useSession((s) => s.participation?.status === 'ended');
   return (
     <Screen
       title="המסעות שלי"
       footer={
         <>
-          <Button label="חזור למסע" variant="primary" size="lg" block onPress={() => router.replace(routes.map)} />
+          {ended ? null : (
+            <Button label="חזור למסע" variant="primary" size="lg" block onPress={() => router.replace(routes.map)} />
+          )}
           <Button label="הצטרף למסע" size="lg" block onPress={() => openScreen(router, routes.join)} />
         </>
       }

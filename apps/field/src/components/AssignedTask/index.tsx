@@ -3,6 +3,7 @@ import { radius, spacing, typography } from '@trace/design';
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AssignmentNotice } from '../../state/session';
+import { useConnectivity } from '../../connectivity';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { CallsignChip } from '../CallsignChip';
@@ -13,7 +14,7 @@ import { taskState } from './taskState';
 /** What the commander's change of the assignment says; the end of the activity has its own screen. */
 function noticeText(kind: AssignmentNotice['kind'], to: string): string {
   if (kind === 'moved') return `השיבוץ שונה ${to}. המשימה הקודמת נשמרה.`;
-  if (kind === 'resumed') return "המסע חודש. לחצו שוב על 'התחל חיפוש' כדי לחזור לחפש.";
+  if (kind === 'resumed') return "המסע חודש. יש ללחוץ שוב על 'התחל חיפוש' כדי לחזור לחפש.";
   return `המנהל שיבץ אותך ${to}.`;
 }
 
@@ -74,7 +75,8 @@ export function AssignedTask({
   const noticeName = polygons.find((p) => p.id === notice?.polygonId)?.name;
   const to = (polygonName: string | undefined) => (polygonName ? `לפוליגון ${isolate(polygonName)}` : 'לפוליגון');
 
-  const state = taskState(participation.taskStatus, name);
+  const offline = useConnectivity((s) => s.online === false);
+  const state = taskState(participation.taskStatus, name, offline);
   return (
     <View style={styles.task} accessibilityLabel="המשימה שלי">
       {notice ? (
