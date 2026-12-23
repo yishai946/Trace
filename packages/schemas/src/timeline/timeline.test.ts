@@ -101,6 +101,12 @@ const samples: Record<TimelineEventType, unknown> = {
   },
   'search.started': { type: 'search.started', actor: searcher, subject: subject('polygon', 'ואדי'), details: {} },
   'report.submitted': { type: 'report.submitted', actor: searcher, subject: subject('report', 'מפגע'), details: {} },
+  'sighting.added': {
+    type: 'sighting.added',
+    actor: searcher,
+    subject: subject('sighting', null),
+    details: { source: 'witness' },
+  },
   'coverage.threshold_reached': {
     type: 'coverage.threshold_reached',
     actor: system,

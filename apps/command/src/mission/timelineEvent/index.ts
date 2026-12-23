@@ -4,6 +4,7 @@ import { dateTimeLabel } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
+import { sightingSegments } from './sighting';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
 export { recentChanges } from './recentChanges';
@@ -91,20 +92,6 @@ function lkpText({ details: { observedAt, previousObservedAt } }: EventOf<'lkp.c
 function reportSegments(event: EventOf<'report.submitted'>, label: string): Segment[] {
   const who = searcherOf(event);
   return who.length ? [`${label}, מ-`, ...who] : [label];
-}
-
-const SIGHTING_SOURCE_LABEL = { self: 'ראה בעצמו', witness: 'עד ראייה' } as const;
-
-/** "[07] אלון שגיא הוסיף תצפית (עד ראייה)", or the commander's name when they added it. */
-function sightingSegments(event: EventOf<'sighting.added'>): Segment[] {
-  const what = `הוסיף תצפית (${SIGHTING_SOURCE_LABEL[event.details.source]})`;
-  const { actor } = event;
-  if (actor.kind === 'searcher') return [{ callsign: actor.callsign }, ` ${actor.name} ${what}`];
-  return [
-    actor.kind === 'commander'
-      ? `${actor.name} ${what}`
-      : `נוספה תצפית (${SIGHTING_SOURCE_LABEL[event.details.source]})`,
-  ];
 }
 
 function contactSegments(event: EventOf<'contact.lost'> | EventOf<'contact.restored'>, label: string): Segment[] {

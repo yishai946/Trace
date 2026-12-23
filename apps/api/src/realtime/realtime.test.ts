@@ -264,11 +264,14 @@ describe('realtime', () => {
 
     const sighting = await createSightingAs(commander, mission.id);
     await settle();
-    expect(toCommander).toEqual([{ type: 'sighting.saved', missionId: mission.id, sighting }]);
+    expect(toCommander).toMatchObject([
+      { type: 'sighting.saved', missionId: mission.id, sighting },
+      { type: 'timeline.recorded', missionId: mission.id, event: { type: 'sighting.added' } },
+    ]);
 
     const result = await decideAs(commander, mission.id, sighting.id, 'accepted');
     await settle();
-    expect(toCommander.slice(1)).toMatchObject([
+    expect(toCommander.slice(2)).toMatchObject([
       { type: 'sighting.saved', missionId: mission.id, sighting: result.sighting },
       { type: 'lkp.changed', missionId: mission.id, lkp: result.lkp },
       { type: 'timeline.recorded', missionId: mission.id, event: { type: 'lkp.changed' } },
@@ -302,14 +305,17 @@ describe('realtime', () => {
     expect(first.statusCode).toBe(201);
     await settle();
     const sighting = Sighting.parse(first.json());
-    expect(toCommander).toEqual([{ type: 'sighting.saved', missionId: mission.id, sighting }]);
+    expect(toCommander).toMatchObject([
+      { type: 'sighting.saved', missionId: mission.id, sighting },
+      { type: 'timeline.recorded', missionId: mission.id, event: { type: 'sighting.added' } },
+    ]);
     expect(sighting.reportedBy.role).toBe('searcher');
     expect(toReporter).toEqual([]);
     expect(toOther).toEqual([]);
 
     expect((await send()).statusCode).toBe(200);
     await settle();
-    expect(toCommander).toHaveLength(1);
+    expect(toCommander).toHaveLength(2);
   });
 
   it('does not announce an LKP change when the suggestion is rejected', async () => {
