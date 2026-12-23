@@ -1,13 +1,14 @@
 import { radius, spacing, stroke, typography } from '@trace/design';
 import { useEffect } from 'react';
-import { StyleSheet, Text, Vibration, View } from 'react-native';
+import { Platform, StyleSheet, Text, Vibration, View } from 'react-native';
 import { ltr } from '../../i18n/rtl';
 import { EMERGENCY_NUMBER } from '../../phone';
 import type { SosSendFailure } from '../../sos/sendFailure';
 import { canRetry, SEND_REASON } from '../../sos/sendFailure/sendFailureText';
 import { useTheme } from '../../theme';
 
-const NOT_DELIVERED_PATTERN = [0, 400, 200, 400];
+// Android reads vibrate/pause durations; iOS always vibrates a fixed 400 ms and reads the array as the pauses between.
+const NOT_DELIVERED_PATTERN = Platform.select({ ios: [0, 200], default: [0, 400, 200, 400] });
 
 /**
  * UC-F13's Offline flow on Fm12: the SOS did not reach anyone, so the searcher is told so at once and can call
