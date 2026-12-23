@@ -5,6 +5,40 @@
   gap: var(--space-3);
 }
 
+.square {
+  position: relative;
+  display: flex;
+  min-height: calc(var(--control-h) * 3);
+  flex: 1;
+  padding: 0;
+  border: 1px dashed var(--border-field);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: transparent;
+  cursor: pointer;
+}
+
+.square[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.square[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.squareHint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-meta);
+  text-align: center;
+}
+
 .photoImage,
 .photoEmpty {
   width: 100%;
@@ -20,7 +54,11 @@
 .photoEmpty {
   display: flex;
   align-items: center;
+  flex-direction: column;
+  gap: var(--space-3);
   justify-content: center;
+  padding: var(--space-3);
+  text-align: center;
   background-color: var(--surface-raised);
   color: var(--ink-muted);
   font: var(--text-meta);

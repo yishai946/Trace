@@ -3,6 +3,7 @@ import type { MapProvider } from '@trace/map';
 import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs, type Key } from 'react-aria-components';
 import { choose } from '../../choose';
+import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { formatCoordinate, parseLatLng } from '../../pages/NewMissionPage/newMissionForm';
 import type { Place } from '../geocoding';
@@ -22,6 +23,10 @@ interface PlacePickerProps {
   point: LngLat | null;
   mode: PlaceMode;
   onModeChange: (mode: PlaceMode) => void;
+  /** With two pickers on one map, whether map clicks place this point now. A picker alone on the map is always active. */
+  mapActive?: boolean;
+  /** Makes map clicks place this point, when another picker is waiting for them too. */
+  onActivateMap?: () => void;
   onChange: (point: LngLat) => void;
   /** A found place, so the map can move to it. */
   onPlaceFound?: (place: Place) => void;
@@ -36,6 +41,8 @@ export function PlacePicker({
   point,
   mode,
   onModeChange,
+  mapActive = true,
+  onActivateMap,
   onChange,
   onPlaceFound,
   mapless = false,
@@ -88,7 +95,13 @@ export function PlacePicker({
       </TabList>
       {!mapless && (
         <TabPanel id="map" className={styles.tabPanel}>
-          <p className={styles.hint}>{point ? 'לחצו על המפה להזזת הנקודה.' : `לחצו על המפה למיקום ${pointName}.`}</p>
+          {mapActive ? (
+            <p className={styles.hint}>{point ? 'לחצו על המפה להזזת הנקודה.' : `לחצו על המפה למיקום ${pointName}.`}</p>
+          ) : (
+            <Button className={styles.activate} onPress={onActivateMap}>
+              {`הציבו על המפה את ${pointName}`}
+            </Button>
+          )}
         </TabPanel>
       )}
       <TabPanel id="search" className={styles.tabPanel}>

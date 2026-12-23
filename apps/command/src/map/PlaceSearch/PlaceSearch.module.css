@@ -1,4 +1,6 @@
 .root {
+  /* The visually hidden label is absolute: without this it anchors to the page and stretches its scroll. */
+  position: relative;
   width: 320px;
   max-width: 100%;
 }
