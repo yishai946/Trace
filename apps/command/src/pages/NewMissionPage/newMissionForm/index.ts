@@ -1,5 +1,5 @@
 import type { LngLat } from '@trace/geo';
-import { israelDateTimeToIso } from '@trace/domain';
+import { isIsraelDateTimeInFuture, israelDateTimeToIso } from '@trace/domain';
 import type { CreateMissionBody } from '@trace/schemas';
 import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
 
@@ -38,6 +38,7 @@ export const MESSAGES = {
   age: AGE_MESSAGE,
   lkp: 'חסר נראה לאחרונה — חובה לפני יצירת המסע.',
   lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה לאחרונה.',
+  lkpObservedAtFuture: 'זמן הנראה לאחרונה לא יכול להיות בעתיד.',
   rally: 'חסרה נקודת כינוס — חובה לפני יצירת המסע.',
 } as const;
 
@@ -60,13 +61,14 @@ export const missionName = (form: Pick<NewMissionForm, 'name' | 'personName'>) =
   form.name.trim() || form.personName.trim();
 
 /** The fields to fix before the mission can be created (UC-C02): a name, the LKP with its time, the rally point. */
-export function validate(form: NewMissionForm): FormErrors {
+export function validate(form: NewMissionForm, now = new Date()): FormErrors {
   const errors: FormErrors = {};
   if (!missionName(form)) errors.personName = MESSAGES.personName;
   const age = ageError(form.age);
   if (age) errors.age = age;
   if (!form.lkp) errors.lkp = MESSAGES.lkp;
   else if (!form.lkpObservedAt) errors.lkpObservedAt = MESSAGES.lkpObservedAt;
+  else if (isIsraelDateTimeInFuture(form.lkpObservedAt, now)) errors.lkpObservedAt = MESSAGES.lkpObservedAtFuture;
   if (!form.rally) errors.rally = MESSAGES.rally;
   return errors;
 }

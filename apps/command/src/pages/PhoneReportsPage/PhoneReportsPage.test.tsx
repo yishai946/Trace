@@ -309,4 +309,16 @@ describe('PhoneReportsPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'מפה' }));
     expect(mapProps.current?.focus).toBeNull();
   });
+
+  it('opens the Sightings screen from a button, when the page is given the way', () => {
+    const onOpenSightings = vi.fn();
+    renderPage({ onOpenSightings });
+    fireEvent.click(screen.getByRole('button', { name: 'תצפיות ונראה לאחרונה' }));
+    expect(onOpenSightings).toHaveBeenCalledOnce();
+  });
+
+  it('shows no Sightings button without the way to open them', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'תצפיות ונראה לאחרונה' })).toBeNull();
+  });
 });

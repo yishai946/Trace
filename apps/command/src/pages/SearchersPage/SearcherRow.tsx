@@ -4,6 +4,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import styles from './SearchersPage.module.css';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
+import { isRowClick } from '../../components/rowClick';
 import { statusLabel } from '../../mission/participantStatus';
 import { DeviceCell } from './DeviceCell';
 import { PolygonCell } from './PolygonCell';
@@ -14,23 +15,23 @@ interface SearcherRowProps {
   /** The assigned polygon's name, or `—`. */
   polygonName: string;
   polygons: MissionPolygon[];
+  /** The searcher is outside the polygon they are searching in (UC-S04). */
+  outside?: boolean;
   onOpen?: (participantId: string) => void;
   onAssign?: (participantId: string, polygonId: string) => void;
   onEnd?: (participantId: string) => void;
 }
 
-/** A click on the row itself, not on a control in it, nor one bubbling up from a menu or dialog (those render elsewhere). */
-function isRowClick(event: React.MouseEvent<HTMLElement>): boolean {
-  const { target, currentTarget } = event;
-  return (
-    target instanceof Element &&
-    currentTarget.contains(target) &&
-    !target.closest('button, a, [role="menu"], [role="dialog"]')
-  );
-}
-
 /** One searcher in the pool table (wireframe Cd08). The row opens the searcher; its other actions are the polygon cell, call and "⋯". */
-export function SearcherRow({ participant: p, polygonName, polygons, onOpen, onAssign, onEnd }: SearcherRowProps) {
+export function SearcherRow({
+  participant: p,
+  polygonName,
+  polygons,
+  outside,
+  onOpen,
+  onAssign,
+  onEnd,
+}: SearcherRowProps) {
   const name = onOpen ? (
     <AriaButton className={styles.name} onPress={() => onOpen(p.id)}>
       {p.name}
@@ -58,7 +59,10 @@ export function SearcherRow({ participant: p, polygonName, polygons, onOpen, onA
         <span className={styles.badge}>{statusLabel(p)}</span>
       </td>
       <td>
-        <PolygonCell participant={p} polygonName={polygonName} polygons={polygons} onAssign={onAssign} />
+        <span className={styles.deviceInfo}>
+          <PolygonCell participant={p} polygonName={polygonName} polygons={polygons} onAssign={onAssign} />
+          {outside && <span className={styles.warning}>מחוץ לפוליגון</span>}
+        </span>
       </td>
       <td>
         <DeviceCell participant={p} />

@@ -1,4 +1,4 @@
-import { israelDateTimeOf, israelDateTimeToIso } from '@trace/domain';
+import { isIsraelDateTimeInFuture, israelDateTimeOf, israelDateTimeToIso } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { CreateSightingBody, SightingSource } from '@trace/schemas';
 
@@ -17,6 +17,7 @@ export type SightingFormErrors = Partial<Record<'position' | 'observedAt' | 'sou
 export const MESSAGES = {
   position: 'בחרו מיקום במפה.',
   observedAt: 'חסרים התאריך והשעה של התצפית.',
+  future: 'זמן התצפית לא יכול להיות בעתיד.',
   source: 'בחרו מקור: אני או עד ראייה.',
 } as const;
 
@@ -26,10 +27,11 @@ export const emptyForm: SightingForm = { source: null, position: null, observedA
 export const nowLocal = (date = new Date()) => israelDateTimeOf(date);
 
 /** The fields to fix before the sighting can be saved. */
-export function validate(form: SightingForm): SightingFormErrors {
+export function validate(form: SightingForm, now = new Date()): SightingFormErrors {
   const errors: SightingFormErrors = {};
   if (!form.position) errors.position = MESSAGES.position;
   if (!form.observedAt) errors.observedAt = MESSAGES.observedAt;
+  else if (isIsraelDateTimeInFuture(form.observedAt, now)) errors.observedAt = MESSAGES.future;
   if (!form.source) errors.source = MESSAGES.source;
   return errors;
 }

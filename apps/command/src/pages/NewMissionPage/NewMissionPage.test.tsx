@@ -85,10 +85,9 @@ describe('NewMissionPage', () => {
   it('marks missing fields and does not send the form', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     renderPage();
-    placeLkpOnMap(false);
+    placeLkpOnMap();
     placeRallyOnMap();
     fireEvent.click(createButton());
-    expect(screen.getByText(MESSAGES.lkpObservedAt)).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.personName)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveAttribute('aria-invalid', 'true');
     expect(fetch).not.toHaveBeenCalled();
@@ -97,7 +96,7 @@ describe('NewMissionPage', () => {
   it('focuses the first field to fix, and marks the name as required', async () => {
     renderPage();
     expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toBeRequired();
-    placeLkpOnMap(false);
+    placeLkpOnMap();
     placeRallyOnMap();
     fireEvent.click(createButton());
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveFocus());
@@ -109,15 +108,23 @@ describe('NewMissionPage', () => {
     expect(lkpSection().getByRole('group', { name: 'תאריך ושעה שבהם נראה (חובה)' })).toBeInTheDocument();
   });
 
+  it('disables the create button and says why while the LKP time is empty', () => {
+    renderPage();
+    fireEvent.change(screen.getByRole('textbox', { name: 'שם הנעדר' }), { target: { value: 'נועם' } });
+    placeLkpOnMap(false);
+    placeRallyOnMap();
+    expect(createButton()).toBeDisabled();
+    expect(screen.getByText(MESSAGES.lkpObservedAt)).toBeInTheDocument();
+  });
+
   it('says next to the create button which required fields are missing', () => {
     renderPage();
-    placeLkpOnMap(false);
+    placeLkpOnMap();
     placeRallyOnMap();
     expect(screen.queryByText(/יש להשלים/)).not.toBeInTheDocument();
     fireEvent.click(createButton());
     const summary = screen.getByText(/יש להשלים/);
     expect(summary).toHaveTextContent('שם הנעדר');
-    expect(summary).toHaveTextContent('תאריך ושעה שבהם נראה');
     expect(summary.closest('form')?.contains(createButton())).toBe(true);
     expect(summary.parentElement).toBe(createButton().closest('div')?.parentElement);
   });
@@ -145,12 +152,29 @@ describe('NewMissionPage', () => {
     expect(lat).toHaveValue(String(CLICKED[1]));
   });
 
-  it('only one point follows map clicks at a time', () => {
+  it('keeps the way of setting each point separate', () => {
     renderPage();
-    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
+    const lkpMap = () => lkpSection().getByRole('tab', { name: 'מפה' });
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(rallySection().getByRole('tab', { name: 'מפה' }));
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(rallySection().getByRole('tab', { name: 'חיפוש' }));
+    expect(lkpMap()).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(lkpSection().getByRole('tab', { name: 'קואורדינטות' }));
+    expect(rallySection().getByRole('tab', { name: 'חיפוש' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('places only the point that is waiting for a map click, and the other can take over', () => {
+    renderPage();
     placeRallyOnMap();
-    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'false');
+    expect(rallySection().getByText('הוגדרה')).toBeInTheDocument();
     expect(lkpSection().getByText('חובה, לא הוגדר')).toBeInTheDocument();
+    expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(lkpSection().getByRole('button', { name: 'הציבו על המפה את נקודת נראה לאחרונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'לחיצה על המפה' }));
+    expect(lkpSection().getByText('הוגדר')).toBeInTheDocument();
+    expect(rallySection().getByRole('button', { name: 'הציבו על המפה את נקודת כינוס' })).toBeInTheDocument();
   });
 
   it('creates the mission and hands it over to be opened', async () => {

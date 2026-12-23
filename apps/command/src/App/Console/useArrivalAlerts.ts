@@ -20,6 +20,7 @@ export function useArrivalAlerts(
     reports: data.reports.data,
     sightings: data.sightings.data,
     viewingReports: nav.view === 'reports',
+    viewingSightings: nav.view === 'sightings',
     viewingMap: nav.view === 'map',
   });
   return {

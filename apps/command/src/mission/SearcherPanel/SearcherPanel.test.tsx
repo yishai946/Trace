@@ -46,6 +46,19 @@ describe('SearcherPanel', () => {
     expect(field('שטח שכוסה').getByText('אין עדיין')).toBeTruthy();
   });
 
+  it('does not call a searcher who is not searching offline, and says so', () => {
+    const idle = {
+      ...searcher,
+      taskStatus: 'ready' as const,
+      offline: true,
+      gpsUnavailableSince: '2026-10-03T13:50:00.000Z',
+    };
+    render(<SearcherPanel searcher={idle} {...props} />);
+    expect(field('קישוריות').getByText('לא בחיפוש')).toBeTruthy();
+    expect(screen.queryByText('לא מקוון')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('shows square meters for a small area', () => {
     render(<SearcherPanel searcher={searcher} {...props} coveredSquareMeters={420} />);
     expect(field('שטח שכוסה').getByText('420 מ״ר')).toBeTruthy();

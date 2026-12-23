@@ -2,11 +2,14 @@ import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
 import { SearcherRow } from './SearcherRow';
 import { ListState } from '../../components/ListState';
+import { isSearching } from '../../mission/participantStatus';
 
 export interface SearchersPageProps {
   /** `undefined` while loading. */
   participants: Participant[] | undefined;
   polygons: MissionPolygon[];
+  /** The searchers outside the polygon they are searching in (UC-S04): marked in their row. */
+  outside?: ReadonlySet<string>;
   loadFailed: boolean;
   onRetry: () => void;
   /** Opens a searcher's panel over the map (UC-C10, wireframe Cd09). */
@@ -21,17 +24,24 @@ export interface SearchersPageProps {
   assignError?: string | null;
 }
 
-/** Waiting searchers first, the candidates for assignment (UC-C08 step 3), then assigned, then those in the field. */
-const GROUP: Record<string, number> = { available: 0, ready: 1, finished: 1, searching: 2, paused: 2 };
-const groupOf = (p: Participant) => (p.status === 'available' ? 0 : (GROUP[p.taskStatus ?? 'ready'] ?? 1));
+/**
+ * Those searching right now first (their device state is what the commander watches), then waiting searchers, the
+ * candidates for assignment (UC-C08 step 3), then assigned, paused and finished ones.
+ */
+const GROUP: Record<string, number> = { ready: 2, finished: 2, paused: 3 };
+const groupOf = (p: Participant) => {
+  if (isSearching(p)) return 0;
+  return p.status === 'available' ? 1 : (GROUP[p.taskStatus ?? 'ready'] ?? 2);
+};
 
 /**
- * The searcher pool (UC-C08, wireframe Cd08): everyone in the mission, waiting searchers first, with name, phone, state, polygon
+ * The searcher pool (UC-C08, wireframe Cd08): everyone in the mission, those searching first, with name, phone, state, polygon
  * and the state of their device. A row opens the searcher. A searcher who joins appears without a refresh (`participant.joined`).
  */
 export function SearchersPage({
   participants,
   polygons,
+  outside,
   loadFailed,
   onRetry,
   onOpen,
@@ -95,6 +105,7 @@ export function SearchersPage({
                     participant={p}
                     polygonName={polygonName(p.polygonId)}
                     polygons={polygons}
+                    outside={outside?.has(p.id)}
                     onOpen={onOpen}
                     onAssign={assigning ? undefined : onAssign}
                     onEnd={assigning ? undefined : onEnd}

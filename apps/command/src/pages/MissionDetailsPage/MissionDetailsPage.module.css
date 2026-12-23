@@ -49,7 +49,9 @@
   font: var(--text-title);
 }
 
+/* The form is a column of a readable width, at the start of the panel, not the full width of the page (Cd05). */
 .scroll {
+  --content-w: calc(var(--panel-end-w) * 2.2);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -108,13 +110,44 @@
   background-color: var(--warning);
 }
 
-.pair {
+.scroll > * {
+  width: 100%;
+  max-width: var(--content-w);
+  margin-inline: auto;
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sectionTitle {
+  margin-bottom: var(--space-5);
+  padding: 0;
+  font: var(--text-title);
+}
+
+/* The photo is a column of its own beside the person's fields, as in the proposal, not a small square apart from them. */
+.personGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: calc(var(--control-h) * 4) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: stretch;
+}
+
+.personFields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
   gap: var(--space-6);
 }
 
-/* Age, date and time sit in one row, each as wide as its content needs. */
+/* Age, date and time sit in one row. */
 .ageTime {
   display: flex;
   flex-wrap: wrap;
@@ -125,17 +158,6 @@
 .age {
   flex: none;
   width: calc(var(--control-h) * 2);
-}
-
-.photoRow {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-6);
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
 }
 
 .footer {
@@ -358,15 +380,11 @@
     padding: var(--space-6);
   }
 
-  .pair {
+  .personGrid {
     grid-template-columns: 1fr;
   }
 
   .facts {
     grid-template-columns: 1fr;
-  }
-
-  .photoRow {
-    flex-direction: column;
   }
 }

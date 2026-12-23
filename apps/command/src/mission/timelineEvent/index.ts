@@ -1,8 +1,10 @@
 import { detailChangesText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
+import { dateTimeLabel } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
+import { sightingSegments } from './sighting';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
 export { recentChanges } from './recentChanges';
@@ -30,13 +32,12 @@ const time = new Intl.DateTimeFormat('he-IL', {
   hour12: false,
   timeZone: TIME_ZONE,
 });
-const dayMonth = new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
 
-/** "16:58", or "03.10, 16:58" when the Timeline spans more than one day. */
+/** "16:58", or "03/10/2026, 16:58" when the Timeline spans more than one day. */
 export function formatEventTime(iso: string, withDate: boolean): string {
   const date = new Date(iso);
-  return withDate ? `${dayMonth.format(date)}, ${time.format(date)}` : time.format(date);
+  return withDate ? dateTimeLabel(iso) : time.format(date);
 }
 
 /** Whether the given moments fall on more than one day in Israel. */
@@ -203,7 +204,8 @@ const describeRest = (
     | EventOf<'gps.lost_escalated'>
     | EventOf<'contact.no_updates'>
     | EventOf<'search.started'>
-    | EventOf<'report.submitted'>,
+    | EventOf<'report.submitted'>
+    | EventOf<'sighting.added'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -211,6 +213,8 @@ const describeRest = (
       return segmented('חיפוש', bySearcher(event, `התחיל חיפוש ב${label}`));
     case 'report.submitted':
       return segmented('דיווח', reportSegments(event, label));
+    case 'sighting.added':
+      return segmented('תצפית', sightingSegments(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);

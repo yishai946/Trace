@@ -16,6 +16,8 @@ interface PhoneBarProps {
   searchOpen: boolean;
   onToggleJoin: () => void;
   onToggleSearch: () => void;
+  /** Opens the mission details screen (wireframe Cm05); missing, no button. */
+  onOpenDetails?: () => void;
   /** The mission control button (wireframe Cm13); missing, no button. */
   control?: { open: boolean; onToggle: () => void };
   /** The notifications bell; missing, no button. */
@@ -44,6 +46,7 @@ export function PhoneBar({
   searchOpen,
   onToggleJoin,
   onToggleSearch,
+  onOpenDetails,
   control,
   notifications,
 }: PhoneBarProps) {
@@ -74,6 +77,14 @@ export function PhoneBar({
             <path d="m20 20-4-4" />
           </svg>
         </Button>
+        {onOpenDetails && (
+          <Button variant="icon" aria-label="פרטי מסע" onPress={onOpenDetails}>
+            <svg {...icon}>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6M12 7.5h.01" />
+            </svg>
+          </Button>
+        )}
         {control && (
           <Button variant="icon" aria-label="בקרת מסע" aria-expanded={control.open} onPress={control.onToggle}>
             <svg {...icon}>

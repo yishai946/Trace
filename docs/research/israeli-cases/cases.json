@@ -1,0 +1,388 @@
+[
+  {
+    "missingOn": "2026-07-23",
+    "ageGroup": "child-0-6",
+    "ageYears": 4,
+    "isridCategory": "child-4-6",
+    "terrain": "coast-dunes",
+    "lastKnownPoint": {
+      "lat": 31.7,
+      "lon": 34.57,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.73,
+      "lon": 34.6,
+      "basis": "approximated-from-text"
+    },
+    "reportedDistanceKm": 3.8,
+    "hoursUntilFound": 24,
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/news/article/sk3vlkzszg",
+        "publisher": "ynet",
+        "publishedOn": "2026-07-24"
+      },
+      {
+        "url": "https://www.ice.co.il/local-news/news/article/1122470",
+        "publisher": "ice",
+        "publishedOn": "2026-07-25"
+      },
+      {
+        "url": "https://www.walla.co.il/news/israel/3856079",
+        "publisher": "Walla",
+        "publishedOn": "2026-07-25"
+      }
+    ],
+    "notes": "Lost on a dune beach during a family outing, found by a civilian near Nitzanim beach. Distance: ynet about 3.8 km, ice about 4 km, Walla about 10 km. Duration is \"nearly 24 hours\".",
+    "id": "IL-001"
+  },
+  {
+    "missingOn": "2017-04-19",
+    "ageGroup": "adult-18-64",
+    "ageYears": 22,
+    "isridCategory": "hiker",
+    "terrain": "desert",
+    "lastKnownPoint": {
+      "lat": 31.8,
+      "lon": 35.45,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.79,
+      "lon": 35.44,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/news/article/4951139",
+        "publisher": "ynet",
+        "publishedOn": "2017-04-20"
+      },
+      {
+        "url": "https://www.walla.co.il/news/israel/3058188",
+        "publisher": "Walla",
+        "publishedOn": "2017-04-20"
+      },
+      {
+        "url": "https://www.maariv.co.il/news/israel/article-581713",
+        "publisher": "Maariv",
+        "publishedOn": "2017-04-20"
+      }
+    ],
+    "notes": "Separated from a group of hikers in Nahal Og; found the next morning by a police car on the access road to the Nabi Musa base after almost a day. Sources differ on age (22, or 19-20 for the group).",
+    "id": "IL-002",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2026-07",
+    "ageGroup": "senior-65-plus",
+    "ageYears": 70,
+    "isridCategory": "dementia",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 31.7,
+      "lon": 35.12,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/israel-news/missing-person-beitar-illit-found-jerusalem",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2026-07-06"
+      }
+    ],
+    "notes": "Left home in Beitar Illit at night; found around 04:00 in an area of Jerusalem the source calls \"many kilometres\" away. No figure and no precise found location.",
+    "id": "IL-003",
+    "foundPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2025-05-28",
+    "ageGroup": "adult-18-64",
+    "isridCategory": "other",
+    "terrain": "urban",
+    "foundPoint": {
+      "lat": 31.72,
+      "lon": 35.23,
+      "basis": "approximated-from-text"
+    },
+    "hoursUntilFound": null,
+    "outcome": "found-injured",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/israel-news/missing-person-found-in-jerusalem",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2025-05-31"
+      }
+    ],
+    "notes": "In their 20s, left a hostel in Jerusalem and was found three days later in open ground in Har Homa in serious condition. Last known location not published.",
+    "id": "IL-004",
+    "ageYears": null,
+    "lastKnownPoint": null,
+    "reportedDistanceKm": null
+  },
+  {
+    "missingOn": "2009-12",
+    "ageGroup": "child-7-12",
+    "ageYears": 8,
+    "isridCategory": "child-7-9",
+    "terrain": "forest",
+    "lastKnownPoint": {
+      "lat": 31.8,
+      "lon": 35.0,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.8,
+      "lon": 35.0,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.walla.co.il/news/israel/1622640",
+        "publisher": "Walla",
+        "publishedOn": "2009-12-16"
+      }
+    ],
+    "notes": "Lost sight of the father on a hike in Burma forest; found near the Sha'ar HaGai farm after more than 10 hours. Points are the forest area only.",
+    "id": "IL-005",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2015-08",
+    "ageGroup": "teen-13-17",
+    "ageYears": 13,
+    "isridCategory": "child-13-15",
+    "terrain": "forest",
+    "lastKnownPoint": {
+      "lat": 32.99,
+      "lon": 35.44,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 32.99,
+      "lon": 35.45,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/haredim-news/178144",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2015-08-03"
+      }
+    ],
+    "notes": "Missing on Mount Meron from midnight; found at dawn in the forest near Nahal Amud.",
+    "id": "IL-006",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2021-11",
+    "ageGroup": "child-7-12",
+    "ageYears": 12,
+    "isridCategory": "child-10-12",
+    "terrain": "mixed",
+    "foundPoint": {
+      "lat": 31.95,
+      "lon": 35.35,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/israel-news/405990",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2021-11-23"
+      }
+    ],
+    "notes": "From Kiryat Malachi, searched for overnight, found by police in Kochav HaShachar. Source gives no last known place.",
+    "id": "IL-007",
+    "lastKnownPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2018-08-14",
+    "ageGroup": "child-7-12",
+    "ageYears": 11,
+    "isridCategory": "autism",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 32.1,
+      "lon": 34.8,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 32.1,
+      "lon": 34.8,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://news.walla.co.il/item/3181078",
+        "publisher": "Walla",
+        "publishedOn": "2018-08-14"
+      }
+    ],
+    "notes": "Missing for several hours in Yarkon Park, Tel Aviv; found near Luna Park.",
+    "id": "IL-008",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2024-02",
+    "ageGroup": "senior-65-plus",
+    "ageYears": 80,
+    "isridCategory": "other",
+    "terrain": "river-stream",
+    "lastKnownPoint": {
+      "lat": 32.81,
+      "lon": 35.17,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 32.8,
+      "lon": 35.17,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.walla.co.il/news/israel/3645186",
+        "publisher": "Walla",
+        "publishedOn": "2024-02-20"
+      }
+    ],
+    "notes": "From Shfaram; found in Nahal Tzipori next to the town. Missing date and duration are not in the source read.",
+    "id": "IL-009",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2025-12-10",
+    "ageGroup": "adult-18-64",
+    "ageYears": 19,
+    "isridCategory": "other",
+    "terrain": "river-stream",
+    "lastKnownPoint": {
+      "lat": 32.08,
+      "lon": 34.83,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 32.09,
+      "lon": 34.8,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.walla.co.il/news/israel/3801339",
+        "publisher": "Walla",
+        "publishedOn": "2025-12-14"
+      },
+      {
+        "url": "https://www.ynet.co.il/news/article/skl2yrhfzx",
+        "publisher": "ynet",
+        "publishedOn": "2025-12-14"
+      }
+    ],
+    "notes": "From Bnei Brak, last seen on a Wednesday; a body was found near the Yarkon in Tel Aviv on day four. Walla reported the identity as unconfirmed; the ynet report headline states he was found dead near the Yarkon after four days.",
+    "id": "IL-010",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2014-08-22",
+    "ageGroup": "adult-18-64",
+    "ageYears": 23,
+    "isridCategory": "hiker",
+    "terrain": "forest",
+    "lastKnownPoint": {
+      "lat": 31.78,
+      "lon": 35.12,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.77,
+      "lon": 35.13,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/articles/0,7340,L-4565461,00.html",
+        "publisher": "ynet",
+        "publishedOn": "2014-08-29"
+      }
+    ],
+    "notes": "Last seen on a Friday noon in the Jerusalem forest; body found about a week later in the forest near Ein Karem, no suspicion of a crime. Exact points are not in the source.",
+    "id": "IL-011",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2022-07-14",
+    "ageGroup": "adult-18-64",
+    "ageYears": 22,
+    "isridCategory": "other",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 31.77,
+      "lon": 35.15,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.kikar.co.il/423161.html",
+        "publisher": "Kikar HaShabbat",
+        "publishedOn": "2022-07-17"
+      }
+    ],
+    "notes": "Last seen on a Thursday evening leaving the Hadassah Ein Karem compound; found almost three days later, the source gives no found place.",
+    "id": "IL-012",
+    "foundPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  },
+  {
+    "missingOn": "2025-08-10",
+    "ageGroup": "senior-65-plus",
+    "ageYears": 73,
+    "isridCategory": "dementia",
+    "terrain": "urban",
+    "lastKnownPoint": {
+      "lat": 31.88,
+      "lon": 34.74,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.88,
+      "lon": 34.74,
+      "basis": "approximated-from-text"
+    },
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.maariv.co.il/news/israel/article-1230824",
+        "publisher": "Maariv",
+        "publishedOn": "2025-09-07"
+      }
+    ],
+    "notes": "From Ashkelon. Spent the night at the Yavne train station; body found next afternoon in open ground in the city of Yavne. Dementia is the daughter's statement, not confirmed. Points are the town only.",
+    "id": "IL-013",
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null
+  }
+]

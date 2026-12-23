@@ -14,6 +14,7 @@ import type { Db } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, participations, searchers, sightings, users } from '../../db/schema';
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
+import type { Actor } from '../../auth/auth.plugin';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
@@ -24,6 +25,8 @@ export type CreateSightingInput = z.output<typeof CreateSightingBody> & {
   reportedBy: string;
   /** The reporting searcher's profile; null when the commander reports. */
   searcherId: string | null;
+  /** Who adds it, for the Timeline. */
+  actor: Actor;
 };
 
 interface CurrentLkp {
@@ -172,7 +175,7 @@ export async function createSighting(
     // A sighting already saved is answered as saved even if the mission ended since: the answer was lost, and
     // refusing the retry would leave it stuck in the phone's queue.
     const saved = input.id ? await savedSighting(tx, input.id, input) : null;
-    if (saved) return { sighting: saved, created: false };
+    if (saved) return { sighting: saved, created: false, event: null };
     await lockLkp(tx, input.missionId);
     if (input.searcherId !== null) {
       const [participation] = await tx
@@ -200,15 +203,23 @@ export async function createSighting(
       .returning({ id: sightings.id });
     if (inserted) {
       const row = await findSighting(tx, input.missionId, inserted.id);
-      return { sighting: toSighting(row, await currentLkp(tx, input.missionId)), created: true };
+      const event = await recordEvent(tx, {
+        missionId: input.missionId,
+        actor: input.actor,
+        type: 'sighting.added',
+        subject: { kind: 'sighting', id: inserted.id, label: null },
+        details: { source: input.source },
+      });
+      return { sighting: toSighting(row, await currentLkp(tx, input.missionId)), created: true, event };
     }
     const existing = input.id ? await savedSighting(tx, input.id, input) : null;
     if (!existing) throw new Error('Sighting insert returned no row');
-    return { sighting: existing, created: false };
+    return { sighting: existing, created: false, event: null };
   });
   if (result.created)
     realtime.publish({ type: 'sighting.saved', missionId: input.missionId, sighting: result.sighting });
-  return result;
+  if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
+  return { sighting: result.sighting, created: result.created };
 }
 
 /**

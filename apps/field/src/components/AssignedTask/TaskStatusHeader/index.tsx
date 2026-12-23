@@ -42,11 +42,11 @@ export function TaskStatusHeader({ state, status, missionPaused, meta, trailing 
       {state.now && !stopped ? (
         <View accessibilityLiveRegion="polite" style={styles.lines}>
           <Text style={[typography.body, { color: color.inkSecondary }]}>
-            <Text style={[typography.bodyStrong, { color: color.ink }]}>עכשיו </Text>
+            <Text style={[typography.bodyStrong, { color: color.ink }]}>עכשיו: </Text>
             {state.now}
           </Text>
           <Text style={[typography.body, { color: color.inkSecondary }]}>
-            <Text style={[typography.bodyStrong, { color: color.ink }]}>הבא </Text>
+            <Text style={[typography.bodyStrong, { color: color.ink }]}>הבא: </Text>
             {state.next}
           </Text>
         </View>

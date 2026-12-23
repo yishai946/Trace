@@ -12,7 +12,7 @@ export interface PolygonsPageProps {
   participants: Participant[] | undefined;
   loadFailed: boolean;
   onRetry: () => void;
-  /** Shows the polygon on the map, selected (UC-C06, UC-C07). */
+  /** A click on a row opens the polygon on the map, selected (UC-C06, UC-C07). */
   onOpen: (polygon: MissionPolygon) => void;
   /** The phone layout (Cm07): a card per area in one column, without the panel frame. */
   phone?: boolean;
@@ -55,7 +55,6 @@ export function PolygonsPage({ polygons, participants, loadFailed, onRetry, onOp
                     <th scope="col">כיסוי</th>
                     <th scope="col">מחפשים עכשיו</th>
                     <th scope="col">משובצים</th>
-                    <th scope="col">פעולות</th>
                   </tr>
                 </thead>
                 <tbody>

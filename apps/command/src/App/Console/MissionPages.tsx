@@ -12,11 +12,13 @@ import { SearchersPage } from '../../pages/SearchersPage';
 import { SosPage } from '../../pages/SosPage';
 import { TimelinePage } from '../../pages/TimelinePage';
 import { DetailsSlot } from './DetailsSlot';
+import { missionWarnings, outsideIds } from './missionWarnings';
 import { PageAlerts } from './PageAlerts';
 import { PolygonsSlot } from './PolygonsSlot';
+import { SightingsSlot } from './SightingsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SearcherActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SearcherActions, SightingActions, SosActions } from './useMissionActions';
 import type { MissionData } from './useMissionData';
 
 interface MissionPagesProps {
@@ -30,6 +32,7 @@ interface MissionPagesProps {
   themeId: ThemeId;
   reportActions: ReportActions;
   sosActions: SosActions;
+  sightingActions: SightingActions;
   searcherActions: SearcherActions;
   messageSending: MessageSending;
   arrivals: ArrivalFeed;
@@ -45,7 +48,7 @@ const sosCount = (sos: MissionData['sos']) =>
 const navCounts = (data: MissionData, arrivals: ArrivalFeed) => ({
   // The reports and sightings the commander has not seen: the number goes once the Reports view showed them.
   reports: arrivals.unseenReports,
-  map: arrivals.unseenSightings,
+  sightings: arrivals.unseenSightings,
   sos: sosCount(data.sos),
 });
 
@@ -60,6 +63,7 @@ export function MissionPages({
   themeId,
   reportActions,
   sosActions,
+  sightingActions,
   searcherActions,
   messageSending,
   arrivals,
@@ -68,6 +72,7 @@ export function MissionPages({
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
+  const warnings = missionWarnings(mission, data);
   return (
     <MissionLayout
       missionName={mission.name}
@@ -83,6 +88,8 @@ export function MissionPages({
             arrivals={arrivals}
             status={mission.status}
             onResume={canResumeMission(mission.status) ? nav.openControl : undefined}
+            warnings={warnings}
+            onOpenSearcher={nav.openSearcher}
           />
           <NotificationToast
             toasts={notifications.popups}
@@ -93,11 +100,12 @@ export function MissionPages({
         </>
       }
     >
-      <DetailsSlot mission={mission} user={user} data={data} nav={nav} provider={provider} operational={operational} />
+      <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} />
       {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersPage
           participants={data.participants.data}
+          outside={outsideIds(data)}
           polygons={polygons}
           loadFailed={data.participants.isError}
           onRetry={() => void data.participants.refetch()}
@@ -124,6 +132,7 @@ export function MissionPages({
           {...reportActions}
         />
       )}
+      {view === 'sightings' && <SightingsSlot mission={mission} data={data} nav={nav} actions={sightingActions} />}
       {view === 'messages' && (
         <MessagesPage
           key={mission.id}

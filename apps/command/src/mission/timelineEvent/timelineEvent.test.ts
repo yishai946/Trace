@@ -106,6 +106,13 @@ describe('describeEvent', () => {
     );
     expect(text(eventSamples['search.started'])).toBe('[7] אלון שגיא התחיל חיפוש בחורשת אורנים');
     expect(text(eventSamples['report.submitted'])).toBe('מפגע, מדרון חלק, מ-[7] אלון שגיא');
+    expect(text(eventSamples['sighting.added'])).toBe('[7] אלון שגיא הוסיף תצפית (עד ראייה)');
+    expect(
+      text({
+        ...eventSamples['sighting.added'],
+        actor: { kind: 'commander', userId: eventSamples['mission.created'].id, name: 'מנהל' },
+      }),
+    ).toBe('מנהל הוסיף תצפית (עד ראייה)');
     expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% Coverage');
     expect(text(eventSamples['contact.lost'])).toBe('אבד קשר עם [7] אלון שגיא');
     expect(text(eventSamples['contact.restored'])).toBe('הקשר עם [7] אלון שגיא חזר');
@@ -138,6 +145,7 @@ describe('describeEvent', () => {
       TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === destination);
     expect(to('map')).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
     expect(to('reports')).toEqual(['report.submitted']);
+    expect(to('sightings')).toEqual(['sighting.added']);
     expect(to('messages')).toEqual(['message.sent']);
     expect(to('sos')).toEqual(['sos.activated', 'sos.closed']);
     expect(to('polygons')).toContain('polygon.renamed');
@@ -174,11 +182,11 @@ describe('formatEventTime', () => {
 
   it('shows the time in 24 hours, with the date when asked', () => {
     expect(formatEventTime(iso, false)).toBe('16:58');
-    expect(formatEventTime(iso, true)).toBe('03.10, 16:58');
+    expect(formatEventTime(iso, true)).toBe('\u200E03/10/2026, 16:58');
   });
 
   it('shows Israel time whatever the time zone of the computer', () => {
-    expect(formatEventTime('2026-10-03T21:30:00.000Z', true)).toBe('04.10, 00:30');
+    expect(formatEventTime('2026-10-03T21:30:00.000Z', true)).toBe('\u200E04/10/2026, 00:30');
   });
 });
 

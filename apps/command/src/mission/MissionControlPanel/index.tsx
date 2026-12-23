@@ -31,6 +31,8 @@ interface MissionControlPanelProps {
   error: string | null;
   /** No connection: the mission cannot be ended now. */
   offline: boolean;
+  /** Names of the searchers who have not ended their activity: the end ends it first (decision 102). */
+  inField?: string[];
   /** Called with a valid form once the commander confirmed. */
   onEnd: (body: EndMissionLocatedBody) => void;
   /** Called with a reason once the commander confirmed stopping the search. */
@@ -133,7 +135,7 @@ export function MissionControlPanel({
                 <Radio value="located" className={styles.segOption}>
                   הנעדר אותר
                 </Radio>
-                <Radio value="stopped" className={styles.segOption}>
+                <Radio value="stopped" className={`${styles.segOption} ${styles.segStop}`}>
                   הפסק חיפוש
                 </Radio>
               </div>
@@ -149,6 +151,7 @@ export function MissionControlPanel({
                 busy={form.busy}
                 error={form.error}
                 offline={form.offline}
+                inField={form.inField}
                 onStop={onStop}
                 onEdit={form.onEdit}
               />

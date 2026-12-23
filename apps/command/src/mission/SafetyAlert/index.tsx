@@ -5,6 +5,7 @@ import type { SafetyWarning } from '../safetyWarnings';
 import { timeLabel } from '../timeLabel';
 import styles from './SafetyAlert.module.css';
 import { ActiveWarnings } from '../ActiveWarnings';
+import { WarningList } from '../ActiveWarnings/WarningList';
 import { closeWarning, useClosedWarnings, useForgetEndedWarnings, useOpenWarnings } from './useOpenWarnings';
 
 export interface SafetyAlertProps {
@@ -13,6 +14,8 @@ export interface SafetyAlertProps {
   onOpen: (participantId: string) => void;
   /** The phone: one line under the top bar. */
   compact?: boolean;
+  /** The closed warnings have their button in the app bar, not under the banner. */
+  activeInBar?: boolean;
 }
 
 /**
@@ -21,12 +24,16 @@ export interface SafetyAlertProps {
  * condition is over (a critical alert, SOS or critical report, has no X: it is handled, see its own banner). A
  * step below SOS and the critical report: marked by the word and the warning line, never by color alone.
  */
-export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
+export function SafetyAlert({ warnings, onOpen, compact, activeInBar }: SafetyAlertProps) {
   const [index, setIndex] = useState(0);
+  const [listOpen, setListOpen] = useState(false);
   const shown = useOpenWarnings(warnings);
   const closed = useClosedWarnings(warnings);
   useForgetEndedWarnings(warnings);
   const warning = shown[index % shown.length];
+  // On the phone the closed warnings are counted on the banner's badge, which opens the whole list; with no banner (all
+  // closed) their own button stays.
+  const merged = !!compact && !!warning && closed.length > 0;
   return (
     <>
       {warning && (
@@ -36,7 +43,18 @@ export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
           role="alert"
           aria-label={`אזהרה: ${warning.title}`}
         >
-          <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
+          {merged ? (
+            <Button
+              size="sm"
+              aria-label={`אזהרות פעילות · ${warnings.length}`}
+              aria-expanded={listOpen}
+              onPress={() => setListOpen((open) => !open)}
+            >
+              {`אזהרות · ${warnings.length}`}
+            </Button>
+          ) : (
+            <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
+          )}
           <div className={styles.text}>
             {warning.callsign !== null && <CallsignChip callsign={warning.callsign} />} <b>{warning.name}</b>{' '}
             {warning.message}
@@ -65,7 +83,8 @@ export function SafetyAlert({ warnings, onOpen, compact }: SafetyAlertProps) {
           </Button>
         </section>
       )}
-      <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />
+      {merged && listOpen && <WarningList warnings={warnings} onOpen={onOpen} />}
+      {!activeInBar && !merged && <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />}
     </>
   );
 }

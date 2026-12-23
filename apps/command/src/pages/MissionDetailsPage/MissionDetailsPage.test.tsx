@@ -57,6 +57,17 @@ describe('MissionDetailsPage', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it('groups the missing person fields under their own heading, with the photo beside them', () => {
+    renderPage();
+    const group = screen.getByRole('group', { name: 'פרטי הנעדר' });
+    for (const name of ['שם הנעדר', 'תיאור / לבוש', 'מידע רלוונטי']) {
+      expect(within(group).getByRole('textbox', { name })).toBeInTheDocument();
+    }
+    expect(within(group).getByRole('button', { name: /תמונה/ })).toBeInTheDocument();
+    // The mission's own name is not part of the person's group.
+    expect(within(group).queryByRole('textbox', { name: 'שם / מזהה מסע' })).toBeNull();
+  });
+
   it('shows the mission as saved', () => {
     renderPage();
     expect(field('שם / מזהה מסע')).toHaveValue('מסע 0412');
@@ -157,7 +168,7 @@ describe('MissionDetailsPage', () => {
   it('adds a photo to a mission whose upload failed at creation', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
     renderPage();
-    expect(screen.getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'הוספת תמונה' })).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
     chooseFile();
     await waitFor(() => expect(saveButton()).toBeEnabled());
@@ -198,8 +209,8 @@ describe('MissionDetailsPage', () => {
       expect(field(name)).toHaveAttribute('readonly');
     }
     expect(screen.getByText('המסע הסתיים. הפרטים לקריאה בלבד.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'החלף' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'הוסף תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'החלפת תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'הוספת תמונה' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('form', { name: 'פרטי מסע ונעדר' })).getByRole('img', { name: 'תמונת הנעדר' }),
     ).toBeInTheDocument();
@@ -342,6 +353,11 @@ describe('MissionDetailsPage', () => {
       const { onOpenTimeline } = renderPage();
       fireEvent.click(within(region()).getByRole('link', { name: 'ציר זמן' }));
       expect(onOpenTimeline).toHaveBeenCalled();
+    });
+
+    it('offers no link to the Timeline where there is no such screen (the phone)', () => {
+      renderPage({ onOpenTimeline: undefined });
+      expect(within(region()).queryByRole('link', { name: 'ציר זמן' })).toBeNull();
     });
   });
 });

@@ -144,15 +144,12 @@ describe('App mission details', () => {
     expect(screen.getByRole('link', { name: 'מפה' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('opens the rally point and the details from the navigation, and the control and join code live in the details', async () => {
+  it('has no rally point item in the navigation: the rally point, the control and the join code live in the details', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
     await screen.findByRole('link', { name: 'פרטי מסע' });
-    expect(screen.queryByRole('button', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('link', { name: 'נקודת כינוס' }));
-    expect(await screen.findByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'נקודת כינוס' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
 
     expect(screen.queryByRole('link', { name: 'בקרת מסע' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'קוד הצטרפות' })).not.toBeInTheDocument();
@@ -160,7 +157,7 @@ describe('App mission details', () => {
     fireEvent.click(screen.getByRole('link', { name: 'פרטי מסע' }));
     expect(await screen.findByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
   });
 
   it('shows no searchers panel on the operational map: the searchers have a page of their own', async () => {

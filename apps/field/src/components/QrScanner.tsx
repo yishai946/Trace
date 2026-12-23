@@ -41,7 +41,11 @@ export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
           ]}
         />
       ))}
-      {permission?.granted ? null : (
+      {permission?.granted ? (
+        <Text style={[typography.caption, styles.hint, { color: color.ink, backgroundColor: color.surface }]}>
+          יש לכוון את המצלמה אל קוד ה-QR
+        </Text>
+      ) : (
         <>
           <Text style={[typography.body, styles.text, { color: color.inkSecondary }]}>
             {permission && !permission.canAskAgain
@@ -70,6 +74,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   text: { textAlign: 'center' },
+  hint: {
+    position: 'absolute',
+    bottom: spacing.space5,
+    paddingHorizontal: spacing.space5,
+    paddingVertical: spacing.space2,
+    borderRadius: radius.radiusMd,
+    textAlign: 'center',
+    overflow: 'hidden',
+  },
   corner: { position: 'absolute', width: size.scanCorner, height: size.scanCorner },
   top: { top: inset, borderTopWidth: stroke },
   bottom: { bottom: inset, borderBottomWidth: stroke },

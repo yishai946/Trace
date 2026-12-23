@@ -49,12 +49,10 @@ describe('MissingPersonDetails', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('shows a compact placeholder, not a large empty frame, when there is no photo', () => {
+  it('shows no empty frame with a caption when the mission has no photo', () => {
     renderDetails();
 
-    const frame = screen.getByText('תמונה').parentElement;
-    expect(frame && getComputedStyle(frame).aspectRatio).not.toBe('0.75');
-    expect(frame && getComputedStyle(frame).height).not.toBe('');
+    expect(screen.queryByText('תמונה')).toBeNull();
   });
 
   it('leaves out what the commander did not enter', () => {

@@ -34,3 +34,34 @@
 .panel[data-compact] .text {
   font: var(--text-meta);
 }
+
+/* The app bar's button: the count sits on its top corner, as on the notification bell. */
+.menuButton {
+  position: relative;
+}
+
+.count {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--count-badge);
+  height: var(--count-badge);
+  padding-inline: var(--space-2);
+  border-radius: calc(var(--count-badge) / 2);
+  border: 1px solid var(--warning);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--text-callsign);
+  font-variant-numeric: tabular-nums;
+}
+
+.popover {
+  max-width: min(100vw - var(--space-6) * 2, var(--alert-w));
+}
+
+.dialog {
+  outline: none;
+}

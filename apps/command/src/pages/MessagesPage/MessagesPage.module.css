@@ -121,45 +121,70 @@
   white-space: nowrap;
 }
 
+/* A narrow window stacks the panels, and the page scrolls, so none is squeezed or cut at the bottom. */
+@media (max-width: 1100px) {
+  .page {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .page > *,
+  .column > * {
+    flex-shrink: 0;
+  }
+
+  .column {
+    flex: none;
+  }
+
+  .sent {
+    max-height: none;
+  }
+
+  .detail {
+    flex: none;
+  }
+}
+
 /* Column widths are layout shares of the table, not design values. */
 .colMessage {
-  width: 34%;
+  width: 28%;
 }
 
 .colTarget {
-  width: 16%;
+  width: 15%;
 }
 
 .colUrgency {
-  width: 11%;
+  width: 12%;
 }
 
 .colTime {
-  width: 8%;
+  width: 13%;
 }
 
 .colStatus {
-  width: 31%;
+  width: 32%;
 }
 
 .colSearcher {
-  width: 34%;
+  width: 30%;
 }
 
 .colPolygon {
-  width: 12%;
+  width: 17%;
 }
 
 .colState {
-  width: 34%;
+  width: 30%;
 }
 
 .colWhen {
-  width: 12%;
+  width: 13%;
 }
 
 .colAction {
-  width: 8%;
+  width: 10%;
 }
 
 .rowLink {

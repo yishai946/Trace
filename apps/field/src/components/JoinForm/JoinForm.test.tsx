@@ -82,6 +82,11 @@ afterEach(() => {
 });
 
 describe('toTypedCode', () => {
+  it('tells the searcher where to point the camera', () => {
+    render(<JoinForm onJoined={() => {}} onOpenMyMissions={() => {}} />, { wrapper: TestProviders });
+    expect(screen.getByText('יש לכוון את המצלמה אל קוד ה-QR')).toBeInTheDocument();
+  });
+
   it('keeps what is typed, without adding the dash under the caret', () => {
     expect(toTypedCode('hmrwu')).toBe('HMRWU');
     expect(toTypedCode('k7-4q2')).toBe('K7-4Q2');

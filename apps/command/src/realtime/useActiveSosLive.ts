@@ -2,6 +2,7 @@ import {
   MissionEvent,
   REALTIME_PATH,
   type ClientToServerEvents,
+  type Mission,
   type ServerToClientEvents,
   type Sos,
 } from '@trace/schemas';
@@ -38,6 +39,9 @@ export function useActiveSosLive() {
       if (!event.success || event.data.type !== 'sos.saved') return;
       const { sos } = event.data;
       queryClient.setQueryData<Sos[]>(missionKeys.activeSos, (list) => withSos(list, sos));
+      // A mission made elsewhere is not in the list yet: read it again so the SOS names its mission.
+      const known = queryClient.getQueryData<Mission[]>(missionKeys.all)?.some((m) => m.id === sos.missionId);
+      if (!known) void queryClient.invalidateQueries({ queryKey: missionKeys.all });
     });
     socket.on('disconnect', (reason) => {
       // The server closed the connection (a restart, or an expired session): check the session and connect again.

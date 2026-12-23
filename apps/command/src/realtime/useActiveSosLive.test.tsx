@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Sos } from '@trace/schemas';
+import type { Mission, Sos } from '@trace/schemas';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sosActive, sosClosed } from '../mission/fixtures';
+import { mission, sosActive, sosClosed } from '../mission/fixtures';
 import { missionKeys } from '../mission/missionQueries';
 import { FakeSocket } from './fixtures';
 import { useActiveSosLive } from './useActiveSosLive';
@@ -39,6 +39,22 @@ describe('useActiveSosLive', () => {
     act(() => socket.fire('mission:event', saved(sosActive)));
     act(() => socket.fire('mission:event', saved(sosActive)));
     expect(cached()).toEqual([sosActive]);
+  });
+
+  it('reads the mission list again for an SOS of a mission it does not know, so the dialog can name it', () => {
+    const { socket, queryClient } = setup();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    queryClient.setQueryData<Mission[]>(missionKeys.all, []);
+    act(() => socket.fire('mission:event', saved(sosActive)));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.all });
+  });
+
+  it('does not read the mission list again for an SOS of a known mission', () => {
+    const { socket, queryClient } = setup();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    queryClient.setQueryData<Mission[]>(missionKeys.all, [{ ...mission, id: sosActive.missionId }]);
+    act(() => socket.fire('mission:event', saved(sosActive)));
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('takes a closed SOS out of the list', () => {

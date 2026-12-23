@@ -253,6 +253,27 @@
       "when": 1796520484982,
       "tag": "0035_drop_polygon_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798041517950,
+      "tag": "0036_terrain_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798054848670,
+      "tag": "0037_terrain_tiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798058551243,
+      "tag": "0038_sighting_added_event",
+      "breakpoints": true
     }
   ]
 }

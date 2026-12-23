@@ -47,3 +47,13 @@ describe('nowLocal', () => {
     expect(nowLocal(new Date('2026-10-03T04:05:30Z'))).toBe('2026-10-03T07:05');
   });
 });
+
+describe('validate: a time in the future', () => {
+  const now = new Date('2026-12-23T15:50:00Z');
+  const form: SightingForm = { source: 'self', position: [35.1, 31.7], observedAt: '', description: '' };
+
+  it('refuses a sighting that has not happened yet', () => {
+    expect(validate({ ...form, observedAt: '2026-12-23T23:59' }, now)).toEqual({ observedAt: MESSAGES.future });
+    expect(validate({ ...form, observedAt: '2026-12-23T17:30' }, now)).toEqual({});
+  });
+});

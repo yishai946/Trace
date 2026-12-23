@@ -6,7 +6,7 @@ const InField = z.object({ searchers: z.array(z.object({ callsign: z.number(), n
 /** "אי אפשר לסיים": the searchers who have not ended their activity yet (#391). */
 function inFieldMessage(details: unknown): string {
   const parsed = InField.safeParse(details);
-  const who = parsed.success ? parsed.data.searchers.map((s) => `${s.name} (${s.callsign})`).join(', ') : '';
+  const who = parsed.success ? parsed.data.searchers.map((s) => s.name).join(', ') : '';
   return `אי אפשר לסיים את המסע כל עוד יש מחפשים בשטח${who ? `: ${who}` : ''}. אפשר לסיים כשכולם סיימו פעילות.`;
 }
 

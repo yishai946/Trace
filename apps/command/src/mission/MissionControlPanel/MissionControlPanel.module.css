@@ -156,6 +156,16 @@
   outline: var(--stroke-strong) solid var(--focus);
 }
 
+/* Stopping the search is not finding the person: its choice and its button carry the warning colour (Cd13). */
+.segStop[data-selected] {
+  outline: var(--stroke-strong) solid var(--warning);
+  outline-offset: calc(var(--stroke-strong) * -1);
+}
+
+.stopButton {
+  border-color: var(--warning);
+}
+
 .reasons {
   display: flex;
   flex-direction: column;

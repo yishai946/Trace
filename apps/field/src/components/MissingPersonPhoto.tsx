@@ -38,7 +38,9 @@ export function MissingPersonPhoto({
   if (showSaved) {
     return <Image accessibilityLabel={alt} source={{ uri: saved }} resizeMode="cover" style={[frame, styles.image]} />;
   }
-  if (!url || !apiBaseUrl || !token || failed) {
+  // A mission without a photo shows no frame at all: an empty square with a caption says nothing.
+  if (!url) return null;
+  if (!apiBaseUrl || !token || failed) {
     return (
       <View
         style={[large ? styles.emptyLarge : styles.small, styles.placeholder, { backgroundColor: color.surfaceRaised }]}
