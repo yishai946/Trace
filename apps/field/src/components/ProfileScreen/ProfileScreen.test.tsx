@@ -29,7 +29,11 @@ const empty = {
 };
 
 /** The server: the profile it has, whether it can be reached, and the requests it got. */
-const server = { profile: empty as Record<string, unknown>, online: true, requests: [] as { method: string; body: unknown }[] };
+const server = {
+  profile: empty as Record<string, unknown>,
+  online: true,
+  requests: [] as { method: string; body: unknown }[],
+};
 
 beforeEach(() => {
   server.profile = { ...empty };
@@ -60,7 +64,13 @@ const waiting = () => pendingOf('profile', PROFILE_STREAM);
 
 describe('ProfileScreen (UC-F18)', () => {
   it('shows what the server has, with nothing required', async () => {
-    server.profile = { ...empty, fitness: 'medium', skills: ['drone'], organization: 'יחידה', updatedAt: '2026-10-03T13:00:00.000Z' };
+    server.profile = {
+      ...empty,
+      fitness: 'medium',
+      skills: ['drone'],
+      organization: 'יחידה',
+      updatedAt: '2026-10-03T13:00:00.000Z',
+    };
     show();
     expect(await screen.findByRole('radio', { name: 'בינוני' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'רחפן' })).toBeChecked();
@@ -73,7 +83,10 @@ describe('ProfileScreen (UC-F18)', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: 'ניווט' }));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'ניווט' })).toBeChecked());
     await waitFor(() => expect(server.requests).toHaveLength(1));
-    expect(server.requests[0]).toEqual({ method: 'PUT', body: expect.objectContaining({ skills: ['navigation'], fitness: null }) });
+    expect(server.requests[0]).toEqual({
+      method: 'PUT',
+      body: expect.objectContaining({ skills: ['navigation'], fitness: null }),
+    });
     await waitFor(async () => expect(await waiting()).toHaveLength(0));
 
     fireEvent.click(screen.getByRole('radio', { name: 'חבר ביחידת חילוץ' }));
