@@ -96,6 +96,11 @@ export function hexOfPoint(origin: LngLat, point: LngLat): HexCell {
   return cellOfMeters(toMeters(origin, point));
 }
 
+/** The cell of a grid with its own origin and `size` (circumradius, meters) that a point lies in. */
+export function hexOfPointAtSize(origin: LngLat, point: LngLat, size: number): HexCell {
+  return cellOfMeters(toMeters(origin, point), size);
+}
+
 /**
  * The coarse cell a cell falls in, for drawing the covered ground zoomed out: a hexagon `HEX_COARSE_FACTOR` times
  * wider, on a grid with the same origin. Hexagons do not nest exactly, so a coarse cell stands for the cells whose
