@@ -350,6 +350,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('message', null),
     details: { urgency: 'critical', recipients: 3 },
   },
+  'sighting.added': {
+    id: '00000000-0000-4000-8000-000000000347',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:20:00.000Z',
+    type: 'sighting.added',
+    actor: { kind: 'searcher', participantId: searcher07.participantId, callsign: 7, name: 'אלון שגיא' },
+    subject: subjectOf('sighting', null),
+    details: { source: 'witness' },
+  },
   'report.submitted': {
     id: '00000000-0000-4000-8000-00000000030a',
     missionId: mission.id,

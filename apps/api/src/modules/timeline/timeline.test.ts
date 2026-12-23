@@ -343,6 +343,13 @@ describe('timeline', () => {
           subject: subject('report', 'מפגע'),
           details: {},
         },
+        'sighting.added': {
+          missionId,
+          actor: bySearcher,
+          type: 'sighting.added',
+          subject: subject('sighting', null),
+          details: { source: 'witness' },
+        },
         'coverage.threshold_reached': {
           missionId,
           actor: 'system',

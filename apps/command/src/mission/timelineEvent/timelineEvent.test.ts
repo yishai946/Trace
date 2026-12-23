@@ -106,6 +106,13 @@ describe('describeEvent', () => {
     );
     expect(text(eventSamples['search.started'])).toBe('[7] אלון שגיא התחיל חיפוש בחורשת אורנים');
     expect(text(eventSamples['report.submitted'])).toBe('מפגע, מדרון חלק, מ-[7] אלון שגיא');
+    expect(text(eventSamples['sighting.added'])).toBe('[7] אלון שגיא הוסיף תצפית (עד ראייה)');
+    expect(
+      text({
+        ...eventSamples['sighting.added'],
+        actor: { kind: 'commander', userId: eventSamples['mission.created'].id, name: 'מנהל' },
+      }),
+    ).toBe('מנהל הוסיף תצפית (עד ראייה)');
     expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% Coverage');
     expect(text(eventSamples['contact.lost'])).toBe('אבד קשר עם [7] אלון שגיא');
     expect(text(eventSamples['contact.restored'])).toBe('הקשר עם [7] אלון שגיא חזר');
@@ -138,6 +145,7 @@ describe('describeEvent', () => {
       TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === destination);
     expect(to('map')).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
     expect(to('reports')).toEqual(['report.submitted']);
+    expect(to('sightings')).toEqual(['sighting.added']);
     expect(to('messages')).toEqual(['message.sent']);
     expect(to('sos')).toEqual(['sos.activated', 'sos.closed']);
     expect(to('polygons')).toContain('polygon.renamed');

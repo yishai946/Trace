@@ -2,13 +2,17 @@ import type { TimelineEventType } from '@trace/domain';
 import type { MissionView } from '../MissionNav';
 
 /** A mission screen an event row can lead to. */
-export type EventDestination = Extract<MissionView, 'map' | 'polygons' | 'searchers' | 'reports' | 'messages' | 'sos'>;
+export type EventDestination = Extract<
+  MissionView,
+  'map' | 'polygons' | 'searchers' | 'reports' | 'sightings' | 'messages' | 'sos'
+>;
 
 export const DESTINATION_LABEL: Record<EventDestination, string> = {
   map: 'מפה',
   polygons: 'אזורי חיפוש',
   searchers: 'מחפשים',
   reports: 'דיווחים',
+  sightings: 'תצפיות',
   messages: 'הודעות',
   sos: 'SOS',
 };
@@ -41,6 +45,7 @@ export const DESTINATION_OF: Record<TimelineEventType, EventDestination | null> 
   'gps.lost_escalated': 'searchers',
   'battery.low': 'searchers',
   'report.submitted': 'reports',
+  'sighting.added': 'sightings',
   'message.sent': 'messages',
   'sos.activated': 'sos',
   'sos.closed': 'sos',

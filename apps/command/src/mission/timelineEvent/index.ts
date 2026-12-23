@@ -93,6 +93,20 @@ function reportSegments(event: EventOf<'report.submitted'>, label: string): Segm
   return who.length ? [`${label}, מ-`, ...who] : [label];
 }
 
+const SIGHTING_SOURCE_LABEL = { self: 'ראה בעצמו', witness: 'עד ראייה' } as const;
+
+/** "[07] אלון שגיא הוסיף תצפית (עד ראייה)", or the commander's name when they added it. */
+function sightingSegments(event: EventOf<'sighting.added'>): Segment[] {
+  const what = `הוסיף תצפית (${SIGHTING_SOURCE_LABEL[event.details.source]})`;
+  const { actor } = event;
+  if (actor.kind === 'searcher') return [{ callsign: actor.callsign }, ` ${actor.name} ${what}`];
+  return [
+    actor.kind === 'commander'
+      ? `${actor.name} ${what}`
+      : `נוספה תצפית (${SIGHTING_SOURCE_LABEL[event.details.source]})`,
+  ];
+}
+
 function contactSegments(event: EventOf<'contact.lost'> | EventOf<'contact.restored'>, label: string): Segment[] {
   const { callsign } = event.subject;
   const who = callsign === null ? [label] : [{ callsign }, ` ${label}`];
@@ -203,7 +217,8 @@ const describeRest = (
     | EventOf<'gps.lost_escalated'>
     | EventOf<'contact.no_updates'>
     | EventOf<'search.started'>
-    | EventOf<'report.submitted'>,
+    | EventOf<'report.submitted'>
+    | EventOf<'sighting.added'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -211,6 +226,8 @@ const describeRest = (
       return segmented('חיפוש', bySearcher(event, `התחיל חיפוש ב${label}`));
     case 'report.submitted':
       return segmented('דיווח', reportSegments(event, label));
+    case 'sighting.added':
+      return segmented('תצפית', sightingSegments(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);
