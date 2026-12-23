@@ -10,8 +10,8 @@ export interface RecentChangesProps {
   events: TimelineEvent[] | undefined;
   loadFailed: boolean;
   onRetry: () => void;
-  /** Closes the details and opens the Timeline view. */
-  onOpenTimeline: () => void;
+  /** Closes the details and opens the Timeline view; without it (the phone has no Timeline screen) no link shows. */
+  onOpenTimeline?: () => void;
 }
 
 /** "שינויים אחרונים" (Cd05): the significant changes of the mission and its LKP, newest first. */
@@ -21,9 +21,11 @@ export function RecentChanges({ events, loadFailed, onRetry, onOpenTimeline }: R
     <section className={styles.changes} aria-label="שינויים אחרונים">
       <div className={styles.changesHead}>
         <h2 className={styles.changesTitle}>שינויים אחרונים</h2>
-        <Link className={styles.changesLink} onPress={onOpenTimeline}>
-          ציר זמן
-        </Link>
+        {onOpenTimeline && (
+          <Link className={styles.changesLink} onPress={onOpenTimeline}>
+            ציר זמן
+          </Link>
+        )}
       </div>
       <ListState
         items={events && recentChanges(events)}
