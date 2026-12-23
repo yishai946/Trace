@@ -5,7 +5,14 @@ import { useCallback, useState } from 'react';
 import type { PlaceMode } from '../../map/PlacePicker';
 import { endLocatedErrorMessage } from '../../mission/endLocatedErrorMessage';
 import { pauseErrorMessage } from '../../mission/pauseErrorMessage';
-import { useEndMissionLocated, useMissionPause, useStopMission } from '../../mission/missionQueries';
+import { endErrorMessage } from '../../mission/errorMessage';
+import {
+  useEndMissionLocated,
+  useEndParticipation,
+  useMissionPause,
+  useParticipants,
+  useStopMission,
+} from '../../mission/missionQueries';
 
 /** Ending the mission, as "the missing person was located" (UC-C16) or by stopping the search (UC-C17), from the mission control panel. */
 export function useEndLocated(mission: Mission, online: boolean) {
@@ -13,6 +20,10 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const stop = useStopMission(mission.id);
   const pause = useMissionPause(mission.id, 'pause');
   const resume = useMissionPause(mission.id, 'resume');
+  const participants = useParticipants(mission.id);
+  const endParticipation = useEndParticipation(mission.id);
+  /** Searchers who have not ended their activity: the server refuses to end the mission while any remain (decision 102). */
+  const inField = (participants.data ?? []).filter((participant) => participant.status !== 'ended');
   const [point, setPoint] = useState<LngLat | null>(null);
   /** The commander chose "הנעדר אותר": only then is the place a found spot on the map and a click sets it. */
   const [locating, setLocating] = useState(false);
@@ -20,6 +31,19 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const [error, setError] = useState<string | null>(null);
   const setWay = useCallback((way: 'located' | 'stopped') => setLocating(way === 'located'), []);
   const open = canEndMissionLocated(mission.status);
+  /** Ends the activity of everyone still in the field, then runs `finish`; a failure shows its message and stops. */
+  const clearFieldThen = async (finish: () => void) => {
+    setError(null);
+    try {
+      for (const participant of inField) {
+        await endParticipation.mutateAsync({ missionId: mission.id, participantId: participant.id });
+      }
+    } catch (e) {
+      setError(endErrorMessage(e));
+      return;
+    }
+    finish();
+  };
 
   return {
     point,
@@ -30,14 +54,13 @@ export function useEndLocated(mission: Mission, online: boolean) {
     setMode,
     error,
     clearError: () => setError(null),
+    inField: inField.map((participant) => participant.name),
     offline: !online,
-    busy: end.isPending || stop.isPending || pause.isPending || resume.isPending,
+    busy: endParticipation.isPending || end.isPending || stop.isPending || pause.isPending || resume.isPending,
     /** A click on the map sets the place while the form asks for one. */
     placesOnMap: open && locating && mode === 'map' && !end.isPending && !stop.isPending,
-    end: (body: EndMissionLocatedBody) => {
-      setError(null);
-      end.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e)) });
-    },
+    end: (body: EndMissionLocatedBody) =>
+      void clearFieldThen(() => end.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e)) })),
     pause: () => {
       setError(null);
       pause.mutate(undefined, { onError: (e) => setError(pauseErrorMessage(e)) });
@@ -46,9 +69,9 @@ export function useEndLocated(mission: Mission, online: boolean) {
       setError(null);
       resume.mutate(undefined, { onError: (e) => setError(pauseErrorMessage(e)) });
     },
-    stop: (body: StopMissionBody) => {
-      setError(null);
-      stop.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e, 'סיבת ההפסקה אינה תקינה.')) });
-    },
+    stop: (body: StopMissionBody) =>
+      void clearFieldThen(() =>
+        stop.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e, 'סיבת ההפסקה אינה תקינה.')) }),
+      ),
   };
 }

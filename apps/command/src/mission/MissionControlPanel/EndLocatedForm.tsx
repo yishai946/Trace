@@ -21,6 +21,7 @@ interface EndLocatedFormProps {
   busy: boolean;
   error: string | null;
   offline: boolean;
+  inField?: string[];
   onEnd: (body: EndMissionLocatedBody) => void;
   onEdit: () => void;
   /** No map beside the form: the place is found by search or typed, never clicked. */
@@ -38,6 +39,7 @@ export function EndLocatedForm({
   busy,
   error,
   offline,
+  inField,
   onEnd,
   onEdit,
   mapless = false,
@@ -102,9 +104,7 @@ export function EndLocatedForm({
           setNote(value);
         }}
       />
-      <p className={styles.hint}>
-        המסע מסתיים כ"הנעדר אותר" ונשמר לקריאה בלבד. המעקב הבטיחותי נמשך עד סיום הפעילות של כל מחפש.
-      </p>
+      <p className={styles.hint}>המסע מסתיים כ"הנעדר אותר" ונשמר לקריאה בלבד.</p>
       {offline && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
       {error && (
         <p className={styles.error} role="alert">
@@ -117,6 +117,7 @@ export function EndLocatedForm({
           question="לסיים את המסע: הנעדר אותר?"
           busy={busy}
           offline={offline}
+          inField={inField}
           onConfirm={() => onEnd(toBody(form))}
         />
       ) : (

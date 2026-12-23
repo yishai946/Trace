@@ -8,11 +8,13 @@ interface ConfirmEndProps {
   question: string;
   busy: boolean;
   offline: boolean;
+  /** Names of the searchers who have not ended their activity: the mission cannot end before they do (decision 102). */
+  inField?: string[];
   onConfirm: () => void;
 }
 
 /** An end of the mission, confirmed in a popover first: it reaches every searcher and cannot be undone (UC-C16, C17). */
-export function ConfirmEnd({ label, question, busy, offline, onConfirm }: ConfirmEndProps) {
+export function ConfirmEnd({ label, question, busy, offline, inField = [], onConfirm }: ConfirmEndProps) {
   return (
     <DialogTrigger>
       <Button variant="primary" isDisabled={busy || offline}>
@@ -26,8 +28,9 @@ export function ConfirmEnd({ label, question, busy, offline, onConfirm }: Confir
                 {question}
               </Heading>
               <p className={styles.hint}>
-                המסע יסתיים וישמר לקריאה בלבד. המחפשים בשטח יקבלו הודעת סיום. המעקב הבטיחותי נמשך עד סיום הפעילות של כל
-                מחפש.
+                המסע יסתיים וישמר לקריאה בלבד.
+                {inField.length > 0 &&
+                  ` אי אפשר לסיים כל עוד יש מחפשים בשטח: ${inField.join(', ')}. האישור יסיים קודם את הפעילות שלהם.`}
               </p>
               <span className={styles.actions}>
                 <Button size="sm" onPress={close}>
@@ -41,7 +44,7 @@ export function ConfirmEnd({ label, question, busy, offline, onConfirm }: Confir
                     onConfirm();
                   }}
                 >
-                  אשר וסיים מסע
+                  {inField.length > 0 ? 'סיים פעילות ואת המסע' : 'אשר וסיים מסע'}
                 </Button>
               </span>
             </>
