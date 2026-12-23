@@ -39,13 +39,13 @@ const roundedCoordinate = (min: number, max: number) =>
     .max(max)
     .refine((value) => Math.abs(Math.round(value * 1000) - value * 1000) < 1e-6, 'at most 3 decimals');
 
-const Point = z.object({
+const Point = z.strictObject({
   lat: roundedCoordinate(29.4, 33.4),
   lon: roundedCoordinate(34.2, 35.9),
   basis: z.enum(['reported', 'approximated-from-text']),
 });
 
-const Source = z.object({
+const Source = z.strictObject({
   url: z.url(),
   publisher: z.string().min(1),
   publishedOn: z.iso.date(),

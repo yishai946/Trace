@@ -36,6 +36,13 @@ describe('IsraeliCase', () => {
     expect(IsraeliCase.safeParse({ ...valid, name: 'x' }).success).toBe(false);
   });
 
+  it('rejects extra fields inside a point or a source', () => {
+    const point = { lat: 31.7, lon: 34.6, basis: 'reported', street: 'x' };
+    expect(IsraeliCase.safeParse({ ...valid, lastKnownPoint: point }).success).toBe(false);
+    const source = { ...valid.sources[0], author: 'x' };
+    expect(IsraeliCase.safeParse({ ...valid, sources: [source] }).success).toBe(false);
+  });
+
   it('rejects duplicate ids', () => {
     expect(IsraeliCases.safeParse([valid, valid]).success).toBe(false);
   });

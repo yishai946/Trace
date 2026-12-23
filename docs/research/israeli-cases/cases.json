@@ -290,9 +290,14 @@
         "url": "https://www.walla.co.il/news/israel/3801339",
         "publisher": "Walla",
         "publishedOn": "2025-12-14"
+      },
+      {
+        "url": "https://www.ynet.co.il/news/article/skl2yrhfzx",
+        "publisher": "ynet",
+        "publishedOn": "2025-12-14"
       }
     ],
-    "notes": "From Bnei Brak, last seen on a Wednesday; a body was found near the Yarkon in Tel Aviv on day four. Identity was not confirmed at publication.",
+    "notes": "From Bnei Brak, last seen on a Wednesday; a body was found near the Yarkon in Tel Aviv on day four. Walla reported the identity as unconfirmed; the ynet report headline states he was found dead near the Yarkon after four days.",
     "id": "IL-010",
     "reportedDistanceKm": null,
     "hoursUntilFound": null
