@@ -1,22 +1,16 @@
 import type { Bounds, LngLat, Polygon } from '@trace/geo';
 import type { ThemeId } from '@trace/design';
-import {
-  buildMapStyle,
-  SATELLITE_SOURCE,
-  type MapProvider,
-  type MissionMapData,
-  type TerrainOptions,
-} from '@trace/map';
-import { Map as MapLibreMap } from 'maplibre-gl';
+import { buildMapStyle, type MapProvider, type MissionMapData, type TerrainOptions } from '@trace/map';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import '../maplibre-worker';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
-import { preloadMapIcons, registerMapIcons } from '../icons';
-import { bindMapEvents } from './mapEvents';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
 import { useLatestRef } from './useLatestRef';
+import { useCreateMap } from './useCreateMap';
+import { useLkpLabel } from './useLkpLabel';
 import { useMapSync } from './useMapSync';
 import { useVisibleArea, type VisibleArea } from './useVisibleArea';
 import { useMeasureLabels } from './useMeasureLabels';
@@ -24,8 +18,6 @@ import { useMapTool } from './useMapTool';
 import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
 import { useDrawMode } from './useDrawMode';
-import { createDraw } from './createDraw';
-import { mapOptions } from './mapOptions';
 import styles from './MissionMap.module.css';
 import { getWebTerrainSources, satelliteSampleTile } from '../provider';
 
@@ -76,13 +68,6 @@ interface MissionMapProps {
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
-/** Imagery that cannot load (provider or network) sends the map back to its base map. */
-function onImageryError(map: MapLibreMap, fallBack: () => void) {
-  map.on('error', (e) => {
-    if ('sourceId' in e && e.sourceId === SATELLITE_SOURCE) fallBack();
-  });
-}
-
 export function MissionMap({
   provider,
   themeId,
@@ -123,45 +108,29 @@ export function MissionMap({
 
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
-    buildMapStyle({ themeId, provider, terrain, view, data: dataRef.current, ...getWebTerrainSources(provider) });
-
-  // Create the map once.
-  useEffect(() => {
-    let cancelled = false;
-    let map: MapLibreMap | null = null;
-
-    void preloadMapIcons().then(() => {
-      if (cancelled || !containerRef.current) return;
-      const created = new MapLibreMap(mapOptions(containerRef.current, style(), initialView));
-      map = created;
-      mapRef.current = created;
-      registerMapIcons(created);
-
-      bindMapEvents(
-        created,
-        { dataRef, toolRef, editFeatureRef, onMapClickRef, onPointSelectRef, onSelectRef },
-        setCursor,
-      );
-
-      onImageryError(created, () => onSatelliteErrorRef.current());
-
-      created.once('load', () => {
-        const draw = createDraw(created, themeId, { editFeatureRef, onEditChangeRef, ...drawCallbacks });
-        drawRef.current = draw;
-        setReady(true);
-      });
+    buildMapStyle({
+      themeId,
+      provider,
+      terrain,
+      view,
+      lkpLabel: false,
+      data: dataRef.current,
+      ...getWebTerrainSources(provider),
     });
 
-    return () => {
-      cancelled = true;
-      drawRef.current?.stop();
-      drawRef.current = null;
-      map?.remove();
-      mapRef.current = null;
-    };
-    // The map is created once; later prop changes are applied by the effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- creating the map again on a prop change would reset it
-  }, []);
+  useCreateMap({
+    containerRef,
+    mapRef,
+    drawRef,
+    setReady,
+    setCursor,
+    themeId,
+    initialView,
+    style,
+    refs: { dataRef, toolRef, editFeatureRef, onMapClickRef, onPointSelectRef, onSelectRef, onEditChangeRef },
+    onSatelliteErrorRef,
+    drawCallbacks,
+  });
 
   useMapSync({ mapRef, drawRef, ready, themeId, terrain, view, data, focus, style });
   const { nav, locationFailed } = useNavControls(mapRef, data, ready);
@@ -184,6 +153,7 @@ export function MissionMap({
     onExitDrawing: () => changeTool('select'),
   });
 
+  useLkpLabel(mapRef, ready, data.lkp);
   useMeasureLabels({ mapRef, ready, points: measurePoints, kept: measureKept, onDelete: clearMeasure });
 
   return (

@@ -134,6 +134,13 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(layout('mission-sightings')?.['text-anchor']).toBe('left');
   });
 
+  it('can leave the last-seen text to the web map, which draws it inside the screen', () => {
+    const without = buildMapStyle({ themeId, provider, terrain: allTerrain, data: sampleData, lkpLabel: false });
+    const lkp = without.layers.find((l) => l.id === 'mission-lkp') as SymbolLayerSpecification;
+    expect(lkp.layout?.['icon-image']).toBeDefined();
+    expect(lkp.layout?.['text-field']).toBeUndefined();
+  });
+
   it('includes terrain, contours and every mission overlay', () => {
     expect(style.terrain).toBeDefined();
     const sources = Object.keys(style.sources);

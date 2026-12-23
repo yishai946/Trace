@@ -46,7 +46,7 @@ export function buildMapStyle(options: BuildMapStyleOptions): StyleSpecification
       }),
       ...featureLayers(c, palette),
       ...labelLayers(c, fonts),
-      ...missionLayers(themeId, fonts.bold, fonts.regular),
+      ...missionLayers(themeId, fonts.bold, fonts.regular, options.lkpLabel ?? true),
     ],
     // Seen above the horizon when the map is tilted.
     sky: {

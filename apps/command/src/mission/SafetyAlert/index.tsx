@@ -5,6 +5,7 @@ import type { SafetyWarning } from '../safetyWarnings';
 import { timeLabel } from '../timeLabel';
 import styles from './SafetyAlert.module.css';
 import { ActiveWarnings } from '../ActiveWarnings';
+import { WarningList } from '../ActiveWarnings/WarningList';
 import { closeWarning, useClosedWarnings, useForgetEndedWarnings, useOpenWarnings } from './useOpenWarnings';
 
 export interface SafetyAlertProps {
@@ -25,10 +26,14 @@ export interface SafetyAlertProps {
  */
 export function SafetyAlert({ warnings, onOpen, compact, activeInBar }: SafetyAlertProps) {
   const [index, setIndex] = useState(0);
+  const [listOpen, setListOpen] = useState(false);
   const shown = useOpenWarnings(warnings);
   const closed = useClosedWarnings(warnings);
   useForgetEndedWarnings(warnings);
   const warning = shown[index % shown.length];
+  // On the phone the closed warnings are counted on the banner's badge, which opens the whole list; with no banner (all
+  // closed) their own button stays.
+  const merged = !!compact && !!warning && closed.length > 0;
   return (
     <>
       {warning && (
@@ -38,7 +43,18 @@ export function SafetyAlert({ warnings, onOpen, compact, activeInBar }: SafetyAl
           role="alert"
           aria-label={`אזהרה: ${warning.title}`}
         >
-          <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
+          {merged ? (
+            <Button
+              size="sm"
+              aria-label={`אזהרות פעילות · ${warnings.length}`}
+              aria-expanded={listOpen}
+              onPress={() => setListOpen((open) => !open)}
+            >
+              {`אזהרות · ${warnings.length}`}
+            </Button>
+          ) : (
+            <span className={styles.badge}>{shown.length > 1 ? `אזהרה · ${shown.length}` : 'אזהרה'}</span>
+          )}
           <div className={styles.text}>
             {warning.callsign !== null && <CallsignChip callsign={warning.callsign} />} <b>{warning.name}</b>{' '}
             {warning.message}
@@ -67,7 +83,8 @@ export function SafetyAlert({ warnings, onOpen, compact, activeInBar }: SafetyAl
           </Button>
         </section>
       )}
-      {!activeInBar && <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />}
+      {merged && listOpen && <WarningList warnings={warnings} onOpen={onOpen} />}
+      {!activeInBar && !merged && <ActiveWarnings warnings={closed} onOpen={onOpen} compact={compact} />}
     </>
   );
 }

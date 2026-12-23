@@ -39,4 +39,6 @@ export interface BuildMapStyleOptions {
    */
   contourTilesUrl?: string;
   demTilesUrl?: string;
+  /** The last-seen point's text is drawn by its layer (default). The web map turns it off and draws its own, kept inside the screen. */
+  lkpLabel?: boolean;
 }
