@@ -356,7 +356,7 @@
   gap: var(--space-4);
 }
 
-.bar {
+.meter {
   display: block;
   width: calc(var(--grab-w) * 3);
   height: var(--space-2);
@@ -365,7 +365,7 @@
   overflow: hidden;
 }
 
-.fill {
+.meterFill {
   display: block;
   height: 100%;
   background-color: var(--primary);

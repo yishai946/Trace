@@ -12,14 +12,14 @@ export function OverviewCells({ name, overview }: { name: string; overview: Miss
         ) : (
           <span className={styles.coverage}>
             <span
-              className={styles.bar}
+              className={styles.meter}
               role="progressbar"
               aria-label={`כיסוי ${name}`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={overview.coverage}
             >
-              <span className={styles.fill} style={{ inlineSize: `${overview.coverage}%` }} />
+              <span className={styles.meterFill} style={{ inlineSize: `${overview.coverage}%` }} />
             </span>
             <span className={styles.code}>{overview.coverage}%</span>
           </span>
