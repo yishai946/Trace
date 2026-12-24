@@ -23,6 +23,11 @@ export interface MapPolygon {
   mine?: boolean;
   /** Moves its label off a point drawn over the middle of the polygon. */
   labelShift?: 'up' | 'down';
+  /**
+   * Hides a name whose middle is taken while the polygon is too small on screen to hold it moved aside, until zoomed in
+   * (Field). Without it the name moves to a free side at every zoom.
+   */
+  hideCrowdedName?: boolean;
 }
 
 export interface MapUnit {

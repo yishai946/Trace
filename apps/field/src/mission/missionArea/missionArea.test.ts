@@ -49,6 +49,17 @@ describe('toMissionArea', () => {
     expect(area.bounds).toEqual([35, 31.69, 35.03, 31.72]);
   });
 
+  it('hides a polygon name the far view has no room for, instead of moving it off the polygon', () => {
+    const ring: [number, number][] = [
+      [35, 31.8],
+      [35.01, 31.8],
+      [35.01, 31.81],
+      [35, 31.8],
+    ];
+    const area = toMissionArea([polygon('a', ring), polygon('b', ring)], undefined, 'b');
+    expect(area.data.polygons.map((p) => p.hideCrowdedName)).toEqual([true, true]);
+  });
+
   it("draws the searcher's own polygon selected", () => {
     const ring: [number, number][] = [
       [35, 31.7],

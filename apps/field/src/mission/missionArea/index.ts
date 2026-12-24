@@ -78,6 +78,7 @@ export function toMissionArea(
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
         mine: p.id === assignedPolygonId,
+        hideCrowdedName: true,
         labelShift:
           p.id === assignedPolygonId
             ? labelShift(p.geometry, mission?.rallyPoint.coordinates ?? null, ownPosition)
