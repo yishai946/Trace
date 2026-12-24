@@ -28,7 +28,7 @@ export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProp
   const [confirming, setConfirming] = useState(false);
   const sentTo = sos.polygon ? `נשלח למנהל ולמחפשים בפוליגון ${isolate(sos.polygon.name)}.` : 'נשלח למנהל.';
   const where = sos.location
-    ? fixText(formatLatLng(sos.location.position.coordinates), sos.location.accuracy)
+    ? `${fixText(formatLatLng(sos.location.position.coordinates), sos.location.accuracy)} · נקלט ב-${ltr(formatTime(sos.location.recordedAt))}`
     : 'לא ידוע';
   return (
     <View style={styles.stack}>

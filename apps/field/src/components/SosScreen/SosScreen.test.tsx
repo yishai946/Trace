@@ -86,6 +86,17 @@ describe('SosScreen activation', () => {
     expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
   });
 
+  // The server may attach the last position it knows: without its time an old one reads as current (#772).
+  it('says when the location of the active SOS was taken', async () => {
+    existing = [makeSos()];
+    view();
+    const taken = new Date(makeSos().location?.recordedAt ?? 0).toLocaleTimeString('he-IL', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    expect(await screen.findByText(new RegExp(`נקלט ב-.*${taken}`))).toBeInTheDocument();
+  });
+
   // Android drops the release of a view removed under the finger, and the next tap anywhere is then lost (#644).
   it('keeps the held button mounted, out of sight, until the finger lifts', async () => {
     view();
