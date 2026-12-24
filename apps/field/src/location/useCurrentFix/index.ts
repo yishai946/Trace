@@ -6,7 +6,7 @@ import {
   hasServicesEnabledAsync,
   requestForegroundPermissionsAsync,
 } from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export interface CurrentFix {
   position: LngLat;
@@ -18,8 +18,8 @@ export interface CurrentFix {
 interface CurrentFixState {
   state: 'locating' | 'ready' | 'unavailable';
   fix: CurrentFix | null;
-  /** Why it is `unavailable`: location is off or not allowed, or it is on and the phone found no fix. */
-  reason?: 'off' | 'no-fix';
+  /** Why it is `unavailable`: not allowed, location switched off, or it is on and the phone found no fix. */
+  reason?: 'denied' | 'off' | 'no-fix';
 }
 
 /** Tells apart a phone with location switched off from one that just found no fix. */
@@ -36,8 +36,13 @@ export const FIX_TIMEOUT_MS = 15_000;
  * gives no fix the state is `unavailable`, and the screen asks for a point on the map instead. With `prompt: false` it
  * never asks for permission: a screen that only uses the fix as a hint (distances, UC-F11) takes it if already granted.
  */
-export function useCurrentFix({ prompt = true }: { prompt?: boolean } = {}): CurrentFixState {
+export function useCurrentFix({ prompt = true }: { prompt?: boolean } = {}): CurrentFixState & { retry: () => void } {
   const [result, setResult] = useState<CurrentFixState>({ state: 'locating', fix: null });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setResult({ state: 'locating', fix: null });
+    setAttempt((n) => n + 1);
+  }, []);
   useEffect(() => {
     let active = true;
     let settled = false;
@@ -54,7 +59,7 @@ export function useCurrentFix({ prompt = true }: { prompt?: boolean } = {}): Cur
       try {
         let permission = await getForegroundPermissionsAsync();
         if (!permission.granted && prompt) permission = await requestForegroundPermissionsAsync();
-        if (!permission.granted) return finish({ state: 'unavailable', fix: null, reason: 'off' });
+        if (!permission.granted) return finish({ state: 'unavailable', fix: null, reason: 'denied' });
         // The time limit is for the phone to find a fix, not for the person to answer the permission prompt.
         timer = setTimeout(() => void unavailable(), FIX_TIMEOUT_MS);
         const { coords, timestamp } = await getCurrentPositionAsync({ accuracy: Accuracy.High });
@@ -70,6 +75,6 @@ export function useCurrentFix({ prompt = true }: { prompt?: boolean } = {}): Cur
       active = false;
       clearTimeout(timer);
     };
-  }, [prompt]);
-  return result;
+  }, [prompt, attempt]);
+  return { ...result, retry };
 }

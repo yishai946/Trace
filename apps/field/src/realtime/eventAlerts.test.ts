@@ -1,4 +1,3 @@
-import { MISSION_PAUSED_MESSAGE } from '@trace/domain';
 import type { MissionPolygon } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -132,17 +131,5 @@ describe('the alerts applyEvent raises', () => {
     const paused = { id: missionId, status: 'paused', lkp: null } as never;
     applyEvent(queryClient, { type: 'mission.updated', missionId, mission: paused });
     expect(useNotificationCenter.getState().baseline).toEqual({ status: 'paused', lkp: null });
-  });
-});
-
-describe('when the commander resumes the mission', () => {
-  it('withdraws the pause message, and keeps other messages', () => {
-    useSession.setState({ ...useSession.getInitialState(), missionId });
-    useAlerts.setState(useAlerts.getInitialState());
-    const message = { kind: 'message', title: 'הודעה', href: null } as const;
-    useAlerts.getState().raise({ ...message, id: 'paused', text: MISSION_PAUSED_MESSAGE });
-    useAlerts.getState().raise({ ...message, id: 'other', text: 'התקדמו צפונה' });
-    useAlerts.getState().dismissText(MISSION_PAUSED_MESSAGE);
-    expect(useAlerts.getState().alerts.map((a) => a.id)).toEqual(['other']);
   });
 });

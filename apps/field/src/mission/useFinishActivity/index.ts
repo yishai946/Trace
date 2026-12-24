@@ -50,8 +50,8 @@ export function useFinishActivity() {
       if (session.missionId !== missionId) return;
       session.updateParticipation(participation);
       session.dismissAssignmentNotice();
-      // Out of the field: what was announced about the search no longer asks anything of them.
-      useAlerts.getState().clearMission();
+      // Out of the field: what was announced about the search no longer asks anything of them. An SOS still may.
+      useAlerts.getState().keepSosOnly();
     },
   });
   const inFlight = useRef(false);

@@ -25,6 +25,8 @@ interface AlertsState {
   dismissText: (text: string) => void;
   /** Drops what was announced about a mission. */
   clearMission: () => void;
+  /** Drops everything but the SOS of other searchers, once the searcher left the field. */
+  keepSosOnly: () => void;
 }
 
 /**
@@ -47,4 +49,5 @@ export const useAlerts = create<AlertsState>()((set) => ({
   dismissKind: (kind) => set((s) => ({ alerts: s.alerts.filter((a) => a.kind !== kind) })),
   dismissText: (text) => set((s) => ({ alerts: s.alerts.filter((a) => a.text !== text) })),
   clearMission: () => set({ alerts: [] }),
+  keepSosOnly: () => set((s) => ({ alerts: s.alerts.filter((a) => a.kind === 'sos') })),
 }));

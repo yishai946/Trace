@@ -27,7 +27,9 @@ describe('ReportLocation', () => {
 
 describe('ReportLocation when location is on', () => {
   it('does not ask to switch location on', () => {
-    render(<ReportLocation state="unavailable" fix={null} polygonName={null} noFix />, { wrapper: ThemeProvider });
+    render(<ReportLocation state="unavailable" fix={null} polygonName={null} reason="no-fix" />, {
+      wrapper: ThemeProvider,
+    });
     expect(screen.getByText(/לא נמצא מיקום GPS/)).toBeInTheDocument();
     expect(screen.queryByText(/להפעיל את שירותי המיקום/)).toBeNull();
   });
