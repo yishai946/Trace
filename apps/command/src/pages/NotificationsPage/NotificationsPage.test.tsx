@@ -81,6 +81,20 @@ describe('NotificationsPage', () => {
     expect(second).not.toHaveTextContent('טופל');
   });
 
+  it('shows only "טופל" on a handled SOS, and keeps "קריטי" on other handled notifications', () => {
+    const located: NotificationItem = { ...sos, id: 'report:1', kind: 'located', title: 'דווח שהנעדר אותר' };
+    renderPage({
+      notifications: [
+        { ...sos, read: true, resolved: true },
+        { ...located, read: true, resolved: true },
+      ],
+    });
+    const [handledSos, handledReport] = screen.getAllByRole('listitem');
+    expect(handledSos).not.toHaveTextContent('קריטי');
+    expect(handledSos).toHaveTextContent('טופל');
+    expect(handledReport).toHaveTextContent('קריטי');
+  });
+
   it('opens the notification a row belongs to, by click or keyboard', () => {
     const { onOpen } = renderPage();
     const row = screen.getByRole('button', { name: /SOS מ-04 דנה כהן/ });
