@@ -374,4 +374,18 @@ describe('scan routes (#605)', () => {
       (await commander({ method: 'GET', url: `/api/missions/${missionId}/participation/scan-route` })).statusCode,
     ).toBe(403);
   });
+
+  it("tells the other searchers their routes are stale when one searcher's activity ends (#688)", async () => {
+    const user = await signInSearcher(ctx);
+    await assign(1, user.searcherId);
+    const leaving = await assign(2);
+    await save({ spacingMeters: 20, routes: (await proposalOf({ spacingMeters: 20 })).routes });
+    published = [];
+    const ended = await commander({ method: 'POST', url: `/api/missions/${missionId}/participants/${leaving}/end` });
+    expect(ended.statusCode).toBe(200);
+    expect(published.filter((e) => e.type === 'scan-route.stale')).toEqual([
+      { type: 'scan-route.stale', missionId, searcherId: user.searcherId, polygonId },
+    ]);
+    expect(PolygonScanRoutes.parse((await commander({ method: 'GET', url: base() })).json()).stale).toBe(true);
+  });
 });

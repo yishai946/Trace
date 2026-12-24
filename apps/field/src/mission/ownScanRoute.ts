@@ -35,11 +35,15 @@ const ownBefore = () => useSession.getState().participation;
 export function applyScanRouteEvent(queryClient: QueryClient, event: MissionEvent): void {
   const key = ownScanRouteKey(event.missionId);
   const cached = queryClient.getQueryData<OwnScanRoute>(key)?.route;
+  // A read still in flight was answered before this change: its late answer must not undo it.
+  const cancelRead = () => void queryClient.cancelQueries({ queryKey: key, exact: true }, { revert: false });
   if (event.type === 'scan-route.assigned') {
+    cancelRead();
     queryClient.setQueryData<OwnScanRoute>(key, {
       route: { polygonId: event.polygonId, stale: false, route: event.route },
     });
   } else if (event.type === 'scan-route.stale' && cached?.polygonId === event.polygonId) {
+    cancelRead();
     queryClient.setQueryData<OwnScanRoute>(key, { route: { ...cached, stale: true } });
   } else if (event.type === 'polygon.saved' && cached?.polygonId === event.polygon.id) {
     void queryClient.invalidateQueries({ queryKey: key });

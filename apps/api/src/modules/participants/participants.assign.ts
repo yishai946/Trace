@@ -8,7 +8,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent, type EventActor } from '../timeline/timeline.service';
 import { findParticipant } from './participants.read';
 import { recordParticipantEvent } from './participants.timeline';
-import { markScanRoutesStale } from '../scanRoutes/scanRoutes.stale';
+import { markScanRoutesStale, publishStaleRoutes } from '../scanRoutes/scanRoutes.stale';
 
 /**
  * Assigns a searcher to a polygon, or moves them to another one (UC-C09). Only the commander assigns (decision 7).
@@ -114,9 +114,10 @@ export async function assignParticipant(
   if (polygon) realtime.publish({ type: 'polygon.saved', missionId: input.missionId, polygon });
   for (const event of result.events) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
   // The other searchers of both polygons: their routes were cut for the searchers the polygon had (#688).
-  for (const stale of result.staleRoutes) {
-    if (stale.searcherId === participant.searcherId) continue;
-    realtime.publish({ type: 'scan-route.stale', missionId: input.missionId, ...stale });
-  }
+  publishStaleRoutes(realtime, {
+    missionId: input.missionId,
+    staleRoutes: result.staleRoutes,
+    causedBy: participant.searcherId,
+  });
   return participant;
 }

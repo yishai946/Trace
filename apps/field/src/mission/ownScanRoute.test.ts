@@ -41,8 +41,13 @@ describe('toMapScanRoutes', () => {
 });
 
 describe('applyScanRouteEvent', () => {
-  it('takes a new route at once', () => {
+  it('takes a new route at once, over a read still in flight', async () => {
     const queryClient = new QueryClient();
+    let answer: (value: OwnScanRoute) => void = () => undefined;
+    const read = queryClient.fetchQuery({
+      queryKey: ownScanRouteKey(missionId),
+      queryFn: () => new Promise<OwnScanRoute>((resolve) => (answer = resolve)),
+    });
     applyScanRouteEvent(queryClient, {
       type: 'scan-route.assigned',
       missionId,
@@ -50,6 +55,9 @@ describe('applyScanRouteEvent', () => {
       polygonId,
       route,
     });
+    expect(queryClient.getQueryData(ownScanRouteKey(missionId))).toEqual(own(false));
+    answer({ route: null });
+    await read.catch(() => undefined);
     expect(queryClient.getQueryData(ownScanRouteKey(missionId))).toEqual(own(false));
   });
 

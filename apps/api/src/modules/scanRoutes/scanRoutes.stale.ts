@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { participations, scanRoutes } from '../../db/schema';
+import type { ServiceDeps } from '../serviceDeps';
 
 /** A searcher whose route has just gone stale, to be told once the change is saved (#688). */
 export interface StaleRoute {
@@ -34,4 +35,15 @@ export async function markScanRoutesStale(tx: Tx, polygonIds: readonly (string |
     const searcherId = searchers.find((s) => s.id === m.participationId)?.searcherId;
     return searcherId ? [{ searcherId, polygonId: m.polygonId }] : [];
   });
+}
+
+/** Tells each searcher whose route went stale, except the one whose own change caused it (#688). */
+export function publishStaleRoutes(
+  realtime: ServiceDeps['realtime'],
+  input: { missionId: string; staleRoutes: readonly StaleRoute[]; causedBy: string },
+): void {
+  for (const stale of input.staleRoutes) {
+    if (stale.searcherId === input.causedBy) continue;
+    realtime.publish({ type: 'scan-route.stale', missionId: input.missionId, ...stale });
+  }
 }
