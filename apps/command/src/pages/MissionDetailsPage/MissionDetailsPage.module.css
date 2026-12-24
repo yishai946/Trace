@@ -291,6 +291,7 @@
 }
 
 .notifyCheck {
+  justify-self: start;
   min-width: 0;
 }
 
@@ -301,8 +302,8 @@
 .notifyHint {
   grid-column: 1;
   margin: 0;
-  /* Under the title, past the checkbox and its gap. */
-  padding-inline-start: calc(var(--checkbox) + var(--space-4));
+  /* Under the title: past the checkbox's own inset, its box and its gap. */
+  padding-inline-start: calc(var(--space-2) + var(--checkbox) + var(--space-4));
   color: var(--ink-muted);
   font: var(--text-meta);
 }
