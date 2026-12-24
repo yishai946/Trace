@@ -168,6 +168,17 @@ const ScanRouteAssigned = z.object({
   route: ScanRoute,
 });
 
+/**
+ * A searcher's route no longer fits: a searcher was moved into or out of their polygon (#688). Sent to that searcher
+ * only; a new boundary already reaches everyone as `polygon.saved`.
+ */
+const ScanRouteStale = z.object({
+  type: z.literal('scan-route.stale'),
+  missionId: z.uuid(),
+  searcherId: z.uuid(),
+  polygonId: z.uuid(),
+});
+
 /** Every event the server sends about a mission, on the `mission:event` channel. */
 export const MissionEvent = z.discriminatedUnion('type', [
   PolygonSaved,
@@ -189,6 +200,7 @@ export const MissionEvent = z.discriminatedUnion('type', [
   ReportDeleted,
   ScanRoutesSaved,
   ScanRouteAssigned,
+  ScanRouteStale,
 ]);
 
 /** Event names and payloads, for typing both ends of the Socket.IO connection. */

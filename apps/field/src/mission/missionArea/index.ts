@@ -9,6 +9,11 @@ export interface MissionArea {
   bounds: Bounds | null;
 }
 
+/** The id of the searcher's own polygon on the area, or null: what makes the map frame the area again when it changes. */
+export function ownPolygonId(area: MissionArea): string | null {
+  return area.data.polygons.find((p) => p.mine)?.id ?? null;
+}
+
 /** Degrees kept around a lone point (about 500 m), so the map does not zoom in as far as it can. */
 const POINT_MARGIN = 0.005;
 
@@ -17,6 +22,18 @@ function frame(features: Feature[]): Bounds {
   return west === east && south === north
     ? [west - POINT_MARGIN, south - POINT_MARGIN, east + POINT_MARGIN, north + POINT_MARGIN]
     : [west, south, east, north];
+}
+
+/**
+ * Which way the own polygon's name moves off a rally point inside its frame, whose name would cover it when the whole
+ * area shows: away from the rally point. Undefined when the rally point is elsewhere.
+ */
+function labelShift(geometry: MissionPolygon['geometry'], rally: number[]): 'up' | 'down' | undefined {
+  const [west, south, east, north] = frame([{ type: 'Feature', geometry, properties: {} }]);
+  const [lng, lat] = rally;
+  if (lng === undefined || lat === undefined || lng < west || lng > east || lat < south || lat > north)
+    return undefined;
+  return lat >= (south + north) / 2 ? 'down' : 'up';
 }
 
 /** A moment as the hour on the searcher's phone, e.g. `13:05`. */
@@ -62,6 +79,8 @@ export function toMissionArea(
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
         mine: p.id === assignedPolygonId,
+        labelShift:
+          mission && p.id === assignedPolygonId ? labelShift(p.geometry, mission.rallyPoint.coordinates) : undefined,
       })),
       lkp: lkp ? { id: 'lkp', position: lkp.position.coordinates, time: formatTime(lkp.observedAt) } : null,
       reports,

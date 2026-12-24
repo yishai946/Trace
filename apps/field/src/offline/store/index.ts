@@ -3,7 +3,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { removeMapPacks } from '../mapPack';
 
 /** The pieces of the offline package (`map` is the base map's tile pack, kept by MapLibre), saved one by one so an interrupted download can resume (UC-F03). */
-export type OfflineStep = 'mission' | 'photo' | 'polygons' | 'map' | 'reports';
+export type OfflineStep = 'mission' | 'photo' | 'polygons' | 'map' | 'reports' | 'scanRoute';
 
 export interface StepContent {
   json?: unknown;
@@ -58,7 +58,12 @@ export async function saveStep(missionId: string, step: OfflineStep, content: St
 }
 
 const isStep = (value: unknown): value is OfflineStep =>
-  value === 'mission' || value === 'photo' || value === 'polygons' || value === 'map' || value === 'reports';
+  value === 'mission' ||
+  value === 'photo' ||
+  value === 'polygons' ||
+  value === 'map' ||
+  value === 'reports' ||
+  value === 'scanRoute';
 
 /** The steps of the mission's package that are saved. */
 export async function savedSteps(missionId: string): Promise<OfflineStep[]> {
@@ -122,6 +127,15 @@ export async function saveReports(missionId: string, reports: unknown): Promise<
     await saveStep(missionId, 'reports', { json: reports });
   } catch {
     // The copy on the phone stays as it was; the screen already has the list.
+  }
+}
+
+/** Saves the searcher's own scan route as they last saw it (#696), rewritten whenever it changes, as the reports are. */
+export async function saveScanRoute(missionId: string, route: unknown): Promise<void> {
+  try {
+    await saveStep(missionId, 'scanRoute', { json: route });
+  } catch {
+    // The copy on the phone stays as it was; the map already has the route.
   }
 }
 

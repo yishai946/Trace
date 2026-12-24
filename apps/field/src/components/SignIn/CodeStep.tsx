@@ -31,7 +31,7 @@ export interface CodeStepProps {
   notice: string | null;
 }
 
-/** Fm01, step 2: the code from the SMS. A wrong or expired code shows an error and leaves "שלח קוד חדש" ready. */
+/** Fm01, step 2: the code from the SMS. A wrong or expired code shows an error and leaves "שליחת קוד חדש" ready. */
 export function CodeStep({
   phoneNumber,
   code,
@@ -58,7 +58,7 @@ export function CodeStep({
             variant="ghost"
             size="lg"
             block
-            label={countdown > 0 ? `שלח קוד חדש בעוד ${ltr(formatCountdown(countdown))}` : 'שלח קוד חדש'}
+            label={countdown > 0 ? `שליחת קוד חדש בעוד ${ltr(formatCountdown(countdown))}` : 'שליחת קוד חדש'}
             disabled={countdown > 0 || resendPending}
             onPress={onResend}
           />

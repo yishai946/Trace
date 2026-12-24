@@ -24,9 +24,20 @@
   width: var(--panel-end-w);
 }
 
+.summary {
+  /* The end-side slot's ended-mission summary; the phone docks it differently. */
+  min-height: 0;
+}
+
 .scrolling {
   /* A tall panel scrolls inside its own height and stays above the layers picker and the navigation column at this edge. */
   bottom: var(--map-controls-h);
+}
+
+/* Focus moves into a searcher's panel when it opens. */
+.inspector:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
 }
 
 /* A short window: keep a usable height for the panel instead of clamping it to its header above the navigation column. */
@@ -102,9 +113,21 @@
     inset-inline: var(--space-6);
     z-index: 1;
     width: auto;
-    max-height: calc(100% - var(--header-h) - var(--space-6) * 3);
+
+    /* Never under the top bar's alerts, whose height the phone mission screen gives. */
+    max-height: max(
+      calc(100% - var(--header-h) - var(--space-6) * 3 - var(--map-overlay-top, 0px)),
+      calc(var(--touch-target) * 4)
+    );
     border-radius: var(--radius-xl);
     overflow-y: auto;
+  }
+
+  /* An ended mission's summary stops above the bottom sheet, so its searchers stay reachable. */
+  .inspector.summary {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: calc(var(--sheet-cover, 0px) + var(--space-4));
+    max-height: none;
   }
 
   .editBar,

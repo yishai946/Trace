@@ -11,4 +11,6 @@ export const pendingTokens = {
   joinCodeSpacing: 2.4,
   /** Fm10 `.tcx-report`: the open text of a report card has a 1.4 line height. */
   reportTextLeading: 1.4,
+  /** The phone layout on a wider screen (an iPad, a browser): the widest the screens grow, centred; the sides stay empty. */
+  phoneColumnMaxW: 560,
 } as const;

@@ -21,6 +21,8 @@ export interface MapPolygon {
   selected?: boolean;
   /** The viewing searcher's own polygon (Field): named "שלי". `false`, or another polygon being theirs, marks it as not assigned to them. */
   mine?: boolean;
+  /** Moves its label off a point drawn over the middle of the polygon. */
+  labelShift?: 'up' | 'down';
 }
 
 export interface MapUnit {

@@ -3,7 +3,7 @@ import type { LngLat } from '@trace/geo';
 import { buildMapStyle, ISRAEL_BOUNDS } from '@trace/map';
 import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { MissionArea } from '../../mission/missionArea';
+import { ownPolygonId, type MissionArea } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/provider';
 import { MapControls } from './MapControls';
@@ -49,7 +49,7 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId } = useTheme();
-  const { camera, showArea } = useCameraControls(area.bounds, controls);
+  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area));
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const mapStyle = useMemo(

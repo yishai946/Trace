@@ -115,12 +115,34 @@
 }
 
 .row {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* The whole row opens the searcher. */
+.searcher {
   display: flex;
   align-items: center;
   gap: var(--space-5);
+  width: 100%;
   min-height: var(--touch-target);
   padding-block: var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
+  padding-inline: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+
+.searcher[data-pressed] {
+  background-color: var(--surface-hover);
+}
+
+.searcher[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: calc(var(--stroke-strong) * -1);
 }
 
 .row:last-child {
