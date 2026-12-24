@@ -2,6 +2,7 @@ import {
   ApiError,
   Mission,
   MissionPolygon,
+  OwnScanRoute,
   PolygonScanRoutes,
   ScanRoutesProposal,
   type MissionEvent,
@@ -302,5 +303,75 @@ describe('scan routes (#605)', () => {
       payload: {},
     });
     expect(res.statusCode).toBe(404);
+  });
+
+  it('gives a searcher their own route only, marked stale after a new boundary, and none once moved (#688)', async () => {
+    const user = await signInSearcher(ctx);
+    const searcher = injectAs(ctx, user);
+    const own = async () => {
+      const res = await searcher({ method: 'GET', url: `/api/missions/${missionId}/participation/scan-route` });
+      expect(res.statusCode).toBe(200);
+      return OwnScanRoute.parse(res.json()).route;
+    };
+    const mine = await assign(1, user.searcherId);
+    await assign(2);
+    expect(await own()).toBeNull();
+
+    const proposal = await proposalOf({ spacingMeters: 20 });
+    await save({ spacingMeters: 20, routes: proposal.routes });
+    const route = proposal.routes.find((r) => r.participantId === mine);
+    expect(await own()).toEqual({ polygonId, stale: false, route });
+
+    // Another searcher joins the polygon: the route was cut without them, and the searcher is told so.
+    const newcomer = await addParticipant(ctx.db, { missionId, callsign: 3, position: INSIDE });
+    published = [];
+    const joined = await commander({
+      method: 'PUT',
+      url: `/api/missions/${missionId}/participants/${newcomer}/assignment`,
+      payload: { polygonId },
+    });
+    expect(joined.statusCode).toBe(200);
+    expect((await own())?.stale).toBe(true);
+    expect(published.filter((e) => e.type === 'scan-route.stale')).toEqual([
+      { type: 'scan-route.stale', missionId, searcherId: user.searcherId, polygonId },
+      expect.objectContaining({ type: 'scan-route.stale', polygonId }),
+    ]);
+    await save({ spacingMeters: 20, routes: (await proposalOf({ spacingMeters: 20 })).routes });
+    expect((await own())?.stale).toBe(false);
+
+    const grown: Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [35.1215, 31.7695],
+          [35.1255, 31.7695],
+          [35.1255, 31.7732],
+          [35.1215, 31.7732],
+          [35.1215, 31.7695],
+        ],
+      ],
+    };
+    const patch = { method: 'PATCH' as const, url: `/api/missions/${missionId}/polygons/${polygonId}` };
+    expect((await commander({ ...patch, payload: { geometry: grown } })).statusCode).toBe(200);
+    expect((await own())?.stale).toBe(true);
+
+    const other = await commander({
+      method: 'POST',
+      url: `/api/missions/${missionId}/polygons`,
+      payload: { name: 'רכס', geometry: AREA },
+    });
+    const otherId = MissionPolygon.parse(other.json()).id;
+    const moved = await commander({
+      method: 'PUT',
+      url: `/api/missions/${missionId}/participants/${mine}/assignment`,
+      payload: { polygonId: otherId },
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(await own()).toBeNull();
+
+    // The commander has no participation: the route is the searcher's.
+    expect(
+      (await commander({ method: 'GET', url: `/api/missions/${missionId}/participation/scan-route` })).statusCode,
+    ).toBe(403);
   });
 });

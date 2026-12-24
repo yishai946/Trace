@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RETRY_MS, useMissionLive } from '.';
 import { missionKeys } from '../mission/queries';
+import { ownScanRouteKey } from '../mission/ownScanRoute';
 import { makeReport } from '../reports/fixtures';
 import { makeMessage } from '../messages/fixtures';
 import { makeSos } from '../sos/fixtures';
@@ -87,6 +88,7 @@ function setup() {
   const queryClient = new QueryClient();
   queryClient.setQueryData(missionKeys.mission(missionId), mission);
   queryClient.setQueryData(missionKeys.polygons(missionId), []);
+  queryClient.setQueryData(ownScanRouteKey(missionId), { route: null });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -131,6 +133,7 @@ describe('useMissionLive', () => {
     await join(socket as FakeSocket);
     expect(queryClient.getQueryState(missionKeys.mission(missionId))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(missionKeys.polygons(missionId))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(ownScanRouteKey(missionId))?.isInvalidated).toBe(true);
   });
 
   it('uploads what waited offline before it downloads the updates (UC-S03)', async () => {
@@ -216,6 +219,31 @@ describe('useMissionLive', () => {
 
     act(() => socket?.fire('mission:event', { type: 'polygon.deleted', missionId, polygonId: missionId }));
     expect(queryClient.getQueryState(missionKeys.polygons(missionId))?.isInvalidated).toBe(true);
+  });
+
+  it('takes the route the commander approved for this searcher (#688)', () => {
+    const { socket, queryClient } = setup();
+    const [participantId, searcherId, polygonId] = ['b', 'c', 'd'].map(
+      (c) => `00000000-0000-4000-8000-00000000000${c}`,
+    );
+    const route = {
+      participantId,
+      route: {
+        type: 'MultiLineString' as const,
+        coordinates: [
+          [
+            [35.1, 31.7],
+            [35.1, 31.71],
+          ] as [number, number][],
+        ],
+      },
+      walkSeconds: 600,
+      lengthMeters: 1100,
+      meanGradePercent: 4,
+    };
+    const event = { type: 'scan-route.assigned', missionId, searcherId, polygonId, route };
+    act(() => socket?.fire('mission:event', event));
+    expect(queryClient.getQueryData(ownScanRouteKey(missionId))).toEqual({ route: { polygonId, stale: false, route } });
   });
 
   it("takes the searcher's own assignment, and reads it again after a join", async () => {

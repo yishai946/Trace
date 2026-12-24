@@ -17,6 +17,7 @@ import { useNotificationCenter } from '../notifications/center';
 import { announceMissionChanges, announceParticipationChange, handleClosedSos } from '../notifications/catchUp';
 import { forgetRestored, restoreNotifications } from '../notifications/persistence';
 import { fetchMissionPolygons, fetchOwnParticipation, missionKeys } from '../mission/queries';
+import { applyScanRouteEvent, ownScanRouteKey } from '../mission/ownScanRoute';
 import { upsertMessage } from '../messages/messageList';
 import { fetchMissionSos } from '../sos/useMissionSos';
 import { useSession } from '../state/session';
@@ -69,6 +70,7 @@ export function applyEvent(queryClient: QueryClient, event: MissionEvent): void 
   }
   applySharedEvent(queryClient, ownMission, event);
   raiseAlertFor(queryClient, event, missionBefore);
+  applyScanRouteEvent(queryClient, event);
   switch (event.type) {
     case 'participant.updated': {
       // Only the searcher's own participation reaches Field (decision 32).
@@ -167,6 +169,7 @@ export function useMissionLive(): void {
         );
       // A message sent while away is not replayed either (decision 77).
       void queryClient.invalidateQueries({ queryKey: missionKeys.messages(missionId) });
+      void queryClient.invalidateQueries({ queryKey: ownScanRouteKey(missionId) });
       // An assignment made while away is not replayed either. The answer is dropped if the screen closed, the
       // mission changed or a live event came first (it is newer). A failure waits for the next reconnect.
       const seen = participationEvents;
