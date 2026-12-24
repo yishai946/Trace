@@ -1,5 +1,6 @@
 import { REPORT_TEXT_MAX } from '@trace/schemas';
 import { Button } from '../Button';
+import { CancelDraft } from '../CancelDraft';
 import { Notice } from '../Notice';
 import { ReportLocation } from '../ReportLocation';
 import { ReportPhoto } from '../ReportPhoto';
@@ -27,7 +28,7 @@ export function ReportForm({ missionId, polygonName, onCancel, onDone }: ReportF
   const { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, submit } =
     useReportDraft(missionId);
   const leading = (
-    <Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} disabled={phase === 'sending'} />
+    <CancelDraft dirty={Boolean(text.trim() || photo)} onCancel={onCancel} disabled={phase === 'sending'} />
   );
 
   if (phase !== 'editing' && phase !== 'sending') {

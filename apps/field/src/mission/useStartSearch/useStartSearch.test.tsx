@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStartSearch } from '.';
 import { MISSION_ID } from '../../reports/fixtures';
+import { useConnectivity } from '../../connectivity';
 import { useSession } from '../../state/session';
 
 const assigned: OwnParticipation = {
@@ -95,5 +96,21 @@ describe('useStartSearch (UC-F06)', () => {
     const { result } = renderHook(() => useStartSearch(), { wrapper });
     act(() => result.current.start());
     await waitFor(() => expect(result.current.error).toBe(text));
+  });
+
+  it('drops the no-connection message when the connection returns, but keeps it while it is still gone', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    useConnectivity.setState({ online: false });
+    const { result } = renderHook(() => useStartSearch(), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.error).toContain('אין חיבור לשרת'));
+    act(() => useConnectivity.setState({ online: true }));
+    await waitFor(() => expect(result.current.error).toBeNull());
+    useConnectivity.setState({ online: null });
   });
 });
