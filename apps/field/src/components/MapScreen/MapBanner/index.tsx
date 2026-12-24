@@ -2,7 +2,6 @@ import { radius, spacing, typography } from '@trace/design';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiBaseUrl } from '../../../api';
 import { useConnectivity } from '../../../connectivity';
 import { mapStatus } from '../../../mission/mapStatus';
@@ -81,7 +80,8 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
     });
   if (!banner) return null;
   return (
-    <SafeAreaView edges={['top']} style={styles.top} pointerEvents="box-none">
+    // The map screen already starts under the status bar, so the banner adds no inset of its own.
+    <View style={styles.top} pointerEvents="box-none">
       <View
         accessibilityLiveRegion="polite"
         style={[
@@ -97,7 +97,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
         <Text style={[typography.body, styles.bannerText, { color: color.ink }]}>{banner.text}</Text>
         {banner.action}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

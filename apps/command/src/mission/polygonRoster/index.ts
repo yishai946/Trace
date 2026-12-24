@@ -11,7 +11,12 @@ export interface PolygonRosterRow {
   searching: Participant[];
   /** Everyone assigned to the polygon, in any task status. */
   assigned: Participant[];
+  /** Assigned searchers whose search task is still open: marking the polygon Completed ends their tasks. */
+  openTasks: number;
 }
+
+/** A search task that has not finished: marking its polygon Completed ends it. */
+export const hasOpenTask = (p: Participant) => p.taskStatus !== null && p.taskStatus !== 'finished';
 
 const ORDER: Record<PolygonStatus, number> = { active: 0, unassigned: 1, completed: 2 };
 
@@ -26,6 +31,7 @@ export function polygonRoster(polygons: MissionPolygon[], participants: Particip
         coverage: polygon.coverage,
         searching: assigned.filter((p) => p.taskStatus === 'searching'),
         assigned,
+        openTasks: assigned.filter(hasOpenTask).length,
       };
     })
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.polygon.name.localeCompare(b.polygon.name, 'he'));

@@ -51,6 +51,20 @@ describe('useConsoleNav panels', () => {
     expect(result.current.selectedSearcherId).toBeNull();
   });
 
+  it('opens a polygon on the map with its boundary to edit, until the map takes the request', () => {
+    const { result } = renderHook(() => useConsoleNav());
+    act(() => result.current.setView('polygons'));
+    act(() => result.current.openPolygonBoundary('p1'));
+    expect(result.current.view).toBe('map');
+    expect(result.current.selectedPolygonId).toBe('p1');
+    expect(result.current.boundaryEditRequestId).toBe('p1');
+    act(() => result.current.clearBoundaryEditRequest());
+    expect(result.current.boundaryEditRequestId).toBeNull();
+    act(() => result.current.openPolygonBoundary('p2'));
+    act(() => result.current.openMission('m2'));
+    expect(result.current.boundaryEditRequestId).toBeNull();
+  });
+
   it('opens a searcher on the map, replacing a selected polygon that would hide the panel', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.openPolygon('p1'));

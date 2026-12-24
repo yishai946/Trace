@@ -20,7 +20,6 @@ const apiError = (status: number, code: string) => json({ error: { code, message
 
 function renderPage(props: Partial<MissionDetailsPageProps> = {}) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  const onClose = vi.fn();
   const onOpenTimeline = vi.fn();
   const onRetry = vi.fn();
   render(
@@ -30,17 +29,17 @@ function renderPage(props: Partial<MissionDetailsPageProps> = {}) {
         commanderName="רונית לוי"
         searcherCount={3}
         online
-        onClose={onClose}
         changes={{ events: [], loadFailed: false, onRetry }}
         onOpenTimeline={onOpenTimeline}
         {...props}
       />
     </QueryClientProvider>,
   );
-  return { onClose, onOpenTimeline, onRetry };
+  return { onOpenTimeline, onRetry };
 }
 
 const saveButton = () => screen.getByRole('button', { name: 'שמור שינויים' });
+const cancelButton = () => screen.getByRole('button', { name: 'בטל שינויים' });
 const field = (name: string) => screen.getByRole('textbox', { name });
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 const chooseFile = (file = new File(['x'], 'photo.png', { type: 'image/png' })) => {
@@ -57,36 +56,60 @@ describe('MissionDetailsPage', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('groups the missing person fields under their own heading, with the photo beside them', () => {
+  it('groups the mission and missing person fields under their own heading, with the photo beside them', () => {
     renderPage();
     const group = screen.getByRole('group', { name: 'פרטי הנעדר' });
-    for (const name of ['שם הנעדר', 'תיאור / לבוש', 'מידע רלוונטי']) {
+    for (const name of ['שם המסע', 'שם הנעדר', 'גיל', 'תיאור ולבוש', 'מידע רלוונטי']) {
       expect(within(group).getByRole('textbox', { name })).toBeInTheDocument();
     }
-    expect(within(group).getByRole('button', { name: /תמונה/ })).toBeInTheDocument();
-    // The mission's own name is not part of the person's group.
-    expect(within(group).queryByRole('textbox', { name: 'שם / מזהה מסע' })).toBeNull();
+    // Age, disappearance date and time each have their own label.
+    expect(within(group).getByRole('group', { name: 'תאריך היעלמות' })).toBeInTheDocument();
+    expect(within(group).getByRole('group', { name: 'שעה' })).toBeInTheDocument();
+    const photo = within(group).getByRole('group', { name: 'תמונה' });
+    expect(within(photo).getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
+    expect(photo).toHaveTextContent('התמונה מוצגת למחפשים בשטח.');
+  });
+
+  it('heads the page with its state, what saving does, and the summary of the mission', () => {
+    renderPage();
+    const heading = screen.getByRole('heading', { level: 1, name: /פרטי מסע ונעדר/ });
+    expect(heading).toHaveTextContent('פעיל');
+    expect(
+      screen.getByText('השינויים נשמרים ונשלחים לאפליקציית השטח, ואפשר לבחור אם להתריע למחפשים.'),
+    ).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'תקציר מסע' });
+    const facts: [string, string][] = [
+      ['מצב', 'פעיל'],
+      ['מנהל מסע', 'רונית לוי'],
+      ['מחפשים בשטח', '3 מחפשים'],
+    ];
+    for (const [label, value] of facts) {
+      expect(within(summary).getByText(label).nextElementSibling).toHaveTextContent(value);
+    }
+    expect(within(summary).getByText('נפתח')).toBeInTheDocument();
+  });
+
+  it('counts one searcher in the field in the singular', () => {
+    renderPage({ searcherCount: 1 });
+    expect(within(screen.getByRole('region', { name: 'תקציר מסע' })).getByText('מחפש אחד')).toBeInTheDocument();
   });
 
   it('does not put focus in the name field when the page was opened to reach the mission control', () => {
     renderPage({ focusName: false });
-    expect(screen.getByRole('textbox', { name: 'שם / מזהה מסע' })).not.toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'שם המסע' })).not.toHaveFocus();
   });
 
   it('puts focus in the name field when the details are opened', () => {
     renderPage();
-    expect(screen.getByRole('textbox', { name: 'שם / מזהה מסע' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'שם המסע' })).toHaveFocus();
   });
 
   it('shows the mission as saved', () => {
     renderPage();
-    expect(field('שם / מזהה מסע')).toHaveValue('מסע 0412');
+    expect(field('שם המסע')).toHaveValue('מסע 0412');
     expect(field('שם הנעדר')).toHaveValue('נועם אברהם');
     expect(field('גיל')).toHaveValue('74');
-    expect(field('תיאור / לבוש')).toHaveValue('מעיל חום');
-    expect(screen.getByText('פעיל')).toBeInTheDocument();
-    expect(screen.getByText('רונית לוי')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(field('תיאור ולבוש')).toHaveValue('מעיל חום');
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
   });
 
@@ -96,20 +119,23 @@ describe('MissionDetailsPage', () => {
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
   });
 
-  it('cannot save until something changes', () => {
+  it('cannot save or cancel until something changes', () => {
     renderPage();
     expect(saveButton()).toBeDisabled();
-    type('תיאור / לבוש', 'מעיל חום, כובע');
+    expect(cancelButton()).toBeDisabled();
+    type('תיאור ולבוש', 'מעיל חום, כובע');
     expect(saveButton()).toBeEnabled();
-    type('תיאור / לבוש', 'מעיל חום');
+    expect(cancelButton()).toBeEnabled();
+    type('תיאור ולבוש', 'מעיל חום');
     expect(saveButton()).toBeDisabled();
+    expect(cancelButton()).toBeDisabled();
   });
 
   it('saves the changes and says so', async () => {
     const saved = { ...mission, missingPerson: { ...mission.missingPerson, description: 'מעיל חום, כובע צמר' } };
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(saved));
     renderPage();
-    type('תיאור / לבוש', 'מעיל חום, כובע צמר');
+    type('תיאור ולבוש', 'מעיל חום, כובע צמר');
     fireEvent.click(saveButton());
 
     expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
@@ -132,16 +158,16 @@ describe('MissionDetailsPage', () => {
   it('says there are unsaved changes only while there are', () => {
     renderPage();
     expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
-    type('תיאור / לבוש', 'מעיל חום, כובע');
+    type('תיאור ולבוש', 'מעיל חום, כובע');
     expect(screen.getByText('יש שינויים שלא נשמרו')).toBeInTheDocument();
-    type('תיאור / לבוש', 'מעיל חום');
+    type('תיאור ולבוש', 'מעיל חום');
     expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
   });
 
   it('blocks saving while offline', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     renderPage({ online: false });
-    type('תיאור / לבוש', 'מעיל חום, כובע');
+    type('תיאור ולבוש', 'מעיל חום, כובע');
     expect(saveButton()).toBeDisabled();
     expect(screen.getByText('אין חיבור לשרת. אפשר לשמור כשהחיבור יחזור.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
@@ -150,7 +176,7 @@ describe('MissionDetailsPage', () => {
   it('marks a missing name and an impossible age, and sends nothing', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     renderPage();
-    type('שם / מזהה מסע', '');
+    type('שם המסע', '');
     type('גיל', '131');
     fireEvent.submit(screen.getByRole('form', { name: 'פרטי מסע ונעדר' }));
     expect(screen.getByText(DETAILS_MESSAGES.name)).toBeInTheDocument();
@@ -162,6 +188,7 @@ describe('MissionDetailsPage', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
     renderPage({ mission: { ...mission, missingPerson: { ...mission.missingPerson, photoUrl } } });
     expect(screen.getByRole('img', { name: 'תמונת הנעדר' })).toHaveAttribute('src', photoUrl);
+    expect(screen.getByRole('button', { name: 'החלף תמונה' })).toBeInTheDocument();
     const file = chooseFile();
     await waitFor(() => expect(saveButton()).toBeEnabled());
     fireEvent.click(saveButton());
@@ -178,7 +205,7 @@ describe('MissionDetailsPage', () => {
   it('adds a photo to a mission whose upload failed at creation', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
     renderPage();
-    expect(screen.getByRole('button', { name: 'הוספת תמונה' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
     chooseFile();
     await waitFor(() => expect(saveButton()).toBeEnabled());
@@ -205,7 +232,7 @@ describe('MissionDetailsPage', () => {
   ])('explains a failed save when %s', async (_name, answer, message) => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve().then(answer));
     renderPage();
-    type('תיאור / לבוש', 'מעיל');
+    type('תיאור ולבוש', 'מעיל');
     fireEvent.click(saveButton());
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
@@ -215,47 +242,58 @@ describe('MissionDetailsPage', () => {
       mission: { ...mission, status: 'ended_stopped', missingPerson: { ...mission.missingPerson, photoUrl } },
     });
     expect(screen.queryByRole('button', { name: 'שמור שינויים' })).not.toBeInTheDocument();
-    for (const name of ['שם / מזהה מסע', 'שם הנעדר', 'גיל', 'תיאור / לבוש', 'מידע רלוונטי']) {
+    expect(screen.queryByRole('button', { name: 'בטל שינויים' })).not.toBeInTheDocument();
+    expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
+    for (const name of ['שם המסע', 'שם הנעדר', 'גיל', 'תיאור ולבוש', 'מידע רלוונטי']) {
       expect(field(name)).toHaveAttribute('readonly');
     }
     expect(screen.getByText('המסע הסתיים. הפרטים לקריאה בלבד.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'החלפת תמונה' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'הוספת תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'החלף תמונה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'הוסף תמונה' })).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('form', { name: 'פרטי מסע ונעדר' })).getByRole('img', { name: 'תמונת הנעדר' }),
     ).toBeInTheDocument();
   });
 
-  it('closes without saving', () => {
+  it('cancels the changes, the chosen photo included, without saving', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
-    const { onClose } = renderPage();
-    type('תיאור / לבוש', 'מעיל חום, כובע');
-    fireEvent.click(screen.getByRole('button', { name: 'בטל' }));
-    expect(onClose).toHaveBeenCalled();
+    renderPage();
+    type('תיאור ולבוש', 'מעיל חום, כובע');
+    type('שם הנעדר', 'נועם');
+    chooseFile();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'הסר' })).toBeInTheDocument());
+    fireEvent.click(cancelButton());
+    expect(field('תיאור ולבוש')).toHaveValue('מעיל חום');
+    expect(field('שם הנעדר')).toHaveValue('נועם אברהם');
+    expect(screen.queryByRole('button', { name: 'הסר' })).not.toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+    expect(screen.queryByText('יש שינויים שלא נשמרו')).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
   describe('notifying the searchers', () => {
-    const notify = () => screen.getByRole('checkbox', { name: 'עדכן את המחפשים' });
+    const notify = () => screen.getByRole('checkbox', { name: 'עדכן את המחפשים בשטח' });
 
-    it('offers it checked by default, with the hint that names it', () => {
+    it('offers it checked by default, a row of its own under the form, saying what saving does', () => {
       renderPage();
       expect(notify()).toBeChecked();
-      expect(
-        screen.getByText('מסתנכרן ל-TRACE Field בשמירה. עם "עדכן את המחפשים" נשלחת התראה למחפשים ורשומה בציר הזמן.'),
-      ).toBeInTheDocument();
+      expect(within(screen.getByRole('group', { name: 'פרטי הנעדר' })).queryByRole('checkbox')).toBeNull();
+      expect(notify()).toHaveAccessibleDescription('לאחר השמירה תישלח התראה לכל המחפשים, והשינוי יירשם בציר הזמן.');
+      expect(screen.getByText('מסונכרן עם TRACE Field בשמירה')).toBeInTheDocument();
     });
 
     it('says what unchecking it does', () => {
       renderPage();
       fireEvent.click(notify());
-      expect(screen.getByText('השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה.')).toBeInTheDocument();
+      expect(notify()).toHaveAccessibleDescription(
+        'השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה ובלי רישום בציר הזמן.',
+      );
     });
 
     it('sends the choice with the save, and stays as the commander left it', async () => {
       const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
       renderPage();
-      type('תיאור / לבוש', 'מעיל חום, כובע');
+      type('תיאור ולבוש', 'מעיל חום, כובע');
       fireEvent.click(notify());
       expect(notify()).not.toBeChecked();
       fireEvent.click(saveButton());
@@ -287,10 +325,10 @@ describe('MissionDetailsPage', () => {
     it('sends the notice again for a change made after the save', async () => {
       const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(mission));
       renderPage();
-      type('תיאור / לבוש', 'מעיל חום, כובע');
+      type('תיאור ולבוש', 'מעיל חום, כובע');
       fireEvent.click(saveButton());
       expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
-      type('תיאור / לבוש', 'מעיל חום, כובע, צעיף');
+      type('תיאור ולבוש', 'מעיל חום, כובע, צעיף');
       fireEvent.click(saveButton());
       await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2));
       expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({ notifySearchers: true });
@@ -304,7 +342,7 @@ describe('MissionDetailsPage', () => {
 
     it('is not offered for an ended mission', () => {
       renderPage({ mission: { ...mission, status: 'ended_stopped' } });
-      expect(screen.queryByRole('checkbox', { name: 'עדכן את המחפשים' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: 'עדכן את המחפשים בשטח' })).not.toBeInTheDocument();
     });
   });
 

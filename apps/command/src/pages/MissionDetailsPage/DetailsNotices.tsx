@@ -9,16 +9,11 @@ interface DetailsNoticesProps {
   saved: boolean;
 }
 
-/** What the footer says about the details: read-only, offline, a failed save or photo, or that it saved. */
+/** Under the head, in view whatever is scrolled: offline, a failed save or photo, or that it saved. */
 export function DetailsNotices({ readOnly, online, saveError, photoFailed, saved }: DetailsNoticesProps) {
   const notices = [
-    readOnly && (
-      <p key="ended" className={styles.meta}>
-        המסע הסתיים. הפרטים לקריאה בלבד.
-      </p>
-    ),
     !readOnly && !online && (
-      <p key="offline" className={styles.meta}>
+      <p key="offline" className={styles.notice}>
         אין חיבור לשרת. אפשר לשמור כשהחיבור יחזור.
       </p>
     ),
@@ -33,10 +28,10 @@ export function DetailsNotices({ readOnly, online, saveError, photoFailed, saved
       </p>
     ),
     saved && (
-      <p key="saved" className={styles.meta} role="status">
+      <p key="saved" className={styles.notice} role="status">
         השינויים נשמרו.
       </p>
     ),
   ].filter(Boolean);
-  return notices.length > 0 ? <div className={styles.footer}>{notices}</div> : null;
+  return notices.length > 0 ? <div className={styles.notices}>{notices}</div> : null;
 }

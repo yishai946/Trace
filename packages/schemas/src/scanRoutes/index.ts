@@ -60,6 +60,16 @@ export const PolygonScanRoutes = z
   })
   .meta({ id: 'PolygonScanRoutes' });
 
+/**
+ * GET .../participation/scan-route: the signed-in searcher's own route in their polygon, or null while they have none
+ * (#688). Searchers never see the others' routes (decision 32).
+ */
+export const OwnScanRoute = z
+  .object({
+    route: z.object({ polygonId: z.uuid(), stale: z.boolean(), route: ScanRoute }).nullable(),
+  })
+  .meta({ id: 'OwnScanRoute' });
+
 export const ScanRoutesParams = z.object({ missionId: z.uuid(), polygonId: z.uuid() });
 
 export type ProposeScanRoutesBody = z.infer<typeof ProposeScanRoutesBody>;
@@ -67,3 +77,4 @@ export type ScanRoute = z.infer<typeof ScanRoute>;
 export type ScanRoutesProposal = z.infer<typeof ScanRoutesProposal>;
 export type SaveScanRoutesBody = z.infer<typeof SaveScanRoutesBody>;
 export type PolygonScanRoutes = z.infer<typeof PolygonScanRoutes>;
+export type OwnScanRoute = z.infer<typeof OwnScanRoute>;

@@ -16,7 +16,7 @@ describe('framePadding', () => {
     const padding = framePadding(true);
     expect(padding.top).toBeGreaterThanOrEqual(size.controlHLg + spacing.space6 * 2);
     expect(padding.bottom).toBeGreaterThanOrEqual(size.controlHLg + spacing.space6 * 2);
-    expect(padding.left).toBe(spacing.space7);
+    expect(padding.left).toBeGreaterThanOrEqual(size.touchTarget + spacing.space6);
     expect(padding.right).toBe(spacing.space7);
   });
 });

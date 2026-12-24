@@ -8,6 +8,7 @@ import { TextField } from '../../components/TextField';
 import type { Place } from '../../map/geocoding';
 import { PlacePicker, type PlaceMode } from '../../map/PlacePicker';
 import { ConfirmEnd } from './ConfirmEnd';
+import { DialogEndButtons } from './DialogEndButtons';
 import { initialForm, toBody, validate, type EndLocatedErrors } from '../endLocatedForm';
 import styles from './MissionControlPanel.module.css';
 
@@ -26,6 +27,8 @@ interface EndLocatedFormProps {
   onEdit: () => void;
   /** No map beside the form: the place is found by search or typed, never clicked. */
   mapless?: boolean;
+  /** The form is inside the ending dialog (mission details): it confirms itself, and this goes back. */
+  onBack?: () => void;
 }
 
 /** "הנעדר אותר": where, when and an optional note; the end is confirmed in a popover first (UC-C16, decision 97). */
@@ -43,6 +46,7 @@ export function EndLocatedForm({
   onEnd,
   onEdit,
   mapless = false,
+  onBack,
 }: EndLocatedFormProps) {
   const [locatedAt, setLocatedAt] = useState(() => initialForm().locatedAt);
   const [note, setNote] = useState('');
@@ -59,6 +63,7 @@ export function EndLocatedForm({
       onSubmit={(e) => {
         e.preventDefault();
         setErrors(found);
+        if (ready && onBack) onEnd(toBody(form));
       }}
     >
       <h3 className={styles.label}>מיקום האיתור</h3>
@@ -105,13 +110,21 @@ export function EndLocatedForm({
         }}
       />
       <p className={styles.hint}>המסע מסתיים כ"הנעדר אותר" ונשמר לקריאה בלבד.</p>
-      {offline && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
+      {offline && !onBack && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
-      {ready ? (
+      {onBack ? (
+        <DialogEndButtons
+          confirmLabel="כן, הנעדר אותר"
+          busy={busy}
+          offline={offline}
+          inField={inField}
+          onBack={onBack}
+        />
+      ) : ready ? (
         <ConfirmEnd
           label="הנעדר אותר…"
           question="לסיים את המסע: הנעדר אותר?"

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Checkbox } from '../../components/Checkbox';
 import styles from './MissionDetailsPage.module.css';
 
@@ -8,17 +9,25 @@ interface NotifyRowProps {
   disabled: boolean;
 }
 
-/** Whether the searchers are told about the save, with what each choice does. */
+/** "עדכן את המחפשים בשטח": a row of its own under the form, with a sentence that says what saving will do. */
 export function NotifyRow({ notify, onChange, disabled }: NotifyRowProps) {
+  const hint = useId();
   return (
     <div className={styles.notify}>
-      <Checkbox isSelected={notify} onChange={onChange} isDisabled={disabled}>
-        עדכן את המחפשים
+      <Checkbox
+        className={styles.notifyCheck}
+        isSelected={notify}
+        onChange={onChange}
+        isDisabled={disabled}
+        aria-describedby={hint}
+      >
+        <span className={styles.notifyTitle}>עדכן את המחפשים בשטח</span>
       </Checkbox>
-      <p className={styles.notifyHint}>
+      <span className={styles.syncBadge}>מסונכרן עם TRACE Field בשמירה</span>
+      <p id={hint} className={styles.notifyHint}>
         {notify
-          ? 'מסתנכרן ל-TRACE Field בשמירה. עם "עדכן את המחפשים" נשלחת התראה למחפשים ורשומה בציר הזמן.'
-          : 'השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה.'}
+          ? 'לאחר השמירה תישלח התראה לכל המחפשים, והשינוי יירשם בציר הזמן.'
+          : 'השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה ובלי רישום בציר הזמן.'}
       </p>
     </div>
   );

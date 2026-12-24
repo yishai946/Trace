@@ -25,29 +25,30 @@ export function AlertBanners() {
     <SafeAreaView edges={['top']} style={[styles.area, { backgroundColor: color.surface }]}>
       <ScrollView persistentScrollbar contentContainerStyle={styles.list}>
         {ordered.map(({ id, kind, title, text, href }) => (
-          <View key={id} style={styles.alert}>
-            <Notice
-              tone="warn"
-              live
-              icon={kind === 'sos' ? 'sos' : kind === 'message' ? 'messages' : 'alert'}
-              lines={kind === 'message' ? 2 : undefined}
-            >
-              {`${title}: ${text}`}
-            </Notice>
-            <View style={styles.actions}>
-              {href ? (
-                <Button
-                  label="פתח"
-                  size="md"
-                  onPress={() => {
-                    dismiss(id);
-                    openScreen(router, href);
-                  }}
-                />
-              ) : null}
-              <Button label="סגור" variant="ghost" onPress={() => dismiss(id)} />
-            </View>
-          </View>
+          <Notice
+            key={id}
+            tone="warn"
+            live
+            icon={kind === 'sos' ? 'sos' : kind === 'message' ? 'messages' : 'alert'}
+            lines={kind === 'message' ? 2 : undefined}
+            actions={
+              <View style={styles.actions}>
+                {href ? (
+                  <Button
+                    label="פתח"
+                    size="md"
+                    onPress={() => {
+                      dismiss(id);
+                      openScreen(router, href);
+                    }}
+                  />
+                ) : null}
+                <Button label="סגור" variant="ghost" onPress={() => dismiss(id)} />
+              </View>
+            }
+          >
+            {`${title}: ${text}`}
+          </Notice>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -58,6 +59,5 @@ const styles = StyleSheet.create({
   // Several alerts scroll inside their share of the screen, so the screen below stays usable.
   area: { maxHeight: '21%' },
   list: { padding: spacing.space6, gap: spacing.space4 },
-  alert: { gap: spacing.space3 },
   actions: { flexDirection: 'row', gap: spacing.space4 },
 });
