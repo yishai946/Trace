@@ -156,6 +156,7 @@ export function MissionWorkspace({
         panel={searcherPanel}
         taken={!!polygon.selected || !!polygon.edit}
         onClose={() => onSelectSearcher(null)}
+        onShow={onPlaceFound}
       />
 
       <WorkspacePanels
