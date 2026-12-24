@@ -1,3 +1,5 @@
+import type { TaskStatus } from '../participation';
+
 /**
  * How long a searcher without a live connection still counts as online after their last update (a GPS point or a
  * battery report). Decision 44 leaves the threshold TBD in the spec; the owner set 2 minutes for the POC (#157).
