@@ -3,8 +3,11 @@ import type { FeatureCollection } from 'geojson';
 import { formatSquareKm } from '../squareKm';
 import type { MapPolygon } from '.';
 
-/** The pixels a polygon needs, in each direction, to hold its name moved off its middle. */
-const NAME_ROOM_PX = 160;
+/**
+ * The pixels a polygon needs, in each direction, to hold its name moved off its middle. A style filter sees whole zooms
+ * only, so a polygon framed to twice this always gets its name.
+ */
+const NAME_ROOM_PX = 120;
 /** The width of the whole world in MapLibre, in pixels at zoom 0. */
 const WORLD_PX = 512;
 

@@ -29,7 +29,7 @@ describe('mission sources', () => {
   it('says from which zoom a polygon has room for a moved name, when crowded names are to be hidden', () => {
     const [polygon] = sampleData.polygons;
     if (!polygon) throw new Error('fixture has a polygon');
-    // 0.01 by 0.01 degrees near latitude 31.8: about 182 px wide at zoom 14, under 160 px at zoom 13.
+    // 0.01 by 0.01 degrees near latitude 31.8: about 233 px wide at zoom 14, under 120 px at zoom 13.
     const square = (side: number): MapPolygon => ({
       ...polygon,
       hideCrowdedName: true,
@@ -50,6 +50,8 @@ describe('mission sources', () => {
       toMissionSources({ ...sampleData, polygons: [p] })[SOURCE.polygonLabels].features[0]?.properties?.nameRoomZoom;
     expect(zoom(square(0.01))).toBe(14);
     expect(zoom(square(0.04))).toBe(12);
+    // Framed on a phone at about zoom 13.8 (257 px wide, seen on the emulator): its name must show there.
+    expect(zoom(square(0.0127))).toBe(13);
     expect(zoom({ ...square(0.01), hideCrowdedName: undefined })).toBeUndefined();
   });
 
