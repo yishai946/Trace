@@ -127,19 +127,21 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(layer('mission-coverage')).toMatchObject({ type: 'fill', minzoom: 16 });
   });
 
-  it('shifts a polygon label only where the data says so', () => {
-    const label = style.layers.find((l) => l.id === 'mission-polygon-label');
-    expect(label?.layout).toMatchObject({
-      'text-offset': [
-        'match',
-        ['get', 'labelShift'],
-        'down',
-        ['literal', [0, 3]],
-        'up',
-        ['literal', [0, -3]],
-        ['literal', [0, 0]],
-      ],
+  it('lets a polygon name move to a free side instead of hiding, keeping the side the data asks for', () => {
+    const layout = (id: string) => style.layers.find((l) => l.id === id)?.layout;
+    expect(layout('mission-polygon-label')).toMatchObject({
+      'text-variable-anchor': ['center', 'bottom', 'top', 'left', 'right'],
+      'text-radial-offset': 2,
     });
+    expect(layout('mission-polygon-label-down')).toMatchObject({
+      'text-variable-anchor': ['top', 'left', 'right', 'bottom'],
+      'text-radial-offset': 3.5,
+    });
+    expect(layout('mission-polygon-label-up')).toMatchObject({
+      'text-variable-anchor': ['bottom', 'left', 'right', 'top'],
+      'text-radial-offset': 3.5,
+    });
+    expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
   });
 
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {

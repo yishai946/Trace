@@ -12,7 +12,6 @@ import { PointMarker } from './PointMarker';
 import { ReportMarker } from './ReportMarker';
 import { framePadding } from './framePadding';
 import { MarkerLabels } from './MarkerLabels';
-import { withFreePolygonLabels } from './MarkerLabels/markerStyle';
 import { missionMarkers } from './missionMarkers';
 import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
@@ -58,10 +57,7 @@ export function MissionMap({
   const map = useRef<MapRef>(null);
   const markers = missionMarkers(area.data, marker);
   const mapStyle = useMemo(
-    () =>
-      provider
-        ? withFreePolygonLabels(withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })))
-        : null,
+    () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
     [themeId, area.data],
   );
 
