@@ -5,7 +5,7 @@ import type { Sos } from '@trace/schemas';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { fixText, isolate, ltr } from '../../i18n/rtl';
-import { formatTime } from '../../mission/missionArea';
+import { formatDateTime, formatTime } from '../../mission/missionArea';
 import { canRetry, CLOSE_REASON } from '../../sos/sendFailure/sendFailureText';
 import type { SosSendFailure } from '../../sos/sendFailure';
 import { useTheme } from '../../theme';
@@ -22,13 +22,19 @@ export interface SosActiveProps {
   onClose: (onFailed: () => void) => void;
 }
 
+/** When the location was taken; with its date when that was not the day of the SOS, so an old one cannot pass for today's. */
+function takenAt(recordedAt: string, activatedAt: string): string {
+  const sameDay = new Date(recordedAt).toDateString() === new Date(activatedAt).toDateString();
+  return sameDay ? formatTime(recordedAt) : formatDateTime(recordedAt);
+}
+
 /** The SOS section's body while the searcher's SOS is active (Fm12 SOS פעיל): what was sent, to whom, and its state. */
 export function SosActive({ sos, closing, closeFailure, onClose }: SosActiveProps) {
   const { color } = useTheme().theme;
   const [confirming, setConfirming] = useState(false);
   const sentTo = sos.polygon ? `נשלח למנהל ולמחפשים בפוליגון ${isolate(sos.polygon.name)}.` : 'נשלח למנהל.';
   const where = sos.location
-    ? `${fixText(formatLatLng(sos.location.position.coordinates), sos.location.accuracy)} · נקלט ב-${ltr(formatTime(sos.location.recordedAt))}`
+    ? `${fixText(formatLatLng(sos.location.position.coordinates), sos.location.accuracy)} · נקלט ב-${ltr(takenAt(sos.location.recordedAt, sos.activatedAt))}`
     : 'לא ידוע';
   return (
     <View style={styles.stack}>
