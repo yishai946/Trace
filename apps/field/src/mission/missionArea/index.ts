@@ -2,6 +2,7 @@ import { boundsOf, type Bounds } from '@trace/geo';
 import { emptyMissionMapData, type MapReport, type MissionMapData } from '@trace/map';
 import type { Mission, MissionPolygon } from '@trace/schemas';
 import type { Feature, Point } from 'geojson';
+import { labelShift } from './labelShift';
 
 export interface MissionArea {
   data: MissionMapData;
@@ -22,18 +23,6 @@ function frame(features: Feature[]): Bounds {
   return west === east && south === north
     ? [west - POINT_MARGIN, south - POINT_MARGIN, east + POINT_MARGIN, north + POINT_MARGIN]
     : [west, south, east, north];
-}
-
-/**
- * Which way the own polygon's name moves off a rally point inside its frame, whose name would cover it when the whole
- * area shows: away from the rally point. Undefined when the rally point is elsewhere.
- */
-function labelShift(geometry: MissionPolygon['geometry'], rally: number[]): 'up' | 'down' | undefined {
-  const [west, south, east, north] = frame([{ type: 'Feature', geometry, properties: {} }]);
-  const [lng, lat] = rally;
-  if (lng === undefined || lat === undefined || lng < west || lng > east || lat < south || lat > north)
-    return undefined;
-  return lat >= (south + north) / 2 ? 'down' : 'up';
 }
 
 /** A moment as the hour on the searcher's phone, e.g. `13:05`. */
@@ -57,8 +46,15 @@ export function toMissionArea(
   mission?: Pick<Mission, 'lkp' | 'rallyPoint'>,
   /** The searcher's own polygon, drawn selected (UC-F05). */
   assignedPolygonId?: string | null,
-  /** The reports to draw: the ones this searcher may see (decision 80). */
-  reports: MapReport[] = [],
+  {
+    reports = [],
+    ownPosition = null,
+  }: {
+    /** The reports to draw: the ones this searcher may see (decision 80). */
+    reports?: MapReport[];
+    /** Where the searcher stands, when the phone knows. */
+    ownPosition?: number[] | null;
+  } = {},
 ): MissionArea {
   const lkp = mission?.lkp ?? null;
   const features: Feature[] = [
@@ -80,7 +76,9 @@ export function toMissionArea(
         selected: p.id === assignedPolygonId,
         mine: p.id === assignedPolygonId,
         labelShift:
-          mission && p.id === assignedPolygonId ? labelShift(p.geometry, mission.rallyPoint.coordinates) : undefined,
+          p.id === assignedPolygonId
+            ? labelShift(p.geometry, mission?.rallyPoint.coordinates ?? null, ownPosition)
+            : undefined,
       })),
       lkp: lkp ? { id: 'lkp', position: lkp.position.coordinates, time: formatTime(lkp.observedAt) } : null,
       reports,

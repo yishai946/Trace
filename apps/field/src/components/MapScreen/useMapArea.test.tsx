@@ -30,6 +30,8 @@ const saved: OwnScanRoute = {
   },
 };
 
+vi.mock('../../location/useOwnPosition', () => ({ useOwnPosition: () => null }));
+
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     {children}
