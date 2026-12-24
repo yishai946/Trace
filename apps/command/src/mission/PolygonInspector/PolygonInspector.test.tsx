@@ -24,7 +24,7 @@ describe('PolygonInspector', () => {
       />,
     );
     expect(screen.getByText('ואדי צפוני', { selector: 'div' })).toBeTruthy();
-    expect(screen.getByText('פעיל, 1 מחפשים')).toBeTruthy();
+    expect(screen.getByText('פעיל, מחפש אחד')).toBeTruthy();
     expect(screen.getByText('04')).toBeTruthy();
     expect(screen.getByText('טרם חושב')).toBeTruthy();
   });

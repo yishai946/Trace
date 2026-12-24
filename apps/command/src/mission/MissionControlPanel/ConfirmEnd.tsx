@@ -44,7 +44,7 @@ export function ConfirmEnd({
               <p className={styles.hint}>
                 המסע יסתיים וישמר לקריאה בלבד.
                 {inField.length > 0 &&
-                  ` אי אפשר לסיים כל עוד יש מחפשים בשטח: ${inField.join(', ')}. האישור יסיים קודם את הפעילות שלהם.`}
+                  ` יש מחפשים בשטח: ${inField.join(', ')}. האישור יסיים קודם את הפעילות שלהם ואחריה את המסע.`}
               </p>
               <span className={styles.actions}>
                 <Button size="sm" onPress={close}>

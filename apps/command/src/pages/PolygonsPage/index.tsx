@@ -4,6 +4,7 @@ import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonCard } from './PolygonCard';
 import { PolygonRow } from './PolygonRow';
 import type { PolygonRowActions } from './RowActions';
+import { countOf } from '../../plural';
 import styles from './PolygonsPage.module.css';
 
 export interface PolygonsPageProps {
@@ -39,7 +40,7 @@ export function PolygonsPage({
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
       <div className={styles.section}>
         <h1 className={styles.title}>אזורי חיפוש</h1>
-        {rows && <span className={styles.meta}>{rows.length} אזורים</span>}
+        {rows && <span className={styles.meta}>{countOf(rows.length, 'אזור אחד', 'אזורים')}</span>}
       </div>
       <div className={styles.body}>
         {actionError && (
