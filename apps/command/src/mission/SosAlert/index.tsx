@@ -9,7 +9,7 @@ export interface SosAlertProps {
   /** The SOS could not be loaded or refreshed: whether one is active is not known (decision 24). */
   failed?: boolean;
   onRetry?: () => void;
-  /** The phone: one line under the top bar. */
+  /** The phone: smaller, under the top bar. */
   compact?: boolean;
 }
 
