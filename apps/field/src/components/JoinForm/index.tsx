@@ -73,6 +73,18 @@ export interface JoinFormProps {
   scanning?: boolean;
 }
 
+/** The code on the screen. A join link opened while the screen is already open fills it too (UC-F02). */
+function useJoinCode() {
+  const linked = useSession((s) => s.pendingJoinCode);
+  const [code, setCode] = useState(linked ?? '');
+  const [seen, setSeen] = useState(linked);
+  if (linked !== seen) {
+    setSeen(linked);
+    if (linked) setCode(linked);
+  }
+  return [code, setCode] as const;
+}
+
 /** What is wrong, in words: the join that failed, else the preview of the code that was entered in full. */
 function shownError(
   join: ReturnType<typeof useJoinMission>,
@@ -89,7 +101,7 @@ function shownError(
  */
 export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFormProps) {
   const { color } = useTheme().theme;
-  const [code, setCode] = useState(() => useSession.getState().pendingJoinCode ?? '');
+  const [code, setCode] = useJoinCode();
   const formatted = toJoinCode(code);
   const complete = isJoinCode(formatted) ? formatted : null;
   const preview = useJoinPreview(complete);
