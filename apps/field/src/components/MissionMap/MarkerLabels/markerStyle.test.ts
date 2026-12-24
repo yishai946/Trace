@@ -51,8 +51,26 @@ describe('the marker labels style', () => {
   });
 
   it('lets a name move to another side of its symbol when its own side is taken', () => {
-    expect(layout('field-marker-label')?.['text-variable-anchor']).toEqual(['top', 'bottom', 'left', 'right']);
-    expect(layout('field-sighting-label')?.['text-variable-anchor']).toEqual(['bottom', 'top', 'left', 'right']);
+    expect(layout('field-marker-label')?.['text-variable-anchor']).toEqual([
+      'top',
+      'bottom',
+      'left',
+      'right',
+      'top-left',
+      'top-right',
+      'bottom-left',
+      'bottom-right',
+    ]);
+    expect(layout('field-sighting-label')?.['text-variable-anchor']).toEqual([
+      'bottom',
+      'top',
+      'left',
+      'right',
+      'top-left',
+      'top-right',
+      'bottom-left',
+      'bottom-right',
+    ]);
   });
 
   it('lets a polygon name move too, keeping the side its own polygon was shifted to', () => {
@@ -66,5 +84,8 @@ describe('the marker labels style', () => {
     expect(layout('mission-polygon-label-down')?.['text-variable-anchor']).toEqual(['top', 'left', 'right', 'bottom']);
     expect(layout('mission-polygon-label-up')?.['text-variable-anchor']).toEqual(['bottom', 'left', 'right', 'top']);
     expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
+    // Far enough to clear the rally flag and the name under it.
+    expect(layout('mission-polygon-label-down')?.['text-radial-offset']).toBeGreaterThanOrEqual(3.5);
+    expect(layout('mission-polygon-label-up')?.['text-radial-offset']).toBeGreaterThanOrEqual(3.5);
   });
 });

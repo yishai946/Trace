@@ -6,7 +6,8 @@ import type { MissionMarker } from '../missionMarkers';
 type MapStyle = ReturnType<typeof buildMapStyle>;
 type Layer = MapStyle['layers'][number];
 type SymbolLayer = Extract<Layer, { type: 'symbol' }>;
-type Anchor = 'center' | 'top' | 'bottom' | 'left' | 'right';
+type Anchor =
+  'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export const MARKER_SOURCE = 'field-markers';
 const POLYGON_LABEL = 'mission-polygon-label';
@@ -17,7 +18,9 @@ const POLYGON_LABEL = 'mission-polygon-label';
 const BASELINE = 7 / 24;
 /** How far a polygon's name moves when its middle is taken, and when `labelShift` asks for a side, in ems. */
 const POLYGON_OFFSET = 2;
-const SHIFT_OFFSET = 1.5;
+const SHIFT_OFFSET = 3.5;
+/** A symbol's name tries these too when its four sides are taken. */
+const CORNERS: Anchor[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
 /** The polygon names, one layer per side `labelShift` asks for, each free to move when its place is taken. */
 function polygonLabels(base: SymbolLayer): Layer[] {
@@ -84,7 +87,7 @@ function nameLayer(
       'text-field': ['get', 'label'],
       'text-font': font,
       'text-size': typography.mapLabel.fontSize,
-      'text-variable-anchor': anchors,
+      'text-variable-anchor': [...anchors, ...CORNERS],
       'text-radial-offset': ['get', 'offset'],
       'text-justify': 'auto',
       'text-padding': 0,
