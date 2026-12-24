@@ -8,7 +8,8 @@ vi.mock('../../../permissions/devicePermissions', () => ({
   readPermissions: async () => ({ location: 'granted', backgroundLocation: 'granted', push: 'granted', camera: 'ask' }),
   requestPermission: async () => {},
 }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('expo-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
 vi.mock('../../../mission/useFinishActivity', () => ({
   useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
 }));
@@ -101,5 +102,17 @@ describe('MapSheet beside the map', () => {
     expect(screen.queryByRole('button', { name: 'הקטן את החלונית' })).not.toBeInTheDocument();
     expect(getComputedStyle(screen.getByTestId('map-sheet-body')).maxHeight).not.toMatch(/px$/);
     expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
+  });
+});
+
+describe("the missing person's details", () => {
+  it('stay in reach outside the scrolling body, also when the sheet is shrunk', () => {
+    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
+    show(false);
+    const details = () => screen.getByRole('button', { name: 'פרטי נעדר מלאים' });
+    expect(screen.getByTestId('map-sheet-body')).not.toContainElement(details());
+    fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
+    fireEvent.click(details());
+    expect(push).toHaveBeenCalledWith('/missing-person', expect.anything());
   });
 });
