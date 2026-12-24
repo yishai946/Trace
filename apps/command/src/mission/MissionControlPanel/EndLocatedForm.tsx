@@ -2,7 +2,6 @@ import { formatLatLng, type LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import type { EndMissionLocatedBody } from '@trace/schemas';
 import { useState } from 'react';
-import { Button } from '../../components/Button';
 import { DateTimeField } from '../../components/DateTimeField';
 import { TextField } from '../../components/TextField';
 import type { Place } from '../../map/geocoding';
@@ -124,19 +123,20 @@ export function EndLocatedForm({
           inField={inField}
           onBack={onBack}
         />
-      ) : ready ? (
+      ) : (
+        // One button whether the form is ready or not: a field that applies on blur must not swap it under the press.
         <ConfirmEnd
           label="הנעדר אותר…"
           question="לסיים את המסע: הנעדר אותר?"
           busy={busy}
           offline={offline}
           inField={inField}
+          canOpen={() => {
+            setErrors(found);
+            return ready;
+          }}
           onConfirm={() => onEnd(toBody(form))}
         />
-      ) : (
-        <Button variant="primary" type="submit" isDisabled={busy || offline}>
-          הנעדר אותר…
-        </Button>
       )}
     </form>
   );

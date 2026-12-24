@@ -72,7 +72,11 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
           items,
           read: notes.read.filter((id) => kept.has(id)),
           resolved: notes.resolved.filter((id) => kept.has(id)),
-          toasted: [...(popupsRef.current ? [notification.id] : []), ...notes.toasted].filter((id) => kept.has(id)),
+          // An SOS already has its blocking window and its alert (UC-C14): a popup would say it a third time.
+          toasted: [
+            ...(popupsRef.current && notification.kind !== 'sos' ? [notification.id] : []),
+            ...notes.toasted,
+          ].filter((id) => kept.has(id)),
         };
       });
     },

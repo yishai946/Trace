@@ -54,7 +54,7 @@ export function ScanRouteDraft({ draft, assigned, busy, onPropose, onSwap, onApp
         })}
       </ol>
       <p id={warningId} className={styles.warning} role="status">
-        {offline.length > 0 && `${offline.map(nameOf).join(', ')} במצב Offline. אי אפשר לשנות את המשימה עד שיחזור.`}
+        {offline.length > 0 && `${offline.map(nameOf).join(', ')} לא מקוון. אי אפשר לשנות את המשימה עד שיחזור.`}
       </p>
       <div className={styles.row}>
         <Button

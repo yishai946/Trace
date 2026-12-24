@@ -35,6 +35,8 @@ export function useComposeMessage({
   // The send error the commander already reacted to by editing; a new attempt shows it again.
   const [dismissedError, setDismissedError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  /** A critical message waits for the commander to confirm it. */
+  const [confirming, setConfirming] = useState(false);
   // Set at once on submit: `sending` only re-renders after a second click could already have passed.
   const inFlight = useRef(false);
 
@@ -62,6 +64,13 @@ export function useComposeMessage({
       return;
     }
     if (!onSend || noRecipients || inFlight.current) return;
+    if (form.urgency === 'critical') setConfirming(true);
+    else send();
+  };
+
+  const send = () => {
+    setConfirming(false);
+    if (!onSend || blocked || inFlight.current) return;
     inFlight.current = true;
     setDismissedError(null);
     onSend(toSendBody(form), (message) => {
@@ -86,6 +95,9 @@ export function useComposeMessage({
     formRef,
     change,
     submit,
+    confirming,
+    send,
+    cancelSend: () => setConfirming(false),
     count,
     noRecipients,
     blocked,

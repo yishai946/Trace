@@ -86,7 +86,7 @@ describe('ScanRoutesPanel', () => {
   it('blocks the approval while an assigned searcher is Offline (decision 86)', () => {
     const offline = assigned.map((p, i) => (i === 1 ? { ...p, offline: true } : p));
     render(<ScanRoutesPanel plan={planOf({ draft })} assigned={offline} canEdit />);
-    expect(screen.getByRole('status').textContent).toContain('Offline');
+    expect(screen.getByRole('status').textContent).toContain('לא מקוון');
     const approve = screen.getByRole('button', { name: 'אשר ושלח' });
     expect(approve.hasAttribute('disabled')).toBe(true);
     expect(approve.getAttribute('aria-describedby')).toBe(screen.getByRole('status').id);

@@ -19,7 +19,7 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
     onEdit: vi.fn(),
     onClose: vi.fn(),
   };
-  const view = render(
+  const panel = (overrides: Partial<Parameters<typeof MissionControlPanel>[0]>) => (
     <MissionControlPanel
       mission={mission}
       provider={{} as MapProvider}
@@ -30,9 +30,15 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
       offline={false}
       {...handlers}
       {...props}
-    />,
+      {...overrides}
+    />
   );
-  return { ...handlers, unmount: view.unmount };
+  const view = render(panel({}));
+  return {
+    ...handlers,
+    unmount: view.unmount,
+    rerender: (next: Partial<Parameters<typeof MissionControlPanel>[0]>) => view.rerender(panel(next)),
+  };
 }
 
 const chooseLocated = () => fireEvent.click(screen.getByRole('radio', { name: 'הנעדר אותר' }));
@@ -70,6 +76,16 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('בחרו את המקום שבו הנעדר אותר.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same button once the form is ready, so the first press is never lost', () => {
+    const view = setup();
+    chooseLocated();
+    const button = screen.getByRole('button', { name: 'הנעדר אותר…' });
+    view.rerender({ point: [35.14, 31.77] });
+    expect(screen.getByRole('button', { name: 'הנעדר אותר…' })).toBe(button);
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: 'אישור סיום המסע' })).toBeInTheDocument();
   });
 
   it('asks for confirmation and ends the mission with the place, the time and the note', () => {

@@ -1,9 +1,11 @@
 import type { LkpDecision, Sighting } from '@trace/schemas';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { isRowClick } from '../../components/rowClick';
 import { timeLabelWithDate } from '../timeLabel';
+import { LastSeenCompare } from './AddSighting/LastSeenCompare';
+import type { LkpSide } from './AddSighting/Side';
 import { CoordinatesButton } from './CoordinatesButton';
 import styles from './LkpPanel.module.css';
 import { sourceLabel } from './lkpText';
@@ -14,19 +16,31 @@ interface SightingItemProps {
   /** The mission accepts LKP changes: a candidate can be made the LKP or rejected from here. */
   writable: boolean;
   disabled: boolean;
+  /** Where the last-seen point is now, to compare before moving it. */
+  current: LkpSide | null;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
   /** Shows the sighting on the map. */
   onShowPoint: (id: string) => void;
 }
 
 /** One sighting on the timeline: its number on the rail, then when, who saw it and where it stands as an LKP. */
-export function SightingItem({ sighting, selected, writable, disabled, onDecide, onShowPoint }: SightingItemProps) {
+export function SightingItem({
+  sighting,
+  selected,
+  writable,
+  disabled,
+  current,
+  onDecide,
+  onShowPoint,
+}: SightingItemProps) {
   const { reportedBy } = sighting;
   const row = useRef<HTMLLIElement>(null);
+  const [confirming, setConfirming] = useState(false);
   // A sighting chosen on the map or in a notification may be below the fold of a short panel.
   useEffect(() => {
     if (selected) row.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
+  const decidable = sighting.lkpCandidate && writable;
   const state = sighting.lkpCandidate ? 'candidate' : (sighting.lkpDecision ?? 'plain');
   return (
     <li ref={row} className={styles.sighting} aria-current={selected ? 'true' : undefined}>
@@ -75,9 +89,9 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide,
           onPress={() => onShowPoint(sighting.id)}
         />
         {sighting.description && <p className={styles.description}>{sighting.description}</p>}
-        {sighting.lkpCandidate && writable && (
+        {decidable && (
           <div className={styles.row}>
-            <Button size="sm" variant="primary" isDisabled={disabled} onPress={() => onDecide(sighting.id, 'accepted')}>
+            <Button size="sm" variant="primary" isDisabled={disabled} onPress={() => setConfirming(true)}>
               הפוך לנראה לאחרונה
             </Button>
             <Button size="sm" isDisabled={disabled} onPress={() => onDecide(sighting.id, 'rejected')}>
@@ -86,6 +100,20 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide,
           </div>
         )}
       </div>
+      {/* Gone once there is nothing to decide, e.g. a newer point arrived while it was open. */}
+      {confirming && decidable && (
+        <LastSeenCompare
+          current={current}
+          next={sighting}
+          busy={disabled}
+          error={null}
+          onAccept={() => {
+            setConfirming(false);
+            onDecide(sighting.id, 'accepted');
+          }}
+          onBack={() => setConfirming(false)}
+        />
+      )}
     </li>
   );
 }

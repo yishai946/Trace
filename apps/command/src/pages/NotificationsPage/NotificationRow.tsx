@@ -15,7 +15,7 @@ export function NotificationRow({
       <button type="button" className={styles.row} data-unread={!n.read || undefined} onClick={() => onOpen(n)}>
         <span className={styles.tags}>
           <span className={styles.tag} data-severity={n.severity}>
-            {n.severity === 'critical' ? 'דחוף' : 'מידע'}
+            {n.severity === 'critical' ? 'קריטי' : 'מידע'}
           </span>
           {n.resolved && <span className={styles.tag}>טופל</span>}
           {!n.read && (

@@ -164,6 +164,8 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
         'text-size': labelSize,
         'text-anchor': 'left',
         'text-offset': [0.8, 0],
+        // In ems: a time with its date stays on one line instead of breaking inside the date.
+        'text-max-width': 30,
       },
       paint: { 'text-color': c.inkMuted, 'text-halo-color': c.mapHalo, 'text-halo-width': 1.5 },
     },

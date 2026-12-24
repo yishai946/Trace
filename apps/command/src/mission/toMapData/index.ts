@@ -3,7 +3,7 @@ import { TRACK_MAX_GAP_SECONDS, type LngLat } from '@trace/geo';
 import { emptyMissionMapData, type MapCoverage, type MapGrid, type MapUnit, type MissionMapData } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { isSearching } from '../participantStatus';
-import { timeLabel } from '../timeLabel';
+import { timeLabel, timeLabelWithDate } from '../timeLabel';
 
 interface MapDataSource {
   mission: Mission;
@@ -81,7 +81,7 @@ export function toMapData({
       ? {
           id: 'lkp',
           position: mission.lkp.position.coordinates,
-          time: timeLabel(mission.lkp.observedAt),
+          time: timeLabelWithDate(mission.lkp.observedAt),
         }
       : null,
     lkpHistory: lkps
@@ -89,7 +89,7 @@ export function toMapData({
       .map((p) => ({
         id: p.id,
         position: p.position.coordinates,
-        time: timeLabel(p.observedAt),
+        time: timeLabelWithDate(p.observedAt),
       })),
     // An accepted sighting is drawn as the LKP or as a past LKP, so it does not also show as a diamond.
     sightings: sightings
