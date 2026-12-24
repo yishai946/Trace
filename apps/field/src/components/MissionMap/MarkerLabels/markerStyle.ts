@@ -3,51 +3,19 @@ import { iconId, mapIcons, type buildMapStyle } from '@trace/map';
 import type { FeatureCollection } from 'geojson';
 import type { MissionMarker } from '../missionMarkers';
 
-type MapStyle = ReturnType<typeof buildMapStyle>;
-type Layer = MapStyle['layers'][number];
+type Layer = ReturnType<typeof buildMapStyle>['layers'][number];
 type SymbolLayer = Extract<Layer, { type: 'symbol' }>;
 type Anchor =
   'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export const MARKER_SOURCE = 'field-markers';
-const POLYGON_LABEL = 'mission-polygon-label';
 /**
  * How far a name stands from its point, in ems. MapLibre pulls a name anchored above or below back by the glyphs'
  * baseline (7 of 24 units), which this gives back so the name clears its symbol.
  */
 const BASELINE = 7 / 24;
-/** How far a polygon's name moves when its middle is taken, and when `labelShift` asks for a side, in ems. */
-const POLYGON_OFFSET = 2;
-const SHIFT_OFFSET = 3.5;
 /** A symbol's name tries these too when its four sides are taken. */
 const CORNERS: Anchor[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
-
-/** The polygon names, one layer per side `labelShift` asks for, each free to move when its place is taken. */
-function polygonLabels(base: SymbolLayer): Layer[] {
-  const sides: [suffix: string, shift: string, offset: number, anchors: Anchor[]][] = [
-    ['', 'none', POLYGON_OFFSET, ['center', 'bottom', 'top', 'left', 'right']],
-    ['-down', 'down', SHIFT_OFFSET, ['top', 'left', 'right', 'bottom']],
-    ['-up', 'up', SHIFT_OFFSET, ['bottom', 'left', 'right', 'top']],
-  ];
-  const layout = { ...base.layout };
-  delete layout['text-offset'];
-  return sides.map(([suffix, shift, offset, anchors]) => ({
-    ...base,
-    id: `${base.id}${suffix}`,
-    filter: ['==', ['get', 'labelShift'], shift],
-    layout: { ...layout, 'text-variable-anchor': anchors, 'text-radial-offset': offset, 'text-justify': 'auto' },
-  }));
-}
-
-/** The style with the polygon names free to move off the markers and their names (#738). */
-export function withFreePolygonLabels(style: MapStyle): MapStyle {
-  return {
-    ...style,
-    layers: style.layers.flatMap((layer) =>
-      layer.id === POLYGON_LABEL && layer.type === 'symbol' ? polygonLabels(layer) : [layer],
-    ),
-  };
-}
 
 /** The markers as map points, each with its name and the room its symbol takes. */
 export function markerFeatures(markers: MissionMarker[], themeId: ThemeId): FeatureCollection {

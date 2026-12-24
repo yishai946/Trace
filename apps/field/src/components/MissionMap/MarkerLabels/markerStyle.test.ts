@@ -2,17 +2,15 @@ import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { spacing, typography } from '@trace/design';
 import { buildMapStyle, emptyMissionMapData, mapIcons, maptilerProvider } from '@trace/map';
 import { describe, expect, it } from 'vitest';
-import { MARKER_SOURCE, markerFeatures, markerLayers, withFreePolygonLabels } from './markerStyle';
+import { MARKER_SOURCE, markerFeatures, markerLayers } from './markerStyle';
 
 const provider = maptilerProvider('test-key');
-const style = withFreePolygonLabels(
-  buildMapStyle({
-    themeId: 'day',
-    provider,
-    terrain: { hillshade: false, contours: false, terrain3d: false },
-    data: emptyMissionMapData,
-  }),
-);
+const style = buildMapStyle({
+  themeId: 'day',
+  provider,
+  terrain: { hillshade: false, contours: false, terrain3d: false },
+  data: emptyMissionMapData,
+});
 const layers = markerLayers('day', provider.fonts.bold);
 const features = markerFeatures(
   [
@@ -71,21 +69,5 @@ describe('the marker labels style', () => {
       'bottom-left',
       'bottom-right',
     ]);
-  });
-
-  it('lets a polygon name move too, keeping the side its own polygon was shifted to', () => {
-    expect(layout('mission-polygon-label')?.['text-variable-anchor']).toEqual([
-      'center',
-      'bottom',
-      'top',
-      'left',
-      'right',
-    ]);
-    expect(layout('mission-polygon-label-down')?.['text-variable-anchor']).toEqual(['top', 'left', 'right', 'bottom']);
-    expect(layout('mission-polygon-label-up')?.['text-variable-anchor']).toEqual(['bottom', 'left', 'right', 'top']);
-    expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
-    // Far enough to clear the rally flag and the name under it.
-    expect(layout('mission-polygon-label-down')?.['text-radial-offset']).toBeGreaterThanOrEqual(3.5);
-    expect(layout('mission-polygon-label-up')?.['text-radial-offset']).toBeGreaterThanOrEqual(3.5);
   });
 });
