@@ -187,7 +187,7 @@ describe('LkpPanel: showing a point on the map', () => {
 
   it('shows the coordinates of every sighting, and shows it on the map when pressed', () => {
     const { onShowPoint } = renderPanel();
-    const second = button('הצג במפה: תצפית 2');
+    const second = button('הצג במפה: תצפית 2, 31.7712, 35.1441');
     expect(second.textContent).toBe('31.7712, 35.1441');
     fireEvent.click(second);
     expect(onShowPoint).toHaveBeenCalledWith(sightingB.id);
@@ -195,7 +195,7 @@ describe('LkpPanel: showing a point on the map', () => {
 
   it('shows the current LKP on the map from its coordinates or from its card', () => {
     const { onShowPoint } = renderPanel();
-    fireEvent.click(button('הצג במפה: נראה לאחרונה נוכחי'));
+    fireEvent.click(screen.getByRole('button', { name: /^הצג במפה: נראה לאחרונה נוכחי/ }));
     fireEvent.click(screen.getByRole('region', { name: 'נראה לאחרונה נוכחי' }));
     expect(onShowPoint.mock.calls).toEqual([['lkp'], ['lkp']]);
   });
@@ -207,6 +207,21 @@ describe('LkpPanel: showing a point on the map', () => {
     expect(onShowPoint).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('מטייל ראה אדם עם כובע אפור'));
     expect(onShowPoint).toHaveBeenCalledWith(sightingA.id);
+  });
+
+  it('does nothing on a click in the history of earlier points', () => {
+    const { onShowPoint } = renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: /היסטוריית נקודות/ }));
+    fireEvent.click(within(screen.getByRole('list', { name: 'היסטוריה' })).getAllByRole('listitem')[0]!);
+    expect(onShowPoint).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the chosen sighting into view', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderPanel({ selectedSightingId: sightingB.id });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 
   it('marks the current LKP card while it is the shown point', () => {

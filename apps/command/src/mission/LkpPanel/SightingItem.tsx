@@ -1,4 +1,5 @@
 import type { LkpDecision, Sighting } from '@trace/schemas';
+import { useEffect, useRef } from 'react';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { isRowClick } from '../../components/rowClick';
@@ -21,9 +22,14 @@ interface SightingItemProps {
 /** One sighting on the timeline: its number on the rail, then when, who saw it and where it stands as an LKP. */
 export function SightingItem({ sighting, selected, writable, disabled, onDecide, onShowPoint }: SightingItemProps) {
   const { reportedBy } = sighting;
+  const row = useRef<HTMLLIElement>(null);
+  // A sighting chosen on the map or in a notification may be below the fold of a short panel.
+  useEffect(() => {
+    if (selected) row.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected]);
   const state = sighting.lkpCandidate ? 'candidate' : (sighting.lkpDecision ?? 'plain');
   return (
-    <li className={styles.sighting} aria-current={selected ? 'true' : undefined}>
+    <li ref={row} className={styles.sighting} aria-current={selected ? 'true' : undefined}>
       <span className={styles.diamond} data-state={state} aria-hidden="true">
         <svg viewBox="0 0 24 24" strokeWidth="1.8" strokeLinejoin="round">
           <path d="M12 2l10 10-10 10L2 12z" />

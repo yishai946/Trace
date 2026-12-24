@@ -88,4 +88,10 @@ describe('SightingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'חזרה לדיווחים' }));
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it('asks to show a sighting on the map', () => {
+    const { onShowPoint } = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^הצג במפה: תצפית 1,/ }));
+    expect(onShowPoint).toHaveBeenCalledWith(sightingA.id);
+  });
 });

@@ -13,7 +13,12 @@ interface CoordinatesButtonProps {
 /** A point's coordinates, which show it on the map: the keyboard way in, beside a click on the row or card. */
 export function CoordinatesButton({ point, what, onPress }: CoordinatesButtonProps) {
   return (
-    <Button size="sm" className={styles.coordinates} aria-label={`הצג במפה: ${what}`} onPress={onPress}>
+    <Button
+      size="sm"
+      className={styles.coordinates}
+      aria-label={`הצג במפה: ${what}, ${coordinates(point)}`}
+      onPress={onPress}
+    >
       <span className={styles.num} dir="ltr">
         {coordinates(point)}
       </span>

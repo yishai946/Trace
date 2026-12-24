@@ -1,12 +1,15 @@
 import type { Mission, Sighting } from '@trace/schemas';
+import { useEffect, useRef } from 'react';
+import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import type { MapFocus, PointTarget } from '../../map/MissionMap';
 import { shownPoint } from './shownPoint';
+import type { SightingRequest } from './useSightingRequest';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
 interface SlotSelectionInput {
-  polygon: ReturnType<typeof usePolygonEdit>;
-  sighting: ReturnType<typeof useSightingPanel>;
+  polygon: Pick<ReturnType<typeof usePolygonEdit>, 'select'>;
+  sighting: Pick<ReturnType<typeof useSightingPanel>, 'show' | 'hide' | 'pin' | 'adding' | 'startAdd' | 'cancelAdd'>;
   onOpenReport: (id: string) => void;
   onSelectSearcher: (id: string | null) => void;
   sightings: Sighting[] | undefined;
@@ -22,6 +25,7 @@ interface SlotSelectionInput {
  */
 export function useSlotSelection(input: SlotSelectionInput) {
   const { polygon, sighting, onOpenReport, onSelectSearcher, sightings, mission, onPlaceFound } = input;
+  const phone = usePhoneLayout();
   const selectPolygon = (polygonId: string | null) => {
     polygon.select(polygonId);
     onSelectSearcher(null);
@@ -49,13 +53,32 @@ export function useSlotSelection(input: SlotSelectionInput) {
       sighting.hide();
       return onSelectSearcher(target.id);
     }
-    openLkpPanel(target.kind === 'sighting' ? target.id : null);
+    openLkpPanel(target.kind === 'sighting' ? target.id : target.id === 'lkp' ? 'lkp' : null);
   };
-  /** A sighting or the current LKP chosen in a list or a notification: the panel marks it and the map moves to it. */
-  const showPoint = (id: string) => {
-    openLkpPanel(id);
+  /** A point asked for before its sighting loaded: the map moves once it does. */
+  const awaited = useRef<string | null>(null);
+  const moveTo = (id: string) => {
     const center = shownPoint(id, sightings, mission.lkp);
+    awaited.current = center ? null : id;
     if (center) onPlaceFound({ center });
   };
-  return { selectPolygon, toggleAddSighting, startAddSighting, selectPoint, showPoint };
+  useEffect(() => {
+    if (awaited.current) moveTo(awaited.current);
+  });
+  /** A point picked in a list: the map moves to it and rings it. The phone's panel would cover it, so it closes. */
+  const showPoint = (id: string) => {
+    if (phone) {
+      polygon.select(null);
+      onSelectSearcher(null);
+      sighting.pin(id);
+    } else openLkpPanel(id);
+    moveTo(id);
+  };
+  /** A request from outside the map: a list pick, or a notification, which opens the panel on the phone too. */
+  const reveal = ({ id, fromList }: SightingRequest) => {
+    if (fromList) return showPoint(id);
+    openLkpPanel(id);
+    moveTo(id);
+  };
+  return { selectPolygon, toggleAddSighting, startAddSighting, selectPoint, showPoint, reveal };
 }

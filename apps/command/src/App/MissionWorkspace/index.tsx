@@ -11,7 +11,7 @@ import { useSlotSelection } from './useSlotSelection';
 import { addActions } from './addActions';
 import { useEndLocated } from './useEndLocated';
 import { useAddSightingRequest } from './useAddSightingRequest';
-import { useSightingRequest } from './useSightingRequest';
+import { useSightingRequest, type SightingRequest } from './useSightingRequest';
 import { useMapClick } from './useMapClick';
 import { useScanRoutePlan } from './useScanRoutePlan';
 import { useSearcherPanel } from './useSearcherPanel';
@@ -61,7 +61,7 @@ interface MissionWorkspaceProps {
   addSightingRequested: boolean;
   onAddSightingHandled: () => void;
   /** A notification or an arrival asked to open this sighting: the panel shows it once, and the request is cleared. */
-  sightingRequestId: string | null;
+  sightingRequest: SightingRequest | null;
   onSightingRequestHandled: () => void;
 }
 
@@ -92,7 +92,7 @@ export function MissionWorkspace({
   onPlaceFound,
   addSightingRequested,
   onAddSightingHandled,
-  sightingRequestId,
+  sightingRequest,
   onSightingRequestHandled,
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
@@ -119,7 +119,7 @@ export function MissionWorkspace({
     focusSearcherId: searcherPanel.searcher?.id ?? null,
     scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
-    shownPointId: sighting.open ? sighting.selectedId : null,
+    shownPointId: sighting.shownId,
   });
 
   const slot = useSlotSelection({
@@ -135,7 +135,7 @@ export function MissionWorkspace({
   const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
   const add = addActions({ access, startAddSighting: slot.startAddSighting });
   useAddSightingRequest({ requested: addSightingRequested, start: add.onSighting, onHandled: onAddSightingHandled });
-  useSightingRequest({ id: sightingRequestId, show: slot.showPoint, onHandled: onSightingRequestHandled });
+  useSightingRequest({ request: sightingRequest, show: slot.reveal, onHandled: onSightingRequestHandled });
 
   return (
     <>

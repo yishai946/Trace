@@ -18,6 +18,8 @@ interface CurrentLkpProps {
   onShowPoint: (id: 'lkp') => void;
 }
 
+const inHistory = (target: EventTarget) => target instanceof Element && target.closest('ul') !== null;
+
 /** The current LKP pinned at the top of the panel, with the points before it folded under it. */
 export function CurrentLkp({ mission, lkps, selected, onShowPoint }: CurrentLkpProps) {
   const [open, setOpen] = useState(false);
@@ -26,12 +28,13 @@ export function CurrentLkp({ mission, lkps, selected, onShowPoint }: CurrentLkpP
   const point = current ?? mission.lkp;
   return (
     <div className={styles.section}>
-      {/* A click on the card is the pointer shortcut for the coordinates button inside it. */}
+      {/* A click on the card is the pointer shortcut for its coordinates button. The history under it is not the
+          current point, so a click there does nothing. */}
       <section
         className={styles.pinned}
         aria-label="נראה לאחרונה נוכחי"
         aria-current={selected ? 'true' : undefined}
-        onClick={(event) => isRowClick(event) && onShowPoint('lkp')}
+        onClick={(event) => isRowClick(event) && !inHistory(event.target) && onShowPoint('lkp')}
       >
         <div className={styles.titleRow}>
           <h2 className={styles.title}>נראה לאחרונה נוכחי</h2>

@@ -32,7 +32,7 @@ export function SightingsSlot({ mission, data, nav, actions, phone }: SightingsS
       canAdd={actions.canAdd}
       onAdd={nav.openAddSighting}
       onDecide={actions.onDecide}
-      onShowPoint={nav.openSighting}
+      onShowPoint={nav.showOnMap}
       phone={phone}
       busy={actions.busy}
       error={actions.error}
