@@ -18,7 +18,7 @@ export function scanRoutesError(error: unknown): string {
     const names = parsed.success
       ? parsed.data.searchers.map((s) => `${formatCallsign(s.callsign)} ${s.name}`).join(', ')
       : '';
-    return `${names || 'מחפש'} במצב Offline. אי אפשר לשנות את המשימה עד שיחזור.`;
+    return `${names || 'מחפש'} לא מקוון. אי אפשר לשנות את המשימה עד שיחזור.`;
   }
   return (error instanceof ApiRequestError && MESSAGES[error.code]) || 'הפעולה נכשלה. נסו שוב.';
 }

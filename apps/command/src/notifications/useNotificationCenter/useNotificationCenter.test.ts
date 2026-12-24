@@ -32,13 +32,14 @@ describe('useNotificationCenter', () => {
     expect(result.current.popups).toEqual([]);
   });
 
-  it('lists notifications newest first, counts the unread and raises a popup for each', () => {
+  it('lists notifications newest first, counts the unread and raises no popup for an SOS', () => {
     const { result } = setup();
     act(() => result.current.onEvent(sos));
     act(() => result.current.onEvent(located));
     expect(result.current.notifications.map((n) => n.kind)).toEqual(['located', 'sos']);
     expect(result.current.unreadCount).toBe(2);
-    expect(result.current.popups.map((n) => n.kind)).toEqual(['located', 'sos']);
+    // The SOS has its blocking window and its alert (UC-C14): a popup would say it a third time.
+    expect(result.current.popups.map((n) => n.kind)).toEqual(['located']);
   });
 
   it('ignores an event it already has, so a repeat or a reconnect adds nothing', () => {

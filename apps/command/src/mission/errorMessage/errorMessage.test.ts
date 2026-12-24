@@ -9,11 +9,11 @@ describe('errorMessage', () => {
     };
     const error = new ApiRequestError(409, 'SEARCHER_OFFLINE', 'blocked', details);
     expect(errorMessage(error)).toContain('דנה (4)');
-    expect(errorMessage(error)).toContain('Offline');
+    expect(errorMessage(error)).toContain('לא מקוון');
   });
 
   it('falls back to a generic block message without details', () => {
-    expect(errorMessage(new ApiRequestError(409, 'SEARCHER_OFFLINE', 'blocked'))).toContain('Offline');
+    expect(errorMessage(new ApiRequestError(409, 'SEARCHER_OFFLINE', 'blocked'))).toContain('לא מקוון');
   });
 
   it('keeps the generic message for other errors', () => {

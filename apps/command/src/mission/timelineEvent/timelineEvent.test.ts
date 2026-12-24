@@ -61,6 +61,12 @@ describe('describeEvent', () => {
     expect(text(updated)).toBe(
       `נראה לאחרונה עודכן ל-${formatEventTime('2026-10-03T12:00:00.000Z', false)}, קודם ${formatEventTime('2026-10-03T10:00:00.000Z', false)}`,
     );
+
+    const older = withDetails(eventSamples['lkp.changed'], {
+      observedAt: '2026-10-03T12:00:00.000Z',
+      previousObservedAt: '2026-10-01T10:00:00.000Z',
+    });
+    expect(text(older)).toContain('01/10/2026');
   });
 
   it('counts the searchers left outside a changed boundary', () => {
@@ -113,7 +119,7 @@ describe('describeEvent', () => {
         actor: { kind: 'commander', userId: eventSamples['mission.created'].id, name: 'מנהל' },
       }),
     ).toBe('מנהל הוסיף תצפית (עד ראייה)');
-    expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% Coverage');
+    expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% כיסוי');
     expect(text(eventSamples['contact.lost'])).toBe('אבד קשר עם [7] אלון שגיא');
     expect(text(eventSamples['contact.restored'])).toBe('הקשר עם [7] אלון שגיא חזר');
     expect(text(eventSamples['gps.lost_escalated'])).toBe('אין GPS אצל [7] אלון שגיא מ-16:50');
