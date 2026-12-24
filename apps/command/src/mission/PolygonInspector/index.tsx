@@ -4,11 +4,10 @@ import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
+import { hasOpenTask } from '../polygonRoster';
 import styles from './PolygonInspector.module.css';
 import { NameField } from './NameField';
 import { PolygonActions } from './PolygonActions';
-
-const hasOpenTask = (p: Participant) => p.taskStatus !== null && p.taskStatus !== 'finished';
 
 interface PolygonInspectorProps {
   polygon: MissionPolygon;

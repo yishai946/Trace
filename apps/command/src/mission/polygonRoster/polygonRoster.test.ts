@@ -14,6 +14,12 @@ describe('polygonRoster', () => {
     expect(row?.searching.map((p) => p.callsign)).toEqual([4]);
   });
 
+  it('counts the open search tasks, which marking the polygon Completed ends', () => {
+    const paused = { ...michal, status: 'assigned' as const, polygonId: polygonA.id, taskStatus: 'paused' as const };
+    expect(polygonRoster([polygonA], [dana, paused])[0]?.openTasks).toBe(2);
+    expect(polygonRoster([polygonA], [{ ...dana, taskStatus: 'finished' }])[0]?.openTasks).toBe(0);
+  });
+
   it('shows an Active polygon nobody is assigned to as unassigned, and keeps Completed', () => {
     const rows = polygonRoster(
       [polygonA, { ...polygonB, status: 'completed' }],

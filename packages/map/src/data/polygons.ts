@@ -20,7 +20,7 @@ export function polygonFeatures(polygons: readonly MapPolygon[]): FeatureCollect
         status: p.status,
         selected: p.selected ?? false,
         labelShift: p.labelShift ?? 'none',
-        emphasis: p.mine ? 'mine' : anyMine ? 'other' : 'none',
+        emphasis: p.mine ? 'mine' : anyMine || p.mine === false ? 'other' : 'none',
         area: formatSquareKm(areaSquareMeters(p.geometry)),
         label: [
           p.mine ? `${p.name} · שלי` : p.name,

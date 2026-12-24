@@ -44,6 +44,38 @@ function polygonLabelLayer(c: ThemeColors, boldFont: string[]): LayerSpecificati
   };
 }
 
+/**
+ * A polygon's background, by status. In Field the viewer's own polygon stands out, and one they are not assigned to
+ * gets a neutral background instead of a status color.
+ */
+function polygonFillLayer(c: ThemeColors): LayerSpecification {
+  const status: ExpressionSpecification = ['get', 'status'];
+  const emphasis: ExpressionSpecification = ['get', 'emphasis'];
+  return {
+    id: 'mission-polygon-fill',
+    type: 'fill',
+    source: SOURCE.polygons,
+    paint: {
+      'fill-color': [
+        'match',
+        emphasis,
+        'other',
+        c.inkMuted,
+        ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
+      ],
+      'fill-opacity': [
+        'match',
+        emphasis,
+        'mine',
+        0.28,
+        'other',
+        0.2,
+        ['match', status, 'active', 0.18, 'completed', 0.12, 0],
+      ],
+    },
+  };
+}
+
 /** Polygons, their covered cells and grid, and the LKP history. */
 export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
@@ -59,24 +91,7 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
     c.danger,
   ];
   return [
-    {
-      id: 'mission-polygon-fill',
-      type: 'fill',
-      source: SOURCE.polygons,
-      paint: {
-        'fill-color': ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
-        // The viewer's own polygon stands out, and the others step back.
-        'fill-opacity': [
-          'match',
-          emphasis,
-          'mine',
-          0.28,
-          'other',
-          0.05,
-          ['match', status, 'active', 0.18, 'completed', 0.12, 0],
-        ],
-      },
-    },
+    polygonFillLayer(c),
     {
       id: 'mission-coverage-coarse',
       type: 'fill',
