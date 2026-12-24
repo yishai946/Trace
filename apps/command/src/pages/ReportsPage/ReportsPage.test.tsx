@@ -76,6 +76,13 @@ describe('ReportsPage', () => {
     expect(within(tabs).getByRole('tab', { name: 'טופל 1' })).toBeTruthy();
   });
 
+  it('RP1b: marks the row while a report is open, so a narrow window can give the map up', () => {
+    const { container } = renderPage();
+    expect(container.querySelector('[data-inspecting]')).not.toBeNull();
+    fireEvent.click(within(inspector()).getByRole('button', { name: /סגור/ }));
+    expect(container.querySelector('[data-inspecting]')).toBeNull();
+  });
+
   it('RP2: filters by status and by category, and says when nothing matches', () => {
     renderPage();
     fireEvent.click(screen.getByRole('tab', { name: 'חדש 2' }));

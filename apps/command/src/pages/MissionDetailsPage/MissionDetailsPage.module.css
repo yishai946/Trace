@@ -450,7 +450,7 @@
   margin: 0;
 }
 
-/* A narrow window: the side panel goes under the details and the page scrolls, so nothing is hidden. */
+/* A narrow window: the side panel goes above the details and the page scrolls, so nothing is hidden. */
 @media (width <= 1100px) {
   .details {
     flex-direction: column;
@@ -465,8 +465,10 @@
     overflow-y: visible;
   }
 
+  /* The mission control (pause, end) comes first: under the fold it would be hidden when it matters most. */
   .side {
     flex: none;
+    order: -1;
     flex-direction: row;
     flex-wrap: wrap;
     width: auto;

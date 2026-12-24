@@ -93,7 +93,7 @@ export function ReportsPage({
   return (
     <div className={styles.page}>
       <CriticalReportAlert reports={all} onOpen={select} onFinish={onOpenControl} />
-      <div className={styles.row}>
+      <div className={styles.row} data-inspecting={shown ? true : undefined}>
         <ReportList
           reports={reports}
           loadFailed={loadFailed}
