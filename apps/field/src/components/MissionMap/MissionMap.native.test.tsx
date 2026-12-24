@@ -13,6 +13,8 @@ vi.mock('./useCenterOnMe', () => ({
   useCenterOnMe: () => ({ locateError: null, locating: false, showsUser: false, centerOnMe: vi.fn() }),
 }));
 
+vi.mock('./UserDot', () => ({ UserDot: () => null }));
+
 vi.mock('../../map/provider', async () => {
   const { maptilerProvider, reliefTerrain } = await import('@trace/map');
   function FakeMap({ children }: { children: ReactNode }) {
