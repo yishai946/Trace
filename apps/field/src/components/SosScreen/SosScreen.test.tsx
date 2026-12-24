@@ -13,8 +13,8 @@ import { TestProviders } from '../../test/providers';
 
 const network = vi.hoisted(() => ({ state: { isConnected: true, isInternetReachable: true } }));
 vi.mock('expo-network', () => ({ getNetworkStateAsync: vi.fn(async () => network.state) }));
-vi.mock('../../location/useCurrentFix', () => ({
-  useCurrentFix: () => ({ state: 'ready', fix: { position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 } }),
+vi.mock('../../location/useLiveFix', () => ({
+  useLiveFix: () => ({ position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 }),
 }));
 
 const json = (body: unknown, status = 200) =>

@@ -14,12 +14,12 @@ import { TestProviders } from '../test/providers';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('../tracking', () => ({ syncOutbox: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('expo-router', () => ({ useRouter: () => router }));
+vi.mock('expo-router', () => ({ useRouter: () => router, useIsFocused: () => true }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   getForegroundPermissionsAsync: vi.fn().mockResolvedValue({ granted: false }),
   requestForegroundPermissionsAsync: vi.fn(),
-  getCurrentPositionAsync: vi.fn(),
+  watchPositionAsync: vi.fn(),
 }));
 const mapProps = vi.hoisted(() => ({
   last: null as null | { area: MissionArea; onPressReport?: (id: string) => void },
@@ -326,10 +326,10 @@ describe('the reports screen (Fm10)', () => {
   it('shows the distance from me when the phone gave a position', async () => {
     const location = await import('expo-location');
     vi.mocked(location.getForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
-    vi.mocked(location.getCurrentPositionAsync).mockResolvedValue({
-      coords: { latitude: 31.7411, longitude: 35.0152, accuracy: 5 },
-      timestamp: 1,
-    } as never);
+    vi.mocked(location.watchPositionAsync).mockImplementation(async (_options, listener) => {
+      listener({ coords: { latitude: 31.7411, longitude: 35.0152, accuracy: 5 }, timestamp: 1 } as never);
+      return { remove: () => undefined };
+    });
     server.reports = [makeReport()];
     show();
     expect(await screen.findByText('· 110 מ׳ ממני')).toBeInTheDocument();

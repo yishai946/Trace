@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useCurrentFix } from '../../location/useCurrentFix';
+import { useLiveFix } from '../../location/useLiveFix';
 import { missionKeys, useMission, useMissionPolygons } from '../../mission/queries';
 import { filterItems, toReportItems, type ReportFilter } from '../../reports/reportItems';
 import { useMissionReports } from '../../reports/useMissionReports';
@@ -39,7 +39,7 @@ export function useReportsScreen() {
   const mission = useMission();
   const pending = usePendingReports(missionId);
   // Distances are a hint: the screen never asks for the location permission itself.
-  const fix = useCurrentFix({ prompt: false });
+  const fix = useLiveFix();
   const [view, setView] = useState<ReportsView>('list');
   const [chosenFilter, setFilter] = useState<ReportFilter>('polygon');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function useReportsScreen() {
   const assigned = participation?.status === 'assigned' ? participation : null;
   // Without a polygon there is no "my polygon": only the searcher's own reports remain.
   const filter: ReportFilter = assigned ? chosenFilter : 'mine';
-  const from = assigned && fix.state === 'ready' && fix.fix ? fix.fix.position : null;
+  const from = assigned && fix ? fix.position : null;
   const polygonList = polygons.data;
   const items = useMemo(
     () =>
