@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapWarning } from '.';
+import { mapWarning, OFF_ROUTE } from '.';
 
 describe('mapWarning', () => {
   it('has none when nothing is wrong', () => {
@@ -80,5 +80,14 @@ describe('mapWarning', () => {
     expect(mapWarning({ ...base, notUpToDate: true })?.text).toContain('אין חיבור');
     expect(mapWarning({ ...base, gpsLost: true })?.text).toContain('ה-GPS לא זמין');
     expect(mapWarning({ ...base, offline: false })).toBeNull();
+  });
+
+  it('reminds a searcher who left their scan route, after the battery and before no connection (#606)', () => {
+    const base = { gpsLost: false, locatedWaiting: false };
+    expect(mapWarning({ ...base, offRoute: true, offline: true })).toMatchObject({
+      text: OFF_ROUTE,
+      dismissible: true,
+    });
+    expect(mapWarning({ ...base, offRoute: true, batteryLevel: 5 })?.text).toMatch(/הסוללה נמוכה/);
   });
 });

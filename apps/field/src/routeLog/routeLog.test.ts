@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { appendRoute, clearRoutes, ROUTE_KEEP_MILLISECONDS, routeForSos, thin } from '.';
+import { appendRoute, clearRoutes, ROUTE_KEEP_MILLISECONDS, routeForSos, thin, walkedPoints } from '.';
 
 const mission = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -20,6 +20,14 @@ describe('route log', () => {
     expect(route.map((p) => p.recordedAt)).toEqual([iso(0), iso(10), iso(20)]);
     expect(route[1]?.position[1]).toBe(31.78);
     expect(await routeForSos(other)).toHaveLength(1);
+  });
+
+  it('gives where the searcher walked, oldest first, without coarse fixes (#606)', async () => {
+    await appendRoute(mission, [fix(10, 1), fix(0, 0), fix(30, 3, 80)]);
+    expect(await walkedPoints(mission)).toEqual([
+      [35.13, 31.78],
+      [35.13 + 0.0001, 31.78],
+    ]);
   });
 
   it('forgets every route when cleared', async () => {

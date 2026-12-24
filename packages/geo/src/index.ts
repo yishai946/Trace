@@ -7,3 +7,4 @@ export * from './trackFilter';
 export * from './terrain';
 export * from './types';
 export * from './scanRoutes';
+export * from './routeProgress';

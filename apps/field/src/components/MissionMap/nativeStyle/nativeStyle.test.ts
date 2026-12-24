@@ -36,6 +36,7 @@ describe('withoutMarkerLayers', () => {
         'mission-scan-route',
         'mission-scan-route-draft',
         'mission-scan-route-label',
+        'mission-scan-route-walked',
       ]),
     );
   });

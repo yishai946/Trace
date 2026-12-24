@@ -10,6 +10,7 @@ import { openScreen } from '../../../navigation/navigate';
 import { routes } from '../../../navigation/routes';
 import { useSession } from '../../../state/session';
 import { useTheme } from '../../../theme';
+import { useRouteReminder } from '../../../tracking/routeDeviation';
 import { Button } from '../../Button';
 
 interface MapBannerProps {
@@ -39,6 +40,10 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
   const offline = useConnectivity((s) => s.online === false);
   // Only while tracking: after the activity ends the last reading says nothing.
   const batteryLevel = useSession((s) => (s.tracking ? s.batteryLevel : null));
+  // Only while Searching: a pause or a move ends the walk along the route.
+  const searching = useSession((s) => s.participation?.taskStatus === 'searching');
+  const offRoute = useRouteReminder((s) => s.reminder === 'showing') && searching;
+  const dismissReminder = useRouteReminder((s) => s.dismiss);
   const kind = mapStatus({
     apiConfigured: !!apiBaseUrl,
     signedIn,
@@ -77,8 +82,11 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
       missionLocated,
       missionStopped,
       missionPaused,
+      offRoute,
     });
   if (!banner) return null;
+  const dismissible = 'dismissible' in banner && !!banner.dismissible;
+  const action = dismissible ? <Button label="הבנתי" onPress={dismissReminder} /> : banner.action;
   return (
     // The map screen already starts under the status bar, so the banner adds no inset of its own.
     <View style={styles.top} pointerEvents="box-none">
@@ -88,14 +96,14 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
           styles.banner,
           {
             backgroundColor: color.surface,
-            // Leaving the polygon (UC-S04), a lost GPS (decision 42), a low battery, no connection and an unsent "הנעדר אותר" report are warnings; the other notices are neutral.
-            borderColor: status ? color.border : color.warning,
+            // Leaving the polygon (UC-S04), a lost GPS (decision 42), a low battery, no connection and an unsent "הנעדר אותר" report are warnings; the other notices, and the gentle reminder to keep to the scan route (#606), are neutral.
+            borderColor: status || dismissible ? color.border : color.warning,
             boxShadow: theme.shadow.shadowPanel,
           },
         ]}
       >
         <Text style={[typography.body, styles.bannerText, { color: color.ink }]}>{banner.text}</Text>
-        {banner.action}
+        {action}
       </View>
     </View>
   );

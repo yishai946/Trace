@@ -1,12 +1,13 @@
+import { routeProgress, type LngLat } from '@trace/geo';
 import type { MapScanRoute } from '@trace/map';
 import { OwnScanRoute, type MissionEvent } from '@trace/schemas';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { apiBaseUrl, apiRequest } from '../api';
-import { useSavedScanRoute } from '../offline/savedPackage';
-import { saveScanRoute } from '../offline/store';
-import { withSaved } from '../offline/withSaved';
-import { useSession } from '../state/session';
+import { apiBaseUrl, apiRequest } from '../../api';
+import { useSavedScanRoute } from '../../offline/savedPackage';
+import { saveScanRoute } from '../../offline/store';
+import { withSaved } from '../../offline/withSaved';
+import { useSession } from '../../state/session';
 
 export const ownScanRouteKey = (missionId: string) => ['missions', missionId, 'scan-route'] as const;
 
@@ -71,21 +72,27 @@ export function applyScanRouteEvent(queryClient: QueryClient, event: MissionEven
 }
 
 /**
- * The route to draw: only in the polygon the searcher is assigned to now, with their callsign along it. A route the
- * commander's change made stale is drawn dashed until a new one is approved.
+ * How near a fix must pass a point of the route for that point to count as walked, meters (#606). Not in the spec:
+ * under half the narrowest stripe spacing that a land cover gets (15 m, #604), so a step toward the next stripe does
+ * not mark it as walked.
+ */
+export const WALKED_RADIUS_METERS = 7;
+
+/**
+ * The route to draw: only in the polygon the searcher is assigned to now, with their callsign along it. The part
+ * already walked is drawn apart (#606). A route the commander's change made stale is drawn dashed until a new one is
+ * approved.
  */
 export function toMapScanRoutes(
   own: OwnScanRoute | undefined,
   assigned: { polygonId: string | null; callsign: number } | null,
+  walked: readonly LngLat[] = [],
 ): MapScanRoute[] {
   const route = own?.route;
   if (!route || !assigned || route.polygonId !== assigned.polygonId) return [];
-  return [
-    {
-      participantId: route.route.participantId,
-      callsign: assigned.callsign,
-      lines: route.route.route.coordinates,
-      draft: route.stale,
-    },
-  ];
+  const { participantId } = route.route;
+  const { done, remaining } = routeProgress(route.route.route.coordinates, walked, WALKED_RADIUS_METERS);
+  const part = (lines: LngLat[][], isWalked: boolean): MapScanRoute[] =>
+    lines.length ? [{ participantId, callsign: assigned.callsign, lines, draft: route.stale, walked: isWalked }] : [];
+  return [...part(done, true), ...part(remaining, false)];
 }

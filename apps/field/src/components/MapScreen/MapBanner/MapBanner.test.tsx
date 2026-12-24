@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapBanner } from '.';
 import { useConnectivity } from '../../../connectivity';
 import { useSession } from '../../../state/session';
 import { TestProviders } from '../../../test/providers';
+import { useRouteReminder } from '../../../tracking/routeDeviation';
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -40,5 +41,26 @@ describe('MapBanner', () => {
     useConnectivity.setState({ online: null });
     show();
     expect(screen.queryByText(/אין חיבור/)).not.toBeInTheDocument();
+  });
+
+  it('reminds a searcher who left their scan route once, until they dismiss it (#606)', () => {
+    useSession.setState({
+      participation: { id: 'p', callsign: 7, status: 'assigned', polygonId: 'a', taskStatus: 'searching' },
+    });
+    useRouteReminder.setState({ reminder: 'showing' });
+    show();
+    expect(screen.getByText(/התרחקתם מהמסלול שלכם/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('הבנתי'));
+    expect(useRouteReminder.getState().reminder).toBe('dismissed');
+    expect(screen.queryByText(/התרחקתם מהמסלול שלכם/)).not.toBeInTheDocument();
+  });
+
+  it('does not remind a searcher who paused their search', () => {
+    useSession.setState({
+      participation: { id: 'p', callsign: 7, status: 'assigned', polygonId: 'a', taskStatus: 'paused' },
+    });
+    useRouteReminder.setState({ reminder: 'showing' });
+    show();
+    expect(screen.queryByText(/התרחקתם מהמסלול שלכם/)).not.toBeInTheDocument();
   });
 });
