@@ -11,6 +11,8 @@
 
 .startColumn {
   flex: 0 0 auto;
+  /* A long mission name must not widen the column past the panels: the part of it beside them is the map. */
+  max-inline-size: var(--panel-end-w);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -31,6 +33,11 @@
 
 .start > .startColumn {
   max-height: 100%;
+  /* Only the navigation and the alerts take clicks; the empty part of the column is the map. */
+  pointer-events: none;
+}
+
+.start > .startColumn > * {
   pointer-events: auto;
 }
 

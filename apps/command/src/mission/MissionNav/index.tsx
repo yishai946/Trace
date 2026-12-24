@@ -84,7 +84,11 @@ export function MissionNav({
   return (
     <nav aria-label="ניווט מסע" className={styles.nav} data-collapsed={collapsed || undefined}>
       <div className={styles.head}>
-        {!collapsed && <div className={styles.label}>{missionName}</div>}
+        {!collapsed && (
+          <div className={styles.label} title={missionName}>
+            {missionName}
+          </div>
+        )}
         {onToggleCollapsed && (
           <Button
             className={styles.toggle}
