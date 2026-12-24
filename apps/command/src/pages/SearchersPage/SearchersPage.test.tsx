@@ -216,6 +216,25 @@ describe('assigning from the pool (UC-C09)', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['פוליגון B']);
   });
 
+  it('does not move an assigned searcher who is offline, and says why (decision 86)', () => {
+    const offline = { ...dana, offline: true };
+    render(
+      <SearchersPage {...props({ participants: [offline], polygons: [polygonA, polygonB], onAssign: vi.fn() })} />,
+    );
+
+    const move = screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` });
+    expect(move).toBeDisabled();
+    expect(screen.getByText('אפשר להעביר כשיתחבר')).toBeTruthy();
+  });
+
+  it('still gives a waiting searcher who is offline a first polygon', () => {
+    const offline = { ...michal, offline: true };
+    render(<SearchersPage {...props({ participants: [offline], onAssign: vi.fn() })} />);
+
+    expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).not.toBeDisabled();
+    expect(screen.queryByText('אפשר להעביר כשיתחבר')).toBeNull();
+  });
+
   it('waits while an assignment is being saved', () => {
     render(<SearchersPage {...props({ participants: [michal], onAssign: vi.fn(), assigning: true })} />);
     expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).toBeDisabled();

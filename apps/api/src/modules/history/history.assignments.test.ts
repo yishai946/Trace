@@ -9,6 +9,7 @@ import {
   signInCommander,
   signInSearcher,
   type TestContext,
+  markOnline,
 } from '../../testing';
 
 const square = (lng: number) => ({
@@ -79,6 +80,7 @@ describe('GET /missions/:id/assignments (UC-C20)', () => {
 
   it('lists every assignment oldest first, the moved one closed and the current one open', async () => {
     await assign(polygonA);
+    await markOnline(ctx.db, participantId);
     await assign(polygonB);
     const list = AssignmentRecordList.parse((await get()).json());
     expect(list.map((a) => [a.polygonName, a.callsign, a.participantId, a.endedAt === null])).toEqual([

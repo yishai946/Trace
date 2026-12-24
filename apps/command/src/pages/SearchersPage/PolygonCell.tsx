@@ -6,7 +6,8 @@ import { ChevronDownIcon } from '../../components/icons';
 
 /**
  * The polygon cell is also the assign control (UC-C09, wireframe Cd08): for an assigned searcher it names the polygon
- * and opens the other polygons to move them to; for a waiting one it reads "שבץ לפוליגון".
+ * and opens the other polygons to move them to; for a waiting one it reads "שבץ לפוליגון". An assigned searcher who is
+ * offline cannot be moved (decision 86), and the cell says so.
  */
 export function PolygonCell({
   participant,
@@ -21,13 +22,16 @@ export function PolygonCell({
 }) {
   const assigned = participant.status === 'assigned';
   const targets = polygons.filter((p) => !assigned || p.id !== participant.polygonId);
+  const unreachable = assigned && participant.offline;
+  const hintId = `move-hint-${participant.id}`;
   return (
     <MenuTrigger>
       <Button
         size="sm"
         className={assigned ? undefined : styles.assign}
         aria-label={assigned ? `${polygonName}, העבר את ${participant.name}` : `שבץ לפוליגון: ${participant.name}`}
-        isDisabled={!onAssign || targets.length === 0}
+        aria-describedby={unreachable ? hintId : undefined}
+        isDisabled={!onAssign || targets.length === 0 || unreachable}
       >
         {assigned ? polygonName : 'שבץ לפוליגון'}
         <ChevronDownIcon />
@@ -46,6 +50,11 @@ export function PolygonCell({
           )}
         </Menu>
       </Popover>
+      {unreachable && (
+        <span id={hintId} className={styles.meta}>
+          אפשר להעביר כשיתחבר
+        </span>
+      )}
     </MenuTrigger>
   );
 }

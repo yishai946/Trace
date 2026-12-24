@@ -19,6 +19,7 @@ import {
   signInCommander,
   signInSearcher,
   type TestContext,
+  markOnline,
 } from '../../testing';
 
 describe('participants', () => {
@@ -394,6 +395,7 @@ describe('assigning a searcher (UC-C09)', () => {
     const id = await addParticipant(ctx.db, { missionId: mission.id, callsign: 4 });
     await assign(id, polygonA);
     await ctx.db.update(participations).set({ taskStatus: 'searching' }).where(eq(participations.id, id));
+    await markOnline(ctx.db, id);
     const res = await assign(id, polygonB);
 
     expect(Participant.parse(res.json())).toMatchObject({ polygonId: polygonB, taskStatus: 'ready' });
@@ -412,6 +414,7 @@ describe('assigning a searcher (UC-C09)', () => {
 
   it('never gives a searcher two open assignments, even when two moves arrive at once', async () => {
     const id = await addParticipant(ctx.db, { missionId: mission.id, callsign: 4 });
+    await markOnline(ctx.db, id);
     const results = await Promise.all([assign(id, polygonA), assign(id, polygonB)]);
 
     expect(results.map((r) => r.statusCode)).toEqual([200, 200]);

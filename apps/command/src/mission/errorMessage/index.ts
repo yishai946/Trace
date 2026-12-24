@@ -36,6 +36,7 @@ const ASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   NOT_FOUND: 'המחפש כבר לא במסע. רעננו את הרשימה.',
   POLYGON_NOT_FOUND: 'הפוליגון כבר לא במפה.',
   PARTICIPATION_ENDED: 'המחפש סיים את הפעילות במסע.',
+  SEARCHER_OFFLINE: 'המחפש לא מקוון. אפשר להעביר אותו כשיתחבר.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר לשבץ.',
 };
 
