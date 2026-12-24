@@ -72,6 +72,14 @@ function renderScreen(props: Partial<Props> = {}) {
 const newReport = arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() });
 
 describe('PhoneMissionScreen', () => {
+  it('opens a searcher from the searchers tab of the sheet', () => {
+    const onOpenSearcher = vi.fn();
+    renderScreen({ onOpenSearcher });
+    fireEvent.click(screen.getByRole('link', { name: 'מחפשים' }));
+    fireEvent.click(screen.getByRole('button', { name: /דנה כהן/ }));
+    expect(onOpenSearcher).toHaveBeenCalledWith(participants[0]!.id);
+  });
+
   it('opens the search areas screen from the tab bar and marks it, and the board brings the map back', () => {
     renderScreen();
     fireEvent.click(screen.getByRole('link', { name: 'אזורים' }));
