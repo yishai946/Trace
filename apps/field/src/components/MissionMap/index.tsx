@@ -118,5 +118,6 @@ export function MissionMap({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // The markers are views on the map that draw past its edges: clipped here, they stay out of the status bar.
+  fill: { flex: 1, overflow: 'hidden' },
 });
