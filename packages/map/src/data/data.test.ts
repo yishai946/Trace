@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources } from '.';
+import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources, type MapPolygon } from '.';
 import { sampleData } from '../fixtures';
 
 describe('mission sources', () => {
@@ -24,6 +24,33 @@ describe('mission sources', () => {
   it('gives each polygon its area in square kilometers', () => {
     const area = toMissionSources(sampleData)[SOURCE.polygons].features[0]?.properties?.area;
     expect(area).toMatch(/^\d+(\.\d+)? קמ״ר$/);
+  });
+
+  it('says from which zoom a polygon has room for a moved name, when crowded names are to be hidden', () => {
+    const [polygon] = sampleData.polygons;
+    if (!polygon) throw new Error('fixture has a polygon');
+    // 0.01 by 0.01 degrees near latitude 31.8: about 182 px wide at zoom 14, under 160 px at zoom 13.
+    const square = (side: number): MapPolygon => ({
+      ...polygon,
+      hideCrowdedName: true,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [35, 31.8],
+            [35 + side, 31.8],
+            [35 + side, 31.8 + side],
+            [35, 31.8 + side],
+            [35, 31.8],
+          ],
+        ],
+      },
+    });
+    const zoom = (p: MapPolygon) =>
+      toMissionSources({ ...sampleData, polygons: [p] })[SOURCE.polygonLabels].features[0]?.properties?.nameRoomZoom;
+    expect(zoom(square(0.01))).toBe(14);
+    expect(zoom(square(0.04))).toBe(12);
+    expect(zoom({ ...square(0.01), hideCrowdedName: undefined })).toBeUndefined();
   });
 
   it('labels sightings with their number and time, and past LKPs with theirs', () => {

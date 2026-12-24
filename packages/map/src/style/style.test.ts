@@ -1,4 +1,4 @@
-import { validateStyleMin, type SymbolLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { featureFilter, validateStyleMin, type SymbolLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { themeIds, themes } from '@trace/design';
 import { describe, expect, it } from 'vitest';
 import { buildMapStyle } from '.';
@@ -142,6 +142,26 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
       'text-radial-offset': 3.5,
     });
     expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
+  });
+
+  it('hides a crowded name of a polygon too small on screen to hold it moved, until zoomed in', () => {
+    const drawn = (zoom: number, labelShift: string, nameRoomZoom?: number) =>
+      style.layers
+        .filter((l): l is SymbolLayerSpecification => l.id.startsWith('mission-polygon-label'))
+        .filter((l) =>
+          featureFilter(l.filter, `layers.${l.id}.filter`).filter(
+            { zoom },
+            { type: 'Point', properties: { labelShift, nameRoomZoom } },
+          ),
+        )
+        .map((l) => l.id);
+    expect(drawn(13, 'none', 14)).toEqual(['mission-polygon-label-tight']);
+    expect(drawn(13, 'down', 14)).toEqual(['mission-polygon-label-tight']);
+    expect(drawn(14, 'down', 14)).toEqual(['mission-polygon-label-down']);
+    // Command asks for no hiding: its names move aside at every zoom.
+    expect(drawn(5, 'none')).toEqual(['mission-polygon-label']);
+    const tight = style.layers.find((l) => l.id === 'mission-polygon-label-tight') as SymbolLayerSpecification;
+    expect(tight.layout?.['text-variable-anchor']).toEqual(['center']);
   });
 
   it('keeps polygon names off the searcher dots and the SOS ring, which circles alone would not', () => {

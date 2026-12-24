@@ -1,5 +1,9 @@
 import { typography } from '@trace/design';
-import type { LayerSpecification, SymbolLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  SymbolLayerSpecification,
+} from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import type { ThemeColors } from './types';
 
@@ -15,17 +19,27 @@ const SIDES: { suffix: string; shift: string; offset: number; anchors: Anchors }
   { suffix: '-up', shift: 'up', offset: SHIFT_OFFSET, anchors: ['bottom', 'top', 'left', 'right'] },
 ];
 
+/** Whether the polygon is big enough on screen to hold a moved name; always, for one that hides no name. */
+const HAS_ROOM: ExpressionSpecification = ['>=', ['zoom'], ['coalesce', ['get', 'nameRoomZoom'], 0]];
+
 /**
  * Each polygon's area, name and coverage, in its middle. A polygon has one label, so where a symbol or another name
  * holds its place it moves to a free side instead of disappearing (#738, #766). A shifted name tries the other side of
- * the middle before the left and right, where it would leave the polygon (#780). One layer per `labelShift` side.
+ * the middle before the left and right, where it would leave the polygon (#780). One layer per `labelShift` side, and
+ * one for a polygon with no room for a moved name: its name stays in the middle, or is hidden while that is taken
+ * (#781).
  */
 export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
-  return SIDES.map(({ suffix, shift, offset, anchors }) => ({
+  const layer = (
+    suffix: string,
+    filter: ExpressionSpecification,
+    offset: number,
+    anchors: Anchors,
+  ): LayerSpecification => ({
     id: `mission-polygon-label${suffix}`,
     type: 'symbol',
     source: SOURCE.polygonLabels,
-    filter: ['==', ['get', 'labelShift'], shift],
+    filter,
     layout: {
       // The area in square kilometers sits above the name and the coverage, in the muted ink.
       'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
@@ -39,5 +53,11 @@ export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpe
       'symbol-sort-key': ['match', ['get', 'emphasis'], 'mine', 0, 1],
     },
     paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
-  }));
+  });
+  return [
+    ...SIDES.map(({ suffix, shift, offset, anchors }) =>
+      layer(suffix, ['all', ['==', ['get', 'labelShift'], shift], HAS_ROOM], offset, anchors),
+    ),
+    layer('-tight', ['!', HAS_ROOM], 0, ['center']),
+  ];
 }
