@@ -125,4 +125,26 @@ describe('DateTimeField', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} isReadOnly />);
     expect(screen.queryByRole('button', { name: 'בחירת שעה' })).not.toBeInTheDocument();
   });
+
+  describe('split into a date field and a time field, each labelled (mission details)', () => {
+    it('labels each part on its own, with no shared label', () => {
+      render(<DateTimeField label="תאריך היעלמות" timeLabel="שעה" value="2026-10-03T11:20" onChange={() => {}} />);
+      expect(screen.getByText('תאריך היעלמות')).toBeVisible();
+      expect(screen.getByText('שעה')).toBeVisible();
+      expect(screen.getByRole('group', { name: 'תאריך היעלמות' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'שעה' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: /^תאריך,/ })).not.toBeInTheDocument();
+    });
+
+    it('still reports the joined value', () => {
+      const onChange = vi.fn();
+      render(<DateTimeField label="תאריך היעלמות" timeLabel="שעה" value="2026-10-03T11:20" onChange={onChange} />);
+      const minute = within(screen.getByRole('group', { name: 'שעה' }))
+        .getAllByRole('spinbutton')
+        .find((s) => s.getAttribute('aria-valuenow') === '20');
+      if (!minute) throw new Error('No minute segment');
+      fireEvent.keyDown(minute, { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenCalledWith('2026-10-03T11:21');
+    });
+  });
 });

@@ -51,6 +51,15 @@ export function useMissionDetailsForm({ mission, online }: Input) {
     setPhotoFailed(false);
   };
 
+  /** "בטל שינויים": back to the mission as saved, the chosen photo and the marks included. */
+  const reset = () => {
+    setForm(fromMission(mission));
+    setPhoto(null);
+    setErrors({});
+    setSaved(false);
+    setPhotoFailed(false);
+  };
+
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const found = validate(form);
@@ -83,6 +92,7 @@ export function useMissionDetailsForm({ mission, online }: Input) {
     changed,
     update,
     choosePhoto,
+    reset,
     submit,
   };
 }

@@ -1,14 +1,12 @@
-import { isPhotoType, MAX_PHOTO_BYTES, PHOTO_TYPES } from '@trace/domain';
-import { useEffect, useState } from 'react';
+import { PHOTO_TYPES } from '@trace/domain';
 import { Button as AriaButton, FileTrigger } from 'react-aria-components';
 import { Button } from '../Button';
 import { UploadIcon } from './UploadIcon';
 import { PhotoLightbox } from '../PhotoLightbox';
 import styles from './PhotoPicker.module.css';
-import { shrinkPhoto } from './shrinkPhoto';
+import { usePhotoChoice } from './usePhotoChoice';
 
-export const PHOTO_ERROR = 'התמונה צריכה להיות JPEG,‏ PNG או WebP.';
-export const PHOTO_READ_ERROR = 'לא ניתן לקרוא את התמונה. נסו תמונה אחרת.';
+export { PHOTO_ERROR, PHOTO_READ_ERROR } from './usePhotoChoice';
 
 interface PhotoPickerProps {
   /** A new photo the commander chose, not uploaded yet. */
@@ -25,37 +23,7 @@ interface PhotoPickerProps {
  * and the server checks the file again when it is uploaded.
  */
 export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = false }: PhotoPickerProps) {
-  const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  // The preview is a browser object URL, released when the photo changes or the screen closes.
-  useEffect(() => {
-    if (!photo) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL belongs to the photo; clearing it follows the prop
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
-
-  const choose = async (files: FileList | null) => {
-    const file = files?.[0];
-    if (!file) return;
-    if (!isPhotoType(file.type)) {
-      setError(PHOTO_ERROR);
-      return;
-    }
-    try {
-      const small = await shrinkPhoto(file);
-      if (small.size > MAX_PHOTO_BYTES) throw new Error('Still too large after shrinking');
-      setError(null);
-      onChange(small);
-    } catch {
-      setError(PHOTO_READ_ERROR);
-    }
-  };
-
+  const { error, preview, choose } = usePhotoChoice(photo, onChange);
   const src = preview ?? currentUrl;
   if (readOnly) {
     return (
