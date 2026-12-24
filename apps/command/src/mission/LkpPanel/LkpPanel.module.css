@@ -295,6 +295,10 @@
   font: var(--text-map-label);
 }
 
+.diamond span {
+  position: relative;
+}
+
 .diamond svg {
   position: absolute;
   inset: 0;

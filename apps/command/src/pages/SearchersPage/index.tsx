@@ -16,6 +16,8 @@ export interface SearchersPageProps {
   onRetry: () => void;
   /** Opens a searcher's panel over the map (UC-C10, wireframe Cd09). */
   onOpen?: (participantId: string) => void;
+  /** Centers the map on a searcher and opens them there. */
+  onShowOnMap?: (participantId: string) => void;
   /** Assigns or moves a searcher (UC-C09). Without it, offline or once the mission ended, the menu is disabled. */
   onAssign?: (participantId: string, polygonId: string) => void;
   /** Ends a searcher's participation (UC-C18), after the commander confirms. Without it the action is disabled. */
@@ -48,6 +50,7 @@ export function SearchersPage({
   loadFailed,
   onRetry,
   onOpen,
+  onShowOnMap,
   onAssign,
   onEnd,
   assigning = false,
@@ -110,6 +113,7 @@ export function SearchersPage({
                     polygons={polygons}
                     outside={outside?.has(p.id)}
                     onOpen={onOpen}
+                    onShowOnMap={onShowOnMap}
                     onAssign={assigning ? undefined : onAssign}
                     onEnd={assigning ? undefined : onEnd}
                   />

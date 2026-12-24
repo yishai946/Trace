@@ -3,20 +3,23 @@ import { Menu, MenuItem, MenuTrigger, Popover, Separator } from 'react-aria-comp
 import { useRef, useState } from 'react';
 import styles from './SearchersPage.module.css';
 import { Button } from '../../components/Button';
-import { MoreIcon } from '../../components/icons';
+import { MoreVerticalIcon } from '../../components/icons';
 import { EndConfirm } from './EndConfirm';
 
 /**
- * The "⋯" menu of a searcher row (wireframe Cd08): the searcher's details and, set apart, the destructive "סיים השתתפות…",
+ * The "⋮" menu of a searcher row (wireframe Cd08): the searcher's details and, set apart, the destructive "סיים השתתפות…",
  * which keeps its confirmation (UC-C18) but no longer sits in every row.
  */
 export function RowMenu({
   participant,
   onOpen,
+  onShowOnMap,
   onEnd,
 }: {
   participant: Participant;
   onOpen?: (participantId: string) => void;
+  /** Without it, or without a known position, the item is left out / disabled. */
+  onShowOnMap?: (participantId: string) => void;
   onEnd?: (participantId: string) => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -25,7 +28,7 @@ export function RowMenu({
     <>
       <MenuTrigger>
         <Button ref={triggerRef} variant="icon" aria-label={`עוד פעולות ל${participant.name}`}>
-          <MoreIcon />
+          <MoreVerticalIcon />
         </Button>
         <Popover className={styles.popover} placement="bottom end">
           <Menu
@@ -33,12 +36,18 @@ export function RowMenu({
             aria-label={`פעולות ל${participant.name}`}
             onAction={(key) => {
               if (key === 'details') onOpen?.(participant.id);
+              if (key === 'map') onShowOnMap?.(participant.id);
               if (key === 'end') setConfirming(true);
             }}
           >
             {onOpen && (
               <MenuItem id="details" className={styles.item}>
                 פרטי מחפש
+              </MenuItem>
+            )}
+            {onShowOnMap && (
+              <MenuItem id="map" className={styles.item} isDisabled={!participant.position}>
+                הצג במפה
               </MenuItem>
             )}
             {onOpen && <Separator className={styles.separator} />}

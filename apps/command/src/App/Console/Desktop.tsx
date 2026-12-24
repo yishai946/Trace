@@ -39,6 +39,8 @@ interface DesktopProps {
   onPlaceFound: (focus: MapFocus) => void;
   /** Shows a polygon of the search areas page on the map, selected. */
   onOpenPolygon: (polygon: MissionPolygon) => void;
+  /** Opens a searcher over the map and centers the map on them. */
+  onShowSearcher: (participantId: string) => void;
   reportActions: ReportActions;
   sosActions: SosActions;
   sightingActions: SightingActions;
@@ -69,6 +71,7 @@ export function Desktop({
   phone,
   onPlaceFound,
   onOpenPolygon,
+  onShowSearcher,
   notifications,
   ...actions
 }: DesktopProps) {
@@ -105,6 +108,7 @@ export function Desktop({
           data={data}
           notifications={notifications}
           onOpenPolygon={onOpenPolygon}
+          onShowSearcher={onShowSearcher}
         />
       )}
 

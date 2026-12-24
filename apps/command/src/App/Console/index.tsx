@@ -69,6 +69,11 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     notifications,
     onPlaceFound: setFocus,
   };
+  const showSearcher = (participantId: string) => {
+    nav.openSearcher(participantId);
+    const position = data.participants.data?.find((p) => p.id === participantId)?.position;
+    if (position) setFocus({ center: position });
+  };
   const openPolygon = (polygon: MissionPolygon) => {
     nav.openPolygon(polygon.id);
     setFocus(geometryFocus(polygon.geometry));
@@ -117,6 +122,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           operational={operational}
           phone={phone}
           onOpenPolygon={openPolygon}
+          onShowSearcher={showSearcher}
           searcherActions={searcherActions}
           messageSending={messageSending}
           profileMenu={
