@@ -15,7 +15,7 @@ import {
 import { EventRow } from './EventRow';
 import { ListState } from '../../components/ListState';
 import type { Connection } from '../../components/ConnectionStatus';
-import { PhoneScreenBar } from '../../mission/PhoneScreenBar';
+import { TimelineBar } from './TimelineBar';
 
 /** How many events show at a time; "טען אירועים קודמים" shows this many more. */
 export const PAGE_SIZE = 50;
@@ -60,9 +60,8 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
 
   return (
     <section className={styles.panel} data-phone={phone ? true : undefined} aria-label="ציר זמן מבצעי">
-      {phone && <PhoneScreenBar title="ציר זמן מבצעי" connection={phone.connection} />}
+      <TimelineBar phone={phone} />
       <div className={styles.section}>
-        {!phone && <h1 className={styles.title}>ציר זמן מבצעי</h1>}
         {oldest && newest && (
           <span className={styles.meta}>
             {events.length === 1 ? (
