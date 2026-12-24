@@ -1,4 +1,6 @@
-import type { PointTarget } from '../../map/MissionMap';
+import type { Mission, Sighting } from '@trace/schemas';
+import type { MapFocus, PointTarget } from '../../map/MissionMap';
+import { shownPoint } from './shownPoint';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
@@ -7,13 +9,19 @@ interface SlotSelectionInput {
   sighting: ReturnType<typeof useSightingPanel>;
   onOpenReport: (id: string) => void;
   onSelectSearcher: (id: string | null) => void;
+  sightings: Sighting[] | undefined;
+  /** For its current LKP. */
+  mission: Mission;
+  /** Moves the map. */
+  onPlaceFound: (focus: MapFocus) => void;
 }
 
 /**
  * What a click on the map opens in the end-side slot: the polygon Inspector, the LKP panel or a searcher's panel
  * share it, so opening one puts the others away.
  */
-export function useSlotSelection({ polygon, sighting, onOpenReport, onSelectSearcher }: SlotSelectionInput) {
+export function useSlotSelection(input: SlotSelectionInput) {
+  const { polygon, sighting, onOpenReport, onSelectSearcher, sightings, mission, onPlaceFound } = input;
   const selectPolygon = (polygonId: string | null) => {
     polygon.select(polygonId);
     onSelectSearcher(null);
@@ -43,5 +51,11 @@ export function useSlotSelection({ polygon, sighting, onOpenReport, onSelectSear
     }
     openLkpPanel(target.kind === 'sighting' ? target.id : null);
   };
-  return { selectPolygon, toggleAddSighting, startAddSighting, selectPoint };
+  /** A sighting or the current LKP chosen in a list or a notification: the panel marks it and the map moves to it. */
+  const showPoint = (id: string) => {
+    openLkpPanel(id);
+    const center = shownPoint(id, sightings, mission.lkp);
+    if (center) onPlaceFound({ center });
+  };
+  return { selectPolygon, toggleAddSighting, startAddSighting, selectPoint, showPoint };
 }

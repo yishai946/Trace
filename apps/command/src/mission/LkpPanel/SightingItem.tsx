@@ -1,7 +1,9 @@
 import type { LkpDecision, Sighting } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
+import { isRowClick } from '../../components/rowClick';
 import { timeLabelWithDate } from '../timeLabel';
+import { CoordinatesButton } from './CoordinatesButton';
 import styles from './LkpPanel.module.css';
 import { sourceLabel } from './lkpText';
 
@@ -12,10 +14,12 @@ interface SightingItemProps {
   writable: boolean;
   disabled: boolean;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  /** Shows the sighting on the map. */
+  onShowPoint: (id: string) => void;
 }
 
 /** One sighting on the timeline: its number on the rail, then when, who saw it and where it stands as an LKP. */
-export function SightingItem({ sighting, selected, writable, disabled, onDecide }: SightingItemProps) {
+export function SightingItem({ sighting, selected, writable, disabled, onDecide, onShowPoint }: SightingItemProps) {
   const { reportedBy } = sighting;
   const state = sighting.lkpCandidate ? 'candidate' : (sighting.lkpDecision ?? 'plain');
   return (
@@ -26,7 +30,12 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide 
         </svg>
         <span>{sighting.number}</span>
       </span>
-      <div className={styles.sightingCard} data-state={state}>
+      {/* A click on the card is the pointer shortcut for the coordinates button inside it. */}
+      <div
+        className={styles.sightingCard}
+        data-state={state}
+        onClick={(event) => isRowClick(event) && onShowPoint(sighting.id)}
+      >
         <div className={styles.sightingHead}>
           <span className={`${styles.time} ${styles.num}`}>{timeLabelWithDate(sighting.observedAt)}</span>
           <span className={styles.badge} data-tone="neutral">
@@ -54,6 +63,11 @@ export function SightingItem({ sighting, selected, writable, disabled, onDecide 
             {sighting.lkpDecision === 'rejected' && <span className={styles.meta}>נדחה</span>}
           </div>
         )}
+        <CoordinatesButton
+          point={sighting.position}
+          what={`תצפית ${sighting.number}`}
+          onPress={() => onShowPoint(sighting.id)}
+        />
         {sighting.description && <p className={styles.description}>{sighting.description}</p>}
         {sighting.lkpCandidate && writable && (
           <div className={styles.row}>

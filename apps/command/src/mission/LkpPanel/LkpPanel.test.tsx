@@ -11,6 +11,7 @@ const handlers = () => ({
   onDecide: vi.fn(),
   onClose: vi.fn(),
   onEdit: vi.fn(),
+  onShowPoint: vi.fn(),
 });
 
 type Props = Partial<Parameters<typeof LkpPanel>[0]>;
@@ -105,7 +106,7 @@ describe('LkpPanel', () => {
     const [row] = timelineRows();
     expect(within(row!).getByText('נדחה')).toBeTruthy();
     expect(within(row!).getByText('מנהל')).toBeTruthy();
-    expect(within(row!).queryByRole('button')).toBeNull();
+    expect(within(row!).queryByRole('button', { name: 'דחה' })).toBeNull();
   });
 
   it('lists a searcher’s sighting with its callsign and name', () => {
@@ -178,5 +179,38 @@ describe('LkpPanel', () => {
     const body = screen.getByTestId('lkp-panel-body');
     expect(within(body).queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
     expect(screen.getByRole('button', { name: 'הוסף תצפית' })).toBeTruthy();
+  });
+});
+
+describe('LkpPanel: showing a point on the map', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  it('shows the coordinates of every sighting, and shows it on the map when pressed', () => {
+    const { onShowPoint } = renderPanel();
+    const second = button('הצג במפה: תצפית 2');
+    expect(second.textContent).toBe('31.7712, 35.1441');
+    fireEvent.click(second);
+    expect(onShowPoint).toHaveBeenCalledWith(sightingB.id);
+  });
+
+  it('shows the current LKP on the map from its coordinates or from its card', () => {
+    const { onShowPoint } = renderPanel();
+    fireEvent.click(button('הצג במפה: נראה לאחרונה נוכחי'));
+    fireEvent.click(screen.getByRole('region', { name: 'נראה לאחרונה נוכחי' }));
+    expect(onShowPoint.mock.calls).toEqual([['lkp'], ['lkp']]);
+  });
+
+  it('shows a sighting from a click on its row, but not from a click on a decision button', () => {
+    const { onShowPoint, onDecide } = renderPanel({ sightings: [sightingA] });
+    fireEvent.click(screen.getByRole('button', { name: 'דחה' }));
+    expect(onDecide).toHaveBeenCalled();
+    expect(onShowPoint).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('מטייל ראה אדם עם כובע אפור'));
+    expect(onShowPoint).toHaveBeenCalledWith(sightingA.id);
+  });
+
+  it('marks the current LKP card while it is the shown point', () => {
+    renderPanel({ selectedSightingId: 'lkp' });
+    expect(screen.getByRole('region', { name: 'נראה לאחרונה נוכחי' }).getAttribute('aria-current')).toBe('true');
   });
 });

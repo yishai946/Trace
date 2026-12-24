@@ -3,7 +3,7 @@ import type { MapProvider } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { isMissionEnded } from '@trace/domain';
 import type { ReactNode } from 'react';
-import { MissionMap, type MapFocus } from '../../map/MissionMap';
+import type { MapFocus } from '../../map/MissionMap';
 import { CornerSlots } from './CornerSlots';
 import { usePolygonEdit, type PolygonSelection } from './usePolygonEdit';
 import { SearcherSlot } from './SearcherSlot';
@@ -18,6 +18,7 @@ import { useSearcherPanel } from './useSearcherPanel';
 import { useSightingPanel } from './useSightingPanel';
 import { useWorkspaceAccess } from './useWorkspaceAccess';
 import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
+import { WorkspaceMap } from './WorkspaceMap';
 import { WorkspacePanels } from './WorkspacePanels';
 
 interface MissionWorkspaceProps {
@@ -118,40 +119,38 @@ export function MissionWorkspace({
     focusSearcherId: searcherPanel.searcher?.id ?? null,
     scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
+    shownPointId: sighting.open ? sighting.selectedId : null,
   });
 
-  const { selectPolygon, toggleAddSighting, startAddSighting, selectPoint } = useSlotSelection({
+  const slot = useSlotSelection({
     polygon,
     sighting,
     onOpenReport,
     onSelectSearcher,
+    mission,
+    sightings,
+    onPlaceFound,
   });
   const onMapClick = useMapClick({ control, sighting, controlOpen });
   const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
-  const add = addActions({ access, startAddSighting });
+  const add = addActions({ access, startAddSighting: slot.startAddSighting });
   useAddSightingRequest({ requested: addSightingRequested, start: add.onSighting, onHandled: onAddSightingHandled });
-  useSightingRequest({ id: sightingRequestId, show: sighting.show, onHandled: onSightingRequestHandled });
+  useSightingRequest({ id: sightingRequestId, show: slot.showPoint, onHandled: onSightingRequestHandled });
 
   return (
     <>
-      <MissionMap
+      <WorkspaceMap
         provider={provider}
         themeId={themeId}
-        data={map.data}
-        initialView={map.initialView}
-        onVisibleAreaChange={map.onVisibleAreaChange}
-        coverageFailed={map.coverageFailed}
-        measureKey={mission.id}
         focus={focus}
-        onMapClick={onMapClick}
-        onPolygonDrawn={access.canEditPolygons ? polygon.create : undefined}
-        onPolygonSelect={selectPolygon}
-        onPointSelect={selectPoint}
+        map={map}
+        polygon={polygon}
+        canEditPolygons={access.canEditPolygons}
+        missionId={mission.id}
         add={add}
-        editing={polygon.editing}
-        onEditChange={polygon.changeBoundary}
+        onMapClick={onMapClick}
+        slot={slot}
       />
-
       {alerts}
 
       <CornerSlots
@@ -162,7 +161,6 @@ export function MissionWorkspace({
         onPlaceFound={onPlaceFound}
         onControlClose={onControlClose}
       />
-
       <SearcherSlot
         panel={searcherPanel}
         taken={!!polygon.selected || !!polygon.edit}
@@ -185,8 +183,9 @@ export function MissionWorkspace({
         canEditPolygons={access.canEditPolygons}
         canChangeSightings={access.canChangeSightings}
         offline={!online}
-        onClosePolygon={() => selectPolygon(null)}
-        onToggleAddSighting={toggleAddSighting}
+        onShowPoint={slot.showPoint}
+        onClosePolygon={() => slot.selectPolygon(null)}
+        onToggleAddSighting={slot.toggleAddSighting}
       />
     </>
   );
