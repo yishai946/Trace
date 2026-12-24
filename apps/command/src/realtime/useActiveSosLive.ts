@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { sessionKey } from '../auth';
 import { missionKeys } from '../mission/missionQueries';
+import { createRetry, reconnectLater } from './retry';
 
 type LiveSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -33,6 +34,7 @@ export function useActiveSosLive() {
   useEffect(() => {
     // Same origin: the session cookie goes with the handshake, and Vite proxies the path in development.
     const socket: LiveSocket = io({ path: REALTIME_PATH, withCredentials: true });
+    const retry = createRetry();
     socket.on('connect', () => void queryClient.invalidateQueries({ queryKey: missionKeys.activeSos }));
     socket.on('mission:event', (raw) => {
       const event = MissionEvent.safeParse(raw);
@@ -52,8 +54,10 @@ export function useActiveSosLive() {
     });
     socket.on('connect_error', (error) => {
       if (error.message === 'UNAUTHENTICATED') void queryClient.invalidateQueries({ queryKey: sessionKey });
+      else reconnectLater(socket, retry);
     });
     return () => {
+      retry.cancel();
       socket.disconnect();
     };
   }, [queryClient]);
