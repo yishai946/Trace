@@ -76,3 +76,17 @@ describe('MapSheet when collapsed', () => {
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).toBeNull();
   });
 });
+
+describe('MapSheet with an assignment notice', () => {
+  it('shrinks when asked, closing the notice', () => {
+    const notice = { kind: 'assigned', polygonId: participation.polygonId } as const;
+    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
+    useSession.setState({ assignmentNotice: notice });
+    render(<MapSheet assigned={participation} polygons={[]} hasMission missionPaused={false} missionEnded={false} />, {
+      wrapper: TestProviders,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
+    expect(screen.getByRole('button', { name: 'הרחב את החלונית' })).toBeInTheDocument();
+    expect(useSession.getState().assignmentNotice).toBeNull();
+  });
+});

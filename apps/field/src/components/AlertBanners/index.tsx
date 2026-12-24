@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAlerts } from '../../alerts';
+import { useWithdrawPauseAlert } from '../../mission/useWithdrawPauseAlert';
 import { openScreen } from '../../navigation/navigate';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -18,6 +19,7 @@ export function AlertBanners() {
   const { color } = useTheme().theme;
   const alerts = useAlerts((s) => s.alerts);
   const dismiss = useAlerts((s) => s.dismiss);
+  useWithdrawPauseAlert();
   if (alerts.length === 0) return null;
   // An SOS goes first: what is further down may need a scroll.
   const ordered = [...alerts].sort((a, b) => Number(b.kind === 'sos') - Number(a.kind === 'sos'));
