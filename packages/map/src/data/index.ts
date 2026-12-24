@@ -19,7 +19,7 @@ export interface MapPolygon {
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
-  /** The viewing searcher's own polygon (Field): named "שלי", and the other polygons are drawn quieter. */
+  /** The viewing searcher's own polygon (Field): named "שלי". `false`, or another polygon being theirs, marks it as not assigned to them. */
   mine?: boolean;
 }
 
