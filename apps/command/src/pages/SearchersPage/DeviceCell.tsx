@@ -1,8 +1,10 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
 import type { Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
-import { BatteryIcon, type BatteryIconTone } from '../../components/BatteryIcon';
-import { isSearching } from '../../mission/participantStatus';
+import type { BatteryIconTone } from '../../components/BatteryIcon';
+import { BatteryReading } from './BatteryReading';
+import { LastDeviceCell } from './LastDeviceCell';
+import { isSearching, lastReportAt } from '../../mission/participantStatus';
 import { timeLabel } from '../../mission/timeLabel';
 
 const HIGH_BATTERY_PERCENT = 75;
@@ -14,22 +16,21 @@ function batteryTone(level: number): BatteryIconTone {
 
 /**
  * The device in one cell: battery and connectivity, then when the searcher was last heard from (decisions 42, 44).
- * Only a searcher who is searching has a device state: outside a search the phone is idle, not offline.
+ * Only a searcher who is searching has a live device state: outside a search the phone is idle, not offline.
  */
 export function DeviceCell({ participant: p }: { participant: Participant }) {
-  if (!isSearching(p)) return <span className={styles.meta}>לא בחיפוש</span>;
+  if (!isSearching(p)) return <LastDeviceCell participant={p} />;
 
-  const updatedAt = p.lastUpdateAt ?? p.positionAt;
+  const updatedAt = lastReportAt(p);
   const lowBattery = p.battery != null && p.battery.level < LOW_BATTERY_PERCENT;
 
   return (
     <span className={styles.device}>
-      <span className={styles.battery}>
-        {p.battery ? <BatteryIcon level={p.battery.level} tone={batteryTone(p.battery.level)} /> : null}
-        <span className={lowBattery ? [styles.num, styles.warning].join(' ') : styles.num}>
-          {p.battery ? `${p.battery.level}%` : '—'}
-        </span>
-      </span>
+      <BatteryReading
+        level={p.battery?.level}
+        tone={p.battery ? batteryTone(p.battery.level) : 'muted'}
+        warn={lowBattery}
+      />
       <span className={styles.deviceInfo}>
         <span className={p.offline ? styles.warn : styles.ok}>{p.offline ? 'לא מקוון' : 'מקוון'}</span>
         {p.gpsUnavailableSince ? (

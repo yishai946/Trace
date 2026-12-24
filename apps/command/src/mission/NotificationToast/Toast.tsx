@@ -1,4 +1,5 @@
 import { Button } from '../../components/Button';
+import { focusBell } from '../../components/NotificationBell';
 import type { AppNotification } from '../../notifications/types';
 import styles from './NotificationToast.module.css';
 import { useAutoDismiss } from './useAutoDismiss';
@@ -29,7 +30,7 @@ export function Toast({ notification: n, compact, onOpen, onDismiss }: ToastProp
         if (event.key !== 'Escape') return;
         onDismiss(n.id);
         // The popup is gone with the focus in it: the bell is where notifications are.
-        document.querySelector<HTMLElement>('[data-notification-bell]')?.focus();
+        focusBell();
       }}
     >
       <div className={styles.text}>

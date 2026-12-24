@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SosHoldButton } from '.';
 import { SOS_HOLD_MS } from '../../sos/useHoldToActivate';
 import { TestProviders } from '../../test/providers';
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 const button = () => screen.getByRole('button', { name: /הפעל SOS/ });
 const progressArc = () => screen.getByTestId('sos-progress');
@@ -51,6 +55,25 @@ describe('SosHoldButton', () => {
     setup();
     press();
     expect(screen.getByRole('status')).toHaveStyle({ pointerEvents: 'none' });
+  });
+
+  // On a phone the press also ends when the finger slides off while still down, and the button must not be removed then.
+  it('reports the button as held until the finger lifts, not when the press ends early', () => {
+    const web = Platform.OS;
+    Platform.OS = 'android';
+    const onHeldChange = vi.fn();
+    render(
+      <TestProviders>
+        <SosHoldButton sending={false} onActivate={vi.fn()} onHeldChange={onHeldChange} />
+      </TestProviders>,
+    );
+    press();
+    fireEvent.mouseUp(button());
+    act(() => vi.advanceTimersByTime(200));
+    expect(onHeldChange).toHaveBeenLastCalledWith(true);
+    fireEvent.touchEnd(button(), { changedTouches: [{ identifier: 0, target: button() }] });
+    expect(onHeldChange).toHaveBeenLastCalledWith(false);
+    Platform.OS = web;
   });
 
   it('cancels the hold when the pointer leaves the button', () => {
