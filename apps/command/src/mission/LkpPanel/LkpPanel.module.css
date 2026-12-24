@@ -346,3 +346,20 @@
   width: var(--icon-sm);
   height: var(--icon-sm);
 }
+
+/* The coordinates read as a link: pressing them shows the point on the map. */
+.coordinates {
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--accent);
+}
+
+.sightingCard,
+.pinned {
+  cursor: pointer;
+}
+
+.pinned[aria-current='true'] {
+  border-color: var(--accent);
+}
