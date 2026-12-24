@@ -17,16 +17,29 @@ export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', '
 
 declare module 'fastify' {
   interface FastifyContextConfig {
-    /** The level of this route's `request completed` line. Routes called very often (health, GPS) use `debug`. */
+    /** The level of this route's successful `request completed` line. Routes called very often (health, GPS) use `debug`. */
     requestLogLevel?: LogLevel;
   }
 }
 
-/** `info` in production, `debug` locally, nothing in tests. `LOG_LEVEL` overrides it. */
+/** `info` in production and locally, nothing in tests. `LOG_LEVEL=debug` adds every read request. */
 export function defaultLogLevel(nodeEnv: 'development' | 'test' | 'production'): (typeof LOG_LEVELS)[number] {
-  if (nodeEnv === 'production') return 'info';
-  if (nodeEnv === 'test') return 'silent';
-  return 'debug';
+  return nodeEnv === 'test' ? 'silent' : 'info';
+}
+
+/** A request slower than this (in ms) is logged at `warn` whatever its route. */
+export const SLOW_REQUEST_MS = 1000;
+
+/**
+ * The level of a request's `request completed` line. Failed (4xx, 5xx) and slow requests are `warn`. Of the rest,
+ * only requests that change something (anything but GET and HEAD) are `info`; reads, which the apps poll all day, and
+ * routes that set `requestLogLevel` are `debug`.
+ */
+export function requestLogLevel(request: FastifyRequest, statusCode: number, responseTimeMs: number): LogLevel {
+  if (statusCode >= 400 || responseTimeMs > SLOW_REQUEST_MS) return 'warn';
+  const configured = request.routeOptions.config.requestLogLevel;
+  if (configured) return configured;
+  return request.method === 'GET' || request.method === 'HEAD' ? 'debug' : 'info';
 }
 
 /**
@@ -43,17 +56,15 @@ export const REDACT_PATHS = [
 
 /**
  * One `request completed` line per request instead of Fastify's two (`incoming request` and `request completed`), at
- * `info` or the route's `requestLogLevel`. Failures are logged at `error` by the error handler, not here.
+ * the level `requestLogLevel` picks. Unexpected failures are also logged at `error` by the error handler.
  */
 class RequestLogController extends LogController {
   override incomingRequest() {}
 
   override requestCompleted(_error: Error | null | undefined, request: FastifyRequest, reply: FastifyReply) {
-    const level = request.routeOptions.config.requestLogLevel ?? 'info';
-    request.log[level](
-      { req: request, statusCode: reply.statusCode, responseTime: reply.elapsedTime },
-      'request completed',
-    );
+    const responseTime = Math.round(reply.elapsedTime);
+    const level = requestLogLevel(request, reply.statusCode, responseTime);
+    request.log[level]({ req: request, statusCode: reply.statusCode, responseTime }, 'request completed');
   }
 }
 
@@ -97,7 +108,19 @@ export function serverLogOptions(env: Env, stream?: LogStream): Pick<FastifyServ
         }
       : {};
   return {
-    logger: { level: env.LOG_LEVEL, redact: REDACT_PATHS, ...destination },
+    logger: {
+      level: env.LOG_LEVEL,
+      redact: REDACT_PATHS,
+      // No `pid` and `hostname` on every line; a request is its method and path (no query, no client address).
+      base: null,
+      serializers: {
+        req: (request: { method?: string; url?: string }) => ({
+          method: request.method,
+          url: request.url?.split('?')[0],
+        }),
+      },
+      ...destination,
+    },
     logController: new RequestLogController(),
   };
 }

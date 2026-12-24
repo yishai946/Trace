@@ -17,7 +17,7 @@ const EnvInput = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().positive().default(3001),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
-  /** Defaults by NODE_ENV: `info` in production, `debug` in development, `silent` in tests. */
+  /** Defaults by NODE_ENV: `info` in production and development, `silent` in tests. */
   LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).default(LOCAL_DATABASE_URL),
   /** The address clients reach the API at; Better Auth builds its callback URLs from it. */

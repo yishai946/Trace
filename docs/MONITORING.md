@@ -54,7 +54,7 @@ The example files list the same variables, commented out: `apps/api/.env.example
 Check the current limits on each service's pricing page before relying on them; free tiers change. At the time of writing:
 
 - **Sentry Developer plan:** about 5,000 errors a month, 30 days of retention, one user. Spike Protection and the per-key rate limit (above) keep a bad deploy from using it up. Traces are sampled at 5% in production to stay inside the span allowance. If the quota is reached Sentry drops further events until the month ends; the apps are unaffected.
-- **Grafana Cloud free plan:** about 50 GB of logs a month and 14 days of retention. API logs at `info` with one line per request are far below that for the MVP. If volume grows, set `LOG_LEVEL=warn` before paying for more.
+- **Grafana Cloud free plan:** about 50 GB of logs a month and 14 days of retention. API logs at `info` (a line for each request that changes something, and for each failed or slow one) are far below that for the MVP. If volume grows, set `LOG_LEVEL=warn` before paying for more.
 
 ## Finding an error
 
@@ -74,7 +74,7 @@ Grafana > Explore > the Loki data source. The labels are `app` (`trace-api`), `e
 {app="trace-api", environment="production", level="error"}
 
 # Slow requests
-{app="trace-api"} |= "request completed" | json | responseTime > 1000
+{app="trace-api", level="warning"} |= "request completed" | json | responseTime > 1000
 ```
 
 ## Alert rule
