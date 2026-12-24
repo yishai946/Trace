@@ -116,6 +116,11 @@
   overflow: auto;
 }
 
+.popover:has([data-idle]),
+.glassPopover:has([data-idle]) {
+  display: none;
+}
+
 .list {
   padding: var(--space-2);
   outline: none;

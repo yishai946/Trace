@@ -91,11 +91,16 @@ export function PlaceSearch({
       <Popover className={onGlass ? styles.glassPopover : styles.popover} placement="bottom start">
         <ListBox<Place>
           className={styles.list}
-          renderEmptyState={() => (
-            <div className={styles.empty}>
-              {list.loadingState === 'loading' || list.loadingState === 'filtering' ? 'מחפש…' : 'לא נמצאו מקומות'}
-            </div>
-          )}
+          renderEmptyState={() =>
+            // No text typed (e.g. right after a choice): nothing was searched, so nothing is "not found"; the popover is hidden.
+            list.filterText.trim() ? (
+              <div className={styles.empty}>
+                {list.loadingState === 'loading' || list.loadingState === 'filtering' ? 'מחפש…' : 'לא נמצאו מקומות'}
+              </div>
+            ) : (
+              <div hidden data-idle />
+            )
+          }
         >
           {(place) => (
             <ListBoxItem id={place.id} textValue={place.name} className={styles.item}>

@@ -3,6 +3,7 @@ import { canEndMissionLocated, isMissionEnded } from '@trace/domain';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { ReactNode } from 'react';
+import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
 import { PlaceSearch } from '../../map/PlaceSearch';
@@ -40,6 +41,8 @@ interface PhoneMissionProps {
   onPlaceFound: (focus: MapFocus) => void;
   /** "הצג במפה" on a search area: the map selects it and moves there. */
   onOpenPolygon: (polygon: MissionPolygon) => void;
+  /** Sign-out, for "עוד". */
+  account: Omit<ProfileMenuProps, 'user'>;
 }
 
 /** The place search under the phone bar: choosing a place moves the map and closes it. */
@@ -83,6 +86,7 @@ export function PhoneMission({
   notifications,
   onPlaceFound,
   onOpenPolygon,
+  account,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
   return (
@@ -101,6 +105,7 @@ export function PhoneMission({
       polygons={polygons}
       workspace={workspace}
       screen={phoneScreenOf(nav.view)}
+      searchersRequested={nav.view === 'searchers'}
       onScreenChange={nav.setView}
       reports={data.reports.data}
       reportsFailed={data.reports.isError}
@@ -139,6 +144,7 @@ export function PhoneMission({
         sightingActions,
         messageSending,
         onOpenPolygon,
+        account,
       })}
       renderSearch={phoneSearch(provider, onPlaceFound)}
     />

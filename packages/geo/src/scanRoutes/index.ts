@@ -1,5 +1,6 @@
 import type { Feature, FeatureCollection, MultiLineString } from 'geojson';
 import type { LngLat, Polygon } from '../types';
+import { accessAngle, accessShares, accessStripeCount } from './access';
 import { cut, stepsOf } from './partition';
 import { distance, frameOf, fromFrame, ringsInFrame, toFrame, type Xy } from './planar';
 import { stripeLines, sweep } from './sweep';
@@ -18,10 +19,15 @@ export interface ScanRoutesInput {
   searchers: readonly ScanSearcher[];
   /** The ground in and around the polygon, e.g. at the centers of the probability cells. Optional. */
   terrain?: readonly TerrainSample[];
-  /** Points on a trail or a road: the walk starts from the side of the polygon nearest them. Optional. */
+  /**
+   * Points on a trail or a road: every route starts and ends at the polygon edge nearest them, its stripes running
+   * across that edge (#670). Optional.
+   */
   accessPoints?: readonly LngLat[];
   /** Overrides the spacing that follows from the land cover. Meters. */
   spacingMeters?: number;
+  /** The narrowest spacing allowed when a trail lays a few more stripes so they split evenly (#670). Meters. */
+  minSpacingMeters?: number;
 }
 
 export interface ScanRouteProperties {
@@ -53,31 +59,74 @@ function stripeAngle(polygon: Polygon, terrain: readonly TerrainSample[]): numbe
 }
 
 /**
+ * The stripe spacing to lay. With a trail the stripes come in pairs, out and back, and the count is raised a little so
+ * the pairs split evenly between the searchers (#670); the spacing then shrinks, never grows.
+ */
+function stripeSpacing(input: {
+  rings: readonly Xy[][];
+  spacing: number;
+  access: number | null;
+  searchers: readonly ScanSearcher[];
+  minSpacing?: number;
+}): number {
+  const { rings, spacing, access, searchers, minSpacing } = input;
+  if (access === null) return spacing;
+  const ys = rings.flat().map((p) => p.y);
+  const width = Math.max(...ys) - Math.min(...ys);
+  // A hair wider than the exact width per stripe, so rounding up in stripeLines lays exactly this count.
+  const count = accessStripeCount({ width, spacing, searchers: searchers.length, minSpacing });
+  return (width / count) * (1 + 1e-9);
+}
+
+/**
  * Splits a polygon into one scan route per searcher (#605, #604): parallel stripes walked back and forth
  * (boustrophedon), at a spacing that follows what can be seen across the ground, running along the contours where the
  * ground slopes. The walk is cut into consecutive routes with walking times in proportion to the searchers' weights,
- * timed by Tobler's hiking function on the slope. Every point of a route lies inside the polygon. Pure: no I/O.
+ * timed by Tobler's hiking function on the slope. With a trail or a road the stripes run across the edge nearest it
+ * instead, walked in pairs, so every route starts and ends there (#670); where the polygon's shape or size does not
+ * allow that, the walk starts on the trail side. Every point of a route lies inside the polygon. Pure: no I/O.
  */
-export function scanRoutes({
+export function scanRoutes(input: ScanRoutesInput): FeatureCollection<MultiLineString, ScanRouteProperties> {
+  const { polygon, searchers, terrain = [], accessPoints = [] } = input;
+  if (searchers.length === 0) return { type: 'FeatureCollection', features: [] };
+  const access = accessAngle(polygon, accessPoints);
+  const paired = access === null ? null : routesAt({ ...input, angle: access, paired: true });
+  return paired ?? routesAt({ ...input, angle: stripeAngle(polygon, terrain), paired: false }) ?? empty();
+}
+
+const empty = (): FeatureCollection<MultiLineString, ScanRouteProperties> => ({
+  type: 'FeatureCollection',
+  features: [],
+});
+
+/**
+ * The routes with stripes at `angle`. Paired: walked in pairs from the trail edge, or null when the polygon does not
+ * allow it. Otherwise one boustrophedon walk cut by weight, starting on the side nearest the trail, if any (#604).
+ */
+function routesAt({
   polygon,
   searchers,
   terrain = [],
   accessPoints = [],
   spacingMeters,
-}: ScanRoutesInput): FeatureCollection<MultiLineString, ScanRouteProperties> {
-  if (searchers.length === 0) return { type: 'FeatureCollection', features: [] };
-  const spacing = spacingMeters ?? spacingOf(terrain);
-  const frame = frameOf(polygon, stripeAngle(polygon, terrain));
+  minSpacingMeters,
+  angle,
+  paired,
+}: ScanRoutesInput & { angle: number; paired: boolean }): FeatureCollection<
+  MultiLineString,
+  ScanRouteProperties
+> | null {
+  const frame = frameOf(polygon, angle);
   const rings = ringsInFrame(frame, polygon);
-  let lines = stripeLines(rings, spacing);
-  // Start on the side nearest the trail or road, so the first searcher walks in from it.
-  if (accessPoints.length > 0) {
-    const access = accessPoints.map((p) => toFrame(frame, p).y);
-    const meanY = access.reduce((s, y) => s + y, 0) / access.length;
-    const first = lines[0] ?? 0;
-    const last = lines.at(-1) ?? 0;
-    if (Math.abs(meanY - last) < Math.abs(meanY - first)) lines = [...lines].reverse();
-  }
+  const spacing = stripeSpacing({
+    rings,
+    spacing: spacingMeters ?? spacingOf(terrain),
+    access: paired ? angle : null,
+    searchers,
+    minSpacing: minSpacingMeters,
+  });
+  const entries = accessPoints.map((p) => toFrame(frame, p));
+  const lines = paired ? stripeLines(rings, spacing) : towardEntries(stripeLines(rings, spacing), entries);
 
   const uphill = uphillOf(frame, terrain);
   const sampleAt = nearestSample(frame, terrain);
@@ -96,11 +145,12 @@ export function scanRoutes({
     return rise * (de * uphill.e + dn * uphill.n);
   };
 
-  const steps = stepsOf(sweep(rings, lines), (from, to) => distance(from, to) / toblerSpeed(gradeOf(from, to)));
-  const shares = cut(
-    steps,
-    searchers.map((s) => s.weight),
-  );
+  const secondsOf = (from: Xy, to: Xy) => distance(from, to) / toblerSpeed(gradeOf(from, to));
+  const weights = searchers.map((s) => s.weight);
+  const shares = paired
+    ? accessShares({ rings, lines, entries, secondsOf, weights })
+    : cut(stepsOf(sweep(rings, lines), secondsOf), weights);
+  if (shares === null) return null;
   const features: ScanRoute[] = shares.map((share, i) => {
     const climb = share.steps.reduce(
       (sum, step) => sum + Math.abs(gradeOf(step.from, step.to)) * distance(step.from, step.to),
@@ -122,4 +172,13 @@ export function scanRoutes({
     };
   });
   return { type: 'FeatureCollection', features };
+}
+
+/** The stripes in walking order, starting on the side nearest the trail or road, so the first searcher walks in from it. */
+function towardEntries(lines: number[], entries: readonly Xy[]): number[] {
+  if (entries.length === 0) return lines;
+  const meanY = entries.reduce((sum, p) => sum + p.y, 0) / entries.length;
+  const first = lines[0] ?? 0;
+  const last = lines.at(-1) ?? 0;
+  return Math.abs(meanY - last) < Math.abs(meanY - first) ? [...lines].reverse() : lines;
 }

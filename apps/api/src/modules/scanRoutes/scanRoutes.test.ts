@@ -12,6 +12,7 @@ import type { Polygon } from 'geojson';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { missions } from '../../db/schema';
+import { ASHKELON_DUNES, clearTerrain, insertTerrainFixture } from '../terrain/fixtures';
 import {
   addParticipant,
   createTestApp,
@@ -387,5 +388,49 @@ describe('scan routes (#605)', () => {
       { type: 'scan-route.stale', missionId, searcherId: user.searcherId, polygonId },
     ]);
     expect(PolygonScanRoutes.parse((await commander({ method: 'GET', url: base() })).json()).stale).toBe(true);
+  });
+
+  it('starts and ends every route at the polygon edge along a trail (#670)', async () => {
+    // Just north of the fixture's track along 31.644.
+    const dunes: Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [34.5505, 31.6442],
+          [34.5575, 31.6442],
+          [34.5575, 31.646],
+          [34.5505, 31.646],
+          [34.5505, 31.6442],
+        ],
+      ],
+    };
+    await clearTerrain(ctx.db);
+    await insertTerrainFixture(
+      ctx.db,
+      ASHKELON_DUNES.filter((f) => f.feature === 'trail'),
+    );
+    try {
+      const created = await commander({
+        method: 'POST',
+        url: `/api/missions/${missionId}/polygons`,
+        payload: { name: 'חולות', geometry: dunes },
+      });
+      polygonId = MissionPolygon.parse(created.json()).id;
+      await assign(1);
+      await assign(2);
+      await assign(3);
+      const proposal = await proposalOf({ spacingMeters: 20 });
+      expect(proposal.routes).toHaveLength(3);
+      for (const { route } of proposal.routes) {
+        const first = route.coordinates[0]?.[0];
+        const last = route.coordinates.at(-1)?.at(-1);
+        // Within a few meters of the southern edge, at 31.6442.
+        for (const end of [first, last]) expect(Math.abs((end?.[1] ?? 0) - 31.6442)).toBeLessThan(0.00005);
+      }
+      expect(proposal.spacingMeters).toBeLessThanOrEqual(20);
+      expect(Number.isInteger(proposal.spacingMeters * 10)).toBe(true);
+    } finally {
+      await clearTerrain(ctx.db);
+    }
   });
 });

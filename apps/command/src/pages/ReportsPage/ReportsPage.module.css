@@ -352,3 +352,15 @@
 .bannerAction {
   margin-block-start: var(--space-3);
 }
+
+/* A narrow window: with a report open, the list and the report share the width and the map waits behind them, so it is not squeezed to a strip. */
+@media (width <= 1100px) {
+  .row[data-inspecting] .mapPanel {
+    display: none;
+  }
+
+  .row[data-inspecting] .list {
+    flex: 1;
+    width: auto;
+  }
+}

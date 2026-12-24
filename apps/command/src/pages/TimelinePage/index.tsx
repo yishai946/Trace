@@ -2,6 +2,7 @@ import type { Sos, TimelineEvent } from '@trace/schemas';
 import { useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
+import { countOf as countWithNoun } from '../../plural';
 import styles from './TimelinePage.module.css';
 import { Button } from '../../components/Button';
 import {
@@ -14,6 +15,8 @@ import {
 } from '../../mission/timelineEvent';
 import { EventRow } from './EventRow';
 import { ListState } from '../../components/ListState';
+import type { Connection } from '../../components/ConnectionStatus';
+import { TimelineBar } from './TimelineBar';
 
 /** How many events show at a time; "טען אירועים קודמים" shows this many more. */
 export const PAGE_SIZE = 50;
@@ -27,13 +30,15 @@ export interface TimelinePageProps {
   onGo: (destination: EventDestination) => void;
   /** The mission's SOS: a closed SOS in the Timeline names its sender. Undefined while they load. */
   sos?: Sos[];
+  /** The phone layout (Cm14): a bar with the title and the connection, no panel frame. */
+  phone?: { connection: Connection };
 }
 
 type Filter = TimelineCategory | 'all';
 const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
-export function TimelinePage({ events, loadFailed, onRetry, onGo, sos }: TimelinePageProps) {
+export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: TimelinePageProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -55,16 +60,17 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos }: Timelin
   const num = (iso: string) => <span className={styles.num}>{formatEventTime(iso, withDate)}</span>;
 
   return (
-    <section className={styles.panel} aria-label="ציר זמן מבצעי">
+    <section className={styles.panel} data-phone={phone ? true : undefined} aria-label="ציר זמן מבצעי">
+      <TimelineBar phone={phone} />
       <div className={styles.section}>
-        <h1 className={styles.title}>ציר זמן מבצעי</h1>
         {oldest && newest && (
           <span className={styles.meta}>
             {events.length === 1 ? (
               <>אירוע משמעותי אחד, ב-{num(oldest.occurredAt)}</>
             ) : (
               <>
-                {events.length} אירועים משמעותיים, מ-{num(oldest.occurredAt)} עד {num(newest.occurredAt)}, מהחדש לישן
+                {countWithNoun(events.length, 'אירוע משמעותי אחד', 'אירועים משמעותיים')}, מ-{num(oldest.occurredAt)} עד{' '}
+                {num(newest.occurredAt)}, מהחדש לישן
               </>
             )}
           </span>

@@ -19,7 +19,7 @@ export function DialogEndButtons({ confirmLabel, danger, busy, offline, inField 
     <>
       {inField.length > 0 && (
         <p className={styles.hint}>
-          {`אי אפשר לסיים כל עוד יש מחפשים בשטח: ${inField.join(', ')}. האישור יסיים קודם את הפעילות שלהם.`}
+          {`יש מחפשים בשטח: ${inField.join(', ')}. האישור יסיים קודם את הפעילות שלהם ואחריה את המסע.`}
         </p>
       )}
       <span className={styles.dialogActions}>

@@ -8,6 +8,8 @@ import styles from './MorePage.module.css';
 export interface MorePageProps extends ProfileMenuProps {
   connection: Connection;
   onShowAllMissions: () => void;
+  /** The open mission's screens that have no tab (the Timeline): a row each, above the account. */
+  missionRows?: { label: string; onOpen: () => void }[];
 }
 
 /**
@@ -22,6 +24,7 @@ export function MorePage({
   onSignOut,
   connection,
   onShowAllMissions,
+  missionRows = [],
 }: MorePageProps) {
   return (
     <div className={styles.page}>
@@ -29,6 +32,20 @@ export function MorePage({
         <h1 className={styles.title}>עוד</h1>
         <ConnectionStatus connection={connection} />
       </header>
+
+      {missionRows.length > 0 && (
+        <section className={styles.list} aria-labelledby="more-mission">
+          <h2 id="more-mission" className={styles.section}>
+            במסע
+          </h2>
+          {missionRows.map(({ label, onOpen }) => (
+            <button key={label} type="button" className={`${styles.row} ${styles.action}`} onClick={onOpen}>
+              <span className={styles.text}>{label}</span>
+              <ChevronIcon />
+            </button>
+          ))}
+        </section>
+      )}
 
       <section className={styles.list} aria-labelledby="more-account">
         <h2 id="more-account" className={styles.section}>

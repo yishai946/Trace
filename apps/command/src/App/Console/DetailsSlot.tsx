@@ -24,6 +24,9 @@ interface DetailsSlotProps {
 /** The views the mission details page answers: the join code (UC-C02) and the mission control (UC-C16) are parts of it. */
 const DETAILS_VIEWS = ['details', 'join', 'control'];
 
+/** Up to 1100 px the side column (with the mission control) is shown above the form: focusing the form would scroll it away. */
+const isNarrowWindow = () => typeof window.matchMedia === 'function' && window.matchMedia('(width <= 1100px)').matches;
+
 /**
  * The mission details page (UC-C03) with the join code (UC-C02) and the mission control, where the commander pauses
  * and ends the mission (UC-C15 to UC-C17), beside it. The control has no map here, so the place is searched or typed.
@@ -44,7 +47,7 @@ export function DetailsSlot({ mission, user, data, nav, provider, themeId, opera
         onRetry: () => void data.timeline.refetch(),
       }}
       onOpenTimeline={phone ? undefined : () => nav.setView('timeline')}
-      focusName={nav.view !== 'control'}
+      focusName={nav.view !== 'control' && !isNarrowWindow()}
       rally={<RallyPointSection mission={mission} provider={provider} themeId={themeId} online={operational} />}
       control={
         <MissionControlPanel
