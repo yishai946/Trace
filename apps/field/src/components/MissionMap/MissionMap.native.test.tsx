@@ -6,7 +6,7 @@ import { toMissionArea } from '../../mission/missionArea';
 import { usePreferences } from '../../state/preferences';
 import { ThemeProvider } from '../../theme';
 
-const nativeMaps = vi.hoisted(() => ({ created: 0 }));
+const nativeMaps = vi.hoisted(() => ({ created: 0, style: undefined as unknown, markers: undefined as unknown }));
 
 // The phone's location is not part of this: its hook loads native modules.
 vi.mock('./useCenterOnMe', () => ({
@@ -19,13 +19,25 @@ vi.mock('./UserDot', () => ({ UserDot: () => null }));
 
 vi.mock('../../map/provider', async () => {
   const { maptilerProvider, reliefTerrain } = await import('@trace/map');
-  function FakeMap({ children }: { children: ReactNode }) {
+  function FakeMap({ children, mapStyle }: { children: ReactNode; mapStyle: unknown }) {
+    nativeMaps.style = mapStyle;
     useEffect(() => {
       nativeMaps.created += 1;
     }, []);
     return <div>{children}</div>;
   }
-  const mapLibre = { Map: FakeMap, Camera: () => null, Marker: () => null, NativeUserLocation: () => null };
+  function GeoJSONSource({ data }: { data: unknown }) {
+    nativeMaps.markers = data;
+    return null;
+  }
+  const mapLibre = {
+    GeoJSONSource,
+    Layer: () => null,
+    Map: FakeMap,
+    Camera: () => null,
+    Marker: () => null,
+    NativeUserLocation: () => null,
+  };
   return { loadMapLibre: () => mapLibre, mapProvider: maptilerProvider('key'), mapTerrain: reliefTerrain };
 });
 
@@ -44,5 +56,17 @@ describe('MissionMap on Android and iOS', () => {
 
     act(() => usePreferences.getState().setThemePreference('night'));
     expect(nativeMaps.created).toBe(2);
+  });
+
+  it('moves the sighting without loading the style again', () => {
+    const area = toMissionArea([]);
+    const at = (lng: number) => <MissionMap area={area} marker={{ position: [lng, 31], label: 'תצפית' }} />;
+    const { rerender } = render(at(35), { wrapper: ThemeProvider });
+    const style = nativeMaps.style;
+
+    rerender(at(35.1));
+
+    expect(nativeMaps.style).toBe(style);
+    expect(nativeMaps.markers).toMatchObject({ features: [{ geometry: { coordinates: [35.1, 31] } }] });
   });
 });
