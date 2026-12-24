@@ -9,7 +9,7 @@ import { useSession } from '../../state/session';
  * shortcut: a technical polling interval, not the spec's escalation time (TBD, UC-S04 #88); also checked on start,
  * whenever the app comes back to the foreground, and on every location error of the background task.
  */
-export const GPS_CHECK_MS = 30_000;
+export const GPS_CHECK_MS = 10_000;
 
 /** GPS works when the phone's location services are on and the app may still read the location. */
 export async function hasGps(): Promise<boolean> {

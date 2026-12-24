@@ -2,7 +2,7 @@ import { radius, size, spacing, stroke, typography } from '@trace/design';
 import { isJoinCode, isMissionEnded, joinCodeFromLink } from '@trace/domain';
 import type { JoinPreview } from '@trace/schemas';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiRequestError } from '../../api';
 import { ltr } from '../../i18n/rtl';
 import { useJoinMission, useJoinPreview } from '../../mission/queries';
@@ -97,7 +97,10 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
 
   const change = (text: string) => {
     join.reset();
-    setCode(toTypedCode(text));
+    const next = toTypedCode(text);
+    setCode(next);
+    // A full code shows the mission to confirm, which the keyboard would cover.
+    if (isJoinCode(toJoinCode(next))) Keyboard.dismiss();
   };
   const scanned = (text: string) => {
     const found = joinCodeFromLink(text);

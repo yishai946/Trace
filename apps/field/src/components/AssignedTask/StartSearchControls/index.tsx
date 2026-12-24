@@ -1,11 +1,9 @@
 import { spacing, typography } from '@trace/design';
-import { startSearchBlockers } from '@trace/domain';
 import { StyleSheet, Text, View } from 'react-native';
-import { useOfflinePackage } from '../../../offline/useOfflinePackage';
-import { usePermissions } from '../../../permissions/usePermissions';
 import { useTheme } from '../../../theme';
 import { Button } from '../../Button';
 import { startHint } from '../startHint';
+import { useStartBlockers } from './useStartBlockers';
 
 export interface StartSearchControlsProps {
   /** Starts the search (UC-F06). Without it the button stays disabled. */
@@ -22,16 +20,7 @@ export interface StartSearchControlsProps {
  */
 export function StartSearchControls({ onStartSearch, starting, startError }: StartSearchControlsProps) {
   const { color } = useTheme().theme;
-  const { savedParts } = useOfflinePackage();
-  const { permissions, grant } = usePermissions();
-  // Until the phone says what it allows, the button stays closed without claiming a permission is missing.
-  const blockers = permissions
-    ? startSearchBlockers(savedParts, {
-        location: permissions.location === 'granted',
-        backgroundLocation: permissions.backgroundLocation === 'granted',
-        push: permissions.push === 'granted',
-      })
-    : null;
+  const { blockers, grant } = useStartBlockers();
   const firstMissing = blockers?.missingPermissions[0];
   const hint = !blockers
     ? 'בודקים הרשאות…'
