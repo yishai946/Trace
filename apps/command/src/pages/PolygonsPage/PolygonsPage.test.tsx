@@ -31,6 +31,14 @@ describe('PolygonsPage', () => {
     expect(within(idle).getByText('—')).toBeTruthy();
   });
 
+  it('counts the polygons with a correct plural', () => {
+    const { unmount } = render(<PolygonsPage {...props({ polygons: [polygonA] })} />);
+    expect(screen.getByText('אזור אחד')).toBeTruthy();
+    unmount();
+    render(<PolygonsPage {...props({ polygons: [polygonA, polygonB] })} />);
+    expect(screen.getByText('2 אזורים')).toBeTruthy();
+  });
+
   it('shows a stored Active polygon with nobody assigned as unassigned', () => {
     render(<PolygonsPage {...props({ polygons: [polygonA], participants: [] })} />);
     expect(within(rows()[0] as HTMLElement).getByText('לא משובץ')).toBeTruthy();

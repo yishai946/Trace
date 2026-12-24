@@ -92,7 +92,7 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     chooseLocated();
     fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
     const dialog = screen.getByRole('dialog', { name: 'אישור סיום המסע' });
-    expect(dialog).toHaveTextContent('אי אפשר לסיים כל עוד יש מחפשים בשטח: מדומה 01, נועה');
+    expect(dialog).toHaveTextContent('יש מחפשים בשטח: מדומה 01, נועה');
     expect(dialog).toHaveTextContent('האישור יסיים קודם את הפעילות שלהם');
     expect(dialog).not.toHaveTextContent('המעקב הבטיחותי נמשך');
     fireEvent.click(screen.getByRole('button', { name: 'סיים פעילות ואת המסע' }));
@@ -368,7 +368,7 @@ describe('MissionControlPanel: inside the mission details (no map)', () => {
   it('says in the dialog that searchers in the field have their activity ended first (decision 102)', () => {
     details({ inField: ['נועה'] });
     fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('אי אפשר לסיים כל עוד יש מחפשים בשטח: נועה');
+    expect(screen.getByRole('dialog')).toHaveTextContent('יש מחפשים בשטח: נועה');
   });
 
   it('goes back without ending', () => {

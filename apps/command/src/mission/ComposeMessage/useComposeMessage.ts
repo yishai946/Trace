@@ -68,7 +68,11 @@ export function useComposeMessage({
       inFlight.current = false;
       formRef.current?.querySelector<HTMLElement>('textarea')?.focus();
       setForm((current) => ({ ...current, body: '' }));
-      setAnnouncement(`ההודעה נשלחה ל-${message.recipients.length} מחפשים.`);
+      setAnnouncement(
+        message.recipients.length === 1
+          ? 'ההודעה נשלחה למחפש אחד.'
+          : `ההודעה נשלחה ל-${message.recipients.length} מחפשים.`,
+      );
       onSent?.(message);
     });
   };

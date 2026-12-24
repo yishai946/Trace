@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import { hasOpenTask } from '../polygonRoster';
+import { countOf } from '../../plural';
 import styles from './PolygonInspector.module.css';
 import { NameField } from './NameField';
 import { PolygonActions } from './PolygonActions';
@@ -56,7 +57,7 @@ export function PolygonInspector({
         <div className={styles.titles}>
           <div className={styles.name}>{polygon.name}</div>
           <div className={styles.sub}>
-            {POLYGON_STATUS_LABEL[status]}, {assigned.length} מחפשים
+            {POLYGON_STATUS_LABEL[status]}, {countOf(assigned.length, 'מחפש אחד', 'מחפשים')}
           </div>
         </div>
         <Button variant="icon" aria-label="סגור" onPress={onClose}>

@@ -2,6 +2,7 @@ import type { Sos, TimelineEvent } from '@trace/schemas';
 import { useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
+import { countOf as countWithNoun } from '../../plural';
 import styles from './TimelinePage.module.css';
 import { Button } from '../../components/Button';
 import {
@@ -68,7 +69,8 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
               <>אירוע משמעותי אחד, ב-{num(oldest.occurredAt)}</>
             ) : (
               <>
-                {events.length} אירועים משמעותיים, מ-{num(oldest.occurredAt)} עד {num(newest.occurredAt)}, מהחדש לישן
+                {countWithNoun(events.length, 'אירוע משמעותי אחד', 'אירועים משמעותיים')}, מ-{num(oldest.occurredAt)} עד{' '}
+                {num(newest.occurredAt)}, מהחדש לישן
               </>
             )}
           </span>

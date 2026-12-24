@@ -23,5 +23,17 @@ describe('PlaceSearch', () => {
     fireEvent.click(await screen.findByRole('option', { name: /נחל עמוד/ }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(input).toHaveValue(''));
+    expect(screen.queryByText('לא נמצאו מקומות')).not.toBeInTheDocument();
+  });
+
+  it('says no places were found only for a text that matched none', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ features: [] }));
+    render(<PlaceSearch provider={provider} onSelect={vi.fn()} />);
+    const input = screen.getByRole('combobox', { name: 'חיפוש מקום' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'xyz' } });
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(await screen.findByText('לא נמצאו מקומות')).toBeInTheDocument();
   });
 });
