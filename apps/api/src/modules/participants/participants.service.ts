@@ -56,7 +56,15 @@ export async function joinMission(
     if (existing) {
       const [rejoined] = await tx
         .update(participations)
-        .set({ status: 'available', polygonId: null, taskStatus: null })
+        .set({
+          status: 'available',
+          polygonId: null,
+          taskStatus: null,
+          // What the phone reported belongs to the activity that ended: this one starts without it.
+          gpsUnavailableSince: null,
+          batteryLevel: null,
+          batteryMeasuredAt: null,
+        })
         .where(eq(participations.id, existing.id))
         .returning(ownColumns);
       if (!rejoined) throw new Error('Participation update returned no row');

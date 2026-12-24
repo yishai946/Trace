@@ -1,7 +1,7 @@
 import { Mission, TimelineEventList, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { missions, participations } from '../../db/schema';
+import { missions, participations, polygons } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -41,7 +41,22 @@ describe('GPS loss escalation (UC-S04, decision 42)', () => {
     });
     missionId = Mission.parse(created.json()).id;
     searcher = await signInSearcher(ctx);
-    participationId = await addParticipant(ctx.db, { missionId, callsign: 7, searcherId: searcher.searcherId });
+    const ring = [
+      [35.12, 31.77],
+      [35.14, 31.77],
+      [35.14, 31.79],
+      [35.12, 31.77],
+    ];
+    const [polygon] = await ctx.db
+      .insert(polygons)
+      .values({ missionId, name: 'א', geometry: { type: 'Polygon', coordinates: [ring] } })
+      .returning({ id: polygons.id });
+    participationId = await addParticipant(ctx.db, {
+      missionId,
+      callsign: 7,
+      searcherId: searcher.searcherId,
+      polygonId: polygon!.id,
+    });
   });
   afterAll(() => ctx.close());
 
@@ -53,6 +68,32 @@ describe('GPS loss escalation (UC-S04, decision 42)', () => {
   const timeline = async () =>
     TimelineEventList.parse((await commander({ method: 'GET', url: `/api/missions/${missionId}/timeline` })).json());
   const afterLoss = (extraMs: number, since: string) => new Date(Date.parse(since) + AFTER_SECONDS * 1000 + extraMs);
+
+  const search = (action: 'finish' | 'pause' | 'resume') =>
+    injectAs(ctx, searcher)({ method: 'POST', url: `/api/missions/${missionId}/participation/search/${action}` });
+
+  it.each(['pause', 'finish'] as const)(
+    'does not escalate once the searcher stopped searching (%s): the phone no longer checks its GPS',
+    async (action) => {
+      await setGps(false);
+      const job = ctx.gpsLossJobs[0]!.job;
+      expect((await search(action)).statusCode).toBe(200);
+
+      expect(await escalateGpsLoss(ctx.deps, job, afterLoss(0, job.since))).toBe('stale');
+      expect((await timeline()).filter((e) => e.type === 'gps.lost_escalated')).toHaveLength(0);
+    },
+  );
+
+  it('counts a loss afresh when the search resumes, so it escalates again', async () => {
+    await setGps(false);
+    await search('pause');
+    await search('resume');
+    await setGps(false);
+
+    expect(ctx.gpsLossJobs).toHaveLength(2);
+    const { job } = ctx.gpsLossJobs[1]!;
+    expect(await escalateGpsLoss(ctx.deps, job, afterLoss(0, job.since))).toBe('escalated');
+  });
 
   it('schedules one escalation when the GPS is lost, and none for a repeated report', async () => {
     await setGps(false);
