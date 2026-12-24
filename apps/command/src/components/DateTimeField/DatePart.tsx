@@ -24,12 +24,24 @@ interface DatePartProps {
   onChange: (value: CalendarDate | null) => void;
   isInvalid?: boolean;
   isReadOnly?: boolean;
+  /** The id of the field's error message, so a screen reader reads it with the input. */
+  describedBy?: string;
 }
 
 /** The date of a DateTimeField: React Aria DatePicker with a calendar, read left to right as day/month/year. */
-export function DatePart({ label, visibleLabel, className, value, onChange, isInvalid, isReadOnly }: DatePartProps) {
+export function DatePart({
+  label,
+  visibleLabel,
+  className,
+  value,
+  onChange,
+  isInvalid,
+  isReadOnly,
+  describedBy,
+}: DatePartProps) {
   return (
     <DatePicker
+      aria-describedby={describedBy}
       className={[styles.field, className].filter(Boolean).join(' ')}
       aria-label={visibleLabel ? undefined : label}
       granularity="day"

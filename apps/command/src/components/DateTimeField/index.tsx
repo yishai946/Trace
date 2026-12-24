@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { DatePart } from './DatePart';
 import styles from './DateTimeField.module.css';
 import { TimePart } from './TimePart';
@@ -33,12 +34,14 @@ export function DateTimeField({
   isReadOnly,
 }: DateTimeFieldProps) {
   const { date, time, setDate, setTime } = useDateTimeParts(value, onChange);
-  const error = isInvalid && errorMessage && (
-    <p className={styles.error} role="alert">
+  const errorId = useId();
+  const hasError = Boolean(isInvalid && errorMessage);
+  const error = hasError && (
+    <p id={errorId} className={styles.error} role="alert">
       {errorMessage}
     </p>
   );
-  const common = { isInvalid, isReadOnly };
+  const common = { isInvalid, isReadOnly, describedBy: hasError ? errorId : undefined };
   if (timeLabel) {
     return (
       <div className={styles.split}>

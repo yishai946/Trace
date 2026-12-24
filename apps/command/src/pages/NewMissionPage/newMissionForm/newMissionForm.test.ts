@@ -19,6 +19,16 @@ describe('validate', () => {
     expect(validate({ ...form, age: '131' }).age).toBe(MESSAGES.age);
     expect(validate({ ...form, age: '74', lkpObservedAt: '2026-10-03T13:05' })).toEqual({});
   });
+
+  it('refuses a disappearance time in the future, and leaves it empty when unknown', () => {
+    const now = new Date('2026-12-23T18:00:00+02:00');
+    const form = { ...emptyForm, personName: 'נועם', ...placed, lkpObservedAt: '2026-12-23T17:00' };
+    expect(validate({ ...form, disappearedAt: '2026-12-23T23:59' }, now)).toEqual({
+      disappearedAt: MESSAGES.disappearedAtFuture,
+    });
+    expect(validate({ ...form, disappearedAt: '2026-12-23T16:00' }, now)).toEqual({});
+    expect(validate(form, now)).toEqual({});
+  });
 });
 
 describe('validate: the last-seen time', () => {
@@ -83,15 +93,5 @@ describe('formatCoordinate', () => {
   it('keeps five decimals at most', () => {
     expect(formatCoordinate(35.0127123)).toBe('35.01271');
     expect(formatCoordinate(31.5)).toBe('31.5');
-  });
-
-  it('refuses a disappearance time in the future, and leaves it empty when unknown', () => {
-    const now = new Date('2026-12-23T18:00:00+02:00');
-    const form = { ...emptyForm, personName: 'נועם', ...placed, lkpObservedAt: '2026-12-23T17:00' };
-    expect(validate({ ...form, disappearedAt: '2026-12-23T23:59' }, now)).toEqual({
-      disappearedAt: MESSAGES.disappearedAtFuture,
-    });
-    expect(validate({ ...form, disappearedAt: '2026-12-23T16:00' }, now)).toEqual({});
-    expect(validate(form, now)).toEqual({});
   });
 });
