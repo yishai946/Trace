@@ -224,7 +224,12 @@ describe('assigning from the pool (UC-C09)', () => {
 
     const move = screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` });
     expect(move).toBeDisabled();
-    expect(screen.getByText('אפשר להעביר כשיתחבר')).toBeTruthy();
+    expect(screen.getByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeTruthy();
+  });
+
+  it('promises no move when there is no other polygon', () => {
+    render(<SearchersPage {...props({ participants: [{ ...dana, offline: true }], onAssign: vi.fn() })} />);
+    expect(screen.queryByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeNull();
   });
 
   it('still gives a waiting searcher who is offline a first polygon', () => {
@@ -232,7 +237,7 @@ describe('assigning from the pool (UC-C09)', () => {
     render(<SearchersPage {...props({ participants: [offline], onAssign: vi.fn() })} />);
 
     expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).not.toBeDisabled();
-    expect(screen.queryByText('אפשר להעביר כשיתחבר')).toBeNull();
+    expect(screen.queryByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeNull();
   });
 
   it('waits while an assignment is being saved', () => {

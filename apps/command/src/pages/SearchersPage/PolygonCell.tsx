@@ -22,7 +22,7 @@ export function PolygonCell({
 }) {
   const assigned = participant.status === 'assigned';
   const targets = polygons.filter((p) => !assigned || p.id !== participant.polygonId);
-  const unreachable = assigned && participant.offline;
+  const unreachable = assigned && participant.offline && targets.length > 0;
   const hintId = `move-hint-${participant.id}`;
   return (
     <MenuTrigger>
@@ -52,7 +52,7 @@ export function PolygonCell({
       </Popover>
       {unreachable && (
         <span id={hintId} className={styles.meta}>
-          אפשר להעביר כשיתחבר
+          לא מקוון, אפשר להעביר כשיתחבר
         </span>
       )}
     </MenuTrigger>
