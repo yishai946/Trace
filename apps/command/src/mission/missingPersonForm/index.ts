@@ -13,6 +13,7 @@ export interface MissingPersonFields {
 
 export const MAX_AGE = 130;
 export const AGE_MESSAGE = 'גיל במספרים שלמים, 0 עד 130.';
+export const DISAPPEARED_AT_FUTURE_MESSAGE = 'זמן ההיעלמות לא יכול להיות בעתיד.';
 
 /** The age message when a typed age is not a whole number 0–130; an empty age is fine. */
 export function ageError(age: string): string | undefined {

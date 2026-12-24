@@ -47,6 +47,13 @@ describe('DateTimeField', () => {
     expect(date.getAllByRole('spinbutton')[0]?.closest('[dir]')).toHaveAttribute('dir', 'ltr');
   });
 
+  it('links the error message to every part of the value, so it is read with the field', () => {
+    render(
+      <DateTimeField label="זמן היעלמות" value="2026-10-03T22:09" onChange={() => {}} isInvalid errorMessage="שגיאה" />,
+    );
+    for (const part of screen.getAllByRole('spinbutton')) expect(part).toHaveAccessibleDescription(/שגיאה/);
+  });
+
   it('has a date field and a time field side by side, each with its own label', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} />);
     expect(screen.getByRole('group', { name: 'זמן היעלמות' })).toBeInTheDocument();

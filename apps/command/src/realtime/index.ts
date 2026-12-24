@@ -5,6 +5,7 @@ import { io, type Socket } from 'socket.io-client';
 import { sessionKey } from '../auth';
 import { missionKeys } from '../mission/missionQueries';
 import { applyEvent } from './applyEvent';
+import { createRetry, reconnectLater } from './retry';
 
 /** `connecting` until the first join succeeds, `live` while events arrive, `down` while they cannot. */
 export type LiveState = 'connecting' | 'live' | 'down';
@@ -33,10 +34,13 @@ export function useMissionLive(missionId: string | undefined, onEvent?: (event: 
     // Same origin: the session cookie goes with the handshake, and Vite proxies the path in development.
     const socket: MissionSocket = io({ path: REALTIME_PATH, withCredentials: true });
 
-    socket.on('connect', () => {
+    const retry = createRetry();
+    const join = () =>
       socket.emit('mission:join', { missionId }, (result) => {
         if (!result.ok) {
           set('down');
+          // Only a server fault passes; the other refusals (no such mission, no access) stand.
+          if (result.code === 'INTERNAL_ERROR') retry.later(join);
           return;
         }
         // Events sent before the join (while the first fetch ran, or while disconnected) are not replayed: refetch.
@@ -45,7 +49,7 @@ export function useMissionLive(missionId: string | undefined, onEvent?: (event: 
         void queryClient.invalidateQueries({ queryKey: missionKeys.all, exact: true });
         set('live');
       });
-    });
+    socket.on('connect', join);
     socket.on('mission:event', (raw) => {
       const event = MissionEvent.safeParse(raw);
       if (!event.success || event.data.missionId !== missionId) return;
@@ -53,6 +57,8 @@ export function useMissionLive(missionId: string | undefined, onEvent?: (event: 
       handler.current?.(event.data);
     });
     socket.on('disconnect', (reason) => {
+      // The next connection joins again by itself.
+      retry.cancel();
       set('down');
       // The server closed the connection (a restart, or an expired session): Socket.IO does not reconnect on its own.
       // Check the session and connect again; an expired one fails with UNAUTHENTICATED and signs the user out.
@@ -64,9 +70,11 @@ export function useMissionLive(missionId: string | undefined, onEvent?: (event: 
     socket.on('connect_error', (error) => {
       set('down');
       if (error.message === 'UNAUTHENTICATED') void queryClient.invalidateQueries({ queryKey: sessionKey });
+      else reconnectLater(socket, retry);
     });
 
     return () => {
+      retry.cancel();
       socket.disconnect();
     };
   }, [missionId, queryClient]);

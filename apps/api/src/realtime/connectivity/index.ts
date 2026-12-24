@@ -1,4 +1,4 @@
-import { isSearcherOffline, latestUpdateAt, OFFLINE_AFTER_MS } from '@trace/domain';
+import { isOutOfReach, isSearcherOffline, latestUpdateAt, OFFLINE_AFTER_MS } from '@trace/domain';
 import type { MissionEvent } from '@trace/schemas';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../db';
@@ -29,6 +29,7 @@ export function createConnectivityWatcher({ db, connectedSearcherIds, publish, o
         id: participations.id,
         positionAt: participations.lastPositionAt,
         batteryMeasuredAt: participations.batteryMeasuredAt,
+        taskStatus: participations.taskStatus,
       })
       .from(participations)
       .where(and(eq(participations.missionId, missionId), eq(participations.searcherId, searcherId)));
@@ -36,9 +37,10 @@ export function createConnectivityWatcher({ db, connectedSearcherIds, publish, o
     const connected = (await connectedSearcherIds(missionId)).has(searcherId);
     const lastUpdateAt = latestUpdateAt([row.positionAt, row.batteryMeasuredAt]);
     const now = new Date();
-    const offline = isSearcherOffline({ connected, lastUpdateAt, now });
+    const reach = { connected, lastUpdateAt, now };
+    const offline = isSearcherOffline({ ...reach, taskStatus: row.taskStatus });
     if (!silent) publish({ type: 'participant.connectivity', missionId, participantId: row.id, offline });
-    if (connected || offline || !lastUpdateAt) return;
+    if (connected || !lastUpdateAt || isOutOfReach(reach)) return;
     // Online by its last update only: look again when that update gets old enough.
     const wait = lastUpdateAt.getTime() + OFFLINE_AFTER_MS - now.getTime() + 1;
     const timer = setTimeout(() => {

@@ -18,7 +18,10 @@ export interface PresenceAlert {
 
 const RecordedDetails = z.object({ polygonId: z.uuid() });
 
-/** Whether the searcher's last recorded presence event for this polygon is "left": the state the Timeline holds. */
+/**
+ * Whether the searcher's last recorded presence event for this polygon is "left": the state the Timeline holds. A new
+ * assignment to the polygon starts inside, so what an earlier one left behind does not silence its alert.
+ */
 async function wasOutside(tx: Tx, input: { missionId: string; participantId: string; polygonId: string }) {
   const [last] = await tx
     .select({ type: timelineEvents.type, details: timelineEvents.details })
@@ -26,7 +29,7 @@ async function wasOutside(tx: Tx, input: { missionId: string; participantId: str
     .where(
       and(
         eq(timelineEvents.missionId, input.missionId),
-        inArray(timelineEvents.type, ['searcher.left_polygon', 'searcher.returned_to_polygon']),
+        inArray(timelineEvents.type, ['searcher.left_polygon', 'searcher.returned_to_polygon', 'participant.assigned']),
         sql`${timelineEvents.subject}->>'id' = ${input.participantId}`,
         sql`${timelineEvents.details}->>'polygonId' = ${input.polygonId}`,
       ),

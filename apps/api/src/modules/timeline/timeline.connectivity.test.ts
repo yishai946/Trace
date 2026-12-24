@@ -53,7 +53,7 @@ describe('timeline: searcher connectivity events (UC-C10)', () => {
   const setLastUpdate = (participationId: string, at: Date | null) =>
     ctx.db.update(participations).set({ lastPositionAt: at }).where(eq(participations.id, participationId));
   const searcher = async (callsign: number, lastUpdateAt: Date | null) => {
-    const id = await addParticipant(ctx.db, { missionId, callsign, position: [35.13, 31.78] });
+    const id = await addParticipant(ctx.db, { missionId, callsign, position: [35.13, 31.78], taskStatus: 'searching' });
     await setLastUpdate(id, lastUpdateAt);
     return id;
   };

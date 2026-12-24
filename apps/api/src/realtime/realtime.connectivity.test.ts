@@ -19,6 +19,8 @@ describe('searcher connectivity (UC-C10)', () => {
       callsign: 1,
       searcherId: searcher.searcherId,
       position: [35.13, 31.78],
+      // Only a searcher in the middle of a search can be Offline (#791).
+      taskStatus: 'searching',
     });
     await rt.ctx.db.update(participations).set({ lastPositionAt }).where(eq(participations.id, participationId));
     const list = async () => {
@@ -38,6 +40,15 @@ describe('searcher connectivity (UC-C10)', () => {
     const participant = await list();
     expect(participant.offline).toBe(true);
     expect(participant.lastUpdateAt).not.toBeNull();
+  });
+
+  it('is not Offline outside a search: the phone sends nothing by design', async () => {
+    const { participationId, list } = await setup(null);
+    await rt.ctx.db
+      .update(participations)
+      .set({ taskStatus: 'finished' })
+      .where(eq(participations.id, participationId));
+    expect(await list()).toMatchObject({ offline: false });
   });
 
   it('is Offline with no update at all and no connection', async () => {
