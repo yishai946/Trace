@@ -2,7 +2,10 @@ import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { Connection } from '../../components/ConnectionStatus';
+import { MorePage } from '../../pages/MorePage';
 import { NotificationsPage } from '../../pages/NotificationsPage';
+import { TimelinePage } from '../../pages/TimelinePage';
+import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
 import { DetailsSlot } from './DetailsSlot';
 import { PolygonsSlot } from './PolygonsSlot';
@@ -30,6 +33,8 @@ interface PhoneScreensInput {
   sightingActions: SightingActions;
   messageSending: MessageSending;
   onOpenPolygon: (polygon: MissionPolygon) => void;
+  /** Sign-out and the account, for "עוד". */
+  account: Omit<ProfileMenuProps, 'user'>;
 }
 
 /** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), SOS (Cm12), the notifications and the mission details (Cm05). */
@@ -48,11 +53,31 @@ export function phoneScreens({
   sightingActions,
   messageSending,
   onOpenPolygon,
+  account,
 }: PhoneScreensInput) {
   const polygons = data.polygons.data ?? [];
   return {
     details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
     polygons: <PolygonsSlot {...{ mission, operational, data, nav }} onOpen={onOpenPolygon} phone />,
+    timeline: (
+      <TimelinePage
+        phone={{ connection }}
+        events={data.timeline.data}
+        loadFailed={data.timeline.isError}
+        onRetry={() => void data.timeline.refetch()}
+        onGo={nav.setView}
+        sos={data.sos.data}
+      />
+    ),
+    more: (
+      <MorePage
+        user={user}
+        {...account}
+        connection={connection}
+        onShowAllMissions={() => nav.openMission(null)}
+        missionRows={[{ label: 'ציר זמן', onOpen: () => nav.setView('timeline') }]}
+      />
+    ),
     notifications: <NotificationsPage phone={{ connection }} {...notifications.pageProps} />,
     sos: (
       <SosPage

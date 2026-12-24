@@ -109,6 +109,12 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           workspace={workspace}
           messageSending={messageSending}
           onOpenPolygon={openPolygon}
+          account={{
+            canSignOut: connected,
+            signingOut: signOut.isPending,
+            signOutFailed: signOut.isError,
+            onSignOut: () => signOut.mutate(),
+          }}
         />
       ) : (
         <Desktop
