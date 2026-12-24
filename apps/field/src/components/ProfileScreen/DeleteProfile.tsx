@@ -29,5 +29,5 @@ export function DeleteProfile({ onDelete }: { onDelete: () => void }) {
 
 const styles = StyleSheet.create({
   confirm: { gap: spacing.space4 },
-  buttons: { flexDirection: 'row', gap: spacing.space4 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.space4 },
 });

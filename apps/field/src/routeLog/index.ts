@@ -1,5 +1,5 @@
 import { SOS_TRACK_MAX_POINTS, type SosTrackPoint } from '@trace/schemas';
-import { TRACK_MAX_ACCURACY_METERS } from '@trace/geo';
+import { TRACK_MAX_ACCURACY_METERS, type LngLat } from '@trace/geo';
 import { database, serialized } from '../outbox/database';
 import type { Fix } from '../tracking/trackPoints';
 
@@ -48,21 +48,39 @@ export function thin<T>(points: readonly T[], max: number): T[] {
 }
 
 /**
- * The mission's route of the last hours for an SOS, without fixes too coarse to place a step (decision 103's accuracy
- * limit). Jumps and gaps are kept: Command breaks the line where time between points is long.
+ * The fixes of the last hours, oldest first, without those too coarse to place a step: decision 103's limit, or a
+ * stricter one.
  */
-export async function routeForSos(missionId: string): Promise<SosTrackPoint[]> {
+async function rowsOf(missionId: string, maxAccuracy = TRACK_MAX_ACCURACY_METERS): Promise<RouteRow[]> {
   const db = await database();
-  const rows = await db.getAllAsync<RouteRow>(
+  return db.getAllAsync<RouteRow>(
     `SELECT recorded_at, lng, lat FROM route_points
      WHERE mission_id = ? AND recorded_at >= ? AND (accuracy IS NULL OR accuracy <= ?)
      ORDER BY recorded_at`,
     missionId,
     Date.now() - ROUTE_KEEP_MILLISECONDS,
-    TRACK_MAX_ACCURACY_METERS,
+    maxAccuracy,
   );
-  return thin(rows, SOS_TRACK_MAX_POINTS).map((row) => ({
+}
+
+/**
+ * The mission's route of the last hours for an SOS, without fixes too coarse to place a step (decision 103's accuracy
+ * limit). Jumps and gaps are kept: Command breaks the line where time between points is long.
+ */
+export async function routeForSos(missionId: string): Promise<SosTrackPoint[]> {
+  return thin(await rowsOf(missionId), SOS_TRACK_MAX_POINTS).map((row) => ({
     position: [row.lng, row.lat],
     recordedAt: new Date(row.recorded_at).toISOString(),
   }));
+}
+
+/**
+ * The coarsest fix that counts toward progress along a route, meters (#606): a fix as uncertain as the spacing between
+ * two stripes could mark the next stripe as walked.
+ */
+export const WALKED_MAX_ACCURACY_METERS = 10;
+
+/** Where the searcher walked while searching in the last hours, oldest first: their progress along a route (#606). */
+export async function walkedPoints(missionId: string): Promise<LngLat[]> {
+  return (await rowsOf(missionId, WALKED_MAX_ACCURACY_METERS)).map((row) => [row.lng, row.lat]);
 }

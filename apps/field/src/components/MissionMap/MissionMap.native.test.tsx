@@ -12,6 +12,10 @@ const nativeMaps = vi.hoisted(() => ({ created: 0 }));
 vi.mock('./useCenterOnMe', () => ({
   useCenterOnMe: () => ({ locateError: null, locating: false, showsUser: false, centerOnMe: vi.fn() }),
 }));
+// The heading comes from the compass, which loads native modules too.
+vi.mock('./UserDot/useHasHeading', () => ({ useHasHeading: () => false }));
+
+vi.mock('./UserDot', () => ({ UserDot: () => null }));
 
 vi.mock('../../map/provider', async () => {
   const { maptilerProvider, reliefTerrain } = await import('@trace/map');

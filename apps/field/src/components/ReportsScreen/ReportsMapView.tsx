@@ -22,7 +22,7 @@ export function ReportsMapView({ screen, list, onEdit }: ReportsMapViewProps) {
       {state === 'ready' ? (
         <View style={styles.fill}>
           <MissionMap
-            area={toMissionArea(polygons, mission, assigned?.polygonId, toMapReports(items))}
+            area={toMissionArea(polygons, mission, assigned?.polygonId, { reports: toMapReports(items) })}
             onPressReport={screen.setSelectedId}
             selectedReportId={selected?.id ?? null}
             accessibilityLabel="מפת דיווחים בפוליגון"

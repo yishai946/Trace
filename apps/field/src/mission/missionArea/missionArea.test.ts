@@ -96,10 +96,12 @@ describe('toMissionArea', () => {
       ],
       undefined,
       null,
-      [
-        { id: 'r1', position: [35.005, 31.705], time: '16:44', hazard: true },
-        { id: 'r2', position: [35.02, 31.705], time: '17:01', hazard: false, located: true },
-      ],
+      {
+        reports: [
+          { id: 'r1', position: [35.005, 31.705], time: '16:44', hazard: true },
+          { id: 'r2', position: [35.02, 31.705], time: '17:01', hazard: false, located: true },
+        ],
+      },
     );
     expect(area.data.reports.map((r) => [r.id, r.hazard, r.located ?? false])).toEqual([
       ['r1', true, false],
@@ -126,5 +128,26 @@ describe('toMissionArea', () => {
     expect(shift([35.005, 31.706])).toBe('down');
     expect(shift([35.005, 31.704])).toBe('up');
     expect(shift([35.2, 31.705])).toBeUndefined();
+  });
+
+  it("moves the name of the own polygon off the searcher's dot in its middle", () => {
+    const ring: [number, number][] = [
+      [35, 31.7],
+      [35.03, 31.7],
+      [35.03, 31.73],
+      [35, 31.73],
+      [35, 31.7],
+    ];
+    const shift = (own: [number, number], rally: [number, number] = [35.2, 31.715]) =>
+      toMissionArea([polygon('a', ring)], { lkp: null, rallyPoint: { type: 'Point', coordinates: rally } }, 'a', {
+        ownPosition: own,
+      }).data.polygons[0]?.labelShift;
+    expect(shift([35.015, 31.716])).toBe('down');
+    expect(shift([35.015, 31.714])).toBe('up');
+    // Away from the middle the dot covers nothing.
+    expect(shift([35.015, 31.728])).toBeUndefined();
+    expect(shift([35.028, 31.715])).toBeUndefined();
+    // A rally point inside the polygon keeps deciding.
+    expect(shift([35.015, 31.716], [35.015, 31.705])).toBe('up');
   });
 });

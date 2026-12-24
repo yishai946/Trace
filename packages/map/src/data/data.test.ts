@@ -187,15 +187,17 @@ const line = (lat: number): LngLat[] => [
 ];
 
 describe('scan routes (#605)', () => {
-  it('draws each route as a line labeled with its callsign, dashed while a proposal', () => {
+  it('draws each route as a line labeled with its callsign, dashed while a proposal, and its walked part apart', () => {
     const scanRoutes = [
       { participantId: 'p1', callsign: 4, lines: [line(31.7)], draft: true },
       { participantId: 'p2', callsign: 12, lines: [line(31.71)] },
+      { participantId: 'p2', callsign: 12, lines: [line(31.72)], walked: true },
     ];
     const features = toMissionSources({ ...emptyMissionMapData, scanRoutes })[SOURCE.scanRoutes].features;
     expect(features.map((f) => f.properties)).toEqual([
-      { participantId: 'p1', label: '04', draft: true },
-      { participantId: 'p2', label: '12', draft: false },
+      { participantId: 'p1', label: '04', draft: true, walked: false },
+      { participantId: 'p2', label: '12', draft: false, walked: false },
+      { participantId: 'p2', label: '12', draft: false, walked: true },
     ]);
     expect(features[0]?.geometry).toEqual({ type: 'MultiLineString', coordinates: scanRoutes[0]?.lines });
   });

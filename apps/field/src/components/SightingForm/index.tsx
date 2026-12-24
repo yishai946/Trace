@@ -5,6 +5,7 @@ import { toMissionArea } from '../../mission/missionArea';
 import { clockOf } from '../../sightings/draft';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
+import { CancelDraft } from '../CancelDraft';
 import { Screen } from '../Screen';
 import { SegmentedChoice } from '../SegmentedChoice';
 import { TextField } from '../TextField';
@@ -65,7 +66,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
   return (
     <Screen
       title={TITLE}
-      leading={<Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} />}
+      leading={<CancelDraft dirty={Boolean(description.trim())} onCancel={onCancel} />}
       footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >
       <View style={styles.group}>

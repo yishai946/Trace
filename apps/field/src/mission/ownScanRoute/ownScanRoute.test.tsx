@@ -4,9 +4,9 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { OwnScanRoute as OwnScanRouteSchema } from '@trace/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadStep, saveStep } from '../offline/store';
-import { useSession } from '../state/session';
-import { applyScanRouteEvent, ownScanRouteKey, toMapScanRoutes, useOwnScanRoute } from './ownScanRoute';
+import { loadStep, saveStep } from '../../offline/store';
+import { useSession } from '../../state/session';
+import { applyScanRouteEvent, ownScanRouteKey, toMapScanRoutes, useOwnScanRoute } from '.';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
 const polygonId = '00000000-0000-4000-8000-0000000000a1';
@@ -30,10 +30,20 @@ const own = (stale: boolean): OwnScanRoute => ({ route: { polygonId, stale, rout
 describe('toMapScanRoutes', () => {
   it("draws the searcher's route over their polygon with their callsign, dashed once stale", () => {
     const assigned = { polygonId, callsign: 7 };
-    expect(toMapScanRoutes(own(false), assigned)).toEqual([
-      { participantId: route.participantId, callsign: 7, lines: route.route.coordinates, draft: false },
-    ]);
+    const [ahead] = toMapScanRoutes(own(false), assigned);
+    expect(ahead).toMatchObject({ participantId: route.participantId, callsign: 7, draft: false, walked: false });
+    expect(ahead?.lines[0]?.[0]).toEqual([35.1, 31.7]);
+    expect(ahead?.lines[0]?.at(-1)).toEqual([35.1, 31.71]);
     expect(toMapScanRoutes(own(true), assigned)[0]?.draft).toBe(true);
+  });
+
+  it('draws the part the searcher walked apart from the rest (#606)', () => {
+    // The first fifth of the route, walked along it.
+    const walk: [number, number][] = Array.from({ length: 21 }, (_, i) => [35.1, 31.7 + i * 0.0001]);
+    const routes = toMapScanRoutes(own(false), { polygonId, callsign: 7 }, walk);
+    expect(routes.map((r) => r.walked)).toEqual([true, false]);
+    expect(routes[0]?.lines[0]?.[0]).toEqual([35.1, 31.7]);
+    expect(routes[1]?.lines[0]?.at(-1)).toEqual([35.1, 31.71]);
   });
 
   it('draws nothing without a route, without an assignment, or for a polygon the searcher left', () => {
