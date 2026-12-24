@@ -164,6 +164,12 @@ describe("the searcher's own polygon", () => {
     expect(rest).toMatchObject({ emphasis: 'other', label: 'B\n82%' });
   });
 
+  it('passes on which way its label moves', () => {
+    if (!polygon) throw new Error('no sample polygon');
+    expect(properties([{ ...polygon, mine: true, labelShift: 'down' }])[0]).toMatchObject({ labelShift: 'down' });
+    expect(properties([polygon])[0]).toMatchObject({ labelShift: 'none' });
+  });
+
   it("changes nothing where no polygon is the viewer's, as in Command", () => {
     if (!polygon) throw new Error('no sample polygon');
     expect(properties([polygon])[0]).toMatchObject({ emphasis: 'none', label: 'ואדי צפוני\n82%' });

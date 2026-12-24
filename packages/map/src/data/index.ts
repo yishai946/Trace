@@ -21,6 +21,8 @@ export interface MapPolygon {
   selected?: boolean;
   /** The viewing searcher's own polygon (Field): named "שלי", and the other polygons are drawn quieter. */
   mine?: boolean;
+  /** Moves its label off a point drawn over the middle of the polygon. */
+  labelShift?: 'up' | 'down';
 }
 
 export interface MapUnit {

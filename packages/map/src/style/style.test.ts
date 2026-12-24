@@ -114,6 +114,21 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(layer('mission-coverage')).toMatchObject({ type: 'fill', minzoom: 16 });
   });
 
+  it('shifts a polygon label only where the data says so', () => {
+    const label = style.layers.find((l) => l.id === 'mission-polygon-label');
+    expect(label?.layout).toMatchObject({
+      'text-offset': [
+        'match',
+        ['get', 'labelShift'],
+        'down',
+        ['literal', [0, 3]],
+        'up',
+        ['literal', [0, -3]],
+        ['literal', [0, 0]],
+      ],
+    });
+  });
+
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {
     const c = themes[themeId].color;
     const layer = style.layers.find((l) => l.id === 'mission-reports') as SymbolLayerSpecification | undefined;
