@@ -52,6 +52,8 @@ export function MissionDetailsPage({
 
   return (
     <div className={styles.details}>
+      {/* First in the DOM so that, in a narrow window where it is shown above the form, focus and reading order match. */}
+      <DetailsSide mission={mission} control={control} rally={rally} changes={{ ...changes, onOpenTimeline }} />
       <Form className={styles.main} aria-label="פרטי מסע ונעדר" onSubmit={details.submit} validationBehavior="aria">
         <DetailsHead
           status={mission.status}
@@ -81,7 +83,6 @@ export function MissionDetailsPage({
           {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
       </Form>
-      <DetailsSide mission={mission} control={control} rally={rally} changes={{ ...changes, onOpenTimeline }} />
     </div>
   );
 }
