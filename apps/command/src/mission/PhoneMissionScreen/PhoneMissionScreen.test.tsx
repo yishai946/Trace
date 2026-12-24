@@ -23,6 +23,8 @@ const SCREENS = {
   sos: <div>מסך ה-SOS</div>,
   notifications: <div>מסך ההתראות</div>,
   details: <div>מסך פרטי המסע</div>,
+  timeline: <div>מסך ציר הזמן</div>,
+  more: <div>מסך עוד</div>,
 };
 
 type Props = Parameters<typeof PhoneMissionScreen>[0];
@@ -88,6 +90,27 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByRole('link', { name: 'אזורים' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
     expect(screen.getByText('המפה')).toBeInTheDocument();
+  });
+
+  it('opens "עוד" from the bar, with no tab marked, and the board brings the map back', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'עוד' }));
+    expect(screen.getByText('מסך עוד')).toBeInTheDocument();
+    expect(screen.queryByText('המפה')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+  });
+
+  it('shows the sheet’s searchers tab when the searchers are asked for, e.g. from a Timeline link', () => {
+    renderScreen({ searchersRequested: true });
+    expect(screen.getByRole('link', { name: 'מחפשים' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows the Timeline screen with no tab marked', () => {
+    renderScreen({ screen: 'timeline' });
+    expect(screen.getByText('מסך ציר הזמן')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
   });
 
   it('opens the mission details from the bar, with no tab marked, and the board brings the map back', () => {

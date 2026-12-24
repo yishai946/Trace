@@ -40,6 +40,18 @@ describe('MorePage', () => {
     expect(screen.getByText('יב')).toBeTruthy();
   });
 
+  it('lists the mission screens that have no tab and opens one', () => {
+    const onOpen = vi.fn();
+    renderPage({ missionRows: [{ label: 'ציר זמן', onOpen }] });
+    fireEvent.click(screen.getByRole('button', { name: 'ציר זמן' }));
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it('has no mission section without rows', () => {
+    renderPage();
+    expect(screen.queryByText('במסע')).toBeNull();
+  });
+
   it('shows the connection status', () => {
     renderPage({ connection: { state: 'down', label: 'מנותק', detail: 'אין חיבור.' } });
     expect(screen.getByRole('status')).toHaveTextContent('מנותק');

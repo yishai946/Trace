@@ -25,6 +25,17 @@ const manyEvents = (count: number): TimelineEvent[] =>
   }));
 
 describe('TimelinePage', () => {
+  it('on the phone shows its bar with the title and the connection', () => {
+    render(
+      <TimelinePage
+        {...props({ phone: { connection: { state: 'up', label: 'מחובר', detail: 'החיבור לשרת תקין.' } } })}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'ציר זמן מבצעי' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('מחובר');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('names the sender of an SOS the commander closed', () => {
     const closed = {
       ...eventSamples['sos.closed'],

@@ -19,10 +19,12 @@ export type MissionView =
   | 'details'
   | 'join'
   /** A page of the mission that the bell opens; it is not an item of the navigation. */
-  | 'notifications';
+  | 'notifications'
+  /** The phone's "עוד" screen (Cm16): the account and the mission's screens that have no tab; not an item of the navigation. */
+  | 'more';
 
-/** The views that are items of the navigation: all but the notifications page. */
-export type NavView = Exclude<MissionView, 'notifications'>;
+/** The views that are items of the navigation: all but the notifications page and the phone's "עוד". */
+export type NavView = Exclude<MissionView, 'notifications' | 'more'>;
 
 /** The views that show the live map under the navigation. */
 export const MAP_VIEWS: readonly MissionView[] = ['map'];
