@@ -29,7 +29,8 @@ export function UserDot() {
 }
 
 const styles = StyleSheet.create({
-  above: { zIndex: 1 },
+  // Above every marker: on iOS a marker without one is stacked at about 90 less its latitude.
+  above: { zIndex: 1000 },
   dot: {
     width: spacing.space6,
     height: spacing.space6,

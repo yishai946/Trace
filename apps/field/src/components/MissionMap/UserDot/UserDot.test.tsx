@@ -76,6 +76,6 @@ describe('UserDot', () => {
     place.position = { coords: { longitude: 35, latitude: 31 } };
     rerender(<UserDot />);
 
-    expect(me.mock.lastCall?.[0]).toMatchObject({ lngLat: [35, 31], style: { zIndex: 1 } });
+    expect(me.mock.lastCall?.[0]).toMatchObject({ lngLat: [35, 31], style: { zIndex: 1000 } });
   });
 });
