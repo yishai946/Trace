@@ -1,22 +1,26 @@
 import type { MapRef } from '@maplibre/maplibre-react-native';
 import type { LngLat } from '@trace/geo';
-import { ISRAEL_BOUNDS } from '@trace/map';
-import { useRef } from 'react';
+import { buildMapStyle, ISRAEL_BOUNDS } from '@trace/map';
+import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ownPolygonId, type MissionArea } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
-import { loadMapLibre } from '../../map/provider';
+import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/provider';
 import { MapControls } from './MapControls';
 import { MapUnavailable } from './MapUnavailable';
 import { PointMarker } from './PointMarker';
 import { ReportMarker } from './ReportMarker';
 import { framePadding } from './framePadding';
+import { MarkerLabels } from './MarkerLabels';
+import { withFreePolygonLabels } from './MarkerLabels/markerStyle';
+import { missionMarkers } from './missionMarkers';
+import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
 import { useCenterOnMe } from './useCenterOnMe';
-import { useMarkedStyle } from './useMarkedStyle';
 import { UserDot } from './UserDot';
 
 const mapLibre = loadMapLibre();
+const provider = mapProvider;
 
 export interface MissionMapProps {
   area: MissionArea;
@@ -52,7 +56,14 @@ export function MissionMap({
   const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area));
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
-  const { markers, mapStyle } = useMarkedStyle(themeId, area.data, marker);
+  const markers = missionMarkers(area.data, marker);
+  const mapStyle = useMemo(
+    () =>
+      provider
+        ? withFreePolygonLabels(withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })))
+        : null,
+    [themeId, area.data],
+  );
 
   if (!mapLibre || !mapStyle) {
     return <MapUnavailable accessibilityLabel={accessibilityLabel} configured={!!mapLibre} />;
@@ -77,7 +88,7 @@ export function MissionMap({
       >
         <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
         {markers
-          .filter((point) => !point.id.startsWith('report-'))
+          .filter(({ icon }) => icon === 'rally' || icon === 'lkp' || icon === 'sighting')
           .map((point) => (
             <PointMarker key={point.id} name={point.icon} label={point.text} lngLat={point.position} />
           ))}
@@ -89,6 +100,7 @@ export function MissionMap({
             onPress={onPressReport}
           />
         ))}
+        <MarkerLabels markers={markers} />
         {showsUser ? <UserDot /> : null}
       </Map>
       {controls ? (

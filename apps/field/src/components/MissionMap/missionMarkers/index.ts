@@ -12,7 +12,7 @@ export interface MissionMarker {
 export const reportIcon = (report: Pick<MapReport, 'hazard' | 'located'>): MapIconName =>
   report.located ? 'located' : report.hazard ? 'hazard' : 'report';
 
-/** Every marker on the mission map, in the order their names get room when they cannot all fit where they like. */
+/** Every marker on the mission map. Among the fixed ones, an earlier name gets room first when two compete. */
 export function missionMarkers(
   data: MissionMapData,
   sighting: { position: LngLat; label: string } | null = null,

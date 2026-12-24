@@ -1,17 +1,20 @@
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { buildMapStyle, emptyMissionMapData, maptilerProvider } from '@trace/map';
+import { spacing, typography } from '@trace/design';
+import { buildMapStyle, emptyMissionMapData, mapIcons, maptilerProvider } from '@trace/map';
 import { describe, expect, it } from 'vitest';
-import { withMarkerLabels } from '.';
+import { MARKER_SOURCE, markerFeatures, markerLayers, withFreePolygonLabels } from './markerStyle';
 
-const style = buildMapStyle({
-  themeId: 'day',
-  provider: maptilerProvider('test-key'),
-  terrain: { hillshade: false, contours: false, terrain3d: false },
-  data: emptyMissionMapData,
-});
-
-const labelled = withMarkerLabels(
-  style,
+const provider = maptilerProvider('test-key');
+const style = withFreePolygonLabels(
+  buildMapStyle({
+    themeId: 'day',
+    provider,
+    terrain: { hillshade: false, contours: false, terrain3d: false },
+    data: emptyMissionMapData,
+  }),
+);
+const layers = markerLayers('day', provider.fonts.bold);
+const features = markerFeatures(
   [
     { id: 'rally', icon: 'rally', position: [35, 31], text: 'כינוס' },
     { id: 'report-a', icon: 'report', position: [35, 31], text: '' },
@@ -20,28 +23,35 @@ const labelled = withMarkerLabels(
 );
 
 const layout = (id: string) => {
-  const layer = labelled.layers.find((l) => l.id === id);
-  return (layer && 'layout' in layer ? layer.layout : undefined) as Record<string, unknown> | undefined;
+  const layer = [...style.layers, ...layers].find((l) => l.id === id);
+  return layer?.type === 'symbol' ? layer.layout : undefined;
 };
 
-describe('withMarkerLabels', () => {
+describe('the marker labels style', () => {
   it('is a valid map style', () => {
-    expect(validateStyleMin(labelled)).toEqual([]);
+    const whole = {
+      ...style,
+      sources: { ...style.sources, [MARKER_SOURCE]: { type: 'geojson' as const, data: features } },
+      layers: [...style.layers, ...layers],
+    };
+    expect(validateStyleMin(whole)).toEqual([]);
   });
 
   it('keeps every label off every symbol: the symbols take their room before any label is placed', () => {
-    const ids = labelled.layers.map((l) => l.id);
     // MapLibre places the labels of the last layer first.
-    expect(ids.at(-1)).toBe('field-marker-obstacle');
+    expect(layers.at(-1)?.id).toBe('field-marker-obstacle');
     expect(layout('field-marker-obstacle')).toMatchObject({ 'text-allow-overlap': true });
-    expect(labelled.sources['field-markers']).toMatchObject({
-      data: { features: [{ properties: { label: 'כינוס' } }, { properties: { label: '' } }] },
-    });
+  });
+
+  it('starts each name clear of its own symbol, above or below it too', () => {
+    const size = mapIcons('day')['trace-rally-day']?.size ?? 0;
+    const offset: unknown = features.features[0]?.properties?.offset;
+    // MapLibre takes 7/24 em off a radial offset for a name above or below.
+    expect((Number(offset) - 7 / 24) * typography.mapLabel.fontSize).toBeCloseTo(size / 2 + spacing.space1);
   });
 
   it('lets a name move to another side of its symbol when its own side is taken', () => {
     expect(layout('field-marker-label')?.['text-variable-anchor']).toEqual(['top', 'bottom', 'left', 'right']);
-    // The sighting's name stays above its point where it can, so one at the rally point reads apart from it.
     expect(layout('field-sighting-label')?.['text-variable-anchor']).toEqual(['bottom', 'top', 'left', 'right']);
   });
 
