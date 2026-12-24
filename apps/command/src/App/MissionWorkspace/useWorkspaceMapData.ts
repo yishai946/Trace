@@ -4,6 +4,7 @@ import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, 
 import { useMemo, useState } from 'react';
 import { useCoverageCells } from '../../mission/missionQueries';
 import { toMapData } from '../../mission/toMapData';
+import { shownPoint } from './shownPoint';
 import { focusRings, useStableCoverage, useStableGrid } from '../../mission/hexOverlay';
 
 interface WorkspaceMapInput {
@@ -20,6 +21,8 @@ interface WorkspaceMapInput {
   focusSearcherId: string | null;
   /** A spot chosen on the map and not saved yet: a new sighting, or where the missing person was found. */
   draft: { position: LngLat; kind: 'sighting' | 'located' } | null;
+  /** The point chosen in the sightings panel, marked on the map. */
+  shownPointId?: string | null;
   /** The selected polygon's scan routes: a proposal under review, else the approved ones. */
   scanRoutes?: MapScanRoute[];
 }
@@ -43,6 +46,7 @@ export function useWorkspaceMapData({
   editingPolygonId,
   focusSearcherId,
   draft,
+  shownPointId = null,
   scanRoutes,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
@@ -80,11 +84,16 @@ export function useWorkspaceMapData({
       }),
     [mission, polygons, participants, sightings, lkps, reports, sos, selectedPolygonId, editingPolygonId, overlay],
   );
+  const highlight = useMemo(
+    () => shownPoint(shownPointId, sightings, mission.lkp),
+    [shownPointId, sightings, mission.lkp],
+  );
   const data = useMemo(
     () => ({
       ...saved,
       focus,
       scanRoutes,
+      highlight,
       sightings: draft
         ? [
             ...saved.sightings,
@@ -92,7 +101,7 @@ export function useWorkspaceMapData({
           ]
         : saved.sightings,
     }),
-    [saved, draft, focus, scanRoutes],
+    [saved, draft, highlight, focus, scanRoutes],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.

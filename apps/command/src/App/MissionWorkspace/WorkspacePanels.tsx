@@ -32,6 +32,7 @@ interface WorkspacePanelsProps {
   /** A searcher's panel is open and holds the slot. */
   searcherOpen: boolean;
   onClosePolygon: () => void;
+  onShowPoint: (id: string) => void;
   onToggleAddSighting: () => void;
 }
 
@@ -56,6 +57,7 @@ export function WorkspacePanels({
   summary,
   searcherOpen,
   onClosePolygon,
+  onShowPoint,
   onToggleAddSighting,
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
@@ -123,6 +125,7 @@ export function WorkspacePanels({
             onEdit={sighting.clearError}
             onSubmit={sighting.submit}
             onDecide={sighting.decide}
+            onShowPoint={onShowPoint}
             onClose={sighting.close}
           />
         </div>

@@ -72,7 +72,7 @@ export function MapSlot({
       onPlaceFound={onPlaceFound}
       requests={{
         addSighting: { requested: nav.addSightingRequested, onHandled: nav.clearAddSightingRequest },
-        sighting: { id: nav.sightingRequestId, onHandled: nav.clearSightingRequest },
+        sighting: { request: nav.sightingRequest, onHandled: nav.clearSightingRequest },
         boundaryEdit: { id: nav.boundaryEditRequestId, onHandled: nav.clearBoundaryEditRequest },
       }}
     />

@@ -101,6 +101,8 @@ export interface MissionMapData {
   focus?: LngLat[][];
   /** The scan routes of the open polygon (#605). */
   scanRoutes?: MapScanRoute[];
+  /** A point chosen in a list, ringed so it stands out among the symbols. */
+  highlight?: LngLat | null;
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -131,6 +133,7 @@ export const SOURCE = {
   sos: 'trace-sos',
   sosTracks: 'trace-sos-tracks',
   scanRoutes: 'trace-scan-routes',
+  highlight: 'trace-highlight',
 } as const;
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
@@ -203,6 +206,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
     collection(
       data.sightings.map((p) => point(p.position, { id: p.id, label: p.label, suggested: p.suggested ?? false })),
     ),
+  [SOURCE.highlight]: (data) => collection(data.highlight ? [point(data.highlight, {})] : []),
   [SOURCE.rally]: (data) => collection(data.rally ? [point(data.rally, {})] : []),
   [SOURCE.reports]: (data) =>
     collection(
@@ -246,6 +250,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.sosTracks]: 'sos',
   [SOURCE.sos]: 'sos',
   [SOURCE.scanRoutes]: 'scanRoutes',
+  [SOURCE.highlight]: 'highlight',
 };
 
 const SOURCE_IDS = Object.values(SOURCE);
@@ -267,6 +272,7 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.sosTracks]: BUILDERS[SOURCE.sosTracks](data),
     [SOURCE.sos]: BUILDERS[SOURCE.sos](data),
     [SOURCE.scanRoutes]: BUILDERS[SOURCE.scanRoutes](data),
+    [SOURCE.highlight]: BUILDERS[SOURCE.highlight](data),
   };
 }
 

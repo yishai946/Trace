@@ -6,6 +6,7 @@ import { lkps, mission, sightingA, sightingB } from '../../mission/fixtures';
 function renderPage(props: Partial<SightingsPageProps> = {}) {
   const onAdd = vi.fn();
   const onDecide = vi.fn();
+  const onShowPoint = vi.fn();
   const onRetry = vi.fn();
   render(
     <SightingsPage
@@ -19,12 +20,13 @@ function renderPage(props: Partial<SightingsPageProps> = {}) {
       canAdd
       onAdd={onAdd}
       onDecide={onDecide}
+      onShowPoint={onShowPoint}
       busy={false}
       error={null}
       {...props}
     />,
   );
-  return { onAdd, onDecide, onRetry };
+  return { onAdd, onDecide, onRetry, onShowPoint };
 }
 
 beforeEach(() => {
@@ -85,5 +87,11 @@ describe('SightingsPage', () => {
     expect(screen.getByRole('heading', { name: 'תצפיות' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה לדיווחים' }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('asks to show a sighting on the map', () => {
+    const { onShowPoint } = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^הצג במפה: תצפית 1,/ }));
+    expect(onShowPoint).toHaveBeenCalledWith(sightingA.id);
   });
 });
