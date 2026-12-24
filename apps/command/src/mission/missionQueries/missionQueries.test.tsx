@@ -15,6 +15,7 @@ import {
 import {
   missionKeys,
   useActiveSos,
+  useAssign,
   useCloseSos,
   useReportMutations,
   useSosList,
@@ -228,5 +229,23 @@ describe('useActiveSos', () => {
     const { result } = renderHook(() => useActiveSos(), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual([sosActive]));
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/sos/active');
+  });
+});
+
+describe('useAssign', () => {
+  it('reads the searchers again when the server refuses, so the row shows why', async () => {
+    const refusal = { error: { code: 'SEARCHER_OFFLINE', message: 'offline' } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json(refusal, { status: 409 }))),
+    );
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const { result } = renderHook(() => useAssign(mission.id), { wrapper });
+
+    act(() => result.current.mutate({ missionId: mission.id, participantId: 'p', polygonId: 'q' }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.participants(mission.id) });
+    invalidate.mockRestore();
   });
 });

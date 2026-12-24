@@ -118,7 +118,8 @@ export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app,
           'The mission commander only (decision 7). A move ends the previous assignment, kept in the history, and ' +
           'starts a new search task at Ready (decision 28). Assigning to the same polygon again changes nothing. ' +
           'An unassigned polygon becomes active. 404 POLYGON_NOT_FOUND for a polygon not on the map; 409 ' +
-          'MISSION_ENDED or PARTICIPATION_ENDED.',
+          'SEARCHER_OFFLINE for moving an assigned searcher who is offline (decision 86), MISSION_ENDED or ' +
+          'PARTICIPATION_ENDED.',
         params: ParticipantParams,
         body: AssignBody,
         response: { 200: Participant, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },

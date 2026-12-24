@@ -3,7 +3,7 @@ import { ApiError, Report, ReportList } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { participations } from '../../db/schema';
-import { addParticipant, signInCommander, signInSearcher, type TestUser } from '../../testing';
+import { addParticipant, signInCommander, signInSearcher, type TestUser, markOnline } from '../../testing';
 import { ID, JPEG, body, setupReports } from './fixtures';
 
 describe('field reports (UC-F09)', () => {
@@ -98,12 +98,14 @@ describe('field reports (UC-F09)', () => {
       return { as, participationId };
     };
     const ids = (res: { json: () => unknown }) => ReportList.parse(res.json()).map((r) => r.id);
-    const move = (participantId: string, polygonId: string) =>
-      rt.commander({
+    const move = async (participantId: string, polygonId: string) => {
+      await markOnline(rt.ctx.db, participantId);
+      return rt.commander({
         method: 'PUT',
         url: `/api/missions/${rt.mission.id}/participants/${participantId}/assignment`,
         payload: { polygonId },
       });
+    };
 
     beforeEach(async () => {
       polygonB = await makePolygonB();

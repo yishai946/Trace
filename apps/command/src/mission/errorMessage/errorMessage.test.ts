@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../api';
-import { errorMessage } from '.';
+import { assignErrorMessage, errorMessage } from '.';
 
 describe('errorMessage', () => {
   it('names the Offline searchers that block a boundary change', () => {
@@ -14,6 +14,10 @@ describe('errorMessage', () => {
 
   it('falls back to a generic block message without details', () => {
     expect(errorMessage(new ApiRequestError(409, 'SEARCHER_OFFLINE', 'blocked'))).toContain('לא מקוון');
+  });
+
+  it('says an offline searcher cannot be moved (decision 86)', () => {
+    expect(assignErrorMessage(new ApiRequestError(409, 'SEARCHER_OFFLINE', 'blocked'))).toContain('לא מקוון');
   });
 
   it('keeps the generic message for other errors', () => {
