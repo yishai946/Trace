@@ -5,7 +5,8 @@ import { createDb } from '../db';
 import { loadEnv } from '../env';
 import { resetDb } from '../testing';
 import { TEST_DATABASE_URL } from '../testing/testing.config';
-import { defaultLogLevel, logShippingTarget, serverLogOptions } from '.';
+import { defaultLogLevel, logShippingTarget, requestLogLevel, serverLogOptions } from '.';
+import type { FastifyRequest } from 'fastify';
 
 /** Collects every JSON line the logger writes. */
 function captureLogs() {
@@ -20,16 +21,33 @@ function captureLogs() {
 }
 
 describe('defaultLogLevel', () => {
-  it('logs info in production, debug locally and nothing in tests', () => {
+  it('logs info in production and locally, and nothing in tests', () => {
     expect(defaultLogLevel('production')).toBe('info');
-    expect(defaultLogLevel('development')).toBe('debug');
+    expect(defaultLogLevel('development')).toBe('info');
     expect(defaultLogLevel('test')).toBe('silent');
   });
 
   it('is what LOG_LEVEL falls back to, and an explicit LOG_LEVEL wins', () => {
-    expect(loadEnv({ NODE_ENV: 'development' }).LOG_LEVEL).toBe('debug');
+    expect(loadEnv({ NODE_ENV: 'development' }).LOG_LEVEL).toBe('info');
     expect(loadEnv({ NODE_ENV: 'test' }).LOG_LEVEL).toBe('silent');
     expect(loadEnv({ NODE_ENV: 'development', LOG_LEVEL: 'warn' }).LOG_LEVEL).toBe('warn');
+  });
+});
+
+describe('requestLogLevel', () => {
+  const request = (method: string, configured?: 'debug') =>
+    ({ method, routeOptions: { config: { requestLogLevel: configured } } }) as unknown as FastifyRequest;
+
+  it('keeps successful reads out of the info log and logs writes at info', () => {
+    expect(requestLogLevel(request('GET'), 200, 12)).toBe('debug');
+    expect(requestLogLevel(request('POST'), 201, 12)).toBe('info');
+    expect(requestLogLevel(request('PATCH', 'debug'), 200, 12)).toBe('debug');
+  });
+
+  it('warns about failed and slow requests whatever the route says', () => {
+    expect(requestLogLevel(request('GET'), 404, 5)).toBe('warn');
+    expect(requestLogLevel(request('POST', 'debug'), 500, 5)).toBe('warn');
+    expect(requestLogLevel(request('GET', 'debug'), 200, 1500)).toBe('warn');
   });
 });
 
@@ -85,20 +103,30 @@ describe('api logging', () => {
 
   const linesFor = (url: string) => logs.lines.filter((line) => JSON.stringify(line).includes(url));
 
-  it('writes one line per request with its method, route and status', async () => {
-    await app.inject({ method: 'GET', url: '/api/missions' });
+  it('writes one short line per failed request with its method, path and status', async () => {
+    await app.inject({ method: 'GET', url: '/api/missions?lat=31.77&lng=35.21' });
     const lines = linesFor('/api/missions');
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ level: 30, msg: 'request completed', statusCode: 401 });
-    expect(lines[0]?.req).toMatchObject({ method: 'GET', url: '/api/missions' });
+    expect(lines[0]).toMatchObject({ level: 40, msg: 'request completed', statusCode: 401 });
+    expect(lines[0]?.req).toEqual({ method: 'GET', url: '/api/missions' });
     expect(lines[0]?.responseTime).toEqual(expect.any(Number));
+    expect(lines[0]).not.toHaveProperty('pid');
+    expect(lines[0]).not.toHaveProperty('hostname');
   });
 
-  it('keeps health checks and GPS uploads out of the info log', async () => {
+  it('logs a successful request that changes something at info', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/auth/phone-number/send-otp',
+      payload: { phoneNumber: '+972501234567' },
+    });
+    const line = logs.lines.find((l) => l.msg === 'request completed' && JSON.stringify(l).includes('send-otp'));
+    expect(line).toMatchObject({ level: 30, statusCode: 200 });
+  });
+
+  it('keeps successful reads such as the health check out of the info log', async () => {
     await app.inject({ method: 'GET', url: '/api/health' });
-    await app.inject({ method: 'POST', url: '/api/missions/00000000-0000-0000-0000-000000000000/track-points' });
     expect(linesFor('/health')).toEqual([]);
-    expect(linesFor('/track')).toEqual([]);
   });
 
   it('censors secrets, phone numbers and coordinates', () => {
@@ -124,7 +152,7 @@ describe('api logging', () => {
       url: '/api/auth/phone-number/send-otp',
       payload: { phoneNumber: '+972501234567' },
     });
-    const line = logs.lines.find((l) => l.msg === 'Sign-in code (development only, not sent by SMS)');
+    const line = logs.lines.filter((l) => l.msg === 'Sign-in code (development only, not sent by SMS)').at(-1);
     expect(line).toMatchObject({ phoneEnding: '4567', code: expect.any(String) });
     expect(JSON.stringify(line)).not.toContain('+972501234567');
   });
