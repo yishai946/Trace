@@ -20,11 +20,23 @@
   text-decoration: none;
   cursor: pointer;
   outline: none;
+  isolation: isolate;
 }
 
 .item[aria-current='page'] {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* The current tab sits in a capsule (Liquid Glass tab bar), under its icon and label. */
+.item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline: var(--space-2);
+  z-index: -1;
+  border-radius: calc(var(--tabbar-h) / 2);
+  background-color: var(--chip);
 }
 
 .item[data-pressed] {

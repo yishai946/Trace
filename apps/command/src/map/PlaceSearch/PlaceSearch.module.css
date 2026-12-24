@@ -25,7 +25,8 @@
   height: var(--control-h);
   padding-inline: var(--space-5);
   border: 1px solid var(--border-field);
-  border-radius: var(--radius-md);
+  /* A capsule, like the glass bar it sits in. */
+  border-radius: calc(var(--control-h) / 2);
   background-color: var(--surface-sunken);
   color: var(--ink-muted);
 }
@@ -87,11 +88,10 @@
 }
 
 .popover {
+  composes: glassThick from '../../theme/glass.module.css';
   width: var(--trigger-width);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
   overflow: auto;
 }
 
@@ -133,6 +133,7 @@
 @media (width <= 768px) {
   .field {
     height: var(--touch-target);
+    border-radius: calc(var(--touch-target) / 2);
   }
 
   .item {

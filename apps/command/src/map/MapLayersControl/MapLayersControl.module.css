@@ -7,7 +7,7 @@
   padding: 0;
   overflow: hidden;
   border: var(--stroke-strong) solid var(--surface);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
   cursor: pointer;
@@ -30,7 +30,9 @@
   outline-offset: var(--stroke-strong);
 }
 
+/* A strip of glass over the bottom of the map preview, so the name reads over any style. */
 .caption {
+  composes: glass from '../../theme/glass.module.css';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
@@ -39,7 +41,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding-block: var(--space-2);
-  background-color: var(--surface);
+  box-shadow: none;
   color: var(--ink);
   font: var(--text-meta);
   font-weight: 600;
@@ -51,10 +53,9 @@
 }
 
 .popover {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  composes: glassThick from '../../theme/glass.module.css';
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
 }
 
 .dialog {

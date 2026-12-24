@@ -33,6 +33,7 @@
 
 /* The compact top bar: brand mark, mission selector, connection, then the icon actions. */
 .bar {
+  composes: glass from '../../theme/glass.module.css';
   position: absolute;
   top: var(--space-6);
   inset-inline: var(--space-6);
@@ -41,11 +42,10 @@
   align-items: center;
   gap: var(--space-5);
   height: var(--header-h);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  /* Room for the capsule's round ends. */
+  padding-inline: var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--header-h) / 2);
 }
 
 .bar > * {

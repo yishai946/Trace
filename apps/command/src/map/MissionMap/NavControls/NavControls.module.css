@@ -8,8 +8,9 @@
   align-items: center;
 }
 
-/* A small tab that comes out of the column's top edge: the same surface and border, open at the bottom. */
+/* A small glass capsule just above the column (Liquid Glass): it opens and folds the tools behind it. */
 .tab {
+  composes: glass from '../../../theme/glass.module.css';
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -17,21 +18,17 @@
   justify-content: center;
   width: var(--touch-target);
   height: var(--badge-h);
-  /* Over the column's top border, so the two read as one piece. */
-  margin-bottom: calc(var(--stroke-hairline) * -1);
+  margin-bottom: var(--space-3);
   padding: 0;
-  border: var(--stroke-hairline) solid var(--border);
-  border-bottom: 0;
-  border-start-start-radius: var(--radius-lg);
-  border-start-end-radius: var(--radius-lg);
-  background-color: var(--surface);
+  border: var(--stroke-hairline) solid var(--border-strong);
+  border-radius: calc(var(--badge-h) / 2);
   color: var(--ink-secondary);
   cursor: pointer;
   outline: none;
 }
 
 .tab[data-hovered] {
-  background-color: var(--surface-raised);
+  background-color: var(--surface-hover);
   color: var(--ink);
 }
 
@@ -52,14 +49,14 @@
 }
 
 .column {
+  composes: glass from '../../../theme/glass.module.css';
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: var(--space-2);
-  border: var(--stroke-hairline) solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  border: var(--stroke-hairline) solid var(--border-strong);
+  /* A capsule around the round tools. */
+  border-radius: calc(var(--touch-target) / 2 + var(--space-2) + var(--stroke-hairline));
 }
 
 /*
@@ -93,7 +90,7 @@
 
 /* A finger gets the full touch target: the tab's hit area reaches up over the map, never down over the tools. */
 @media (pointer: coarse) {
-  .tab::before {
+  .tab::after {
     content: '';
     position: absolute;
     inset: calc(var(--badge-h) - var(--touch-target)) 0 0;

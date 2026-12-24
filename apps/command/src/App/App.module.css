@@ -2,9 +2,10 @@
   position: relative;
   height: 100%;
 
-  /* From the map's bottom edge up past the layers picker and the navigation column with its tools open (6 rows, the tab, padding, border). */
+  /* From the map's bottom edge up past the layers picker and the navigation column with its tools open (6 rows, the tab and its gap, padding, border). */
   --map-controls-h: calc(
-    var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--badge-h) + var(--space-2) * 2 + 2px
+    var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--badge-h) + var(--space-3) + var(--space-2) *
+      2 + 2px
   );
 }
 
