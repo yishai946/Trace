@@ -9,6 +9,7 @@ import { useSearchPause } from '../../../mission/useSearchPause';
 import { useStartSearch } from '../../../mission/useStartSearch';
 import { useSession } from '../../../state/session';
 import { useTheme } from '../../../theme';
+import { pendingTokens } from '../../../theme/pending';
 import { AssignedTask } from '../../AssignedTask';
 import { StartSearchControls } from '../../AssignedTask/StartSearchControls';
 import { Button } from '../../Button';
@@ -17,6 +18,7 @@ import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
 import { SheetToggle } from '../SheetToggle';
 import { CollapsedTask } from './CollapsedTask';
+import { SheetActions } from './SheetActions';
 import { useSheetCollapse } from './useSheetCollapse';
 import { useStartPinned } from './useStartPinned';
 
@@ -35,10 +37,20 @@ interface MapSheetProps {
   missionPaused: boolean;
   /** The commander ended the mission, located or stopped: "סיימתי פעילות" is offered here, not only under "עוד". */
   missionEnded: boolean;
+  /** Beside the map on a wide screen: the full height, and nothing to shrink. */
+  side?: boolean;
+}
+
+const placement = (side: boolean) => (side ? styles.side : styles.bottom);
+
+/** Under the map the sheet's body is capped; beside it, it takes the height there is. */
+function bodyStyle(side: boolean, collapsed: boolean, height: number) {
+  if (side) return styles.sideBody;
+  return [styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }];
 }
 
 /** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and the searcher's actions. */
-export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded }: MapSheetProps) {
+export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded, side = false }: MapSheetProps) {
   const router = useRouter();
   const { theme } = useTheme();
   const { color } = theme;
@@ -46,9 +58,13 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
   const startSearch = useStartSearch();
   const searchPause = useSearchPause();
   const searchFinish = useSearchFinish();
-  const { collapsed, toggle, notice, dismissNotice } = useSheetCollapse(
-    !!(missionEnded || startSearch.error || searchPause.error || searchFinish.error),
-  );
+  const {
+    collapsed: shrunk,
+    toggle,
+    notice,
+    dismissNotice,
+  } = useSheetCollapse(!!(missionEnded || startSearch.error || searchPause.error || searchFinish.error));
+  const collapsed = shrunk && !side;
   const { height } = useWindowDimensions();
   const startPinned = useStartPinned(assigned ? assigned.taskStatus : undefined, missionPaused, collapsed);
   return (
@@ -56,10 +72,11 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
       testID="map-sheet"
       style={[
         styles.sheet,
+        placement(side),
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <SheetToggle collapsed={collapsed} onToggle={toggle} />
+      <SheetToggle hidden={side} collapsed={collapsed} onToggle={toggle} />
       {collapsed && assigned ? (
         <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}
@@ -67,7 +84,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
       <ScrollView
         testID="map-sheet-body"
         persistentScrollbar
-        style={[styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }]}
+        style={bodyStyle(side, collapsed, height)}
         contentContainerStyle={styles.bodyContent}
       >
         <OfflineDownload hideWhenReady />
@@ -102,39 +119,17 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
           startError={startSearch.error}
         />
       ) : null}
-      <View style={styles.actions}>
-        <View style={styles.action}>
-          <Button
-            label="דיווח"
-            // One primary action per area: Start Search while assigned.
-            variant={assigned ? 'secondary' : 'primary'}
-            size="lg"
-            block
-            icon="plus"
-            onPress={() => openScreen(router, routes.report)}
-          />
-        </View>
-        <View style={styles.action}>
-          <Button label="תצפית" size="lg" block icon="sighting" onPress={() => openScreen(router, routes.sighting)} />
-        </View>
-      </View>
+      <SheetActions assigned={!!assigned} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   body: { flexGrow: 0 },
+  sideBody: { flex: 1 },
   bodyContent: { gap: spacing.space4 },
   hidden: { display: 'none' },
-  actions: { flexDirection: 'row', gap: spacing.space4 },
-  action: { flex: 1 },
-  sheet: {
-    flexShrink: 1,
-    gap: spacing.space4,
-    padding: spacing.space6,
-    borderTopStartRadius: radius.radiusXl,
-    borderTopEndRadius: radius.radiusXl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-  },
+  sheet: { gap: spacing.space4, padding: spacing.space6, borderWidth: 1, borderBottomWidth: 0 },
+  bottom: { flexShrink: 1, borderTopStartRadius: radius.radiusXl, borderTopEndRadius: radius.radiusXl },
+  side: { width: pendingTokens.mapSidePanelW, borderTopWidth: 0 },
 });

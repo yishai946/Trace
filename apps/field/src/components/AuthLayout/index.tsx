@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ltr } from '../../i18n/rtl';
 import { useTheme } from '../../theme';
+import { PhoneColumn } from '../PhoneColumn';
 import { Steps } from '../Steps';
 import { TraceMark } from '../TraceMark';
 
@@ -21,37 +22,39 @@ export interface AuthLayoutProps {
 export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps) {
   const { color } = useTheme().theme;
   return (
-    <SafeAreaView
-      testID="auth-layout"
-      edges={['top', 'bottom']}
-      style={[styles.fill, { backgroundColor: color.surface }]}
-    >
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <View style={styles.brand}>
-            <TraceMark color={color.ink} />
-            <Text style={[typography.title, { color: color.ink }]}>{ltr('TRACE Field')}</Text>
-            <Text style={[typography.meta, { color: color.inkMuted }]}>מחפש שטח</Text>
-          </View>
-          {steps ? (
-            <View style={styles.steps}>
-              <Steps steps={steps.labels} current={steps.current} />
+    <PhoneColumn>
+      <SafeAreaView
+        testID="auth-layout"
+        edges={['top', 'bottom']}
+        style={[styles.fill, { backgroundColor: color.surface }]}
+      >
+        <KeyboardAvoidingView style={styles.fill} behavior="padding">
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <View style={styles.brand}>
+              <TraceMark color={color.ink} />
+              <Text style={[typography.title, { color: color.ink }]}>{ltr('TRACE Field')}</Text>
+              <Text style={[typography.meta, { color: color.inkMuted }]}>מחפש שטח</Text>
             </View>
-          ) : null}
-          <Text accessibilityRole="header" style={[typography.title, styles.heading, { color: color.ink }]}>
-            {heading}
-          </Text>
-          <View style={styles.fields}>{children}</View>
-          <View style={styles.spacer} />
-          <View style={styles.footer}>
-            {footer}
-            <Text style={[typography.caption, styles.caption, { color: color.inkMuted }]}>
-              אחרי הכניסה המצב נשמר, ואין צורך להתחבר שוב
+            {steps ? (
+              <View style={styles.steps}>
+                <Steps steps={steps.labels} current={steps.current} />
+              </View>
+            ) : null}
+            <Text accessibilityRole="header" style={[typography.title, styles.heading, { color: color.ink }]}>
+              {heading}
             </Text>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <View style={styles.fields}>{children}</View>
+            <View style={styles.spacer} />
+            <View style={styles.footer}>
+              {footer}
+              <Text style={[typography.caption, styles.caption, { color: color.inkMuted }]}>
+                אחרי הכניסה המצב נשמר, ואין צורך להתחבר שוב
+              </Text>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </PhoneColumn>
   );
 }
 

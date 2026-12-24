@@ -13,4 +13,6 @@ export const pendingTokens = {
   reportTextLeading: 1.4,
   /** The phone layout on a wider screen (an iPad, a browser): the widest the screens grow, centred; the sides stay empty. */
   phoneColumnMaxW: 560,
+  /** The mission sheet beside the map on a tablet in landscape: about a phone's width. */
+  mapSidePanelW: 360,
 } as const;

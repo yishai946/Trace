@@ -6,6 +6,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-
 import { describe, expect, it } from 'vitest';
 import { Screen } from '.';
 import { ThemeProvider } from '../../theme';
+import { pendingTokens } from '../../theme/pending';
 
 const HOME_INDICATOR = 34;
 
@@ -99,5 +100,17 @@ describe('Screen', () => {
     );
     expect(screen.getByRole('heading', { name: 'דיווחים' })).toBeInTheDocument();
     expect(screen.getByText('מפה')).toBeInTheDocument();
+  });
+});
+
+describe('Screen on a wide window', () => {
+  it('keeps to a phone-wide column of its own', () => {
+    render(
+      <Screen title="x">
+        <Text>y</Text>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    expect(getComputedStyle(screen.getByTestId('phone-column')).maxWidth).toBe(`${pendingTokens.phoneColumnMaxW}px`);
   });
 });
