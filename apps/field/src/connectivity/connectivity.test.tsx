@@ -72,11 +72,18 @@ describe('useConnectivityWatch', () => {
     expect(network.removed).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing on the web', async () => {
+  it('follows the browser online and offline events on the web, and not the network module', async () => {
     platform.OS = 'web';
-    renderHook(() => useConnectivityWatch());
+    const { unmount } = renderHook(() => useConnectivityWatch());
     await act(async () => {});
     expect(network.listeners.size).toBe(0);
     expect(useConnectivity.getState().online).toBeNull();
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(useConnectivity.getState().online).toBe(false);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(useConnectivity.getState().online).toBe(true);
+    unmount();
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(useConnectivity.getState().online).toBe(true);
   });
 });
