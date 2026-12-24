@@ -140,6 +140,13 @@
   margin-block-end: 0;
 }
 
+.pinnedTimeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .pinnedTime {
   font: var(--text-code);
 }
@@ -293,6 +300,10 @@
   height: 24px;
   color: var(--ink);
   font: var(--text-map-label);
+}
+
+.diamond span {
+  position: relative;
 }
 
 .diamond svg {

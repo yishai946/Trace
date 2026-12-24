@@ -232,13 +232,14 @@ describe('assigning from the pool (UC-C09)', () => {
 
     const [first, second] = rows() as [HTMLElement, HTMLElement];
     expect(within(first).getByText('מקוון')).toBeTruthy();
-    expect(within(first).getByText('—')).toBeTruthy();
+    expect(within(first).queryByText(/%$/)).toBeNull();
     expect(within(second).getByText('לא מקוון')).toBeTruthy();
     expect(within(second).getByText('12%')).toBeTruthy();
     expect(second.querySelector('svg[data-level="12"]')).not.toBeNull();
     expect(first.querySelector('svg[data-level]')).toBeNull();
     expect(within(second).getByText('12%').className).toMatch(/warning/);
-    expect(within(first).getByText('—').className).not.toMatch(/warning/);
+    expect(within(second).getByText(/נראה לאחרונה/)).toBeTruthy();
+    expect(within(first).getByText(/עודכן/)).toBeTruthy();
 
     fireEvent.click(within(first).getByRole('button', { name: 'דנה כהן' }));
     expect(onOpen).toHaveBeenCalledWith(dana.id);
@@ -297,6 +298,27 @@ describe('opening a searcher from the row (UC-C10)', () => {
       'פעולות',
     ]);
     expect(screen.queryByRole('button', { name: /^פרטי / })).toBeNull();
+  });
+
+  it('shows a searcher on the map from the menu, only when their position is known', () => {
+    const onShowOnMap = vi.fn();
+    render(
+      <SearchersPage
+        {...props({
+          participants: [
+            { ...dana, position: [35.1, 31.7] },
+            { ...michal, position: null },
+          ],
+          onShowOnMap,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הצג במפה' }));
+    expect(onShowOnMap).toHaveBeenCalledWith(dana.id);
+
+    fireEvent.click(screen.getByRole('button', { name: `עוד פעולות ל${michal.name}` }));
+    expect(screen.getByRole('menuitem', { name: 'הצג במפה' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('does not open the searcher from a click inside the menu or the confirmation', () => {

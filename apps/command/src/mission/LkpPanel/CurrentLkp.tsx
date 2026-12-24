@@ -10,10 +10,12 @@ interface CurrentLkpProps {
   mission: Mission;
   /** The mission's LKP history, newest first. */
   lkps: LkpPoint[] | undefined;
+  /** Centers the map on the point; without it the button is left out. */
+  onShowOnMap?: () => void;
 }
 
 /** The current LKP pinned at the top of the panel, with the points before it folded under it. */
-export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
+export function CurrentLkp({ mission, lkps, onShowOnMap }: CurrentLkpProps) {
   const [open, setOpen] = useState(false);
   const current = lkps?.find((p) => p.current);
   const history = lkps?.filter((p) => !p.current) ?? [];
@@ -27,7 +29,14 @@ export function CurrentLkp({ mission, lkps }: CurrentLkpProps) {
             פעיל
           </span>
         </div>
-        <div className={`${styles.pinnedTime} ${styles.num}`}>{timeLabelWithDate(point?.observedAt ?? '')}</div>
+        <div className={styles.pinnedTimeRow}>
+          <span className={`${styles.pinnedTime} ${styles.num}`}>{timeLabelWithDate(point?.observedAt ?? '')}</span>
+          {onShowOnMap && (
+            <Button size="sm" variant="secondary" onPress={onShowOnMap}>
+              מקד במפה
+            </Button>
+          )}
+        </div>
         <div className={styles.pinnedFacts}>
           <span className={styles.num} dir="ltr">
             {coordinates(point?.position ?? mission.rallyPoint)}

@@ -41,6 +41,18 @@ describe('SightingsPage', () => {
     expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).toBeNull();
   });
 
+  it('centers the map on the current LKP, only where the page can do it', () => {
+    const onShowLkp = vi.fn();
+    renderPage({ onShowLkp });
+    fireEvent.click(screen.getByRole('button', { name: 'מקד במפה' }));
+    expect(onShowLkp).toHaveBeenCalledOnce();
+  });
+
+  it('has no focus button without a map to focus', () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'מקד במפה' })).toBeNull();
+  });
+
   it('asks to add a sighting, which opens the form on the map', () => {
     const { onAdd } = renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'הוסף תצפית' }));

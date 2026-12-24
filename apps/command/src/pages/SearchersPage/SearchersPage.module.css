@@ -153,20 +153,32 @@ a.num:focus-visible {
 }
 
 .device {
-  display: inline-grid;
-  grid-template-columns: max-content max-content;
-  align-items: center;
-  column-gap: var(--space-5);
-}
-
-.battery {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
-  justify-self: start;
+  align-items: flex-start;
   gap: var(--space-1);
-  font: var(--text-meta);
-  min-width: 2.5em;
+}
+
+.deviceLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dotOk,
+.dotWarn {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.dotOk {
+  background-color: var(--success);
+}
+
+.dotWarn {
+  background-color: var(--warning);
 }
 
 .deviceInfo {
@@ -174,6 +186,13 @@ a.num:focus-visible {
   flex-direction: column;
   align-items: flex-start;
   text-align: right;
+}
+
+.battery {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-meta);
 }
 
 /* The row opens the searcher; the name is the keyboard way in. */

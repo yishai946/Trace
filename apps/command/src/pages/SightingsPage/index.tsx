@@ -22,6 +22,8 @@ export interface SightingsPageProps {
   canAdd: boolean;
   /** Opens the add form on the map, where the position is chosen. */
   onAdd: () => void;
+  /** Centers the map on the current last-seen point. */
+  onShowLkp?: () => void;
   /** Missing when the mission cannot change LKP now (offline or ended). */
   onDecide: ((sightingId: string, decision: LkpDecision) => void) | undefined;
   busy: boolean;
@@ -43,6 +45,7 @@ export function SightingsPage({
   ended,
   canAdd,
   onAdd,
+  onShowLkp,
   onDecide,
   busy,
   error,
@@ -74,7 +77,7 @@ export function SightingsPage({
       </div>
 
       <div className={styles.body}>
-        <CurrentLkp mission={mission} lkps={lkps} />
+        <CurrentLkp mission={mission} lkps={lkps} onShowOnMap={onShowLkp} />
         <div className={styles.sightings}>
           <PanelNotices ended={ended} canChange={writable && canAdd} error={error} />
           <SightingList

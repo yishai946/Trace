@@ -13,8 +13,8 @@ function batteryTone(level: number): BatteryIconTone {
 }
 
 /**
- * The device in one cell: battery and connectivity, then when the searcher was last heard from (decisions 42, 44).
- * Only a searcher who is searching has a device state: outside a search the phone is idle, not offline.
+ * The device in one cell: connectivity with a dot, the battery, and below them when the searcher was last heard from
+ * (decisions 42, 44). Only a searcher who is searching has a device state: outside a search the phone is idle, not offline.
  */
 export function DeviceCell({ participant: p }: { participant: Participant }) {
   if (!isSearching(p)) return <span className={styles.meta}>לא בחיפוש</span>;
@@ -24,30 +24,34 @@ export function DeviceCell({ participant: p }: { participant: Participant }) {
 
   return (
     <span className={styles.device}>
-      <span className={styles.battery}>
-        {p.battery ? <BatteryIcon level={p.battery.level} tone={batteryTone(p.battery.level)} /> : null}
-        <span className={lowBattery ? [styles.num, styles.warning].join(' ') : styles.num}>
-          {p.battery ? `${p.battery.level}%` : '—'}
-        </span>
-      </span>
-      <span className={styles.deviceInfo}>
+      <span className={styles.deviceLine}>
+        <span className={p.offline ? styles.dotWarn : styles.dotOk} aria-hidden="true" />
         <span className={p.offline ? styles.warn : styles.ok}>{p.offline ? 'לא מקוון' : 'מקוון'}</span>
-        {p.gpsUnavailableSince ? (
-          <span className={styles.warning}>
-            GPS לא זמין מ-
-            <time dateTime={p.gpsUnavailableSince} className={styles.num}>
-              {timeLabel(p.gpsUnavailableSince)}
-            </time>{' '}
+        {p.battery ? (
+          <span className={styles.battery}>
+            <BatteryIcon level={p.battery.level} tone={batteryTone(p.battery.level)} />
+            <span className={lowBattery ? [styles.num, styles.warning].join(' ') : styles.num}>{p.battery.level}%</span>
           </span>
         ) : null}
-        {updatedAt ? (
-          <time dateTime={updatedAt} className={[styles.num, styles.meta].join(' ')}>
+      </span>
+      {p.gpsUnavailableSince ? (
+        <span className={styles.warning}>
+          GPS לא זמין מ-
+          <time dateTime={p.gpsUnavailableSince} className={styles.num}>
+            {timeLabel(p.gpsUnavailableSince)}
+          </time>
+        </span>
+      ) : null}
+      {updatedAt ? (
+        <span className={styles.meta}>
+          {p.offline ? 'נראה לאחרונה' : 'עודכן'}{' '}
+          <time dateTime={updatedAt} className={styles.num}>
             {timeLabel(updatedAt)}
           </time>
-        ) : (
-          <span className={styles.meta}>אין עדיין</span>
-        )}
-      </span>
+        </span>
+      ) : (
+        <span className={styles.meta}>אין עדיין</span>
+      )}
     </span>
   );
 }
