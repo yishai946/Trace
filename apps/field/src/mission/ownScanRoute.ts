@@ -1,16 +1,23 @@
 import type { MapScanRoute } from '@trace/map';
 import { OwnScanRoute, type MissionEvent } from '@trace/schemas';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { apiBaseUrl, apiRequest } from '../api';
+import { useSavedScanRoute } from '../offline/savedPackage';
+import { saveScanRoute } from '../offline/store';
+import { withSaved } from '../offline/withSaved';
 import { useSession } from '../state/session';
 
 export const ownScanRouteKey = (missionId: string) => ['missions', missionId, 'scan-route'] as const;
 
-/** The route the commander approved for this searcher in their polygon, or none (#688). */
+/**
+ * The route the commander approved for this searcher in their polygon, or none (#688). Every version of it is saved on
+ * the phone, so without a connection the route the searcher last saw shows, also after a restart (#696).
+ */
 export function useOwnScanRoute() {
   const token = useSession((s) => s.token);
   const missionId = useSession((s) => s.missionId);
-  return useQuery({
+  const query = useQuery({
     queryKey: ownScanRouteKey(missionId ?? ''),
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/participation/scan-route`, {
@@ -21,6 +28,13 @@ export function useOwnScanRoute() {
       }),
     enabled: !!token && !!missionId && !!apiBaseUrl,
   });
+  const data = query.data;
+  // Once the activity ended the phone was cleared: a later answer must not put the route back.
+  const ended = useSession((s) => s.participation?.status === 'ended');
+  useEffect(() => {
+    if (missionId && data && !ended) void saveScanRoute(missionId, data);
+  }, [missionId, data, ended]);
+  return withSaved(query, useSavedScanRoute());
 }
 
 /** The own participation as it was before this event: Field keeps it in the session. */
