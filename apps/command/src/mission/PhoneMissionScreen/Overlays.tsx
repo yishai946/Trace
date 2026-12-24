@@ -1,5 +1,5 @@
 import type { Mission, Report, Sos } from '@trace/schemas';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
 import { NotificationToast } from '../NotificationToast';
@@ -11,6 +11,8 @@ import { SosAlert } from '../SosAlert';
 import styles from './PhoneMissionScreen.module.css';
 
 interface OverlaysProps {
+  /** Goes on the alerts' box, to measure how far they reach down the map. */
+  alertsRef: Ref<HTMLDivElement>;
   mission: Mission;
   /** A critical report is waiting: its alert shows. */
   critical: boolean;
@@ -63,6 +65,7 @@ function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals, popu
 
 /** What stacks under the top bar when there is something to say: the critical alert, the safety warning, a notice, the join code, the search. */
 export function Overlays({
+  alertsRef,
   mission,
   critical,
   sos,
@@ -87,7 +90,7 @@ export function Overlays({
   return (
     <div className={styles.below}>
       {alerts && (
-        <div className={styles.alerts}>
+        <div ref={alertsRef} className={styles.alerts}>
           <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
           {critical && (
             <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />

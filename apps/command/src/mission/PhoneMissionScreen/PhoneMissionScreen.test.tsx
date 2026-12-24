@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhoneMissionScreen } from '.';
 import { arrivalsOf } from '../arrivals';
 import {
@@ -74,6 +74,29 @@ function renderScreen(props: Partial<Props> = {}) {
 const newReport = arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() });
 
 describe('PhoneMissionScreen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves the map controls down by the height the alerts really take', () => {
+    let resize = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private report: ResizeObserverCallback) {}
+        observe(target: Element) {
+          resize = () => {
+            const entry = { target, borderBoxSize: [{ blockSize: 180, inlineSize: 300 }] };
+            act(() => this.report([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver));
+          };
+        }
+        disconnect() {}
+      },
+    );
+    renderScreen({ sos: [sosActive] });
+    resize();
+    const stage = screen.getByText('המפה').parentElement;
+    expect(stage?.style.getPropertyValue('--map-overlay-top')).toBe('calc(180px + var(--space-4))');
+  });
+
   it('opens a searcher from the searchers tab of the sheet', () => {
     const onOpenSearcher = vi.fn();
     renderScreen({ onOpenSearcher });

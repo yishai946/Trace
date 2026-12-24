@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Overlays } from './Overlays';
 import { PhoneBar } from './PhoneBar';
 import { barNotifications, type PhoneNotifications } from './phoneNotifications';
-import { usePhoneAlerts } from './usePhoneAlerts';
+import { phoneAlerts } from './phoneAlerts';
 import styles from './PhoneMissionScreen.module.css';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MissionSheet } from '../MissionSheet';
@@ -13,6 +13,7 @@ import type { SafetyWarning } from '../safetyWarnings';
 import { OtherScreen } from './OtherScreen';
 import { tabCounts } from './tabCounts';
 import { useBarToggles, type PhoneControl } from './useBarToggles';
+import { useOverlayHeight } from './useOverlayHeight';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
 import type { ArrivalFeed } from '../SecondaryAlerts';
@@ -109,17 +110,14 @@ export function PhoneMissionScreen({
     searchersRequested,
   );
   const bar = useBarToggles(joinOpen, onJoinOpenChange, control);
-  const alert = usePhoneAlerts({ mission, reports, sos, sosFailed, warnings, arrivals, notifications });
+  const alert = phoneAlerts({ mission, reports, sos });
+  const overlay = useOverlayHeight();
   const resume = control ? () => control.onOpenChange(true) : undefined;
 
   return (
     <div className={styles.phone}>
       {screen === 'map' ? (
-        <div
-          className={styles.stage}
-          data-sheet={expanded ? 'expanded' : 'collapsed'}
-          data-alerts={alert.count || undefined}
-        >
+        <div className={styles.stage} data-sheet={expanded ? 'expanded' : 'collapsed'} style={overlay.style}>
           {workspace}
 
           <MissionSheet
@@ -140,6 +138,7 @@ export function PhoneMissionScreen({
           />
 
           <Overlays
+            alertsRef={overlay.measure}
             mission={mission}
             critical={alert.critical}
             sos={sos}
