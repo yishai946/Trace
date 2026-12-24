@@ -238,6 +238,46 @@ describe('scanRoutes (#604)', () => {
       for (const route of routes) for (const end of ends(route)) expect(end.n).toBeLessThan(2);
     });
 
+    it('starts from one of two trails at opposite ends, never from a side between them', () => {
+      const long = polygonOf([
+        [0, 0],
+        [600, 0],
+        [600, 100],
+        [0, 100],
+      ]);
+      const at = (e: number, n: number) => fromItm({ easting: ORIGIN.easting + e, northing: ORIGIN.northing + n });
+      const trails = [at(-10, 20), at(-10, 50), at(-10, 80), at(610, 30), at(610, 70)];
+      const routes = scanRoutes({
+        polygon: long,
+        searchers: searchers(1, 1),
+        accessPoints: trails,
+        spacingMeters: 10,
+      }).features;
+      for (const route of routes) for (const end of ends(route)) expect(end.e).toBeLessThan(2);
+    });
+
+    it('cuts the walk as without a trail when stripes start away from it, as in a polygon wider at the far side', () => {
+      const flared = polygonOf([
+        [200, 0],
+        [400, 0],
+        [600, 200],
+        [0, 200],
+      ]);
+      const near = Array.from({ length: 5 }, (_, i) =>
+        fromItm({ easting: ORIGIN.easting + 200 + i * 50, northing: ORIGIN.northing - 10 }),
+      );
+      const routes = scanRoutes({
+        polygon: flared,
+        searchers: searchers(1, 1),
+        accessPoints: near,
+        spacingMeters: 20,
+      }).features;
+      const [first, second] = routes.map((route) => ends(route));
+      // The first route still leaves from the trail side, on the first stripe; the second starts where the cut falls.
+      expect(first?.[0]?.n).toBeLessThanOrEqual(20);
+      expect(second?.[0]?.n).toBeGreaterThan(20);
+    });
+
     it('cuts the walk as without a trail when there are fewer pairs of stripes than searchers', () => {
       const narrow = polygonOf([
         [0, 0],
@@ -269,8 +309,9 @@ describe('scanRoutes (#604)', () => {
       expect(accessStripeCount({ width: 600, spacing: 20, searchers: 3 })).toBe(30);
       // Raising 1 pair to 10 would make the stripes ten times denser: kept as it is.
       expect(accessStripeCount({ width: 30, spacing: 20, searchers: 10 })).toBe(2);
-      // Nor below the narrowest spacing allowed.
+      // Nor below the narrowest spacing allowed: then an odd count rather than an even one that would pass it.
       expect(accessStripeCount({ width: 600, spacing: 20, searchers: 4, minSpacing: 19 })).toBe(30);
+      expect(accessStripeCount({ width: 601, spacing: 5, searchers: 1, minSpacing: 5 })).toBe(121);
     });
   });
 });

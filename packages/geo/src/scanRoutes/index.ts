@@ -83,29 +83,50 @@ function stripeSpacing(input: {
  * (boustrophedon), at a spacing that follows what can be seen across the ground, running along the contours where the
  * ground slopes. The walk is cut into consecutive routes with walking times in proportion to the searchers' weights,
  * timed by Tobler's hiking function on the slope. With a trail or a road the stripes run across the edge nearest it
- * instead, walked in pairs, so every route starts and ends there (#670). Every point of a route lies inside the
- * polygon. Pure: no I/O.
+ * instead, walked in pairs, so every route starts and ends there (#670); where the polygon's shape or size does not
+ * allow that, the walk starts on the trail side. Every point of a route lies inside the polygon. Pure: no I/O.
  */
-export function scanRoutes({
+export function scanRoutes(input: ScanRoutesInput): FeatureCollection<MultiLineString, ScanRouteProperties> {
+  const { polygon, searchers, terrain = [], accessPoints = [] } = input;
+  if (searchers.length === 0) return { type: 'FeatureCollection', features: [] };
+  const access = accessAngle(polygon, accessPoints);
+  const paired = access === null ? null : routesAt({ ...input, angle: access, paired: true });
+  return paired ?? routesAt({ ...input, angle: stripeAngle(polygon, terrain), paired: false }) ?? empty();
+}
+
+const empty = (): FeatureCollection<MultiLineString, ScanRouteProperties> => ({
+  type: 'FeatureCollection',
+  features: [],
+});
+
+/**
+ * The routes with stripes at `angle`. Paired: walked in pairs from the trail edge, or null when the polygon does not
+ * allow it. Otherwise one boustrophedon walk cut by weight, starting on the side nearest the trail, if any (#604).
+ */
+function routesAt({
   polygon,
   searchers,
   terrain = [],
   accessPoints = [],
   spacingMeters,
   minSpacingMeters,
-}: ScanRoutesInput): FeatureCollection<MultiLineString, ScanRouteProperties> {
-  if (searchers.length === 0) return { type: 'FeatureCollection', features: [] };
-  const access = accessAngle(polygon, accessPoints);
-  const frame = frameOf(polygon, access ?? stripeAngle(polygon, terrain));
+  angle,
+  paired,
+}: ScanRoutesInput & { angle: number; paired: boolean }): FeatureCollection<
+  MultiLineString,
+  ScanRouteProperties
+> | null {
+  const frame = frameOf(polygon, angle);
   const rings = ringsInFrame(frame, polygon);
   const spacing = stripeSpacing({
     rings,
     spacing: spacingMeters ?? spacingOf(terrain),
-    access,
+    access: paired ? angle : null,
     searchers,
     minSpacing: minSpacingMeters,
   });
-  const lines = stripeLines(rings, spacing);
+  const entries = accessPoints.map((p) => toFrame(frame, p));
+  const lines = paired ? stripeLines(rings, spacing) : towardEntries(stripeLines(rings, spacing), entries);
 
   const uphill = uphillOf(frame, terrain);
   const sampleAt = nearestSample(frame, terrain);
@@ -126,9 +147,10 @@ export function scanRoutes({
 
   const secondsOf = (from: Xy, to: Xy) => distance(from, to) / toblerSpeed(gradeOf(from, to));
   const weights = searchers.map((s) => s.weight);
-  const shares =
-    (access === null ? null : accessShares({ rings, lines, secondsOf, weights })) ??
-    cut(stepsOf(sweep(rings, lines), secondsOf), weights);
+  const shares = paired
+    ? accessShares({ rings, lines, entries, secondsOf, weights })
+    : cut(stepsOf(sweep(rings, lines), secondsOf), weights);
+  if (shares === null) return null;
   const features: ScanRoute[] = shares.map((share, i) => {
     const climb = share.steps.reduce(
       (sum, step) => sum + Math.abs(gradeOf(step.from, step.to)) * distance(step.from, step.to),
@@ -150,4 +172,13 @@ export function scanRoutes({
     };
   });
   return { type: 'FeatureCollection', features };
+}
+
+/** The stripes in walking order, starting on the side nearest the trail or road, so the first searcher walks in from it. */
+function towardEntries(lines: number[], entries: readonly Xy[]): number[] {
+  if (entries.length === 0) return lines;
+  const meanY = entries.reduce((sum, p) => sum + p.y, 0) / entries.length;
+  const first = lines[0] ?? 0;
+  const last = lines.at(-1) ?? 0;
+  return Math.abs(meanY - last) < Math.abs(meanY - first) ? [...lines].reverse() : lines;
 }
