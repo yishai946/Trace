@@ -17,7 +17,7 @@ import { TextField } from '../TextField';
 export interface SosActivationProps {
   callsign: number | null;
   polygonName: string | null;
-  /** The phone's fix taken when the screen opened; null when there is none (the server then uses the last known one). */
+  /** Where the phone is now; null when there is none (the server then uses the last known one). */
   fix: CurrentFix | null;
   sending: boolean;
   /** Why the last send was not delivered, or null; the message stays in the field for the next try. */
