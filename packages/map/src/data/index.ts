@@ -19,6 +19,8 @@ export interface MapPolygon {
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
+  /** The viewing searcher's own polygon (Field): named "שלי", and the other polygons are drawn quieter. */
+  mine?: boolean;
 }
 
 export interface MapUnit {

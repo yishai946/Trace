@@ -23,4 +23,14 @@ describe('MapControls', () => {
     expect(screen.queryByRole('button', { name: 'חזור לפוליגון' })).toBeNull();
     expect(screen.getByText('אין הרשאת מיקום')).toBeInTheDocument();
   });
+
+  it('opens the map sources from its own button, only where there is a map that has them', () => {
+    const onAttribution = vi.fn();
+    const props = { onCenterOnMe: vi.fn(), onShowArea: null, locateError: null };
+    const { rerender } = render(<MapControls {...props} onAttribution={onAttribution} />, { wrapper: ThemeProvider });
+    fireEvent.click(screen.getByRole('button', { name: 'מקורות המפה' }));
+    expect(onAttribution).toHaveBeenCalledOnce();
+    rerender(<MapControls {...props} />);
+    expect(screen.queryByRole('button', { name: 'מקורות המפה' })).toBeNull();
+  });
 });

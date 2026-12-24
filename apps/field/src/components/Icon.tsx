@@ -63,6 +63,18 @@ const icons = {
   list: <Path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   map: <Path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />,
   sighting: <Path d="M12 3l9 9-9 9-9-9z" />,
+  locate: (
+    <>
+      <Circle cx={12} cy={12} r={6} />
+      <Path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+    </>
+  ),
+  info: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 11v5M12 8h.01" />
+    </>
+  ),
   send: <Path d="m3 11 18-8-8 18-2-8z" />,
   pause: <Path d="M8 5v14M16 5v14" />,
   stop: <Path d="M6 6h12v12H6z" />,

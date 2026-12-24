@@ -151,6 +151,25 @@ describe('mission sources', () => {
   });
 });
 
+describe("the searcher's own polygon", () => {
+  const polygon = sampleData.polygons[0];
+  const other = polygon && { ...polygon, id: 'b', name: 'B' };
+  const properties = (polygons: typeof sampleData.polygons) =>
+    toMissionSources({ ...sampleData, polygons })[SOURCE.polygons].features.map((f) => f.properties);
+
+  it('is named "שלי", and the others are marked to be drawn quieter', () => {
+    if (!polygon || !other) throw new Error('no sample polygon');
+    const [mine, rest] = properties([{ ...polygon, mine: true }, other]);
+    expect(mine).toMatchObject({ emphasis: 'mine', label: 'ואדי צפוני · שלי\n82%' });
+    expect(rest).toMatchObject({ emphasis: 'other', label: 'B\n82%' });
+  });
+
+  it("changes nothing where no polygon is the viewer's, as in Command", () => {
+    if (!polygon) throw new Error('no sample polygon');
+    expect(properties([polygon])[0]).toMatchObject({ emphasis: 'none', label: 'ואדי צפוני\n82%' });
+  });
+});
+
 const line = (lat: number): LngLat[] => [
   [35.1, lat],
   [35.11, lat],
