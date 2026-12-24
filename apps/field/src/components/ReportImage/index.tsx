@@ -7,13 +7,14 @@ import { useTheme } from '../../theme';
 
 /**
  * A report's photo thumbnail, fetched with the searcher's token (a report's photo is for those who may see the report,
- * decision 80). The wireframe's placeholder (`.tcx-ph`) stands in when there is none or it cannot load (Fm10).
+ * decision 80). Nothing without a photo; the wireframe's placeholder (`.tcx-ph`) stands in when it cannot load (Fm10).
  */
 export function ReportImage({ url }: { url: string | null }) {
   const { color } = useTheme().theme;
   const token = useSession((s) => s.token);
   const [failed, setFailed] = useState(false);
-  if (!url || !apiBaseUrl || !token || failed) {
+  if (!url) return null;
+  if (!apiBaseUrl || !token || failed) {
     return (
       <View
         style={[styles.thumb, styles.placeholder, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}

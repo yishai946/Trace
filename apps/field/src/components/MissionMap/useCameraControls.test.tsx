@@ -41,4 +41,11 @@ describe('useCameraControls', () => {
     act(() => rerender({ bounds: [35, 31, 35.1, 31.1] }));
     expect(fitBounds).not.toHaveBeenCalled();
   });
+
+  it('returns to the own polygon, not the whole area, when there is one', () => {
+    const { result } = renderHook(() => useCameraControls([35, 31, 36, 32], true, 'a', [35.1, 31.1, 35.2, 31.2]));
+    attach(result);
+    act(() => result.current.showArea?.());
+    expect(fitBounds).toHaveBeenCalledWith([35.1, 31.1, 35.2, 31.2], expect.anything());
+  });
 });

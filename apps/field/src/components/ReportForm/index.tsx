@@ -67,7 +67,13 @@ export function ReportForm({ missionId, polygonName, onCancel, onDone }: ReportF
         editable={phase !== 'sending'}
       />
       <ReportPhoto photo={photo} onChange={setPhoto} disabled={phase === 'sending'} />
-      <ReportLocation state={fix.state} fix={fix.fix} polygonName={polygonName} />
+      <ReportLocation
+        state={fix.state}
+        fix={fix.fix}
+        reason={fix.reason}
+        onRetry={fix.retry}
+        polygonName={polygonName}
+      />
       <Notice icon="wifiOff">אם אין חיבור, הדיווח נשמר במכשיר ויסונכרן אוטומטית.</Notice>
       {saveError ? (
         <Notice tone="warn" icon="alert" live>

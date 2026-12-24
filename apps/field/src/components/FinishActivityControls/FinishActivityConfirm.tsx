@@ -50,11 +50,16 @@ export function FinishActivityConfirm({
             <Text style={[typography.body, { color: color.inkSecondary }]}>
               מעקב המיקום ייפסק ותפסיק להיחשב מחפש פעיל במסע. מה שאספת נשמר, ואפשר להצטרף שוב למסע פעיל.
             </Text>
-            {advice === 'near' ? null : (
-              <Notice icon="alert" tone="warn" live>
-                {ADVICE[advice]}
+            {/* Its place is kept while nothing is to be said, so a late warning moves no button under the finger. */}
+            <View
+              style={advice === 'near' ? styles.unseen : null}
+              aria-hidden={advice === 'near'}
+              importantForAccessibility={advice === 'near' ? 'no-hide-descendants' : 'auto'}
+            >
+              <Notice icon="alert" tone="warn" live={advice !== 'near'}>
+                {ADVICE[advice === 'near' ? 'far' : advice]}
               </Notice>
-            )}
+            </View>
             {error ? (
               <Text accessibilityRole="alert" style={[typography.caption, { color: color.dangerInk }]}>
                 {error}
@@ -79,5 +84,6 @@ export function FinishActivityConfirm({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.space6 },
+  unseen: { opacity: 0 },
   confirm: { gap: spacing.space4, padding: spacing.space5, borderWidth: 1, borderRadius: radius.radiusMd },
 });

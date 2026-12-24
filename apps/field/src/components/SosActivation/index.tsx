@@ -57,7 +57,9 @@ export function SosActivation({
           { label: 'נשלח כ-', value: callsign === null ? 'לא ידוע' : formatCallsign(callsign) },
           {
             label: 'מיקום',
-            value: fix ? fixText(formatLatLng(fix.position), fix.accuracy) : 'לא זמין, יישלח המיקום האחרון הידוע',
+            value: fix
+              ? fixText(formatLatLng(fix.position), fix.accuracy)
+              : 'לא זמין. יישלח המיקום האחרון שהגיע לשרת, אם יש',
           },
         ]}
       />

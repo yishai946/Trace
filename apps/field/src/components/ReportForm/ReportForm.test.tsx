@@ -43,6 +43,7 @@ vi.mock('expo-location', () => ({
     coords: { latitude: 31.7412, longitude: 35.0139, accuracy: 6 },
     timestamp: Date.UTC(2026, 9, 3, 13, 58),
   })),
+  hasServicesEnabledAsync: vi.fn(async () => false),
 }));
 vi.mock('expo-image-picker', () => ({
   useCameraPermissions: () => [camera.permission, camera.request],
