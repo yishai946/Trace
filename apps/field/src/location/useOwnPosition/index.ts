@@ -9,7 +9,11 @@ const MOVE_METERS = 10;
  * Where the searcher stands now, while `enabled` and location is already allowed; it never asks for permission. Null
  * until the phone gives a position. It only places things on the map: tracking is separate.
  */
-export function useOwnPosition(enabled: boolean): LngLat | null {
+export function useOwnPosition(
+  enabled: boolean,
+  /** A change in it looks again: location may have been allowed since. */
+  retryKey?: string | null,
+): LngLat | null {
   const [position, setPosition] = useState<LngLat | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -35,6 +39,6 @@ export function useOwnPosition(enabled: boolean): LngLat | null {
       active = false;
       stop?.();
     };
-  }, [enabled]);
+  }, [enabled, retryKey]);
   return enabled ? position : null;
 }

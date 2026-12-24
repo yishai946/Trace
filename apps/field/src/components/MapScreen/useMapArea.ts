@@ -19,7 +19,7 @@ export function useMapArea() {
   const scanRoute = useOwnScanRoute();
   const assigned = participation?.status === 'assigned' ? participation : null;
   // Only the own polygon's name moves off the searcher's dot, so nothing is watched without one.
-  const ownPosition = useOwnPosition(!!assigned);
+  const ownPosition = useOwnPosition(!!assigned, assigned?.taskStatus);
   // The reports of my polygon and my own, the same ones as on the reports screen (UC-F11, decision 80).
   const reportItems = toReportItems({
     reports: reports.data ?? [],

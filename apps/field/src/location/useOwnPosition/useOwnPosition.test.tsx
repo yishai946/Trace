@@ -51,4 +51,14 @@ describe('useOwnPosition', () => {
     await waitFor(() => expect(watchPositionAsync).toHaveBeenCalled());
     expect(result.current).toBeNull();
   });
+
+  it('looks again when the search task changes, since starting a search may be what allows location', async () => {
+    vi.mocked(getForegroundPermissionsAsync).mockResolvedValueOnce(permission(false));
+    const { result, rerender } = renderHook(({ task }) => useOwnPosition(true, task), {
+      initialProps: { task: 'ready' },
+    });
+    await waitFor(() => expect(getForegroundPermissionsAsync).toHaveBeenCalledOnce());
+    rerender({ task: 'searching' });
+    await waitFor(() => expect(result.current).toEqual([35.1, 31.7]));
+  });
 });
