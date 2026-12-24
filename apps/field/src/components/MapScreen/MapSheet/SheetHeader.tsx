@@ -1,4 +1,3 @@
-import { spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { openScreen } from '../../../navigation/navigate';
@@ -17,23 +16,24 @@ interface SheetHeaderProps {
 
 /**
  * The top of the map sheet: its handle and, beside it, the missing person's details, one tap away for the whole mission
- * (UC-F04, decision 33). Outside the scrolling body, so it is never cut off, and it takes no height of its own.
+ * (UC-F04, decision 33). Outside the scrolling body, so it is never cut off; under the map it takes no height of its own.
  */
 export function SheetHeader({ collapsed, onToggle, side, hasMission }: SheetHeaderProps) {
   const router = useRouter();
   return (
-    <View style={styles.row}>
-      <View style={styles.handle}>
-        <SheetToggle hidden={side} collapsed={collapsed} onToggle={onToggle} />
-      </View>
+    <View>
+      <SheetToggle hidden={side} collapsed={collapsed} onToggle={onToggle} />
       {hasMission ? (
-        <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
+        // Over the end of the handle's row, so the handle stays centred; beside the map there is no handle.
+        <View style={side ? styles.alone : styles.end}>
+          <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.space4 },
-  handle: { flex: 1 },
+  end: { position: 'absolute', end: 0, top: 0, bottom: 0, justifyContent: 'center' },
+  alone: { alignItems: 'flex-end' },
 });

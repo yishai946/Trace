@@ -8,7 +8,8 @@ vi.mock('../../../permissions/devicePermissions', () => ({
   readPermissions: async () => ({ location: 'granted', backgroundLocation: 'granted', push: 'granted', camera: 'ask' }),
   requestPermission: async () => {},
 }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('expo-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
 vi.mock('../../../mission/useFinishActivity', () => ({
   useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
 }));
@@ -111,6 +112,7 @@ describe("the missing person's details", () => {
     const details = () => screen.getByRole('button', { name: 'פרטי נעדר מלאים' });
     expect(screen.getByTestId('map-sheet-body')).not.toContainElement(details());
     fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
-    expect(details()).toBeInTheDocument();
+    fireEvent.click(details());
+    expect(push).toHaveBeenCalledWith('/missing-person', expect.anything());
   });
 });
