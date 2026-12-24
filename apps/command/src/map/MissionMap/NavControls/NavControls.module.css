@@ -28,8 +28,12 @@
 }
 
 .tab[data-hovered] {
-  background-color: var(--surface-hover);
   color: var(--ink);
+}
+
+/* On glass, hover changes the tint: the host's own background lies under it and would not show. */
+.tab[data-hovered]::before {
+  background-color: var(--surface-raised);
 }
 
 .tab[data-focus-visible] {
@@ -52,11 +56,18 @@
   composes: glass from '../../../theme/glass.module.css';
   display: flex;
   flex-direction: column;
-  align-items: center;
   padding: var(--space-2);
   border: var(--stroke-hairline) solid var(--border-strong);
   /* A capsule around the round tools. */
   border-radius: calc(var(--touch-target) / 2 + var(--space-2) + var(--stroke-hairline));
+}
+
+/* The tools inside the glass; on a phone they scroll, the glass around them does not. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
 }
 
 /*
@@ -126,6 +137,10 @@
 
   .column {
     min-height: 0;
+    overflow: hidden;
+  }
+
+  .tools {
     overflow-y: auto;
   }
 }

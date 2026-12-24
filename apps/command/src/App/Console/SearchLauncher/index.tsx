@@ -71,6 +71,7 @@ export function SearchLauncher({ provider, onSelect }: SearchLauncherProps) {
         provider={provider}
         autoFocus
         fullWidth
+        onGlass
         placeholder={`חפש מקום, כתובת או נחל… (${SHORTCUT})`}
         onSelect={(place) => {
           onSelect(place);

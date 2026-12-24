@@ -19,8 +19,9 @@
   height: 20px;
 }
 
-.trigger[data-hovered] {
-  background-color: var(--surface-hover);
+/* On glass, hover changes the tint: the host's own background lies under it and would not show. */
+.trigger[data-hovered]::before {
+  background-color: var(--surface-raised);
 }
 
 /* Liquid Glass gives under the finger: the button shrinks a little while pressed. */

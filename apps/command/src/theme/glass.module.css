@@ -14,17 +14,17 @@
 :global(:root),
 :global([data-theme='night']) {
   /* How much of the surface shows through, from 0 (clear) to 1 (opaque). */
-  --glass-tint: 0.72;
-  --glass-tint-thick: 0.86;
+  --glass-tint: 0.85;
+  --glass-tint-thick: 0.92;
   --glass-blur: 18px;
   --glass-saturate: 1.7;
   /* Night darkens what is behind, so light text stays legible over a bright satellite image. */
-  --glass-brightness: 0.8;
+  --glass-brightness: 0.6;
 }
 
 :global([data-theme='day']) {
-  --glass-tint: 0.64;
-  --glass-tint-thick: 0.82;
+  --glass-tint: 0.8;
+  --glass-tint-thick: 0.9;
   --glass-brightness: 1.08;
 }
 

@@ -12,5 +12,6 @@
 @media (width <= 768px) {
   .toolbar {
     flex-direction: column;
+    border-radius: calc(var(--touch-target) / 2 + var(--space-2));
   }
 }

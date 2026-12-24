@@ -13,6 +13,8 @@ interface PlaceSearchProps {
   fullWidth?: boolean;
   /** Focuses the field when it appears, for a search opened by a button. */
   autoFocus?: boolean;
+  /** Over the map, in the control layer: a capsule field and a Liquid Glass list. Forms keep the regular ones. */
+  onGlass?: boolean;
 }
 
 /** Search for a place or address in Israel and move the map there, or place a point on it. */
@@ -23,6 +25,7 @@ export function PlaceSearch({
   placeholder = 'חפש מקום, כתובת או נחל…',
   fullWidth = false,
   autoFocus = false,
+  onGlass = false,
 }: PlaceSearchProps) {
   const list = useAsyncList<Place>({
     async load({ signal, filterText }) {
@@ -39,6 +42,7 @@ export function PlaceSearch({
     <ComboBox
       className={styles.root}
       data-full-width={fullWidth || undefined}
+      data-glass={onGlass || undefined}
       items={list.items}
       inputValue={list.filterText}
       onInputChange={list.setFilterText}
@@ -84,7 +88,7 @@ export function PlaceSearch({
           </Button>
         )}
       </div>
-      <Popover className={styles.popover} placement="bottom start">
+      <Popover className={onGlass ? styles.glassPopover : styles.popover} placement="bottom start">
         <ListBox<Place>
           className={styles.list}
           renderEmptyState={() => (
