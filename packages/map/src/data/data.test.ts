@@ -164,6 +164,12 @@ describe("the searcher's own polygon", () => {
     expect(rest).toMatchObject({ emphasis: 'other', label: 'B\n82%' });
   });
 
+  it('passes on which way its label moves', () => {
+    if (!polygon) throw new Error('no sample polygon');
+    expect(properties([{ ...polygon, mine: true, labelShift: 'down' }])[0]).toMatchObject({ labelShift: 'down' });
+    expect(properties([polygon])[0]).toMatchObject({ labelShift: 'none' });
+  });
+
   it("marks every polygon as another's for a searcher who is assigned to none of them", () => {
     if (!polygon) throw new Error('no sample polygon');
     expect(properties([{ ...polygon, mine: false }])[0]).toMatchObject({ emphasis: 'other' });
@@ -194,5 +200,13 @@ describe('scan routes (#605)', () => {
       { participantId: 'p2', label: '12', draft: false, walked: true },
     ]);
     expect(features[0]?.geometry).toEqual({ type: 'MultiLineString', coordinates: scanRoutes[0]?.lines });
+  });
+});
+
+describe('the point chosen in a list', () => {
+  it('is its own source, empty until one is chosen', () => {
+    expect(toMissionSources(emptyMissionMapData)[SOURCE.highlight].features).toEqual([]);
+    const [ringed] = toMissionSources({ ...emptyMissionMapData, highlight: [35.1, 31.7] })[SOURCE.highlight].features;
+    expect(ringed?.geometry).toEqual({ type: 'Point', coordinates: [35.1, 31.7] });
   });
 });

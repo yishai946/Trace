@@ -24,6 +24,18 @@ function frame(features: Feature[]): Bounds {
     : [west, south, east, north];
 }
 
+/**
+ * Which way the own polygon's name moves off a rally point inside its frame, whose name would cover it when the whole
+ * area shows: away from the rally point. Undefined when the rally point is elsewhere.
+ */
+function labelShift(geometry: MissionPolygon['geometry'], rally: number[]): 'up' | 'down' | undefined {
+  const [west, south, east, north] = frame([{ type: 'Feature', geometry, properties: {} }]);
+  const [lng, lat] = rally;
+  if (lng === undefined || lat === undefined || lng < west || lng > east || lat < south || lat > north)
+    return undefined;
+  return lat >= (south + north) / 2 ? 'down' : 'up';
+}
+
 /** A moment as the hour on the searcher's phone, e.g. `13:05`. */
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
@@ -67,6 +79,8 @@ export function toMissionArea(
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
         mine: p.id === assignedPolygonId,
+        labelShift:
+          mission && p.id === assignedPolygonId ? labelShift(p.geometry, mission.rallyPoint.coordinates) : undefined,
       })),
       lkp: lkp ? { id: 'lkp', position: lkp.position.coordinates, time: formatTime(lkp.observedAt) } : null,
       reports,

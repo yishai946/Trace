@@ -6,6 +6,7 @@ import { isSearching, lastReportAt, statusLabel } from '../participantStatus';
 import { CoveredArea } from './CoveredArea';
 import { LastGpsFact } from './LastGpsFact';
 import { Position } from './Position';
+import { ShowOnMapButton } from './ShowOnMapButton';
 import { SearcherFieldProfile } from '../SearcherFieldProfile';
 import { timeLabel, timeLabelWithDate } from '../timeLabel';
 import styles from './SearcherPanel.module.css';
@@ -20,6 +21,8 @@ interface SearcherPanelProps {
   /** The mission ended: the position and battery are the last known. */
   historical?: boolean;
   onRetryCoverage: () => void;
+  /** Centers the map on the searcher; without it, or without a position, there is no button. */
+  onShowOnMap?: () => void;
   onClose: () => void;
 }
 
@@ -45,6 +48,7 @@ export function SearcherPanel({
   coverageFailed,
   historical,
   onRetryCoverage,
+  onShowOnMap,
   onClose,
 }: SearcherPanelProps) {
   const updatedAt = lastReportAt(searcher);
@@ -113,6 +117,7 @@ export function SearcherPanel({
       <SearcherFieldProfile profile={searcher.fieldProfile} />
       <div className={styles.actions}>
         <CallButton phone={searcher.phone} name={searcher.name} />
+        <ShowOnMapButton searcher={searcher} onShow={onShowOnMap} />
       </div>
     </section>
   );

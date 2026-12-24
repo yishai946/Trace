@@ -1,18 +1,23 @@
 import { useEffect } from 'react';
 
+export interface SightingRequest {
+  /** A sighting, or the current LKP (`lkp`). */
+  id: string;
+  /** Picked in the sightings list, to look at on the map; else a notification or a banner asked to open it. */
+  fromList: boolean;
+}
+
 interface Input {
-  /** The sighting a notification or an arrival asked to open; null when nothing was asked. */
-  id: string | null;
-  /** Opens the sightings panel on the sighting. */
-  show: (sightingId: string) => void;
+  request: SightingRequest | null;
+  show: (request: SightingRequest) => void;
   onHandled: () => void;
 }
 
-/** Opens the sightings panel on one sighting once for a request from a notification or a banner, then clears it. */
-export function useSightingRequest({ id, show, onHandled }: Input) {
+/** Shows the sighting once for a request from a list, a notification or a banner, then clears it. */
+export function useSightingRequest({ request, show, onHandled }: Input) {
   useEffect(() => {
-    if (id === null) return;
-    show(id);
+    if (request === null) return;
+    show(request);
     onHandled();
-  }, [id, show, onHandled]);
+  }, [request, show, onHandled]);
 }

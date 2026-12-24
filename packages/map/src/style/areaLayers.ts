@@ -15,6 +15,35 @@ export const GRID_MIN_ZOOM = 18;
 /** From this many different searchers in a cell, it is fully red. */
 export const HEAT_FULL_VISITORS = 4;
 
+/** Each polygon's area, name and coverage, in its middle. */
+function polygonLabelLayer(c: ThemeColors, boldFont: string[]): LayerSpecification {
+  return {
+    id: 'mission-polygon-label',
+    type: 'symbol',
+    source: SOURCE.polygons,
+    layout: {
+      // The area in square kilometers sits above the name and the coverage, in the muted ink.
+      'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
+      'text-font': boldFont,
+      'text-size': labelSize,
+      'text-padding': 4,
+      // In ems: three lines of label clear a point and its name.
+      'text-offset': [
+        'match',
+        ['get', 'labelShift'],
+        'down',
+        ['literal', [0, 3]],
+        'up',
+        ['literal', [0, -3]],
+        ['literal', [0, 0]],
+      ],
+      // Where labels collide, the viewer's own is the one that stays.
+      'symbol-sort-key': ['match', ['get', 'emphasis'], 'mine', 0, 1],
+    },
+    paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
+  };
+}
+
 /**
  * A polygon's background, by status. In Field the viewer's own polygon stands out, and one they are not assigned to
  * gets a neutral background instead of a status color.
@@ -138,20 +167,6 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
       },
       paint: { 'text-color': c.inkMuted, 'text-halo-color': c.mapHalo, 'text-halo-width': 1.5 },
     },
-    {
-      id: 'mission-polygon-label',
-      type: 'symbol',
-      source: SOURCE.polygons,
-      layout: {
-        // The area in square kilometers sits above the name and the coverage, in the muted ink.
-        'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
-        'text-font': boldFont,
-        'text-size': labelSize,
-        'text-padding': 4,
-        // Where labels collide, the viewer's own is the one that stays.
-        'symbol-sort-key': ['match', ['get', 'emphasis'], 'mine', 0, 1],
-      },
-      paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
-    },
+    polygonLabelLayer(c, boldFont),
   ];
 }

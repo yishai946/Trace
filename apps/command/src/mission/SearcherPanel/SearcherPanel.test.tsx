@@ -36,6 +36,16 @@ describe('SearcherPanel', () => {
     expect(field('סוללה').getByText('77%')).toBeTruthy();
   });
 
+  it('shows the searcher on the map, only with a position', () => {
+    const onShowOnMap = vi.fn();
+    const { rerender } = render(<SearcherPanel searcher={searcher} {...props} onShowOnMap={onShowOnMap} />);
+    fireEvent.click(screen.getByRole('button', { name: 'הצג במפה' }));
+    expect(onShowOnMap).toHaveBeenCalledOnce();
+
+    rerender(<SearcherPanel searcher={{ ...searcher, position: null }} {...props} onShowOnMap={onShowOnMap} />);
+    expect(screen.queryByRole('button', { name: 'הצג במפה' })).toBeNull();
+  });
+
   it('shows a searcher with no report yet without inventing values', () => {
     const fresh = { ...searcher, position: null, positionAt: null, lastUpdateAt: null, battery: null, offline: true };
     render(<SearcherPanel searcher={fresh} {...props} polygonName={null} coveredSquareMeters={0} />);

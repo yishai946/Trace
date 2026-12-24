@@ -18,6 +18,7 @@ interface SearcherRowProps {
   /** The searcher is outside the polygon they are searching in (UC-S04). */
   outside?: boolean;
   onOpen?: (participantId: string) => void;
+  onShowOnMap?: (participantId: string) => void;
   onAssign?: (participantId: string, polygonId: string) => void;
   onEnd?: (participantId: string) => void;
 }
@@ -29,6 +30,7 @@ export function SearcherRow({
   polygons,
   outside,
   onOpen,
+  onShowOnMap,
   onAssign,
   onEnd,
 }: SearcherRowProps) {
@@ -70,7 +72,7 @@ export function SearcherRow({
       <td>
         <span className={styles.actions}>
           <CallButton phone={p.phone} name={p.name} display="icon" />
-          <RowMenu participant={p} onOpen={onOpen} onEnd={onEnd} />
+          <RowMenu participant={p} onOpen={onOpen} onShowOnMap={onShowOnMap} onEnd={onEnd} />
         </span>
       </td>
     </tr>

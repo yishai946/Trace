@@ -13,6 +13,8 @@ export function useSightingPanel(missionId: string) {
   /** The add-sighting form is open; its position comes from a click on the map. */
   const [adding, setAdding] = useState<{ position: LngLat | null } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** The point stays ringed with the panel closed: the phone's panel would cover it. */
+  const [pinned, setPinned] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fail = (e: Error) => setError(sightingErrorMessage(e));
 
@@ -29,6 +31,7 @@ export function useSightingPanel(missionId: string) {
   const show = (sightingId: string | null) => {
     setError(null);
     setOpen(true);
+    setPinned(false);
     setSelectedId(sightingId);
   };
 
@@ -38,6 +41,8 @@ export function useSightingPanel(missionId: string) {
     /** The spot chosen for the new sighting, once the commander clicked the map. */
     draftPosition: adding?.position ?? null,
     selectedId,
+    /** The point ringed on the map: the one chosen in the open panel, or a pinned one. */
+    shownId: open || pinned ? selectedId : null,
     error,
     busy: mutations.isPending,
     /** Opens the panel on a sighting, or on the list with `null`. */
@@ -45,12 +50,21 @@ export function useSightingPanel(missionId: string) {
     /** Something else takes the panel's place: it hides and adding ends, but the chosen sighting is kept. */
     hide: () => {
       setOpen(false);
+      setPinned(false);
       setAdding(null);
     },
     close: () => {
       setOpen(false);
+      setPinned(false);
       setAdding(null);
       setSelectedId(null);
+    },
+    /** Rings a point with the panel out of the way. */
+    pin: (id: string) => {
+      setOpen(false);
+      setAdding(null);
+      setPinned(true);
+      setSelectedId(id);
     },
     /** Opens the add form. */
     startAdd: () => {
