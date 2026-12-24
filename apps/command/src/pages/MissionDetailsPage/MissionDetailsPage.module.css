@@ -328,6 +328,8 @@
 .side {
   display: flex;
   flex: none;
+  /* After the form beside it; a narrow window puts it back first. */
+  order: 1;
   flex-direction: column;
   gap: var(--space-6);
   width: calc(var(--panel-start-w) + var(--space-6) * 2);
@@ -468,7 +470,7 @@
   /* The mission control (pause, end) comes first: under the fold it would be hidden when it matters most. */
   .side {
     flex: none;
-    order: -1;
+    order: 0;
     flex-direction: row;
     flex-wrap: wrap;
     width: auto;
