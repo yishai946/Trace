@@ -154,13 +154,7 @@ export function MissionPages({
           {...sosActions}
         />
       )}
-      {view === 'notifications' && (
-        <NotificationsPage
-          notifications={notifications.notifications}
-          onOpen={notifications.open}
-          onMarkAllRead={notifications.markAllRead}
-        />
-      )}
+      {view === 'notifications' && <NotificationsPage {...notifications.pageProps} />}
       {view === 'timeline' && (
         <TimelinePage
           events={data.timeline.data}
