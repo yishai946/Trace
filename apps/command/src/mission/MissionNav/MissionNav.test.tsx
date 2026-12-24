@@ -11,6 +11,13 @@ describe('MissionNav', () => {
     expect(screen.getByRole('link', { name: 'מפה' }).getAttribute('aria-current')).toBeNull();
   });
 
+  it('keeps a long mission name whole in a tooltip, since the label is cut to the menu width', () => {
+    const name = 'חיפוש ארוך במיוחד של נועם אברהם באזור הרי ירושלים והסביבה הקרובה לעין כרם';
+    render(<MissionNav missionName={name} view="map" onNavigate={vi.fn()} />);
+
+    expect(screen.getByTitle(name)).toBeInTheDocument();
+  });
+
   it('goes to the Timeline, and back to the map', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
