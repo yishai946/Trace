@@ -8,6 +8,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent, type EventActor } from '../timeline/timeline.service';
 import { findParticipant } from './participants.read';
 import { recordParticipantEvent } from './participants.timeline';
+import { markScanRoutesStale, publishStaleRoutes } from '../scanRoutes/scanRoutes.stale';
 
 /**
  * Assigns a searcher to a polygon, or moves them to another one (UC-C09). Only the commander assigns (decision 7).
@@ -51,7 +52,7 @@ export async function assignParticipant(
       );
     if (!polygon) throw new AppError(404, 'POLYGON_NOT_FOUND', 'The polygon is not on the mission map');
     if (participation.status === 'assigned' && participation.polygonId === polygon.id) {
-      return { polygonId: null, events: [] };
+      return { polygonId: null, events: [], staleRoutes: [] };
     }
 
     const previous = participation.polygonId
@@ -72,6 +73,8 @@ export async function assignParticipant(
       .update(participations)
       .set({ status: 'assigned', polygonId: polygon.id, taskStatus: 'ready' })
       .where(eq(participations.id, participation.id));
+    // The scan routes of both polygons were cut for the searchers they had (#605).
+    const staleRoutes = await markScanRoutesStale(tx, [participation.polygonId, polygon.id]);
     const actor: EventActor = { role: 'commander', userId: input.commanderId };
     const events = [
       await recordParticipantEvent(tx, {
@@ -83,7 +86,7 @@ export async function assignParticipant(
       }),
     ];
     // Assigning to a Completed polygon brings it back to Active (decision 57); an Active one stays as it is.
-    if (polygon.status === 'active') return { polygonId: null, events };
+    if (polygon.status === 'active') return { polygonId: null, events, staleRoutes };
     // Concurrent assignments both read Completed: only the update that changes it records the return.
     const [reactivated] = await tx
       .update(polygons)
@@ -92,7 +95,7 @@ export async function assignParticipant(
       .returning({ id: polygons.id });
     if (!reactivated) {
       await tx.update(polygons).set({ status: 'active' }).where(eq(polygons.id, polygon.id));
-      return { polygonId: polygon.id, events };
+      return { polygonId: polygon.id, events, staleRoutes };
     }
     const event = await recordEvent(tx, {
       missionId: input.missionId,
@@ -101,7 +104,7 @@ export async function assignParticipant(
       subject: { kind: 'polygon', id: polygon.id, label: polygon.name },
       details: {},
     });
-    return { polygonId: polygon.id, events: [...events, event] };
+    return { polygonId: polygon.id, events: [...events, event], staleRoutes };
   });
 
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
@@ -110,5 +113,11 @@ export async function assignParticipant(
   const polygon = result.polygonId && (await listPolygons(db, input.missionId)).find((p) => p.id === result.polygonId);
   if (polygon) realtime.publish({ type: 'polygon.saved', missionId: input.missionId, polygon });
   for (const event of result.events) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
+  // The other searchers of both polygons: their routes were cut for the searchers the polygon had (#688).
+  publishStaleRoutes(realtime, {
+    missionId: input.missionId,
+    staleRoutes: result.staleRoutes,
+    causedBy: participant.searcherId,
+  });
   return participant;
 }

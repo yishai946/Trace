@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMessagesInbox } from '.';
 import { missionKeys } from '../../mission/queries';
+import { useNotificationCenter } from '../../notifications/center';
 import { MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
 import { makeCritical, makeMessage } from '../fixtures';
@@ -39,7 +40,32 @@ function serve(list: unknown[], receiptStatus = 200) {
 }
 const puts = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.filter(([, init]) => init?.method === 'PUT');
 
+const notification = (id: string) => ({
+  id: `message-${id}`,
+  kind: 'message' as const,
+  title: 'הודעה',
+  text: 'x',
+  href: null,
+  occurredAt: '2026-10-03T16:55:00.000Z',
+});
+
 describe('useMessagesInbox', () => {
+  it('marks the notification of a read or acknowledged message as read, also one restored later', async () => {
+    useNotificationCenter.setState(useNotificationCenter.getInitialState());
+    const read = makeMessage({ status: 'read', deliveredAt: DELIVERED });
+    const fresh = makeMessage({ deliveredAt: DELIVERED });
+    const unconfirmed = makeCritical({ status: 'read', deliveredAt: DELIVERED });
+    serve([read, fresh, unconfirmed]);
+    renderHook(() => useMessagesInbox(), { wrapper });
+    await waitFor(() => expect(client.getQueryData(missionKeys.messages(MISSION_ID))).toBeTruthy());
+    act(() => {
+      for (const message of [read, fresh, unconfirmed]) {
+        useNotificationCenter.getState().add(notification(message.id));
+      }
+    });
+    await waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`message-${read.id}`]));
+  });
+
   it('reports delivered once for each undelivered message and counts what needs the searcher', async () => {
     const list = [makeMessage(), makeCritical({ deliveredAt: DELIVERED }), makeMessage({ status: 'read' })];
     const fetch = serve(list);

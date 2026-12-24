@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { changedMissionSources, SOURCE, toMissionSources } from '.';
+import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources } from '.';
 import { sampleData } from '../fixtures';
 
 describe('mission sources', () => {
@@ -148,5 +148,49 @@ describe('mission sources', () => {
       { polygonId: 'a', status: 'active', visitors: 2, share: 0.25 },
     ]);
     expect(sources[SOURCE.coverage].features).toHaveLength(1);
+  });
+});
+
+describe("the searcher's own polygon", () => {
+  const polygon = sampleData.polygons[0];
+  const other = polygon && { ...polygon, id: 'b', name: 'B' };
+  const properties = (polygons: typeof sampleData.polygons) =>
+    toMissionSources({ ...sampleData, polygons })[SOURCE.polygons].features.map((f) => f.properties);
+
+  it('is named "שלי", and the others are marked to be drawn quieter', () => {
+    if (!polygon || !other) throw new Error('no sample polygon');
+    const [mine, rest] = properties([{ ...polygon, mine: true }, other]);
+    expect(mine).toMatchObject({ emphasis: 'mine', label: 'ואדי צפוני · שלי\n82%' });
+    expect(rest).toMatchObject({ emphasis: 'other', label: 'B\n82%' });
+  });
+
+  it("marks every polygon as another's for a searcher who is assigned to none of them", () => {
+    if (!polygon) throw new Error('no sample polygon');
+    expect(properties([{ ...polygon, mine: false }])[0]).toMatchObject({ emphasis: 'other' });
+  });
+
+  it("changes nothing where no polygon is the viewer's, as in Command", () => {
+    if (!polygon) throw new Error('no sample polygon');
+    expect(properties([polygon])[0]).toMatchObject({ emphasis: 'none', label: 'ואדי צפוני\n82%' });
+  });
+});
+
+const line = (lat: number): LngLat[] => [
+  [35.1, lat],
+  [35.11, lat],
+];
+
+describe('scan routes (#605)', () => {
+  it('draws each route as a line labeled with its callsign, dashed while a proposal', () => {
+    const scanRoutes = [
+      { participantId: 'p1', callsign: 4, lines: [line(31.7)], draft: true },
+      { participantId: 'p2', callsign: 12, lines: [line(31.71)] },
+    ];
+    const features = toMissionSources({ ...emptyMissionMapData, scanRoutes })[SOURCE.scanRoutes].features;
+    expect(features.map((f) => f.properties)).toEqual([
+      { participantId: 'p1', label: '04', draft: true },
+      { participantId: 'p2', label: '12', draft: false },
+    ]);
+    expect(features[0]?.geometry).toEqual({ type: 'MultiLineString', coordinates: scanRoutes[0]?.lines });
   });
 });

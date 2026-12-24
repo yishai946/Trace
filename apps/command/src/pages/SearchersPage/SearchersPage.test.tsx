@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { statusLabel } from '../../mission/participantStatus';
 import { SearchersPage, type SearchersPageProps } from '.';
 import { participants, polygonA } from '../../mission/fixtures';
-import { timeLabel } from '../../mission/timeLabel';
+import { dateTimeLabel, timeLabel } from '../../mission/timeLabel';
 
 const props = (overrides: Partial<SearchersPageProps> = {}): SearchersPageProps => ({
   participants,
@@ -75,15 +75,45 @@ describe('SearchersPage', () => {
     expect(rows().map((row) => within(row).getAllByText(/^\d\d$/)[0]?.textContent)).toEqual(['02', '13', '18', '10']);
   });
 
-  it('shows device state and warnings only for a searcher who is searching', () => {
+  it('shows the last data, not live, of a searcher who stopped searching', () => {
     const lost = '2026-10-03T12:30:00.000Z';
-    const idle = { ...dana, taskStatus: 'ready' as const, offline: true, gpsUnavailableSince: lost };
-    render(<SearchersPage {...props({ participants: [idle] })} />);
+    const stopped = {
+      ...dana,
+      taskStatus: 'finished' as const,
+      offline: true,
+      battery: { level: 12, measuredAt: '2026-10-03T12:40:00.000Z' },
+      lastUpdateAt: '2026-10-03T12:40:00.000Z',
+      gpsUnavailableSince: lost,
+    };
+    render(<SearchersPage {...props({ participants: [stopped] })} />);
     const row = within(rows()[0] as HTMLElement);
     expect(row.getByText('לא בחיפוש')).toBeTruthy();
+    expect(row.getByText('12%')).toBeTruthy();
+    expect(row.getByText('GPS לא זמין')).toBeTruthy();
+    expect(row.getByText(dateTimeLabel(stopped.lastUpdateAt), { normalizer: (t) => t })).toBeTruthy();
+    expect(row.getByText(/אחרון:/)).toBeTruthy();
     expect(row.queryByText('לא מקוון')).toBeNull();
     expect(row.queryByText('מקוון')).toBeNull();
-    expect(row.queryByText(/GPS לא זמין/)).toBeNull();
+  });
+
+  it('says GPS was working for a stopped searcher whose position arrived', () => {
+    render(<SearchersPage {...props({ participants: [{ ...dana, taskStatus: 'paused' }] })} />);
+    const row = within(rows()[0] as HTMLElement);
+    expect(row.getByText('GPS תקין')).toBeTruthy();
+    expect(row.getByText('—')).toBeTruthy();
+  });
+
+  it('keeps the last data of those who took part once the mission ended', () => {
+    const ended = { ...dana, status: 'ended' as const, taskStatus: null };
+    render(<SearchersPage {...props({ participants: [ended], missionEnded: true })} />);
+    expect(within(rows()[0] as HTMLElement).getByText(/אחרון:/)).toBeTruthy();
+  });
+
+  it('shows no device data for a searcher who never reported', () => {
+    render(<SearchersPage {...props({ participants: [michal] })} />);
+    const row = within(rows()[0] as HTMLElement);
+    expect(row.getByText('לא בחיפוש')).toBeTruthy();
+    expect(row.queryByText(/GPS|אחרון|%/)).toBeNull();
   });
 
   it('shows when a searcher has no GPS, and since when', () => {
@@ -232,14 +262,13 @@ describe('assigning from the pool (UC-C09)', () => {
 
     const [first, second] = rows() as [HTMLElement, HTMLElement];
     expect(within(first).getByText('מקוון')).toBeTruthy();
-    expect(within(first).queryByText(/%$/)).toBeNull();
+    expect(within(first).getByText('—')).toBeTruthy();
     expect(within(second).getByText('לא מקוון')).toBeTruthy();
     expect(within(second).getByText('12%')).toBeTruthy();
     expect(second.querySelector('svg[data-level="12"]')).not.toBeNull();
     expect(first.querySelector('svg[data-level]')).toBeNull();
     expect(within(second).getByText('12%').className).toMatch(/warning/);
-    expect(within(second).getByText(/נראה לאחרונה/)).toBeTruthy();
-    expect(within(first).getByText(/עודכן/)).toBeTruthy();
+    expect(within(first).getByText('—').className).not.toMatch(/warning/);
 
     fireEvent.click(within(first).getByRole('button', { name: 'דנה כהן' }));
     expect(onOpen).toHaveBeenCalledWith(dana.id);

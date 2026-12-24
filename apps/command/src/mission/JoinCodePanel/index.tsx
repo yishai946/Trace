@@ -12,12 +12,14 @@ interface JoinCodePanelProps {
   mission: Pick<Mission, 'joinCode' | 'status'>;
   /** Shows a close button. Omitted where the panel is part of a screen (mission details, Cd05). */
   onClose?: () => void;
+  /** A smaller QR beside the code, so the column it sits in keeps room below it (mission details). */
+  compact?: boolean;
 }
 
 type Copied = 'code' | 'link' | null;
 
 /** The mission's join code, QR and link for searchers to join (UC-C02 step 4, decision 6, wireframe Cd05). */
-export function JoinCodePanel({ mission, onClose }: JoinCodePanelProps) {
+export function JoinCodePanel({ mission, onClose, compact = false }: JoinCodePanelProps) {
   const link = joinLink(JOIN_LINK_BASE, mission.joinCode);
   const [copied, setCopied] = useState<Copied>(null);
   const canShare = typeof navigator.share === 'function';
@@ -33,7 +35,7 @@ export function JoinCodePanel({ mission, onClose }: JoinCodePanelProps) {
   };
 
   return (
-    <section className={styles.panel} aria-label="קוד הצטרפות">
+    <section className={styles.panel} aria-label="קוד הצטרפות" data-compact={compact || undefined}>
       <div className={styles.head}>
         <h2 className={styles.title}>קוד הצטרפות</h2>
         <span className={styles.badge}>
@@ -52,13 +54,21 @@ export function JoinCodePanel({ mission, onClose }: JoinCodePanelProps) {
         <div className={styles.top}>
           <QrCode value={link} label="קוד QR להצטרפות למסע" />
           <div className={styles.codeBlock}>
+            {compact && (
+              <span className={styles.codeLabel} aria-hidden="true">
+                קוד
+              </span>
+            )}
             <div className={styles.code} aria-label={`קוד ${mission.joinCode}`} dir="ltr">
               {mission.joinCode}
             </div>
             <div className={styles.actions}>
-              <Button onPress={() => void copy('code')}>העתק קוד</Button>
+              <Button size={compact ? 'sm' : undefined} onPress={() => void copy('code')}>
+                העתק קוד
+              </Button>
               {canShare && (
                 <Button
+                  size={compact ? 'sm' : undefined}
                   onPress={() =>
                     void navigator.share({
                       title: 'הצטרפות למסע',

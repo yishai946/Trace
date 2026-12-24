@@ -15,6 +15,7 @@ import { MissingPersonPhoto } from '../MissingPersonPhoto';
 import { MissionMap } from '../MissionMap';
 import { Notice } from '../Notice';
 import { OfflineDownload } from '../OfflineDownload';
+import { ProfileInvite } from '../ProfileInvite';
 import { ReadinessPermissions } from '../ReadinessPermissions';
 import { Screen } from '../Screen';
 
@@ -64,6 +65,7 @@ export function WaitingForAssignment({
           {NOT_UP_TO_DATE}
         </Notice>
       ) : null}
+      <ProfileInvite />
       <CallCommanderButton />
       <OfflineDownload />
       <ReadinessPermissions />

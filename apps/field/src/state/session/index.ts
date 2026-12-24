@@ -6,6 +6,7 @@ import { clearRoutes } from '../../routeLog';
 import { recordTaskStatus, resetTaskIntervals } from '../../tracking/taskIntervals';
 import { clearSavedNotifications, forgetRestored } from '../../notifications/persistence';
 import { clearSavedMission, loadSavedMission, saveMission } from '../savedMission';
+import { clearSavedProfile } from '../savedProfile';
 import { nextNotice, type AssignmentNotice } from './notice';
 import { deleteToken, loadToken, saveToken } from './tokenStore';
 
@@ -103,6 +104,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     // The missing person's details saved for Offline belong to this searcher's mission only.
     await clearOfflinePackages().catch(() => undefined);
     await clearSavedMission();
+    // The profile copy and the closed invitation belong to this searcher (UC-F18).
+    await clearSavedProfile();
     forgetRestored();
     await clearSavedNotifications();
     resetTaskIntervals();

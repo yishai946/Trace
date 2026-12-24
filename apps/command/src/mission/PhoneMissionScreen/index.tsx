@@ -1,3 +1,4 @@
+import { isMissionEnded } from '@trace/domain';
 import type { Mission, MissionPolygon, Participant, Report, Sos } from '@trace/schemas';
 import type { ReactNode } from 'react';
 import { Overlays } from './Overlays';
@@ -126,6 +127,8 @@ export function PhoneMissionScreen({
             reportsFailed={reportsFailed}
             onOpenReport={onOpenReport}
             outside={outside}
+            missionEnded={isMissionEnded(mission.status)}
+            onOpenSearcher={onOpenSearcher}
             notifications={notifications}
           />
 

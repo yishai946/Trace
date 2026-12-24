@@ -1,6 +1,7 @@
 import { radius, spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
 import { useSession } from '../../state/session';
@@ -50,9 +51,10 @@ export function MapScreen() {
 
   const countLabel = polygonReports === null ? 'דיווחים בפוליגון' : `דיווחים בפוליגון, ${polygonReports}`;
   return (
-    <View style={styles.fill}>
+    // The map starts under the status bar, not behind it.
+    <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: theme.color.surface }]}>
       {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
-      <View style={styles.fill} testID="map-area">
+      <View style={styles.map} testID="map-area">
         <MissionMap area={area} controls />
         <MapBanner
           polygons={polygons}
@@ -91,12 +93,14 @@ export function MapScreen() {
         missionPaused={missionPaused}
         missionEnded={mission.data?.status === 'ended_located' || missionStopped !== null}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // Room for the banner, the map controls and the buttons over it also under an alert: the sheet scrolls instead.
+  map: { flex: 1, minHeight: '40%' },
   // Fm06: over the map, at the start side, just above the sheet whatever its height.
   reportsButton: { position: 'absolute', start: spacing.space6, bottom: spacing.space6 },
   // Over the map, at the end side just above the sheet, opposite the reports button; the banners keep the top.

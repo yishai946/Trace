@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme';
+import { pendingTokens } from '../../theme/pending';
 import { Splash } from '../Splash';
 
 /** The app's screens in the theme's colours, under the splash until it is done. */
@@ -13,17 +14,20 @@ export function ThemedStack() {
     <>
       <StatusBar style={themeId === 'night' ? 'light' : 'dark'} />
       {/* Hidden from VoiceOver and TalkBack while the splash covers it, so nothing behind it can be focused. */}
-      <View
-        style={styles.stack}
-        accessibilityElementsHidden={!splashDone}
-        importantForAccessibility={splashDone ? 'auto' : 'no-hide-descendants'}
-      >
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.surface } }}>
-          <Stack.Screen name="report" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="missing-person" options={{ presentation: 'modal' }} />
-        </Stack>
+      <View style={[styles.sides, { backgroundColor: theme.color.surfaceSunken }]}>
+        <View
+          testID="app-column"
+          style={styles.stack}
+          accessibilityElementsHidden={!splashDone}
+          importantForAccessibility={splashDone ? 'auto' : 'no-hide-descendants'}
+        >
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.surface } }}>
+            <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="missing-person" options={{ presentation: 'modal' }} />
+          </Stack>
+        </View>
       </View>
       {!splashDone && <Splash onDone={() => setSplashDone(true)} />}
     </>
@@ -31,5 +35,7 @@ export function ThemedStack() {
 }
 
 const styles = StyleSheet.create({
-  stack: { flex: 1 },
+  // A tablet shows the phone layout in a centred column instead of stretching it over the whole width.
+  sides: { flex: 1, alignItems: 'center' },
+  stack: { flex: 1, width: '100%', maxWidth: pendingTokens.phoneColumnMaxW },
 });

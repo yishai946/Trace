@@ -76,6 +76,11 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), upsertById(event.polygon));
       // The server sends the polygon again whenever its covered cells grew: draw the new cells.
       refreshCoverageCells(queryClient, missionId);
+      // A new boundary marks its approved scan routes as not current (#605).
+      void queryClient.invalidateQueries({ queryKey: missionKeys.scanRoutes(missionId, event.polygon.id) });
+      return;
+    case 'scan-routes.saved':
+      queryClient.setQueryData(missionKeys.scanRoutes(missionId, event.scanRoutes.polygonId), event.scanRoutes);
       return;
     case 'polygon.deleted':
       queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), removeById(event.polygonId));
@@ -107,6 +112,8 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       return;
     case 'participant.updated':
       participants(replaceById(event.participant));
+      // An assignment change marks the scan routes of both polygons as not current.
+      void queryClient.invalidateQueries({ queryKey: ['missions', missionId, 'scan-routes'] });
       return;
     case 'participant.joined':
       // Refetched, not patched: a fetch in flight may have read the list before the searcher joined.

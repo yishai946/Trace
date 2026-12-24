@@ -27,11 +27,19 @@ export interface MissionBaseline {
   lkp: string | null;
 }
 
+/** The boundary of the searcher's own polygon as the phone last knew it. */
+export interface OwnBoundary {
+  polygonId: string;
+  /** The geometry as JSON. */
+  geometry: string;
+}
+
 /** What is kept on the device between runs. */
 export interface SavedCenter {
   items: FieldNotification[];
   read: string[];
   baseline: MissionBaseline | null;
+  boundary?: OwnBoundary | null;
 }
 
 interface CenterState {
@@ -46,6 +54,8 @@ interface CenterState {
   handle: (id: string) => void;
   baseline: MissionBaseline | null;
   setBaseline: (baseline: MissionBaseline) => void;
+  boundary: OwnBoundary | null;
+  setBoundary: (boundary: OwnBoundary | null) => void;
   /** Puts back what was kept on the device, next to what was raised meanwhile. */
   restore: (saved: SavedCenter) => void;
   /** Drops what was announced about a mission. */
@@ -78,6 +88,7 @@ export const useNotificationCenter = create<CenterState>()((set) => ({
   items: [],
   read: [],
   baseline: null,
+  boundary: null,
   add: (notification) =>
     set((s) => {
       if (s.items.some((n) => n.id === notification.id)) return s;
@@ -93,15 +104,16 @@ export const useNotificationCenter = create<CenterState>()((set) => ({
   handle: (id) =>
     set((s) => (s.read.includes(id) || !s.items.some((n) => n.id === id) ? s : { read: [...s.read, id] })),
   setBaseline: (baseline) => set({ baseline }),
+  setBoundary: (boundary) => set({ boundary }),
   restore: (saved) =>
     set((s) => {
       const known = new Set(s.items.map((n) => n.id));
       const items = newestFirst([...s.items, ...saved.items.filter((n) => !known.has(n.id))]);
       const kept = new Set(items.map((n) => n.id));
       const read = [...new Set([...s.read, ...saved.read])].filter((id) => kept.has(id));
-      return { items, read, baseline: s.baseline ?? saved.baseline };
+      return { items, read, baseline: s.baseline ?? saved.baseline, boundary: s.boundary ?? saved.boundary ?? null };
     }),
-  clearMission: () => set({ items: [], read: [], baseline: null }),
+  clearMission: () => set({ items: [], read: [], baseline: null, boundary: null }),
 }));
 
 export function unreadCount(state: Pick<CenterState, 'items' | 'read'>): number {

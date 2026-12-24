@@ -87,6 +87,33 @@ describe('MissionSheet', () => {
     expect(screen.getByText('עוד לא הצטרפו מחפשים.')).toBeInTheDocument();
   });
 
+  it('opens a searcher from their row', () => {
+    const onOpenSearcher = vi.fn();
+    renderSheet({ tab: 'searchers', onOpenSearcher });
+    fireEvent.click(screen.getByRole('button', { name: /דנה כהן/ }));
+    expect(onOpenSearcher).toHaveBeenCalledWith(participants[0]!.id);
+  });
+
+  it('lists those who took part once the mission ended, and opens them', () => {
+    const onOpenSearcher = vi.fn();
+    const ended: Participant[] = participants.map((p) => ({
+      ...p,
+      status: 'ended',
+      polygonId: null,
+      taskStatus: null,
+    }));
+    renderSheet({ tab: 'searchers', participants: ended, missionEnded: true, onOpenSearcher });
+    expect(screen.getByRole('tab', { name: 'מחפשים 2' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('סיים');
+    fireEvent.click(screen.getByRole('button', { name: /מיכל פרץ/ }));
+    expect(onOpenSearcher).toHaveBeenCalledWith(participants[1]!.id);
+  });
+
+  it('says nobody took part when an ended mission had no searchers', () => {
+    renderSheet({ tab: 'searchers', participants: [], missionEnded: true });
+    expect(screen.getByText('לא השתתפו מחפשים במסע.')).toBeInTheDocument();
+  });
+
   it('shows loading, then the error, when the searchers do not arrive', () => {
     renderSheet({ tab: 'searchers', participants: undefined });
     expect(screen.getByRole('tab', { name: 'מחפשים' })).toBeInTheDocument();

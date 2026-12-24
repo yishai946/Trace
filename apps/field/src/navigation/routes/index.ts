@@ -32,6 +32,8 @@ export const routes = {
   more: '/more',
   /** Fm15: my missions and their history. */
   myMissions: '/my-missions',
+  /** "הפרופיל שלי": what the searcher tells about themselves for assignment (UC-F18). */
+  profile: '/profile',
 } as const;
 
 export type RouteName = keyof typeof routes;

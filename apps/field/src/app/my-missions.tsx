@@ -10,10 +10,12 @@ import { routes } from '../navigation/routes';
 export default function MyMissionsScreen() {
   const router = useRouter();
   // Once the activity has ended there is no mission to return to: the history below is what is left.
-  const ended = useSession((s) => s.participation?.status === 'ended');
+  const ended = useSession((s) => s.participation?.status === 'ended' || !s.missionId);
   return (
     <Screen
       title="המסעות שלי"
+      // The profile is kept between missions (UC-F18): it opens here too, also with no mission.
+      action={<Button label="הפרופיל שלי" variant="ghost" onPress={() => openScreen(router, routes.profile)} />}
       footer={
         <>
           {ended ? null : (

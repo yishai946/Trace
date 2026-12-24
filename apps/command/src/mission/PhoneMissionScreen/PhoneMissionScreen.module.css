@@ -11,6 +11,15 @@
   overflow: hidden;
 }
 
+/* How much of the stage the sheet covers, for what must stay above it. */
+.stage[data-sheet='expanded'] {
+  --sheet-cover: min(var(--sheet-h), 45%);
+}
+
+.stage[data-sheet='collapsed'] {
+  --sheet-cover: var(--touch-target);
+}
+
 /* MapLibre's attribution sits above the sheet, not under it. */
 .stage[data-sheet='expanded'] :global(.maplibregl-ctrl-bottom-left),
 .stage[data-sheet='expanded'] :global(.maplibregl-ctrl-bottom-right) {

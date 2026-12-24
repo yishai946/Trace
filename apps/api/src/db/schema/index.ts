@@ -8,3 +8,5 @@ export * from './reports';
 export * from './coverage';
 export * from './seen';
 export * from './terrain';
+export * from './searcherProfiles';
+export * from './scanRoutes';

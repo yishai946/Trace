@@ -2,46 +2,10 @@
   position: relative;
   height: 100%;
 
-  /* From the map's bottom edge up past the layers picker and the compass, jump and zoom column (7 rows when the tools are open, padding, border). */
-  --map-controls-h: calc(var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 7 + var(--space-2) * 2 + 2px);
-}
-
-.appbar {
-  position: absolute;
-  top: var(--space-6);
-  inset-inline-start: var(--space-6);
-  /* As wide as its content: an empty stretch in the middle would only hide the map. */
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  max-width: calc(100% - var(--space-6) * 2);
-  height: var(--header-h);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
-  /* Above the details screen, which covers the map and its controls. */
-  z-index: 4;
-}
-
-.barStart,
-.barEnd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
-.barStart > *,
-.barEnd > * {
-  flex-shrink: 0;
-}
-
-.brand {
-  padding-inline: var(--space-3);
-  font: var(--text-title);
-  font-weight: 700;
+  /* From the map's bottom edge up past the layers picker and the navigation column with its tools open (6 rows, the tab, padding, border). */
+  --map-controls-h: calc(
+    var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--badge-h) + var(--space-2) * 2 + 2px
+  );
 }
 
 .setup {
@@ -53,20 +17,6 @@
   color: var(--ink-secondary);
 }
 
-/* Between the brand and the mission selector (Trace Console .tc-appbar__sep). */
-.sep {
-  width: 1px;
-  height: 24px;
-  background-color: var(--border-strong);
-}
-
-/* The selector shrinks with the window; its name is cut with an ellipsis. */
-.barStart > .mission {
-  display: flex;
-  flex-shrink: 1;
-  min-width: 0;
-}
-
 .inspector {
   position: absolute;
   top: calc(var(--space-6) * 2 + var(--header-h));
@@ -74,9 +24,20 @@
   width: var(--panel-end-w);
 }
 
+.summary {
+  /* The end-side slot's ended-mission summary; the phone docks it differently. */
+  min-height: 0;
+}
+
 .scrolling {
   /* A tall panel scrolls inside its own height and stays above the layers picker and the navigation column at this edge. */
   bottom: var(--map-controls-h);
+}
+
+/* Focus moves into a searcher's panel when it opens. */
+.inspector:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
 }
 
 /* A short window: keep a usable height for the panel instead of clamping it to its header above the navigation column. */
@@ -152,9 +113,21 @@
     inset-inline: var(--space-6);
     z-index: 1;
     width: auto;
-    max-height: calc(100% - var(--header-h) - var(--space-6) * 3);
+
+    /* Never under the top bar's alerts, whose height the phone mission screen gives. */
+    max-height: max(
+      calc(100% - var(--header-h) - var(--space-6) * 3 - var(--map-overlay-top, 0px)),
+      calc(var(--touch-target) * 4)
+    );
     border-radius: var(--radius-xl);
     overflow-y: auto;
+  }
+
+  /* An ended mission's summary stops above the bottom sheet, so its searchers stay reachable. */
+  .inspector.summary {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: calc(var(--sheet-cover, 0px) + var(--space-4));
+    max-height: none;
   }
 
   .editBar,

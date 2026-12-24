@@ -1,0 +1,29 @@
+/* Trace Console Badge: badge-h, chip ground, caption at 600; the tone colours the word. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--ink-secondary);
+  font: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge[data-tone='ok'] {
+  color: var(--success);
+}
+
+.badge[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--radius-sm);
+  background-color: currentcolor;
+}

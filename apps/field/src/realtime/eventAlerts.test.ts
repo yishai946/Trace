@@ -81,6 +81,15 @@ describe('the alerts applyEvent raises', () => {
     expect(alerts()).toMatchObject([{ kind: 'boundary', text: 'הגבול של פוליגון A השתנה. בדקו את האזור במפה.' }]);
   });
 
+  it('remembers the boundary a live change brought, so the next join does not tell it again', () => {
+    queryClient.setQueryData(missionKeys.polygons(missionId), [polygon(35)]);
+    applyEvent(queryClient, { type: 'polygon.saved', missionId, polygon: polygon(35.5) });
+    expect(useNotificationCenter.getState().boundary).toEqual({
+      polygonId: POLYGON_ID,
+      geometry: JSON.stringify(polygon(35.5).geometry),
+    });
+  });
+
   it('has no boundary alert for a searcher without a polygon', () => {
     useSession.setState({
       participation: { id: 'p1', callsign: 7, status: 'available', polygonId: null, taskStatus: null },

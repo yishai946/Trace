@@ -5,6 +5,7 @@ import { Label, Radio, RadioGroup } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { ConfirmEnd } from './ConfirmEnd';
+import { DialogEndButtons } from './DialogEndButtons';
 import styles from './MissionControlPanel.module.css';
 
 interface StopMissionFormProps {
@@ -14,12 +15,14 @@ interface StopMissionFormProps {
   inField?: string[];
   onStop: (body: StopMissionBody) => void;
   onEdit: () => void;
+  /** The form is inside the ending dialog (mission details): it confirms itself, and this goes back. */
+  onBack?: () => void;
 }
 
 const isReason = (value: string): value is MissionStopReason => MISSION_STOP_REASONS.some((reason) => reason === value);
 
 /** "הפסק חיפוש": a reason from the list and an optional note; the end is confirmed in a popover first (UC-C17). */
-export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit }: StopMissionFormProps) {
+export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit, onBack }: StopMissionFormProps) {
   const [reason, setReason] = useState<MissionStopReason | null>(null);
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
@@ -32,6 +35,7 @@ export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit 
       onSubmit={(e) => {
         e.preventDefault();
         setMissing(!reason);
+        if (reason && onBack) onStop({ reason, note: note.trim() });
       }}
     >
       <RadioGroup
@@ -64,13 +68,22 @@ export function StopMissionForm({ busy, error, offline, inField, onStop, onEdit 
         }}
       />
       <p className={styles.hint}>המסע מסתיים בלי שהנעדר אותר ונשמר לקריאה בלבד.</p>
-      {offline && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
+      {offline && !onBack && <p className={styles.notice}>אין חיבור לשרת. אפשר לסיים את המסע כשהחיבור יחזור.</p>}
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
-      {reason ? (
+      {onBack ? (
+        <DialogEndButtons
+          confirmLabel="כן, הפסק חיפוש"
+          danger
+          busy={busy}
+          offline={offline}
+          inField={inField}
+          onBack={onBack}
+        />
+      ) : reason ? (
         <ConfirmEnd
           label="הפסק חיפוש…"
           warning

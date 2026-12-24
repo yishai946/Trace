@@ -13,6 +13,8 @@ import { lkp, rallyPoint } from '../fixtures';
 const OPEN_AFTER_END: Record<string, string> = {
   'POST /api/missions': 'creates a new mission, not a change to the ended one',
   'PUT /api/searchers/me': 'the searcher profile, not mission data',
+  'PUT /api/searchers/me/profile': 'the searcher profile for assignment (UC-F18), kept between missions',
+  'DELETE /api/searchers/me/profile': 'the searcher profile for assignment (UC-F18), kept between missions',
   'PUT /api/me/phone': 'the commander profile, not mission data',
   'POST /api/missions/:missionId/seen':
     'what the commander has seen is theirs, not mission data; the reports are still read',
@@ -46,6 +48,8 @@ const REFUSED_ELSEWHERE = [
   'PATCH /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'DELETE /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/status (polygons.status.test)',
+  'POST /api/missions/:missionId/polygons/:polygonId/scan-routes/proposal (scanRoutes.test)',
+  'PUT /api/missions/:missionId/polygons/:polygonId/scan-routes (scanRoutes.test)',
 ].map((entry) => entry.replace(/ \(.*\)$/, ''));
 
 const ring = [

@@ -1,33 +1,25 @@
-import type { MissionPolygon, Participant, Report } from '@trace/schemas';
+import type { Report } from '@trace/schemas';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import styles from './MissionSheet.module.css';
 import { Button as ActionButton } from '../../components/Button';
-import { CallsignChip } from '../../components/CallsignChip';
 import { choose } from '../../choose';
-import type { OutsideSearcher } from '../outsideSearchers';
-import { isSearching } from '../participantStatus';
 import { ReportRow } from '../ReportRow';
 import { statusCounts } from '../reportView';
+import { listedSearchers, SearcherList, type SearcherListProps } from './SearcherList';
 
 export const SHEET_TABS = ['alerts', 'searchers', 'reports'] as const;
 export type SheetTab = (typeof SHEET_TABS)[number];
 
-export interface MissionSheetProps {
+export interface MissionSheetProps extends SearcherListProps {
   tab: SheetTab;
   onTabChange: (tab: SheetTab) => void;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
-  /** Undefined while they load. */
-  participants: Participant[] | undefined;
-  participantsFailed: boolean;
-  polygons: MissionPolygon[];
   /** Newest first. Undefined while they load. */
   reports: Report[] | undefined;
   reportsFailed: boolean;
   /** A tap on a report opens the Reports screen on it. */
   onOpenReport: (id: string) => void;
-  /** Searchers outside their polygon now (UC-S04): their row says how far. */
-  outside?: OutsideSearcher[];
   /** The alerts tab says how many notifications wait and opens them; missing, it says there are none. */
   notifications?: { unreadCount: number; onOpenPage: () => void };
 }
@@ -44,43 +36,17 @@ export function MissionSheet({
   participants,
   participantsFailed,
   polygons,
+  missionEnded,
+  onOpenSearcher,
   reports,
   reportsFailed,
   onOpenReport,
-  outside = [],
+  outside,
   notifications,
 }: MissionSheetProps) {
-  const searchers = participants?.filter((p) => p.status !== 'ended').sort((a, b) => a.callsign - b.callsign);
+  const searchers = listedSearchers(participants, missionEnded);
 
   const newReports = reports ? statusCounts(reports).new : 0;
-
-  const searchersBody = () => {
-    if (searchers) {
-      if (searchers.length === 0) return <p className={styles.empty}>עוד לא הצטרפו מחפשים.</p>;
-      return (
-        <ul className={styles.list}>
-          {searchers.map((p) => {
-            const polygon = p.status === 'assigned' ? polygons.find((x) => x.id === p.polygonId) : undefined;
-            const out = outside.find((o) => o.participantId === p.id);
-            return (
-              <li key={p.id} className={styles.row}>
-                <CallsignChip callsign={p.callsign} state={p.status === 'available' ? 'waiting' : 'normal'} />
-                <span className={styles.name}>{p.name}</span>
-                <span className={styles.status}>
-                  {isSearching(p) && p.gpsUnavailableSince && <span className={styles.warn}>אין GPS</span>}
-                  {out && <span className={styles.warn}>{`מחוץ לגבול, ${out.meters} מ׳`}</span>}
-                  <span>{p.status === 'available' ? 'זמין' : 'משובץ'}</span>
-                  {polygon && <span>{polygon.name}</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      );
-    }
-    if (participantsFailed) return <p className={styles.empty}>לא ניתן לטעון מחפשים מהשרת.</p>;
-    return <p className={styles.empty}>טוען מחפשים…</p>;
-  };
 
   const reportsBody = () => {
     if (reports) {
@@ -133,7 +99,14 @@ export function MissionSheet({
             {notifications && <ActionButton onPress={notifications.onOpenPage}>פתח את ההתראות</ActionButton>}
           </TabPanel>
           <TabPanel id="searchers" className={styles.body}>
-            {searchersBody()}
+            <SearcherList
+              participants={participants}
+              participantsFailed={participantsFailed}
+              polygons={polygons}
+              outside={outside}
+              missionEnded={missionEnded}
+              onOpenSearcher={onOpenSearcher}
+            />
           </TabPanel>
           <TabPanel id="reports" className={styles.body}>
             {reportsBody()}

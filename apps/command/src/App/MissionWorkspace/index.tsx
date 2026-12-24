@@ -10,9 +10,9 @@ import { SearcherSlot } from './SearcherSlot';
 import { useSlotSelection } from './useSlotSelection';
 import { addActions } from './addActions';
 import { useEndLocated } from './useEndLocated';
-import { useAddSightingRequest } from './useAddSightingRequest';
-import { useSightingRequest } from './useSightingRequest';
+import { useWorkspaceRequests, type WorkspaceRequests } from './useWorkspaceRequests';
 import { useMapClick } from './useMapClick';
+import { useScanRoutePlan } from './useScanRoutePlan';
 import { useSearcherPanel } from './useSearcherPanel';
 import { useSightingPanel } from './useSightingPanel';
 import { useWorkspaceAccess } from './useWorkspaceAccess';
@@ -55,12 +55,8 @@ interface MissionWorkspaceProps {
   onControlClose: () => void;
   /** The commander searched for a place for the mission control: the map moves there. */
   onPlaceFound: (focus: MapFocus) => void;
-  /** The Sightings page asked to add a sighting: the add form opens here once, and the request is cleared. */
-  addSightingRequested: boolean;
-  onAddSightingHandled: () => void;
-  /** A notification or an arrival asked to open this sighting: the panel shows it once, and the request is cleared. */
-  sightingRequestId: string | null;
-  onSightingRequestHandled: () => void;
+  /** What another page, a notification or an arrival asked the map to do: each runs once, then is cleared. */
+  requests: WorkspaceRequests;
 }
 
 /** The live map of one mission: polygons from the server, drawing, the panels that float on it and boundary editing. */
@@ -88,13 +84,11 @@ export function MissionWorkspace({
   controlOpen,
   onControlClose,
   onPlaceFound,
-  addSightingRequested,
-  onAddSightingHandled,
-  sightingRequestId,
-  onSightingRequestHandled,
+  requests,
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
+  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants);
   const control = useEndLocated(mission, online);
   const searcherPanel = useSearcherPanel({
     missionId: mission.id,
@@ -114,6 +108,7 @@ export function MissionWorkspace({
     selectedPolygonId: polygon.selectedId,
     editingPolygonId: polygon.editing?.polygonId ?? null,
     focusSearcherId: searcherPanel.searcher?.id ?? null,
+    scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
   });
 
@@ -126,8 +121,7 @@ export function MissionWorkspace({
   const onMapClick = useMapClick({ control, sighting, controlOpen });
   const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
   const add = addActions({ access, startAddSighting });
-  useAddSightingRequest({ requested: addSightingRequested, start: add.onSighting, onHandled: onAddSightingHandled });
-  useSightingRequest({ id: sightingRequestId, show: sighting.show, onHandled: onSightingRequestHandled });
+  useWorkspaceRequests(requests, { add, sighting, polygon, access });
 
   return (
     <>
@@ -172,6 +166,7 @@ export function MissionWorkspace({
         mission={mission}
         participants={participants}
         polygon={polygon}
+        scanRoutes={scanRoutes}
         sighting={sighting}
         sightings={sightings}
         lkps={lkps}

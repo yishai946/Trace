@@ -104,7 +104,7 @@ export function MissionPages({
       }
     >
       <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} />
-      {view === 'polygons' && <PolygonsSlot data={data} onOpen={onOpenPolygon} />}
+      {view === 'polygons' && <PolygonsSlot {...{ mission, operational, data, nav }} onOpen={onOpenPolygon} />}
       {view === 'searchers' && (
         <SearchersSlot
           mission={mission}
@@ -155,13 +155,7 @@ export function MissionPages({
           {...sosActions}
         />
       )}
-      {view === 'notifications' && (
-        <NotificationsPage
-          notifications={notifications.notifications}
-          onOpen={notifications.open}
-          onMarkAllRead={notifications.markAllRead}
-        />
-      )}
+      {view === 'notifications' && <NotificationsPage {...notifications.pageProps} />}
       {view === 'timeline' && (
         <TimelinePage
           events={data.timeline.data}

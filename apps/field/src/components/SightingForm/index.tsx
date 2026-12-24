@@ -10,12 +10,15 @@ import { SegmentedChoice } from '../SegmentedChoice';
 import { TextField } from '../TextField';
 import { SightingFooter } from './SightingFooter';
 import { SightingLocation } from './SightingLocation';
+import { SightingOutcome } from './SightingOutcome';
 import { useSightingDraft } from './useSightingDraft';
 
 const sources = [
   { value: 'self', label: 'אני ראיתי' },
   { value: 'witness', label: 'עד ראייה' },
 ] as const;
+
+const TITLE = 'תצפית על הנעדר';
 
 export interface SightingFormProps {
   missionId: string;
@@ -35,7 +38,7 @@ export interface SightingFormProps {
  */
 export function SightingForm({ missionId, mission, polygons, assignedPolygonId, onCancel, onDone }: SightingFormProps) {
   const { color } = useTheme().theme;
-  const draft = useSightingDraft({ missionId, polygons });
+  const draft = useSightingDraft({ missionId, polygons, assignedPolygonId });
   const {
     source,
     setSource,
@@ -51,14 +54,19 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
     meta,
   } = draft;
   const area = toMissionArea(polygons, mission, assignedPolygonId);
+  const { status, sent } = draft;
 
-  const footer = <SightingFooter status={draft.status} onSubmit={() => void draft.submit()} onDone={onDone} />;
+  // Once it left the form there is nothing to edit: what was sent is shown read-only, as after a report.
+  if (sent && status !== 'idle' && status !== 'sending' && status !== 'save-failed') {
+    const source = sources.find((option) => option.value === sent.source)?.label ?? '';
+    return <SightingOutcome title={TITLE} status={status} sent={sent} source={source} onDone={onDone} />;
+  }
 
   return (
     <Screen
-      title="תצפית על הנעדר"
+      title={TITLE}
       leading={<Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} />}
-      footer={footer}
+      footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >
       <View style={styles.group}>
         <Text importantForAccessibility="no" aria-hidden style={[typography.meta, { color: color.inkSecondary }]}>
@@ -70,6 +78,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
         mode={mode}
         onModeChange={setMode}
         position={position}
+        outside={draft.outsideOwn}
         meta={meta}
         area={area}
         onPick={draft.pick}

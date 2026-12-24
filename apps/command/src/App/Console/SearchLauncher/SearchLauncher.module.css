@@ -1,9 +1,13 @@
-/* Grows from the width of the magnifier button to the search box. */
-.open {
+/* Grows from the width of the magnifier button to the search box, and shrinks back to it when it closes. */
+.box {
   width: 320px;
   max-width: 100%;
   overflow: hidden;
   animation: open 0.18s ease-out;
+}
+
+.box[data-state='closing'] {
+  animation: close 0.18s ease-in forwards;
 }
 
 @keyframes open {
@@ -18,8 +22,21 @@
   }
 }
 
+@keyframes close {
+  from {
+    width: 320px;
+    opacity: 1;
+  }
+
+  to {
+    width: var(--control-h);
+    opacity: 0.4;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .open {
+  .box,
+  .box[data-state='closing'] {
     animation: none;
   }
 }
