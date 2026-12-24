@@ -19,6 +19,7 @@ export function useLiveFix(): CurrentFix | null {
   useEffect(() => {
     if (!focused) return;
     let stop = () => {};
+    let left = false;
     const watch = () => {
       stop();
       let active = true;
@@ -32,7 +33,14 @@ export function useLiveFix(): CurrentFix | null {
         try {
           if (!(await getForegroundPermissionsAsync()).granted || !active) return;
           const subscription = await watchPositionAsync(
-            { accuracy: Accuracy.High, distanceInterval: 0, timeInterval: SAMPLE_INTERVAL_MS },
+            {
+              accuracy: Accuracy.High,
+              distanceInterval: 0,
+              timeInterval: SAMPLE_INTERVAL_MS,
+              // Android's "turn on location accuracy" dialog sends the app to the background, so closing it would open
+              // it again and again, over the SOS button.
+              mayShowUserSettingsDialog: false,
+            },
             ({ coords, timestamp }) => {
               if (!active) return;
               const position: CurrentFix['position'] = [coords.longitude, coords.latitude];
@@ -49,9 +57,14 @@ export function useLiveFix(): CurrentFix | null {
     };
     watch();
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') watch();
-      // `inactive` (iOS: a system dialog, the control centre) is not leaving the app.
-      else if (state === 'background') stop();
+      // `inactive` (iOS: a system dialog, the control centre) is not leaving the app: the position stays.
+      if (state === 'background') {
+        left = true;
+        stop();
+      } else if (state === 'active' && left) {
+        left = false;
+        watch();
+      }
     });
     return () => {
       appState.remove();

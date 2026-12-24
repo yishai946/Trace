@@ -89,7 +89,33 @@ describe('useLiveFix', () => {
     await watching(1);
     move(35.1);
     act(() => appState('inactive'));
+    act(() => appState('active'));
     expect(result.current?.position).toEqual([35.1, 31.7]);
+    expect(location.watch).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens the location settings dialog', async () => {
+    renderHook(() => useLiveFix());
+    await watching(1);
+    expect(location.watch.mock.calls[0]?.[0]).toMatchObject({ mayShowUserSettingsDialog: false });
+  });
+
+  it('ends a watch that started after the screen was left', async () => {
+    const remove = vi.fn();
+    let start: (subscription: { remove: () => void }) => void = () => undefined;
+    location.watch.mockImplementation(() => new Promise((resolve) => (start = resolve)));
+    const { unmount } = renderHook(() => useLiveFix());
+    await waitFor(() => expect(location.watch).toHaveBeenCalled());
+    unmount();
+    await act(async () => start({ remove }));
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('gives nothing when the watch cannot start', async () => {
+    location.watch.mockRejectedValue(new Error('location is off'));
+    const { result } = renderHook(() => useLiveFix());
+    await waitFor(() => expect(location.watch).toHaveBeenCalled());
+    expect(result.current).toBeNull();
   });
 
   it('gives nothing and watches nothing without the permission', async () => {
