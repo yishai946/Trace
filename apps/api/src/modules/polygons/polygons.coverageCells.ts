@@ -9,7 +9,7 @@ import {
   type Polygon,
 } from '@trace/geo';
 import { PointGeometry, PolygonGeometry, type CoverageCell, type PolygonCoverageCells } from '@trace/schemas';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { polygonCells, polygons } from '../../db/schema';
@@ -35,6 +35,31 @@ export function originOf(polygon: Polygon, storedOrigin: string | null): LngLat 
   if (storedOrigin) return PointGeometry.parse(JSON.parse(storedOrigin)).coordinates;
   const [lng, lat] = polygon.coordinates[0]?.[0] ?? [0, 0];
   return [lng ?? 0, lat ?? 0];
+}
+
+/** How far a new polygon looks for a grid to share: well beyond one search area, far below where the projection drifts. */
+const SHARED_GRID_RADIUS_METERS = 20_000;
+
+/**
+ * The grid origin a polygon gets when it is first searched: the one of the nearest polygon that already has one, so
+ * that two areas over the same ground (another mission, a redrawn area) share one lattice and a walk repeated over it
+ * lands on the same hexes. Its own first vertex only when there is none near.
+ */
+export async function chooseOrigin(tx: Tx, polygon: Polygon): Promise<LngLat> {
+  const own = originOf(polygon, null);
+  const here = sql`ST_SetSRID(ST_MakePoint(${own[0]}, ${own[1]}), 4326)::geography`;
+  const [nearest] = await tx
+    .select({ origin: asGeoJson(polygons.gridOrigin) })
+    .from(polygons)
+    .where(
+      and(
+        isNotNull(polygons.gridOrigin),
+        sql`ST_DWithin(${polygons.gridOrigin}::geography, ${here}, ${SHARED_GRID_RADIUS_METERS})`,
+      ),
+    )
+    .orderBy(sql`ST_Distance(${polygons.gridOrigin}::geography, ${here})`, polygons.createdAt)
+    .limit(1);
+  return nearest ? PointGeometry.parse(JSON.parse(nearest.origin)).coordinates : own;
 }
 
 /** The consecutive Searching points of a route; a safety point ends the stretch before it. */

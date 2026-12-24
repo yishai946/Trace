@@ -158,6 +158,40 @@ describe('Coverage cells (UC-S02)', () => {
     expect(entry?.cells.every((c) => c.visitors === 1)).toBe(true);
   });
 
+  it("anchors a second area over the same ground on the first area's grid, so a repeated walk lands on the same hexes", async () => {
+    const first = await addSearcher(1);
+    await upload(first, walk(31.78001, 12));
+    const [before] = await cells();
+    const created = await commander({
+      method: 'POST',
+      url: `/api/missions/${missionId}/polygons`,
+      payload: {
+        name: 'גזרה חופפת',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [35.12995, 31.77997],
+              [35.1311, 31.77997],
+              [35.1311, 31.7803],
+              [35.12995, 31.7803],
+              [35.12995, 31.77997],
+            ],
+          ],
+        },
+      },
+    });
+    polygonId = MissionPolygon.parse(created.json()).id;
+    const second = await addSearcher(2);
+    await upload(second, walk(31.78001, 12));
+
+    const entries = await cells();
+    const overlapping = entries.find((entry) => entry.polygonId === polygonId);
+    expect(overlapping?.origin).toEqual(before?.origin);
+    const keys = (entry?: { cells: { q: number; r: number }[] }) => new Set(entry?.cells.map((c) => `${c.q},${c.r}`));
+    expect(keys(overlapping)).toEqual(keys(before));
+  });
+
   it('covers nothing while the searcher stands still with noisy fixes', async () => {
     const first = await addSearcher(1);
     await upload(first, walk(31.78001, 40, { still: true }));
