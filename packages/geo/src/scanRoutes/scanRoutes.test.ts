@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { scanRoutes, type TerrainSample } from '.';
+import { scanRoutes, type ScanRoute, type TerrainSample } from '.';
+import { accessStripeCount, groupsOf } from './access';
 import { frameOf } from './planar';
 import { nearestSample } from './terrain';
 import { distanceOutsideMeters, isInsidePolygon } from '../geometry';
@@ -185,5 +186,91 @@ describe('scanRoutes (#604)', () => {
     const find = nearestSample(frame, [at(1, 5, 30), at(51, 5, 5)]);
     expect(find({ e: 49, n: 5 })?.slopeDeg).toBe(5);
     expect(nearestSample(frame, [at(1000, 1000, 5)])({ e: 0, n: 0 })).toBeNull();
+  });
+
+  describe('with a trail along one side (#670)', () => {
+    const wide = polygonOf([
+      [0, 0],
+      [600, 0],
+      [600, 200],
+      [0, 200],
+    ]);
+    const trail = Array.from({ length: 13 }, (_, i) =>
+      fromItm({ easting: ORIGIN.easting + i * 50, northing: ORIGIN.northing - 10 }),
+    );
+    const ends = (route: ScanRoute) => {
+      const parts = route.geometry.coordinates;
+      return [parts[0]?.[0], parts.at(-1)?.at(-1)].map((p) => local([p?.[0] ?? 0, p?.[1] ?? 0]));
+    };
+
+    it.each([2, 3, 4, 5])(
+      'starts and ends every route at the trail edge, with walks within 15%%, for %i searchers',
+      (n) => {
+        const routes = scanRoutes({
+          polygon: wide,
+          searchers: searchers(...Array.from({ length: n }, () => 1)),
+          accessPoints: trail,
+          spacingMeters: 20,
+        }).features;
+        expect(routes).toHaveLength(n);
+        for (const route of routes) {
+          for (const end of ends(route)) expect(end.n).toBeLessThan(2);
+          for (const line of route.geometry.coordinates) {
+            for (const p of line) expect(distanceOutsideMeters([p[0] ?? 0, p[1] ?? 0], wide)).toBeLessThan(0.5);
+          }
+        }
+        const times = routes.map((r) => r.properties.walkSeconds);
+        expect(Math.max(...times) / Math.min(...times)).toBeLessThanOrEqual(1.15);
+        // Never wider apart than asked.
+        expect(routes[0]?.properties.spacingMeters).toBeLessThanOrEqual(20);
+      },
+    );
+
+    it('gives a fitter searcher a longer walk, still from the trail', () => {
+      const routes = scanRoutes({
+        polygon: wide,
+        searchers: searchers(1, 1.25),
+        accessPoints: trail,
+        spacingMeters: 10,
+      }).features;
+      const [low, high] = routes.map((r) => r.properties.walkSeconds);
+      expect((high ?? 0) / (low ?? 1)).toBeGreaterThan(1.1);
+      for (const route of routes) for (const end of ends(route)) expect(end.n).toBeLessThan(2);
+    });
+
+    it('cuts the walk as without a trail when there are fewer pairs of stripes than searchers', () => {
+      const narrow = polygonOf([
+        [0, 0],
+        [30, 0],
+        [30, 200],
+        [0, 200],
+      ]);
+      const routes = scanRoutes({
+        polygon: narrow,
+        searchers: searchers(1, 1, 1, 1),
+        accessPoints: trail,
+        spacingMeters: 20,
+      }).features;
+      expect(routes).toHaveLength(4);
+    });
+
+    it('splits pairs of stripes into balanced groups, and lays an even count of stripes', () => {
+      expect(groupsOf([1, 1, 1, 1, 1, 1], [1, 1, 1])).toEqual([
+        [0, 2],
+        [2, 4],
+        [4, 6],
+      ]);
+      expect(groupsOf([5, 1, 1, 1], [1, 1])).toEqual([
+        [0, 1],
+        [1, 4],
+      ]);
+      expect(groupsOf([1, 1], [1, 1, 1]).length).toBe(3);
+      expect(accessStripeCount({ width: 600, spacing: 20, searchers: 4 })).toBe(32);
+      expect(accessStripeCount({ width: 600, spacing: 20, searchers: 3 })).toBe(30);
+      // Raising 1 pair to 10 would make the stripes ten times denser: kept as it is.
+      expect(accessStripeCount({ width: 30, spacing: 20, searchers: 10 })).toBe(2);
+      // Nor below the narrowest spacing allowed.
+      expect(accessStripeCount({ width: 600, spacing: 20, searchers: 4, minSpacing: 19 })).toBe(30);
+    });
   });
 });
