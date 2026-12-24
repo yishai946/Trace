@@ -1,6 +1,7 @@
 import type { LngLat } from '@trace/geo';
 import { Accuracy, getForegroundPermissionsAsync, watchPositionAsync } from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useWhenLocationReturns } from '../useWhenLocationReturns';
 
 /** A move smaller than this changes nothing drawn around the searcher's dot. Technical. */
 const MOVE_METERS = 10;
@@ -15,6 +16,12 @@ export function useOwnPosition(
   retryKey?: string | null,
 ): LngLat | null {
   const [position, setPosition] = useState<LngLat | null>(null);
+  // A watch started with location off stays silent, so a new one starts when it is back.
+  const [returns, setReturns] = useState(0);
+  useWhenLocationReturns(
+    enabled,
+    useCallback(() => setReturns((n) => n + 1), []),
+  );
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -23,7 +30,8 @@ export function useOwnPosition(
       try {
         if (!(await getForegroundPermissionsAsync()).granted) return;
         const watch = await watchPositionAsync(
-          { accuracy: Accuracy.Balanced, distanceInterval: MOVE_METERS },
+          // No "turn on location accuracy" dialog over the map: this watch never asks for anything.
+          { accuracy: Accuracy.Balanced, distanceInterval: MOVE_METERS, mayShowUserSettingsDialog: false },
           ({ coords }) => {
             if (active) setPosition([coords.longitude, coords.latitude]);
           },
@@ -39,6 +47,6 @@ export function useOwnPosition(
       active = false;
       stop?.();
     };
-  }, [enabled, retryKey]);
+  }, [enabled, retryKey, returns]);
   return enabled ? position : null;
 }

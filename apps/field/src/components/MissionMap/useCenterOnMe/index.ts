@@ -8,29 +8,10 @@ import {
 } from 'expo-location';
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { FIX_TIMEOUT_MS } from '../../../location/useCurrentFix';
-import { hasGps } from '../../../tracking/gpsStatus';
+import { useWhenLocationReturns } from '../../../location/useWhenLocationReturns';
 
 /** The zoom at which the searcher sees where they stand. */
 const LOCATE_ZOOM = 16;
-
-/** How often, while the message shows because location is off, the phone is asked whether it is back on. Technical. */
-export const LOCATION_CHECK_MS = 3_000;
-
-/** Calls `onBack` once location, seen to be off or not allowed, works again. */
-function useWhenLocationReturns(failed: boolean, onBack: () => void) {
-  useEffect(() => {
-    if (!failed) return;
-    let wasOff = false;
-    const check = async () => {
-      const on = await hasGps().catch(() => null);
-      if (on === false) wasOff = true;
-      else if (on && wasOff) onBack();
-    };
-    void check();
-    const timer = setInterval(() => void check(), LOCATION_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [failed, onBack]);
-}
 
 /**
  * The fix asked for now, or else the phone's last one: a phone that knows where it is must not say it does not. A fix

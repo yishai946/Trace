@@ -134,11 +134,11 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
       'text-radial-offset': 2,
     });
     expect(layout('mission-polygon-label-down')).toMatchObject({
-      'text-variable-anchor': ['top', 'left', 'right', 'bottom'],
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
       'text-radial-offset': 3.5,
     });
     expect(layout('mission-polygon-label-up')).toMatchObject({
-      'text-variable-anchor': ['bottom', 'left', 'right', 'top'],
+      'text-variable-anchor': ['bottom', 'top', 'left', 'right'],
       'text-radial-offset': 3.5,
     });
     expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
