@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useStartRoute } from '../auth';
 import { useTheme } from '../theme';
@@ -9,10 +9,13 @@ export default function Index() {
   const href = useStartRoute();
   const router = useRouter();
   // Back to the screen when it is already open under this one (a join link over the join screen), otherwise in place
-  // of this gate: a second copy would stack up.
-  useEffect(() => {
-    if (href) router.dismissTo(href);
-  }, [href, router]);
+  // of this gate: a second copy would stack up. Only while the gate is on top, so it never takes away a screen that a
+  // tapped notification opened over it.
+  useFocusEffect(
+    useCallback(() => {
+      if (href) router.dismissTo(href);
+    }, [href, router]),
+  );
   const { color } = useTheme().theme;
   return (
     <View style={[styles.wait, { backgroundColor: color.surface }]}>

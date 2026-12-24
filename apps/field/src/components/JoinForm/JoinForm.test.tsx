@@ -151,6 +151,15 @@ describe('JoinForm', () => {
     expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
   });
 
+  it('fills the code again when the same link is opened after the field was edited', () => {
+    stubApi();
+    renderForm();
+    act(() => useSession.getState().setPendingJoinCode('K7-4Q2'));
+    typeCode('AB');
+    act(() => useSession.getState().setPendingJoinCode('K7-4Q2'));
+    expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
+  });
+
   it('ignores a QR that is not a join link', () => {
     const fetch = stubApi();
     renderForm();
