@@ -11,7 +11,6 @@ import { useSession } from '../../../state/session';
 import { useTheme } from '../../../theme';
 import { AssignedTask } from '../../AssignedTask';
 import { StartSearchControls } from '../../AssignedTask/StartSearchControls';
-import { awaitsStart } from '../../AssignedTask/taskState';
 import { Button } from '../../Button';
 import { FinishActivity } from '../../FinishActivity';
 import { OfflineDownload } from '../../OfflineDownload';
@@ -19,6 +18,7 @@ import { PendingReports } from '../../PendingReports';
 import { SheetToggle } from '../SheetToggle';
 import { CollapsedTask } from './CollapsedTask';
 import { useSheetCollapse } from './useSheetCollapse';
+import { useStartPinned } from './useStartPinned';
 
 /** The most of the screen the sheet may take, so the map stays visible above it. */
 const MAX_SHEET_SHARE = 0.45;
@@ -50,7 +50,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
     !!(missionEnded || startSearch.error || searchPause.error || searchFinish.error),
   );
   const { height } = useWindowDimensions();
-  const startPinned = !!assigned && awaitsStart(assigned.taskStatus, missionPaused);
+  const startPinned = useStartPinned(assigned ? assigned.taskStatus : undefined, missionPaused, collapsed);
   return (
     <View
       testID="map-sheet"
@@ -63,7 +63,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
       {collapsed && assigned ? (
         <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}
-      {/* What does not fit scrolls; "התחל חיפוש" and the two main actions below stay in reach. */}
+      {/* What does not fit scrolls; a ready "התחל חיפוש" and the two main actions stay in reach. */}
       <ScrollView
         testID="map-sheet-body"
         persistentScrollbar
