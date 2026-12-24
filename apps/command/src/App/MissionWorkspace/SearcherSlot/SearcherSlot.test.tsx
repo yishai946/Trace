@@ -22,6 +22,7 @@ function Harness() {
         panel={{ ...panel, searcher: open ? panel.searcher : null }}
         taken={false}
         onClose={() => setOpen(false)}
+        onShow={vi.fn()}
       />
     </>
   );
@@ -59,7 +60,7 @@ describe('SearcherSlot', () => {
   });
 
   it('shows nothing while a polygon panel holds the slot', () => {
-    render(<SearcherSlot panel={panel} taken onClose={vi.fn()} />);
+    render(<SearcherSlot panel={panel} taken onClose={vi.fn()} onShow={vi.fn()} />);
     expect(screen.queryByRole('region', { name: 'פרטי מחפש' })).toBeNull();
   });
 });

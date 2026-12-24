@@ -329,6 +329,27 @@ describe('opening a searcher from the row (UC-C10)', () => {
     expect(screen.queryByRole('button', { name: /^פרטי / })).toBeNull();
   });
 
+  it('shows a searcher on the map from the menu, only when their position is known', () => {
+    const onShowOnMap = vi.fn();
+    render(
+      <SearchersPage
+        {...props({
+          participants: [
+            { ...dana, position: [35.1, 31.7] },
+            { ...michal, position: null },
+          ],
+          onShowOnMap,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הצג במפה' }));
+    expect(onShowOnMap).toHaveBeenCalledWith(dana.id);
+
+    fireEvent.click(screen.getByRole('button', { name: `עוד פעולות ל${michal.name}` }));
+    expect(screen.getByRole('menuitem', { name: 'הצג במפה' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('does not open the searcher from a click inside the menu or the confirmation', () => {
     const onOpen = vi.fn();
     render(<SearchersPage {...props({ participants: [dana], onOpen, onEnd: vi.fn() })} />);

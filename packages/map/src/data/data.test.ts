@@ -200,3 +200,11 @@ describe('scan routes (#605)', () => {
     expect(features[0]?.geometry).toEqual({ type: 'MultiLineString', coordinates: scanRoutes[0]?.lines });
   });
 });
+
+describe('the point chosen in a list', () => {
+  it('is its own source, empty until one is chosen', () => {
+    expect(toMissionSources(emptyMissionMapData)[SOURCE.highlight].features).toEqual([]);
+    const [ringed] = toMissionSources({ ...emptyMissionMapData, highlight: [35.1, 31.7] })[SOURCE.highlight].features;
+    expect(ringed?.geometry).toEqual({ type: 'Point', coordinates: [35.1, 31.7] });
+  });
+});

@@ -115,11 +115,13 @@ describe('useConsoleNav panels', () => {
     act(() => result.current.setView('searchers'));
     act(() => result.current.openSighting('s1'));
     expect(result.current.view).toBe('map');
-    expect(result.current.sightingRequestId).toBe('s1');
+    expect(result.current.sightingRequest).toEqual({ id: 's1', fromList: false });
+    act(() => result.current.showOnMap('lkp'));
+    expect(result.current.sightingRequest).toEqual({ id: 'lkp', fromList: true });
     act(() => result.current.clearSightingRequest());
-    expect(result.current.sightingRequestId).toBeNull();
+    expect(result.current.sightingRequest).toBeNull();
     act(() => result.current.openSighting('s2'));
     act(() => result.current.openMission('m2'));
-    expect(result.current.sightingRequestId).toBeNull();
+    expect(result.current.sightingRequest).toBeNull();
   });
 });

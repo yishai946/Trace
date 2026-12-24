@@ -65,6 +65,19 @@ function unitLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
 /** Reports, sightings, the rally point and the LKP. */
 function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[], lkpLabel: boolean): LayerSpecification[] {
   return [
+    // The point chosen in a list: a ring in the selection color, under the symbols so it frames them.
+    {
+      id: 'mission-highlight',
+      type: 'circle',
+      source: SOURCE.highlight,
+      paint: {
+        'circle-radius': 18,
+        'circle-color': c.accent,
+        'circle-opacity': 0.18,
+        'circle-stroke-color': c.accent,
+        'circle-stroke-width': 3,
+      },
+    },
     {
       id: 'mission-reports',
       type: 'symbol',

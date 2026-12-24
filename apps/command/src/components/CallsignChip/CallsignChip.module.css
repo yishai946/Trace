@@ -19,8 +19,9 @@
 
 .waiting {
   border: 1px dashed var(--border-strong);
+  border-color: var(--accent);
   background-color: transparent;
-  color: var(--ink-secondary);
+  color: var(--accent);
 }
 
 .offline {

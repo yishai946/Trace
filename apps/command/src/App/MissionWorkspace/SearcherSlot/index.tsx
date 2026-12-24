@@ -1,3 +1,4 @@
+import type { MapFocus } from '../../../map/MissionMap';
 import { SearcherPanel } from '../../../mission/SearcherPanel';
 import styles from '../../App.module.css';
 import type { useSearcherPanel } from '../useSearcherPanel';
@@ -8,10 +9,12 @@ interface SearcherSlotProps {
   /** A polygon is open or being reshaped: its panel holds the end-side slot. */
   taken: boolean;
   onClose: () => void;
+  /** Moves the map to a position. */
+  onShow: (focus: MapFocus) => void;
 }
 
 /** The searcher's panel in the end-side slot of the map (UC-C10), unless a polygon panel is there. Escape closes it. */
-export function SearcherSlot({ panel, taken, onClose }: SearcherSlotProps) {
+export function SearcherSlot({ panel, taken, onClose, onShow }: SearcherSlotProps) {
   const searcher = taken ? null : panel.searcher;
   const ref = usePanelFocus(searcher?.id ?? null);
   if (!searcher) return null;
@@ -35,6 +38,7 @@ export function SearcherSlot({ panel, taken, onClose }: SearcherSlotProps) {
         coveredSquareMeters={panel.coveredSquareMeters}
         coverageFailed={panel.coverageFailed}
         onRetryCoverage={panel.retryCoverage}
+        onShowOnMap={() => searcher.position && onShow({ center: searcher.position })}
         onClose={onClose}
       />
     </div>

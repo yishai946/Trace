@@ -56,6 +56,12 @@ export const MoreIcon = () => (
   </svg>
 );
 
+export const MoreVerticalIcon = () => (
+  <svg {...base}>
+    <path d="M12 5h.01M12 12h.01M12 19h.01" strokeWidth={4} />
+  </svg>
+);
+
 export const MissionsListIcon = () => (
   <svg {...base}>
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />

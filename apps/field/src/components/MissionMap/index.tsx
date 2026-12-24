@@ -14,6 +14,7 @@ import { framePadding } from './framePadding';
 import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
 import { useCenterOnMe } from './useCenterOnMe';
+import { UserDot } from './UserDot';
 
 const mapLibre = loadMapLibre();
 const provider = mapProvider;
@@ -61,10 +62,13 @@ export function MissionMap({
     return <MapUnavailable accessibilityLabel={accessibilityLabel} configured={!!mapLibre} />;
   }
 
-  const { Camera, Map, NativeUserLocation } = mapLibre;
+  const { Camera, Map } = mapLibre;
   return (
     <View style={styles.fill}>
       <Map
+        // MapLibre Native can draw the labels as black blocks after its style is swapped, so a theme change makes a
+        // new map.
+        key={themeId}
         ref={map}
         // On the mission map the sources open from the controls, which the bell does not cover.
         attribution={!controls}
@@ -93,7 +97,7 @@ export function MissionMap({
           />
         ))}
         {marker ? <PointMarker name="sighting" label={marker.label} lngLat={marker.position} /> : null}
-        {showsUser ? <NativeUserLocation /> : null}
+        {showsUser ? <UserDot /> : null}
       </Map>
       {controls ? (
         <MapControls

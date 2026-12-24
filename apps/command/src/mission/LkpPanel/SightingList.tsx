@@ -12,6 +12,7 @@ interface SightingListProps {
   writable: boolean;
   disabled: boolean;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  onShowPoint: (id: string) => void;
 }
 
 /** The mission's sightings, or what stands in their place while they load or after they failed to. */

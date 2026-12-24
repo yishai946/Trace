@@ -81,4 +81,7 @@
   padding-block: var(--space-6);
   padding-inline: var(--space-7);
   border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
 }
