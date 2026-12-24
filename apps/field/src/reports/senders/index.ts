@@ -1,7 +1,7 @@
 import { CreateReportBody } from '@trace/schemas';
 import { z } from 'zod';
 import { ApiRequestError } from '../../api';
-import type { OutboxSender } from '../../outbox';
+import { isPending, type OutboxSender } from '../../outbox';
 import { useSession } from '../../state/session';
 import { postReport, putReportPhoto } from '../requests';
 
@@ -47,8 +47,9 @@ function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Sends a queued report photo to `PUT /missions/:id/reports/:reportId/photo`, one at a time, after its report. A
- * refusal drops only this photo: the report is already there, and one photo is not worth the mission's other photos.
+ * Sends a queued report photo to `PUT /missions/:id/reports/:reportId/photo`, one at a time, after its report: while
+ * the report still waits the photo waits too, since the server would answer 404. A refusal drops only this photo: the
+ * report is already there, and one photo is not worth the mission's other photos.
  */
 export const reportPhotoSender: OutboxSender = {
   batchSize: 1,
@@ -62,6 +63,8 @@ export const reportPhotoSender: OutboxSender = {
       // Corrupt base64 can never be sent: dropping it keeps it from blocking the queue behind it.
       return 'drop-batch';
     }
+    // The report's send failed and the outbox went on to this stream: the photo waits for it.
+    if (await isPending(parsed.data.reportId)) throw new Error('The report of this photo has not arrived yet');
     const bearer = token();
     try {
       await putReportPhoto(missionId, bearer, parsed.data.reportId, bytes);

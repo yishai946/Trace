@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportPhotoSender, reportSender } from '.';
-import type { OutboxItem } from '../../outbox';
+import { clearOutbox, enqueue, flushOutbox, pendingOf, type OutboxItem } from '../../outbox';
 import { useSession } from '../../state/session';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
@@ -135,5 +135,53 @@ describe('reportPhotoSender', () => {
       'drop-batch',
     );
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('a report and its photo in the outbox', () => {
+  const senders = { report: reportSender, 'report-photo': reportPhotoSender };
+  const photo = { reportId, base64: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0)) };
+  const queue = async () => {
+    await clearOutbox();
+    await enqueue({ kind: 'report', missionId, payloads: [payload], ids: [reportId] });
+    await enqueue({ kind: 'report-photo', missionId, payloads: [photo] });
+  };
+  const waiting = async () => [
+    (await pendingOf('report', missionId)).length,
+    (await pendingOf('report-photo', missionId)).length,
+  ];
+  /** The server as it is: it has no photo route for a report it never got. */
+  const server = (reportAnswer: () => Response) => {
+    let arrived = false;
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith('/photo')) return arrived ? json(200, saved) : failure(404, 'NOT_FOUND');
+      const answer = reportAnswer();
+      arrived = answer.ok;
+      return answer;
+    });
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  };
+
+  // A photo sent before its report got a 404 and was deleted for good (#762).
+  it('keeps the photo while its report fails for a passing reason, and sends both later', async () => {
+    let status = 503;
+    const fetch = server(() => (status === 503 ? failure(503, 'INTERNAL') : json(status, saved)));
+    await queue();
+    await flushOutbox(senders);
+    expect(await waiting()).toEqual([1, 1]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    status = 201;
+    await flushOutbox(senders);
+    expect(await waiting()).toEqual([0, 0]);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep the photo of a report the server refused for good', async () => {
+    server(() => failure(400, 'VALIDATION_ERROR'));
+    await queue();
+    await flushOutbox(senders);
+    expect(await waiting()).toEqual([0, 0]);
   });
 });
