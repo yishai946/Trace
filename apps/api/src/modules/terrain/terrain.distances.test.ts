@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb } from '../../db';
 import { TEST_DATABASE_URL } from '../../testing/testing.config';
-import { distancesToTerrain } from './terrain.distances';
+import { distancesToTerrain, distancesToTerrainAtPoints } from './terrain.distances';
 import { ASHKELON_DUNES, clearTerrain, insertTerrainFixture } from './fixtures';
 
 const { db, close } = createDb(TEST_DATABASE_URL);
@@ -44,6 +44,23 @@ describe('distancesToTerrain', () => {
     expect(onRoad.road).toBeLessThan(0.5);
     const inPond = await distancesToTerrain(db, { lon: 34.5567, lat: 31.6425 });
     expect(inPond.water).toBe(0);
+  });
+
+  it('answers many points at once, in the order given', async () => {
+    const points = [
+      { lon: 34.5567, lat: 31.6425 },
+      { lon: 34.552, lat: 31.64 },
+      { lon: 34.5567, lat: 31.6425 },
+    ];
+    const results = await distancesToTerrainAtPoints(db, points);
+    expect(results).toHaveLength(3);
+    expect(results.map((r) => r.water === 0)).toEqual([true, false, true]);
+    expect(results[1]?.road).toBeLessThan(0.5);
+    expect(results[0]).toEqual(await distancesToTerrain(db, { lon: 34.5567, lat: 31.6425 }));
+  });
+
+  it('answers nothing for no points', async () => {
+    expect(await distancesToTerrainAtPoints(db, [])).toEqual([]);
   });
 
   it('answers null for every layer when nothing is imported', async () => {
