@@ -1,4 +1,4 @@
-import { isSearcherOffline, latestUpdateAt } from '@trace/domain';
+import { isOutOfReach, isSearcherOffline, latestUpdateAt } from '@trace/domain';
 import { TimelineSubject, type TimelineEvent } from '@trace/schemas';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
@@ -56,6 +56,7 @@ async function recordForMission(
         name: searchers.name,
         positionAt: participations.lastPositionAt,
         batteryAt: participations.batteryMeasuredAt,
+        taskStatus: participations.taskStatus,
       })
       .from(participations)
       .innerJoin(searchers, eq(searchers.id, participations.searcherId))
@@ -66,10 +67,13 @@ async function recordForMission(
     const events: TimelineEvent[] = [];
     for (const row of rows) {
       const lastUpdateAt = latestUpdateAt([row.positionAt, row.batteryAt]);
-      const offline = isSearcherOffline({ connected: connected.has(row.searcherId), lastUpdateAt, now });
+      const reach = { connected: connected.has(row.searcherId), lastUpdateAt, now };
+      const offline = isSearcherOffline({ ...reach, taskStatus: row.taskStatus });
       const lost = wasLost.get(row.id) ?? false;
-      // A searcher who never reported was never online: there is no loss to record.
-      const type = offline && !lost && lastUpdateAt ? 'contact.lost' : !offline && lost ? 'contact.restored' : null;
+      // A searcher who never reported was never online: there is no loss to record. Contact is back only once the
+      // phone is heard from, not just because the search stopped.
+      const type =
+        offline && !lost && lastUpdateAt ? 'contact.lost' : !isOutOfReach(reach) && lost ? 'contact.restored' : null;
       if (!type) continue;
       events.push(
         await recordEvent(tx, {

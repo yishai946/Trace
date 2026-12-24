@@ -36,7 +36,14 @@ async function alertForMission(
       })
       .from(participations)
       .innerJoin(searchers, eq(searchers.id, participations.searcherId))
-      .where(and(eq(participations.missionId, missionId), ne(participations.status, 'ended')))
+      .where(
+        and(
+          eq(participations.missionId, missionId),
+          ne(participations.status, 'ended'),
+          // Outside a search the phone sends nothing by design (#566).
+          eq(participations.taskStatus, 'searching'),
+        ),
+      )
       .orderBy(asc(participations.callsign));
     const alerted = await tx
       .select({
@@ -68,7 +75,7 @@ async function alertForMission(
 }
 
 /**
- * Alerts the commander about every searcher in a running mission who has sent no update (GPS point or battery
+ * Alerts the commander about every searcher who is searching in a running mission and has sent no update (GPS point or battery
  * report) for the configured time (UC-S04, decision 44): one `contact.no_updates` Timeline event per silence, published
  * live, never repeated while the silence lasts. A new update starts a new silence. Returns how many alerts it recorded.
  */
