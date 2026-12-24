@@ -76,3 +76,16 @@ describe('MapSheet when collapsed', () => {
     expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).toBeNull();
   });
 });
+
+describe('MapSheet beside the map', () => {
+  it('has no handle to shrink it and scrolls its whole height', () => {
+    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
+    render(
+      <MapSheet assigned={participation} polygons={[]} hasMission missionPaused={false} missionEnded={false} side />,
+      { wrapper: TestProviders },
+    );
+    expect(screen.queryByRole('button', { name: 'הקטן את החלונית' })).not.toBeInTheDocument();
+    expect(getComputedStyle(screen.getByTestId('map-sheet-body')).maxHeight).not.toMatch(/px$/);
+    expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,17 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { pendingTokens } from '../../theme/pending';
+
+/** A phone-wide column in the middle of a wider space, for a screen that was not drawn for a tablet's width. */
+export function PhoneColumn({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.sides}>
+      <View style={styles.column}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sides: { flex: 1, alignItems: 'center' },
+  column: { flex: 1, width: '100%', maxWidth: pendingTokens.phoneColumnMaxW },
+});

@@ -1,9 +1,7 @@
 import { lockAsync, OrientationLock } from 'expo-screen-orientation';
 import { useEffect } from 'react';
 import { Dimensions, Platform } from 'react-native';
-
-/** The shortest screen side of a tablet, in dp: Android's `sw600dp`. */
-export const TABLET_MIN_SIDE = 600;
+import { TABLET_MIN_SIDE } from '../tablet';
 
 /**
  * Phones stay upright. The app itself may turn (app.json), because a tablet held in landscape would otherwise be
