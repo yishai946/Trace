@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import styles from './MissionControlPanel.module.css';
@@ -13,6 +14,8 @@ interface ConfirmEndProps {
   onConfirm: () => void;
   /** Stopping the search, not finding the person: the trigger carries the warning colour. */
   warning?: boolean;
+  /** Asked on press: false keeps the confirmation closed, so the form can say what is missing. */
+  canOpen?: () => boolean;
 }
 
 /** An end of the mission, confirmed in a popover first: it reaches every searcher and cannot be undone (UC-C16, C17). */
@@ -24,9 +27,11 @@ export function ConfirmEnd({
   inField = [],
   onConfirm,
   warning = false,
+  canOpen,
 }: ConfirmEndProps) {
+  const [isOpen, setOpen] = useState(false);
   return (
-    <DialogTrigger>
+    <DialogTrigger isOpen={isOpen} onOpenChange={(open) => setOpen(open && (canOpen?.() ?? true))}>
       <Button
         variant={warning ? undefined : 'primary'}
         className={warning ? styles.stopButton : undefined}

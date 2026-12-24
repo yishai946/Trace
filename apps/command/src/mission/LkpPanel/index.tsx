@@ -106,6 +106,7 @@ export function LkpPanel({
             onRetry={onRetry}
             selectedSightingId={selectedSightingId}
             writable={writable}
+            current={currentLkp}
             disabled={disabled}
             onDecide={onDecide}
             onShowPoint={onShowPoint}

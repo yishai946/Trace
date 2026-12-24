@@ -113,7 +113,7 @@ describe('useScanRoutePlan', () => {
     act(() => result.current.propose());
     await waitFor(() => expect(result.current.draft).not.toBeNull());
     act(() => result.current.approve());
-    await waitFor(() => expect(result.current.error).toContain('09 עומר במצב Offline'));
+    await waitFor(() => expect(result.current.error).toContain('09 עומר לא מקוון'));
     expect(result.current.draft).toEqual(proposal);
   });
 

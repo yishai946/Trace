@@ -77,6 +77,12 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
   });
 
+  it('keeps a past last-seen label on one line, so its date is not split', () => {
+    const label = style.layers.find((l) => l.id === 'mission-lkp-history-label') as
+      SymbolLayerSpecification | undefined;
+    expect(label?.layout?.['text-max-width']).toBeGreaterThanOrEqual(30);
+  });
+
   it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);

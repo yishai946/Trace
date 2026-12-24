@@ -20,7 +20,7 @@ export const TIMELINE_CATEGORIES: { id: TimelineCategory; label: string }[] = [
   { id: 'reports', label: 'דיווחים ותצפיות' },
   { id: 'messages', label: 'הודעות' },
   { id: 'sos', label: 'SOS' },
-  { id: 'coverage', label: 'Coverage' },
+  { id: 'coverage', label: 'כיסוי' },
   { id: 'boundary', label: 'יציאה מהפוליגון' },
   { id: 'contact', label: 'אובדן קשר' },
   { id: 'battery', label: 'סוללה חלשה' },

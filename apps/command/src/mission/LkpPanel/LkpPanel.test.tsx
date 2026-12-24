@@ -49,6 +49,29 @@ afterEach(() => {
 const timelineRows = () => within(screen.getByRole('list', { name: 'תצפיות' })).getAllByRole('listitem');
 
 describe('LkpPanel', () => {
+  it('closes the comparison once the sighting is no longer a candidate', () => {
+    const panel = (lkpCandidate: boolean) => (
+      <LkpPanel
+        mission={mission}
+        lkps={lkps}
+        sightings={[{ ...sightingB, lkpCandidate }]}
+        loading={false}
+        loadFailed={false}
+        canChange
+        busy={false}
+        error={null}
+        selectedSightingId={null}
+        adding={null}
+        {...handlers()}
+      />
+    );
+    const view = render(panel(true));
+    fireEvent.click(screen.getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
+    expect(screen.getByRole('dialog', { name: 'הפיכה לנראה לאחרונה' })).toBeInTheDocument();
+    view.rerender(panel(false));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('does not show the rally point: it has its own page', () => {
     renderPanel();
     expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).toBeNull();
@@ -89,6 +112,9 @@ describe('LkpPanel', () => {
     expect(within(first).getByText('עד ראייה')).toBeTruthy();
     expect(within(first).getByText('מטייל ראה אדם עם כובע אפור')).toBeTruthy();
     fireEvent.click(within(first).getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
+    const asked = screen.getByRole('dialog', { name: 'הפיכה לנראה לאחרונה' });
+    expect(within(asked).queryByRole('button', { name: 'שמור כתצפית בלבד' })).toBeNull();
+    fireEvent.click(within(asked).getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'accepted');
     fireEvent.click(within(first).getByRole('button', { name: 'דחה' }));
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'rejected');
