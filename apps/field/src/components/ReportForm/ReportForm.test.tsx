@@ -5,6 +5,7 @@ import { ReportForm } from '.';
 import { pending } from '../../outbox';
 import { usePreferences } from '../../state/preferences';
 import { useSession } from '../../state/session';
+import { effectsFlushed } from '../../test/effectsFlushed';
 import { TestProviders } from '../../test/providers';
 import { PendingReports } from '../PendingReports';
 
@@ -99,7 +100,10 @@ const backToMap = (sendButton: HTMLElement) => {
   expect(back).not.toBe(sendButton);
   return back;
 };
-const ready = () => waitFor(() => expect(send()).not.toHaveAttribute('aria-disabled', 'true'));
+const ready = async () => {
+  await waitFor(() => expect(send()).not.toHaveAttribute('aria-disabled', 'true'));
+  await effectsFlushed();
+};
 const fill = (type = 'מפגע', text = 'מדרון חלק') => {
   fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${type}`) }));
   fireEvent.change(screen.getByLabelText('פירוט'), { target: { value: text } });
