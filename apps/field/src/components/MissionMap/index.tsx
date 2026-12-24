@@ -96,6 +96,7 @@ export function MissionMap({
           <ReportMarker
             key={report.id}
             report={report}
+            reports={area.data.reports}
             selected={report.id === selectedReportId}
             onPress={onPressReport}
           />
