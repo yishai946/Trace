@@ -104,6 +104,7 @@ export function PhoneMission({
       polygons={polygons}
       workspace={workspace}
       screen={phoneScreenOf(nav.view)}
+      searchersRequested={nav.view === 'searchers'}
       onScreenChange={nav.setView}
       reports={data.reports.data}
       reportsFailed={data.reports.isError}

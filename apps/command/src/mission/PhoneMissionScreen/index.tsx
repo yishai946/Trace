@@ -61,6 +61,8 @@ interface PhoneMissionScreenProps {
   control?: PhoneControl;
   /** New reports and sightings: the banner and the numbers on the tabs (UC-C11, UC-C04). */
   arrivals?: ArrivalFeed;
+  /** The console's view is "searchers", which the phone shows as the sheet's searchers tab over the map. */
+  searchersRequested?: boolean;
 }
 
 /**
@@ -99,8 +101,13 @@ export function PhoneMissionScreen({
   warnings = [],
   control,
   arrivals,
+  searchersRequested,
 }: PhoneMissionScreenProps) {
-  const { tab, setTab, expanded, setExpanded, navigate, current } = useSheetTabs(screen, onScreenChange);
+  const { tab, setTab, expanded, setExpanded, navigate, current } = useSheetTabs(
+    screen,
+    onScreenChange,
+    searchersRequested,
+  );
   const bar = useBarToggles(joinOpen, onJoinOpenChange, control);
   const alert = usePhoneAlerts({ mission, reports, sos, sosFailed, warnings, arrivals, notifications });
   const resume = control ? () => control.onOpenChange(true) : undefined;

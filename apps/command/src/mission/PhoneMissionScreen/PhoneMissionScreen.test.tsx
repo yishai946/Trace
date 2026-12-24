@@ -102,6 +102,11 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByText('המפה')).toBeInTheDocument();
   });
 
+  it('shows the sheet’s searchers tab when the searchers are asked for, e.g. from a Timeline link', () => {
+    renderScreen({ searchersRequested: true });
+    expect(screen.getByRole('link', { name: 'מחפשים' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('shows the Timeline screen with no tab marked', () => {
     renderScreen({ screen: 'timeline' });
     expect(screen.getByText('מסך ציר הזמן')).toBeInTheDocument();
