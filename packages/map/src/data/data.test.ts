@@ -11,6 +11,16 @@ describe('mission sources', () => {
     expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('נראה לאחרונה 13:05');
   });
 
+  it('gives each polygon one point for its name, so a polygon across map tiles is named once', () => {
+    const sources = toMissionSources(sampleData);
+    expect(sources[SOURCE.polygonLabels].features.map((f) => f.geometry.type)).toEqual(
+      sampleData.polygons.map(() => 'Point'),
+    );
+    expect(sources[SOURCE.polygonLabels].features[0]?.properties).toEqual(
+      sources[SOURCE.polygons].features[0]?.properties,
+    );
+  });
+
   it('gives each polygon its area in square kilometers', () => {
     const area = toMissionSources(sampleData)[SOURCE.polygons].features[0]?.properties?.area;
     expect(area).toMatch(/^\d+(\.\d+)? קמ״ר$/);
