@@ -62,6 +62,7 @@ describe('PhoneMessagesPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'קריטית' }));
     fireEvent.change(text(), { target: { value: '  חזרו לכינוס  ' } });
     fireEvent.click(send());
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /^שלח/ }));
 
     expect(onSend.mock.calls[0]?.[0]).toEqual({
       target: { kind: 'polygons', polygonIds: [polygonA.id] },

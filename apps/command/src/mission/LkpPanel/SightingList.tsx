@@ -1,5 +1,6 @@
 import type { LkpDecision, Sighting } from '@trace/schemas';
 import { Button } from '../../components/Button';
+import type { LkpSide } from './AddSighting/Side';
 import styles from './LkpPanel.module.css';
 import { SightingItem } from './SightingItem';
 
@@ -11,6 +12,8 @@ interface SightingListProps {
   selectedSightingId: string | null;
   writable: boolean;
   disabled: boolean;
+  /** Where the last-seen point is now. */
+  current: LkpSide | null;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
   onShowPoint: (id: string) => void;
 }

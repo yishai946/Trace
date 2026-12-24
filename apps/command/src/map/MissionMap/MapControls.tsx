@@ -83,7 +83,7 @@ export function MapControls({
 
       {cursor && (
         <output className={styles.coords} aria-live="off">
-          <span>{formatLatLng(cursor)}</span>
+          <span dir="ltr">{formatLatLng(cursor)}</span>
           <span className={styles.itm}>ITM {formatItm(toItm(cursor))}</span>
         </output>
       )}

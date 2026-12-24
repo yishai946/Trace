@@ -15,7 +15,7 @@ const MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
 function offlineBlockMessage(details: unknown): string {
   const parsed = SearcherOfflineDetails.safeParse(details);
   const names = parsed.success ? parsed.data.searchers.map((s) => `${s.name} (${s.callsign})`).join(', ') : '';
-  return `אי אפשר לשנות את הגבול: ${names || 'מחפש'} במצב Offline ויישאר מחוץ לו. נסו שוב כשהחיבור יחזור.`;
+  return `אי אפשר לשנות את הגבול: ${names || 'מחפש'} לא מקוון ויישאר מחוץ לו. נסו שוב כשהחיבור יחזור.`;
 }
 
 /** A Hebrew message for a failed polygon change. */

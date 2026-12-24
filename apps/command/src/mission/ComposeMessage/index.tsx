@@ -2,6 +2,7 @@ import type { Message, MissionPolygon, Participant, SendMessageBody } from '@tra
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import styles from './ComposeMessage.module.css';
+import { CriticalConfirm } from './CriticalConfirm';
 import { TargetChoice } from './TargetChoice';
 import { TargetKindChoice } from './TargetKindChoice';
 import { TemplateChoice } from './TemplateChoice';
@@ -66,6 +67,9 @@ export function ComposeMessage({
     formRef,
     change,
     submit,
+    confirming,
+    send,
+    cancelSend,
     count,
     noRecipients,
     blocked,
@@ -165,6 +169,7 @@ export function ComposeMessage({
           {announcement}
         </p>
       </form>
+      {confirming && <CriticalConfirm count={count} disabled={blocked} onConfirm={send} onBack={cancelSend} />}
     </section>
   );
 }

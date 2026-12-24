@@ -69,7 +69,7 @@ describe('NotificationsPage', () => {
     const [first, second] = screen.getAllByRole('listitem');
     expect(first).toHaveTextContent('חדש');
     expect(second).not.toHaveTextContent('חדש');
-    expect(first).toHaveTextContent('דחוף');
+    expect(first).toHaveTextContent('קריטי');
     expect(second).toHaveTextContent('מידע');
   });
 

@@ -88,6 +88,7 @@ export function SightingsPage({
             selectedSightingId={null}
             writable={writable && !!onDecide}
             disabled={busy || !onDecide}
+            current={lkps?.find((p) => p.current) ?? mission.lkp}
             onDecide={(id, decision) => onDecide?.(id, decision)}
             onShowPoint={onShowPoint}
           />

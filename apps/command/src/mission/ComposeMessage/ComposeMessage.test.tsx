@@ -59,6 +59,7 @@ describe('ComposeMessage', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'קריטית' }));
     fireEvent.change(text(), { target: { value: '  חזרו לכינוס  ' } });
     fireEvent.click(send());
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /^שלח/ }));
 
     expect(onSend).toHaveBeenCalledWith(
       { target: { kind: 'polygons', polygonIds: [polygonA.id] }, urgency: 'critical', body: 'חזרו לכינוס' },
@@ -69,6 +70,24 @@ describe('ComposeMessage', () => {
     act(() => onSent(messageNormal));
     expect((text() as HTMLTextAreaElement).value).toBe('');
     expect(screen.getByRole('status').textContent).toBe('ההודעה נשלחה ל-2 מחפשים.');
+  });
+
+  it('sends a critical message only after the commander confirms it', () => {
+    const onSend = vi.fn();
+    render(<ComposeMessage {...composeProps({ onSend })} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'קריטית' }));
+    fireEvent.change(text(), { target: { value: 'חזרו' } });
+
+    fireEvent.click(send());
+    const asked = screen.getByRole('alertdialog', { name: 'לשלוח הודעה קריטית?' });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.click(within(asked).getByRole('button', { name: 'חזרה' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.click(send());
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'שלח ל-2 מחפשים' }));
+    expect(onSend).toHaveBeenCalledOnce();
   });
 
   it('C6: sends once when the button is double clicked', () => {
