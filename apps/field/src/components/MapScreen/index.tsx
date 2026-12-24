@@ -8,7 +8,6 @@ import { useWideWindow } from '../../orientation/useWideWindow';
 import { useTheme } from '../../theme';
 import { ActivityEnded } from '../ActivityEnded';
 import { MissionMap } from '../MissionMap';
-import { PhoneColumn } from '../PhoneColumn';
 import { WaitingForAssignment } from '../WaitingForAssignment';
 import { MapBanner } from './MapBanner';
 import { MapButtons } from './MapButtons';
@@ -29,28 +28,24 @@ export function MapScreen() {
   // Fm13: the participation ended (UC-C18); tracking already stopped with it.
   if (participation?.status === 'ended') {
     return (
-      <PhoneColumn>
-        <ActivityEnded
-          mission={mission.data}
-          removed={notice?.kind === 'ended'}
-          onJoinAgain={() => openScreen(router, routes.join)}
-          onOpenMyMissions={() => openScreen(router, routes.myMissions)}
-        />
-      </PhoneColumn>
+      <ActivityEnded
+        mission={mission.data}
+        removed={notice?.kind === 'ended'}
+        onJoinAgain={() => openScreen(router, routes.join)}
+        onOpenMyMissions={() => openScreen(router, routes.myMissions)}
+      />
     );
   }
 
   // Fm04: until the commander assigns a polygon, the searcher waits with the mission's basic information (UC-F02).
   if (mission.data && participation?.status === 'available') {
     return (
-      <PhoneColumn>
-        <WaitingForAssignment
-          mission={mission.data}
-          participation={participation}
-          notUpToDate={mission.notUpToDate}
-          onOpenDetails={() => openScreen(router, routes.missingPerson)}
-        />
-      </PhoneColumn>
+      <WaitingForAssignment
+        mission={mission.data}
+        participation={participation}
+        notUpToDate={mission.notUpToDate}
+        onOpenDetails={() => openScreen(router, routes.missingPerson)}
+      />
     );
   }
 

@@ -5,11 +5,10 @@ import { ThemedStack } from '.';
 import { pendingTokens } from '../../theme/pending';
 import { TestProviders } from '../../test/providers';
 
-const route = vi.hoisted(() => ({ path: '/reports' }));
 vi.mock('expo-router', () => {
   const Stack = () => <div role="main">screens</div>;
   Stack.Screen = () => null;
-  return { Stack, usePathname: () => route.path };
+  return { Stack };
 });
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 vi.mock('../Splash', () => ({ Splash: () => null }));
@@ -17,8 +16,7 @@ vi.mock('../Splash', () => ({ Splash: () => null }));
 const windowIs = (width: number, height: number) =>
   vi.spyOn(reactNative, 'useWindowDimensions').mockReturnValue({ width, height, scale: 1, fontScale: 1 });
 
-const columnWidth = (path: string) => {
-  route.path = path;
+const columnWidth = () => {
   render(<ThemedStack />, { wrapper: TestProviders });
   return getComputedStyle(screen.getByTestId('app-column')).maxWidth;
 };
@@ -26,14 +24,9 @@ const columnWidth = (path: string) => {
 describe('ThemedStack', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('lets the mission map use a landscape tablet, and keeps the other screens in the column', () => {
+  it('leaves a landscape tablet its whole width, so the map does not jump when a screen opens over it', () => {
     windowIs(1280, 800);
-    expect(columnWidth('/map')).not.toBe(`${pendingTokens.phoneColumnMaxW}px`);
-  });
-
-  it('keeps the other screens in the column on a landscape tablet', () => {
-    windowIs(1280, 800);
-    expect(columnWidth('/reports')).toBe(`${pendingTokens.phoneColumnMaxW}px`);
+    expect(columnWidth()).not.toBe(`${pendingTokens.phoneColumnMaxW}px`);
   });
 
   it('keeps the phone layout in a centred column on a wide screen', () => {

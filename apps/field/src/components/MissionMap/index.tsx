@@ -53,7 +53,7 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId } = useTheme();
-  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area));
+  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area), area.ownBounds);
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const markers = missionMarkers(area.data, marker);
@@ -96,6 +96,7 @@ export function MissionMap({
           <ReportMarker
             key={report.id}
             report={report}
+            reports={area.data.reports}
             selected={report.id === selectedReportId}
             onPress={onPressReport}
           />
@@ -117,5 +118,6 @@ export function MissionMap({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // The markers are views on the map that draw past its edges: clipped here, they stay out of the status bar.
+  fill: { flex: 1, overflow: 'hidden' },
 });

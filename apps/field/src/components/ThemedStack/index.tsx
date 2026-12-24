@@ -1,9 +1,8 @@
-import { Stack, usePathname } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWideWindow } from '../../orientation/useWideWindow';
-import { routes } from '../../navigation/routes';
 import { useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
 import { Splash } from '../Splash';
@@ -12,9 +11,9 @@ import { Splash } from '../Splash';
 export function ThemedStack() {
   const { themeId, theme } = useTheme();
   const [splashDone, setSplashDone] = useState(false);
-  const pathname = usePathname();
-  // The mission map is the one screen that uses a tablet's whole width.
-  const wideMap = useWideWindow() && pathname === routes.map;
+  // In a wide window each screen keeps its own column (PhoneColumn), so the mission map can use the whole width and
+  // does not jump when another screen opens over it.
+  const wide = useWideWindow();
   return (
     <>
       <StatusBar style={themeId === 'night' ? 'light' : 'dark'} />
@@ -22,7 +21,7 @@ export function ThemedStack() {
       <View style={[styles.sides, { backgroundColor: theme.color.surfaceSunken }]}>
         <View
           testID="app-column"
-          style={[styles.stack, !wideMap && styles.column]}
+          style={[styles.stack, !wide && styles.column]}
           accessibilityElementsHidden={!splashDone}
           importantForAccessibility={splashDone ? 'auto' : 'no-hide-descendants'}
         >

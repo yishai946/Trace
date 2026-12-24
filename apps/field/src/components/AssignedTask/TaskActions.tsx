@@ -9,7 +9,8 @@ import { StartSearchControls, type StartSearchControlsProps } from './StartSearc
 
 interface TaskActionsProps {
   status: string | null;
-  start: StartSearchControlsProps;
+  /** Null when the caller shows "התחל חיפוש" itself, pinned where it is always in view. */
+  start: StartSearchControlsProps | null;
   pause: Omit<SearchPauseControlsProps, 'paused'>;
   finish: SearchFinishControlsProps;
   /** The commander paused the mission: the server refuses Start, Resume and Finish until they resume it (UC-C15). */
@@ -46,7 +47,7 @@ export function TaskActions({ status, start, pause, finish, missionPaused = fals
       </Text>
     );
   }
-  return <StartSearchControls {...start} />;
+  return start ? <StartSearchControls {...start} /> : null;
 }
 
 const styles = StyleSheet.create({ apart: { marginTop: spacing.space7 } });

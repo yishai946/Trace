@@ -1,4 +1,4 @@
-import { canPauseMission, canResumeMission, type MissionStatus } from '@trace/domain';
+import { canPauseMission, canResumeMission, MISSION_PAUSED_MESSAGE, type MissionStatus } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { and, eq } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
@@ -13,8 +13,7 @@ import { getMission } from './missions.read';
 
 type Input = { missionId: string; commander: Actor };
 
-/** What the searchers read when the commander pauses and when they resume (UC-C15, decisions 20 and 64). */
-const PAUSED_MESSAGE = 'החיפוש הושהה. הפסיקו לחפש וחזרו לנקודת הכינוס. המעקב הבטיחותי נמשך.';
+/** What the searchers read when the commander resumes (decision 64); the pause message is in @trace/domain. */
 const RESUMED_MESSAGE = 'המסע חודש. כדי לחזור לחפש לחצו שוב "התחל חיפוש".';
 
 const CHANGES = {
@@ -23,7 +22,7 @@ const CHANGES = {
     from: 'active',
     to: 'paused',
     event: 'mission.paused',
-    message: PAUSED_MESSAGE,
+    message: MISSION_PAUSED_MESSAGE,
     /** The search stops: a task that is searching pauses. A ready or finished task stays. */
     task: { from: 'searching', to: 'paused' },
   },

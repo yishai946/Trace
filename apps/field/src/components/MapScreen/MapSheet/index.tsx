@@ -1,6 +1,5 @@
 import { radius, spacing } from '@trace/design';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { ComponentProps } from 'react';
 import { openScreen } from '../../../navigation/navigate';
@@ -12,6 +11,7 @@ import { useSession } from '../../../state/session';
 import { useTheme } from '../../../theme';
 import { pendingTokens } from '../../../theme/pending';
 import { AssignedTask } from '../../AssignedTask';
+import { StartSearchControls } from '../../AssignedTask/StartSearchControls';
 import { Button } from '../../Button';
 import { FinishActivity } from '../../FinishActivity';
 import { OfflineDownload } from '../../OfflineDownload';
@@ -19,6 +19,8 @@ import { PendingReports } from '../../PendingReports';
 import { SheetToggle } from '../SheetToggle';
 import { CollapsedTask } from './CollapsedTask';
 import { SheetActions } from './SheetActions';
+import { useSheetCollapse } from './useSheetCollapse';
+import { useStartPinned } from './useStartPinned';
 
 /** The most of the screen the sheet may take, so the map stays visible above it. */
 const MAX_SHEET_SHARE = 0.45;
@@ -39,6 +41,8 @@ interface MapSheetProps {
   side?: boolean;
 }
 
+const placement = (side: boolean) => (side ? styles.side : styles.bottom);
+
 /** Under the map the sheet's body is capped; beside it, it takes the height there is. */
 function bodyStyle(side: boolean, collapsed: boolean, height: number) {
   if (side) return styles.sideBody;
@@ -51,38 +55,35 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
   const { theme } = useTheme();
   const { color } = theme;
   const missionId = useSession((s) => s.missionId);
-  const notice = useSession((s) => s.assignmentNotice);
-  const dismissNotice = useSession((s) => s.dismissAssignmentNotice);
   const startSearch = useStartSearch();
   const searchPause = useSearchPause();
   const searchFinish = useSearchFinish();
-  const [wantsCollapsed, setCollapsed] = useState(false);
-  // An error or a notice opens the sheet again: it must not stay hidden behind the handle.
-  const message = [notice, missionEnded, startSearch.error, searchPause.error, searchFinish.error].some(Boolean);
-  const collapsed = wantsCollapsed && !message && !side;
+  const {
+    collapsed: shrunk,
+    toggle,
+    notice,
+    dismissNotice,
+  } = useSheetCollapse(!!(missionEnded || startSearch.error || searchPause.error || searchFinish.error));
+  const collapsed = shrunk && !side;
   const { height } = useWindowDimensions();
-  const showsDetails = hasMission && !collapsed;
+  const startPinned = useStartPinned(assigned ? assigned.taskStatus : undefined, missionPaused, collapsed);
   return (
     <View
       testID="map-sheet"
       style={[
         styles.sheet,
-        side ? styles.side : styles.bottom,
+        placement(side),
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <SheetToggle hidden={side} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      <SheetToggle hidden={side} collapsed={collapsed} onToggle={toggle} />
       {collapsed && assigned ? (
-        <CollapsedTask
-          participation={assigned}
-          polygons={polygons}
-          missionPaused={missionPaused}
-          start={{ onStartSearch: startSearch.start, starting: startSearch.starting, startError: startSearch.error }}
-        />
+        <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}
-      {/* What does not fit scrolls; the two main actions below stay in reach. */}
+      {/* What does not fit scrolls; a ready "התחל חיפוש" and the two main actions stay in reach. */}
       <ScrollView
         testID="map-sheet-body"
+        persistentScrollbar
         style={bodyStyle(side, collapsed, height)}
         contentContainerStyle={styles.bodyContent}
       >
@@ -93,9 +94,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
             polygons={polygons}
             notice={notice}
             onDismissNotice={dismissNotice}
-            onStartSearch={startSearch.start}
-            starting={startSearch.starting}
-            startError={startSearch.error}
+            startPinned={startPinned}
             missionPaused={missionPaused}
             onPause={searchPause.pause}
             onResume={searchPause.resume}
@@ -108,12 +107,19 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         ) : null}
         <PendingReports missionId={missionId} />
         {missionEnded ? <FinishActivity /> : null}
+        {/* The missing person's details stay one tap away for the whole mission (UC-F04, decision 33). */}
+        {hasMission && !collapsed ? (
+          <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
+        ) : null}
       </ScrollView>
-      <SheetActions assigned={!!assigned} />
-      {/* The missing person's details stay one tap away for the whole mission (UC-F04, decision 33). */}
-      {showsDetails ? (
-        <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
+      {startPinned ? (
+        <StartSearchControls
+          onStartSearch={startSearch.start}
+          starting={startSearch.starting}
+          startError={startSearch.error}
+        />
       ) : null}
+      <SheetActions assigned={!!assigned} />
     </View>
   );
 }

@@ -24,6 +24,8 @@ export interface AssignedTaskProps {
   /** The commander assigned or moved the searcher while the app was open. */
   notice: AssignmentNotice | null;
   onDismissNotice: () => void;
+  /** The caller shows "התחל חיפוש" outside this block, so it is not drawn here. */
+  startPinned?: boolean;
   /** Starts the search (UC-F06). Without it, or before the offline package is saved, the button stays disabled. */
   onStartSearch?: () => void;
   /** The start is on its way to the server: no second tap. */
@@ -57,6 +59,7 @@ export function AssignedTask({
   notice,
   onDismissNotice,
   missionPaused = false,
+  startPinned = false,
   onStartSearch,
   starting = false,
   startError = null,
@@ -108,7 +111,7 @@ export function AssignedTask({
       <TaskActions
         status={participation.taskStatus}
         missionPaused={missionPaused}
-        start={{ onStartSearch, starting, startError }}
+        start={startPinned ? null : { onStartSearch, starting, startError }}
         pause={{ onPause, onResume, pending: pausing, error: pauseError }}
         finish={{ onFinish, pending: finishing, error: finishError }}
       />

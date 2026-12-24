@@ -59,3 +59,9 @@ export function taskState(
     next: 'כשהגעתם לאזור והכול מוכן, אפשר ללחוץ על "התחל חיפוש".',
   };
 }
+
+/** Whether "התחל חיפוש" is what the searcher presses next: assigned, not started yet, and the mission not paused. */
+export function awaitsStart(taskStatus: string | null, missionPaused: boolean): boolean {
+  if (taskStatus === 'searching' || taskStatus === 'paused' || taskStatus === 'finished') return false;
+  return !missionStops(taskStatus, missionPaused);
+}

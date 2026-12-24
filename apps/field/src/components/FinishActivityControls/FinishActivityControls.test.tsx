@@ -44,7 +44,8 @@ describe('FinishActivityControls (UC-F15)', () => {
   it('does not warn near the נקודת הכינוס', () => {
     renderControls({ onFinish: () => {} });
     open();
-    expect(screen.queryByText(/רחוק מנקודת הכינוס/)).not.toBeInTheDocument();
+    // The warning's place is kept, unseen and not announced.
+    expect(screen.getByText(/רחוק מנקודת הכינוס/).closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('recommends the נקודת הכינוס, never blocks, when the position is unknown', () => {
