@@ -156,12 +156,17 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
         )
         .map((l) => l.id);
     expect(drawn(13, 'none', 14)).toEqual(['mission-polygon-label-tight']);
-    expect(drawn(13, 'down', 14)).toEqual(['mission-polygon-label-tight']);
+    // Something covers its middle, and the searcher's own dot takes no part in label collision: no name at all.
+    expect(drawn(13, 'down', 14)).toEqual([]);
     expect(drawn(14, 'down', 14)).toEqual(['mission-polygon-label-down']);
     // Command asks for no hiding: its names move aside at every zoom.
     expect(drawn(5, 'none')).toEqual(['mission-polygon-label']);
     const tight = style.layers.find((l) => l.id === 'mission-polygon-label-tight') as SymbolLayerSpecification;
     expect(tight.layout?.['text-variable-anchor']).toEqual(['center']);
+    // Placed after the names with room, so it is the one that gives way to them.
+    expect(style.layers.findIndex((l) => l.id === tight.id)).toBeLessThan(
+      style.layers.findIndex((l) => l.id === 'mission-polygon-label'),
+    );
   });
 
   it('keeps polygon names off the searcher dots and the SOS ring, which circles alone would not', () => {

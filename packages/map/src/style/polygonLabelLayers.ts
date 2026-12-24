@@ -26,8 +26,8 @@ const HAS_ROOM: ExpressionSpecification = ['>=', ['zoom'], ['coalesce', ['get', 
  * Each polygon's area, name and coverage, in its middle. A polygon has one label, so where a symbol or another name
  * holds its place it moves to a free side instead of disappearing (#738, #766). A shifted name tries the other side of
  * the middle before the left and right, where it would leave the polygon (#780). One layer per `labelShift` side, and
- * one for a polygon with no room for a moved name: its name stays in the middle, or is hidden while that is taken
- * (#781).
+ * one for a polygon with no room for a moved name (#781): its name stays in the middle, or is hidden while a symbol or
+ * a name holds it. A shifted name has its middle taken, so it is hidden there outright.
  */
 export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   const layer = (
@@ -54,10 +54,11 @@ export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpe
     },
     paint: { 'text-color': c.ink, 'text-halo-color': c.surface, 'text-halo-width': 2.5 },
   });
+  // MapLibre places the labels of the last layer first: the cramped names go under the roomy ones and give way.
   return [
+    layer('-tight', ['all', ['==', ['get', 'labelShift'], 'none'], ['!', HAS_ROOM]], 0, ['center']),
     ...SIDES.map(({ suffix, shift, offset, anchors }) =>
       layer(suffix, ['all', ['==', ['get', 'labelShift'], shift], HAS_ROOM], offset, anchors),
     ),
-    layer('-tight', ['!', HAS_ROOM], 0, ['center']),
   ];
 }
