@@ -47,6 +47,9 @@ const SHARED_GRID_RADIUS_METERS = 20_000;
  */
 export async function chooseOrigin(tx: Tx, polygon: Polygon): Promise<LngLat> {
   const own = originOf(polygon, null);
+  // One at a time, until this transaction saves the origin: two first searches over the same ground must not both
+  // find no origin and each keep its own. Only a polygon's first batch comes here, so the wait is rare and short.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('polygons.grid_origin'))`);
   const here = sql`ST_SetSRID(ST_MakePoint(${own[0]}, ${own[1]}), 4326)::geography`;
   const [nearest] = await tx
     .select({ origin: asGeoJson(polygons.gridOrigin) })
