@@ -121,9 +121,9 @@ describe('NewMissionPage', () => {
     renderPage();
     placeLkpOnMap();
     placeRallyOnMap();
-    expect(screen.queryByText(/יש להשלים/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/יש להשלים או לתקן/)).not.toBeInTheDocument();
     fireEvent.click(createButton());
-    const summary = screen.getByText(/יש להשלים/);
+    const summary = screen.getByText(/יש להשלים או לתקן/);
     expect(summary).toHaveTextContent('שם הנעדר');
     expect(summary.closest('form')?.contains(createButton())).toBe(true);
     expect(summary.parentElement).toBe(createButton().closest('div')?.parentElement);

@@ -31,7 +31,7 @@ describe('MissionMap on the web', () => {
 
   it('shows each report as a button named by its kind and time, and tells which was pressed', () => {
     const onPressReport = vi.fn();
-    render(<MissionMap area={toMissionArea([], undefined, null, reports)} onPressReport={onPressReport} />, {
+    render(<MissionMap area={toMissionArea([], undefined, null, { reports })} onPressReport={onPressReport} />, {
       wrapper: ThemeProvider,
     });
     expect(screen.getByRole('button', { name: 'דיווח מפגע 16:44' })).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('MissionMap on the web', () => {
   });
 
   it('marks the selected report', () => {
-    render(<MissionMap area={toMissionArea([], undefined, null, reports)} selectedReportId="r2" />, {
+    render(<MissionMap area={toMissionArea([], undefined, null, { reports })} selectedReportId="r2" />, {
       wrapper: ThemeProvider,
     });
     expect(screen.getByRole('button', { name: 'דיווח 17:01' })).toHaveAttribute('aria-pressed', 'true');

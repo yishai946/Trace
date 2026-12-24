@@ -15,6 +15,8 @@ vi.mock('./useCenterOnMe', () => ({
 // The heading comes from the compass, which loads native modules too.
 vi.mock('./UserDot/useHasHeading', () => ({ useHasHeading: () => false }));
 
+vi.mock('./UserDot', () => ({ UserDot: () => null }));
+
 vi.mock('../../map/provider', async () => {
   const { maptilerProvider, reliefTerrain } = await import('@trace/map');
   function FakeMap({ children }: { children: ReactNode }) {
