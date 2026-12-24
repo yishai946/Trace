@@ -18,3 +18,12 @@ export function statusLabel(p: Pick<Participant, 'status' | 'taskStatus'>): stri
   if (p.taskStatus === 'finished') return 'סיים חיפוש';
   return 'משובץ';
 }
+
+/** When the searcher's phone was last heard from: its newest report, or its last position. */
+export const lastReportAt = (p: Pick<Participant, 'lastUpdateAt' | 'positionAt'>) => p.lastUpdateAt ?? p.positionAt;
+
+/** The GPS state the phone last reported; null when it never sent a position nor lost GPS. */
+export function lastGpsState(p: Pick<Participant, 'gpsUnavailableSince' | 'positionAt'>): 'lost' | 'ok' | null {
+  if (p.gpsUnavailableSince) return 'lost';
+  return p.positionAt ? 'ok' : null;
+}

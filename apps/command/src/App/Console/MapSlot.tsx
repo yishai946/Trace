@@ -70,10 +70,11 @@ export function MapSlot({
       controlOpen={nav.panel === 'control'}
       onControlClose={() => nav.setPanelOpen('control', false)}
       onPlaceFound={onPlaceFound}
-      addSightingRequested={nav.addSightingRequested}
-      onAddSightingHandled={nav.clearAddSightingRequest}
-      sightingRequestId={nav.sightingRequestId}
-      onSightingRequestHandled={nav.clearSightingRequest}
+      requests={{
+        addSighting: { requested: nav.addSightingRequested, onHandled: nav.clearAddSightingRequest },
+        sighting: { id: nav.sightingRequestId, onHandled: nav.clearSightingRequest },
+        boundaryEdit: { id: nav.boundaryEditRequestId, onHandled: nav.clearBoundaryEditRequest },
+      }}
     />
   );
 }

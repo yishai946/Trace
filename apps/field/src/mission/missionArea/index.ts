@@ -9,6 +9,11 @@ export interface MissionArea {
   bounds: Bounds | null;
 }
 
+/** The id of the searcher's own polygon on the area, or null: what makes the map frame the area again when it changes. */
+export function ownPolygonId(area: MissionArea): string | null {
+  return area.data.polygons.find((p) => p.mine)?.id ?? null;
+}
+
 /** Degrees kept around a lone point (about 500 m), so the map does not zoom in as far as it can. */
 const POINT_MARGIN = 0.005;
 
@@ -61,6 +66,7 @@ export function toMissionArea(
         coverage: p.coverage,
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
+        mine: p.id === assignedPolygonId,
       })),
       lkp: lkp ? { id: 'lkp', position: lkp.position.coordinates, time: formatTime(lkp.observedAt) } : null,
       reports,

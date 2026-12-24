@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { NotificationItem } from '../../notifications/useNotificationCenter';
 import { NotificationsPage, type NotificationsPageProps } from '.';
@@ -30,8 +30,27 @@ const joined: NotificationItem = {
 function renderPage(props: Partial<NotificationsPageProps> = {}) {
   const onOpen = vi.fn();
   const onMarkAllRead = vi.fn();
-  render(<NotificationsPage notifications={[sos, joined]} onOpen={onOpen} onMarkAllRead={onMarkAllRead} {...props} />);
-  return { onOpen, onMarkAllRead };
+  const onClose = vi.fn();
+  render(
+    <>
+      <p>מחוץ לרשימה</p>
+      <button type="button">פקד אחר</button>
+      <button type="button" data-notification-bell>
+        פעמון
+      </button>
+      <nav>
+        <span>ניווט</span>
+      </nav>
+      <NotificationsPage
+        notifications={[sos, joined]}
+        onOpen={onOpen}
+        onMarkAllRead={onMarkAllRead}
+        onClose={onClose}
+        {...props}
+      />
+    </>,
+  );
+  return { onOpen, onMarkAllRead, onClose };
 }
 
 describe('NotificationsPage', () => {
@@ -93,5 +112,70 @@ describe('NotificationsPage', () => {
   it('shows the phone bar with the connection on the phone', () => {
     renderPage({ phone: { connection: { state: 'up', label: 'זמין', detail: 'מחובר לשרת.' } } });
     expect(screen.getByRole('heading', { name: 'התראות' })).toBeInTheDocument();
+  });
+
+  it('closes with its close button, on the desktop and on the phone', () => {
+    const { onClose } = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    cleanup();
+    const phone = renderPage({ phone: { connection: { state: 'up', label: 'זמין', detail: 'מחובר לשרת.' } } });
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(phone.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes on Escape, unless something else used the key', () => {
+    const { onClose } = renderPage();
+    const used = createEvent.keyDown(document.body, { key: 'Escape' });
+    used.preventDefault();
+    fireEvent(document.body, used);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes on a click on the empty space around it, not on itself, a control, the navigation or the bell', () => {
+    const { onClose } = renderPage();
+    fireEvent.click(screen.getByRole('list', { name: 'רשימת התראות' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פקד אחר' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פעמון' }));
+    fireEvent.click(screen.getByText('ניווט'));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('מחוץ לרשימה'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Escape and the click to an open dialog or menu', () => {
+    const { onClose } = renderPage();
+    const overlay = document.body.appendChild(document.createElement('div'));
+    overlay.setAttribute('role', 'dialog');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    const outside = screen.getByText('מחוץ לרשימה');
+    fireEvent.pointerDown(outside);
+    overlay.remove();
+    // The press that dismissed the overlay ends on the page behind it: it must not close the list too.
+    fireEvent.click(outside);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(outside);
+    fireEvent.click(outside);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Escape typed in a field to the field, such as the place search', () => {
+    const { onClose } = renderPage();
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'Escape' });
+    field.remove();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('stays open when a text selection starts on the list and ends beside it', () => {
+    const { onClose } = renderPage();
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'התראות' }));
+    fireEvent.click(document.body);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

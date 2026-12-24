@@ -7,6 +7,7 @@ export * from './missions';
 export * from './participants';
 export * from './polygons';
 export * from './reports';
+export * from './scanRoutes';
 export * from './seen';
 export * from './sightings';
 export * from './sos';

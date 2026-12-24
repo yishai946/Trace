@@ -83,6 +83,7 @@ export const participants: Participant[] = [
     battery: null,
     lastUpdateAt: null,
     offline: false,
+    fieldProfile: null,
   },
   {
     id: '00000000-0000-4000-8000-000000000009',
@@ -99,6 +100,7 @@ export const participants: Participant[] = [
     battery: null,
     lastUpdateAt: null,
     offline: false,
+    fieldProfile: null,
   },
 ];
 

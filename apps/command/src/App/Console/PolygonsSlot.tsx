@@ -1,17 +1,26 @@
-import type { MissionPolygon } from '@trace/schemas';
+import type { Mission, MissionPolygon } from '@trace/schemas';
 import { PolygonsPage } from '../../pages/PolygonsPage';
+import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
+import { usePolygonRowActions } from './usePolygonRowActions';
 
-/** The search areas page with the mission's polygons and searchers; a failure of either reloads both. */
-export function PolygonsSlot({
-  data,
-  onOpen,
-  phone,
-}: {
+interface PolygonsSlotProps {
+  mission: Mission;
+  /** Connected, and the mission is live: the rows' actions can run. */
+  operational: boolean;
   data: MissionData;
+  nav: ConsoleNav;
   onOpen: (polygon: MissionPolygon) => void;
   phone?: boolean;
-}) {
+}
+
+/** The search areas page with the mission's polygons, searchers and row actions; a failure of either list reloads both. */
+export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }: PolygonsSlotProps) {
+  const { actions, error } = usePolygonRowActions(mission, operational, (polygon) => {
+    // The map opens on the polygon, then starts editing its boundary.
+    onOpen(polygon);
+    nav.openPolygonBoundary(polygon.id);
+  });
   return (
     <PolygonsPage
       polygons={data.polygons.data}
@@ -22,6 +31,8 @@ export function PolygonsSlot({
         void data.participants.refetch();
       }}
       onOpen={onOpen}
+      actions={actions}
+      actionError={error}
       phone={phone}
     />
   );

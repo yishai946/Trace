@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { radius, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
@@ -14,6 +15,7 @@ export function Notice({
   children,
   live = false,
   lines,
+  actions,
 }: {
   icon?: IconName;
   tone?: 'neutral' | 'warn';
@@ -21,6 +23,8 @@ export function Notice({
   live?: boolean;
   /** Cuts a longer text with "…" after this many lines; only where the full text is shown elsewhere. */
   lines?: number;
+  /** Buttons under the text, inside the note's own box. */
+  actions?: ReactNode;
 }) {
   const { color } = useTheme().theme;
   const warn = tone === 'warn';
@@ -38,13 +42,17 @@ export function Notice({
       >
         {children}
       </Text>
+      {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // The buttons take a line of their own under the icon and the text.
+  actions: { width: '100%' },
   box: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: spacing.space5,
     paddingVertical: spacing.space5,

@@ -301,18 +301,104 @@ describe('MissionControlPanel: keyboard', () => {
 });
 
 describe('MissionControlPanel: inside the mission details (no map)', () => {
+  const details = (props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) =>
+    setup({ onClose: undefined, ...props });
+  const ending = () => screen.getByRole('group', { name: 'סיום המסע' });
+
   it('has no close button and does not take focus, because it is part of the page', () => {
-    setup({ onClose: undefined });
+    details();
     expect(screen.getByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'סגור' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'בקרת מסע' })).not.toHaveFocus();
   });
 
-  it('offers the place by search or coordinates only, since there is no map to click', () => {
-    setup({ onClose: undefined });
-    chooseLocated();
-    expect(screen.queryByRole('tab', { name: 'מפה' })).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'חיפוש' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'קואורדינטות' })).toBeInTheDocument();
+  it('keeps pausing apart and offers both ends side by side, each needing a confirmation', () => {
+    details();
+    expect(screen.getByRole('group', { name: 'השהיית חיפוש' })).not.toContainElement(ending());
+    expect(ending()).toHaveTextContent('איך המסע מסתיים?');
+    expect(ending()).toHaveTextContent('יידרש אישור');
+    expect(within(ending()).getByRole('button', { name: 'הנעדר אותר…' })).toBeInTheDocument();
+    const stop = within(ending()).getByRole('button', { name: 'הפסק חיפוש…' });
+    // Stopping the search cannot be undone: it carries the danger look, apart from "הנעדר אותר".
+    expect(stop.className).toContain('danger-outline');
+    expect(screen.queryByRole('radio', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the state as a badge', () => {
+    details();
+    expect(within(screen.getByRole('region', { name: 'בקרת מסע' })).getByText('פעיל')).toBeInTheDocument();
+  });
+
+  it('asks in a dialog where the person was found, by search or coordinates only, and ends on "כן"', () => {
+    const { onEnd } = details({ point: [35.14, 31.77] });
+    fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
+    const dialog = screen.getByRole('dialog', { name: 'לסמן שהנעדר אותר?' });
+    expect(within(dialog).queryByRole('tab', { name: 'מפה' })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('tab', { name: 'חיפוש' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /הערה/ }), { target: { value: ' בהכרה ' } });
+    expect(onEnd).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'כן, הנעדר אותר' }));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(onEnd.mock.calls[0]?.[0]).toMatchObject({ note: 'בהכרה' });
+  });
+
+  it('does not end without a place, and says what is missing inside the dialog', () => {
+    const { onEnd } = details();
+    fireEvent.click(screen.getByRole('button', { name: 'הנעדר אותר…' }));
+    const dialog = screen.getByRole('dialog', { name: 'לסמן שהנעדר אותר?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'כן, הנעדר אותר' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('בחרו את המקום שבו הנעדר אותר.');
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('asks in a dialog for the reason to stop, and stops on "כן"', () => {
+    const { onStop } = details();
+    fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
+    const dialog = screen.getByRole('dialog', { name: 'להפסיק את החיפוש?' });
+    const confirm = within(dialog).getByRole('button', { name: 'כן, הפסק חיפוש' });
+    fireEvent.click(confirm);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('בחרו את סיבת ההפסקה.');
+    expect(onStop).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'מזג אוויר ותנאי שטח' }));
+    fireEvent.click(confirm);
+    expect(onStop).toHaveBeenCalledWith({ reason: 'weather', note: '' });
+  });
+
+  it('says in the dialog that searchers in the field have their activity ended first (decision 102)', () => {
+    details({ inField: ['נועה'] });
+    fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('אי אפשר לסיים כל עוד יש מחפשים בשטח: נועה');
+  });
+
+  it('goes back without ending', () => {
+    const { onStop } = details();
+    fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'חזרה' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
+  it('blocks ending without a connection', () => {
+    details({ offline: true });
+    expect(screen.getByRole('button', { name: 'הנעדר אותר…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'הפסק חיפוש…' })).toBeDisabled();
+  });
+
+  it('shows why the last attempt failed', () => {
+    details({ error: 'המסע לא הסתיים. נסו שוב.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('המסע לא הסתיים. נסו שוב.');
+  });
+
+  it('shows the end read-only once the mission ended', () => {
+    details({
+      mission: {
+        ...mission,
+        status: 'ended_stopped',
+        stopped: { reason: 'safety', note: '', endedAt: '2026-10-03T13:45:00.000Z' },
+      },
+    });
+    expect(screen.getByText('סיבות בטיחות')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'סיום המסע' })).not.toBeInTheDocument();
   });
 });

@@ -58,6 +58,7 @@ describe('toMissionArea', () => {
     ];
     const area = toMissionArea([polygon('a', ring), polygon('b', ring)], undefined, 'b');
     expect(area.data.polygons.map((p) => p.selected)).toEqual([false, true]);
+    expect(area.data.polygons.map((p) => p.mine)).toEqual([false, true]);
   });
 
   it('adds the LKP and the rally point of the mission and frames them too', () => {

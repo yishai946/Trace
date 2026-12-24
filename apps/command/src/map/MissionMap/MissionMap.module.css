@@ -33,50 +33,60 @@
   inset-inline-end: var(--space-6);
 }
 
-.nav {
-  position: absolute;
-  bottom: calc(var(--space-6) * 2 + var(--map-thumb));
-  inset-inline-end: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
-}
-
-/* The tools behind the arrow, above the three in view. */
-.more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 /*
  * Beside the zoom buttons, not over them. `direction: ltr` (for the numbers) flips logical insets on this element, so
  * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
  * The offset is the zoom box: one button wide plus its padding and border.
  */
-/* The commander's own position (useCommanderMarker): a blue dot with a white ring and a soft halo. */
+/*
+ * The commander's own position (useCommanderMarker): a green dot with a ring and a pulsing LIVE halo. Searchers are
+ * drawn in the accent color, so the commander's dot is not.
+ */
 .me {
   width: 16px;
   height: 16px;
+  pointer-events: none;
+}
+
+/* The dot itself, painted over the halo so its ring stays crisp. */
+.me::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   border: var(--stroke-strong) solid var(--surface);
   border-radius: var(--radius-xl);
-  background-color: var(--accent);
+  background-color: var(--success);
   box-shadow: var(--shadow-panel);
-  pointer-events: none;
 }
 
 .me::before {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: -2px;
   border-radius: var(--radius-xl);
-  background-color: var(--accent);
+  background-color: var(--success);
   opacity: 0.2;
+  animation: live-pulse 2s ease-out infinite;
+}
+
+/* The halo (20px, so --radius-xl makes it round) grows out of the dot and fades: motion, not a design value. */
+@keyframes live-pulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* Without motion the halo stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .me::before {
+    animation: none;
+  }
 }
 
 .compass {
@@ -218,21 +228,6 @@
     bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
   }
 
-  /* Under the app bar at the inline start, clear of the tool column and the bottom sheet. */
-  .nav {
-    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
-    bottom: auto;
-    inset-inline-end: auto;
-    inset-inline-start: var(--space-6);
-
-    /* Stops above the layers picker at the same edge; scrolls instead. */
-    max-height: calc(
-      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-        var(--space-6) * 3 - var(--map-thumb)
-    );
-    overflow-y: auto;
-  }
-
   /* Beside the toolbar column: one tool button plus its padding and border. */
   .hint {
     top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
@@ -246,8 +241,7 @@
 }
 
 /* The length of one leg of the measuring line (useMeasureLabels): a small chip on the line. */
-.legLabel,
-.totalLabel {
+.legLabel {
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
   border: 1px solid var(--border);
@@ -258,22 +252,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
-}
-
-/* The total is the control that deletes the measurement. */
-.totalLabel {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-panel);
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.totalLabel:hover {
-  background-color: var(--surface-raised);
-}
-
-.totalLabel:focus-visible {
-  outline: var(--stroke-strong) solid var(--focus);
 }
 
 /* The cancel in a measuring notice: for touch, which has no Escape. */

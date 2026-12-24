@@ -17,10 +17,14 @@ export function useConsoleNav() {
   const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */
   const [view, setViewState] = useState<MissionView>('map');
+  /** The view the notifications were opened over: closing them goes back to it. */
+  const [underNotifications, setUnderNotifications] = useState<MissionView>('map');
   /** The report open in the Reports page; the alert and the map symbols open it. */
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   /** The polygon selected on the map (its Inspector is open); the search areas page opens it. */
   const [selectedPolygonId, setSelectedPolygonId] = useState<string | null>(null);
+  /** The search areas page asked to edit this polygon's boundary: the map starts the edit once, and clears it. */
+  const [boundaryEditRequestId, setBoundaryEditRequestId] = useState<string | null>(null);
   /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
   const [selectedSearcherId, setSelectedSearcherId] = useState<string | null>(null);
 
@@ -43,6 +47,7 @@ export function useConsoleNav() {
     sightingRequestId,
     selectedSearcherId,
     selectedPolygonId,
+    boundaryEditRequestId,
     setSelectedPolygonId,
     setSelectedSearcherId,
     setView,
@@ -55,6 +60,7 @@ export function useConsoleNav() {
       setSelectedReportId(null);
       setSelectedSearcherId(null);
       setSelectedPolygonId(null);
+      setBoundaryEditRequestId(null);
       setAddSightingRequested(false);
       setSightingRequestId(null);
       setCreatedNotice(null);
@@ -83,6 +89,14 @@ export function useConsoleNav() {
       setSelectedSearcherId(null);
       setView('map');
     },
+    /** Selects a polygon on the map and asks the map to start editing its boundary, from the search areas page. */
+    openPolygonBoundary: (id: string) => {
+      setSelectedPolygonId(id);
+      setSelectedSearcherId(null);
+      setBoundaryEditRequestId(id);
+      setView('map');
+    },
+    clearBoundaryEditRequest: () => setBoundaryEditRequestId(null),
     /** Opens the map with the add-sighting form, from the Sightings page. */
     openAddSighting: () => {
       setAddSightingRequested(true);
@@ -101,7 +115,11 @@ export function useConsoleNav() {
     /** Opens the mission control, where the commander verifies and ends the mission (UC-C16). */
     openControl: () => setView('control'),
     /** The bell opens the notifications page, or the notifications screen on the phone. */
-    openNotifications: () => setView('notifications'),
+    openNotifications: () => {
+      if (view !== 'notifications') setUnderNotifications(view);
+      setViewState('notifications');
+    },
+    closeNotifications: () => setViewState((current) => (current === 'notifications' ? underNotifications : current)),
     openReport: (id: string) => {
       setSelectedReportId(id);
       setView('reports');

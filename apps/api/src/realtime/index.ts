@@ -52,6 +52,22 @@ function roomsFor(actor: Actor, missionId: string): string[] {
 }
 
 /**
+ * The events only the commander gets: sightings (searchers see the LKP, decisions 31, 32), who joined the searcher pool
+ * (UC-C08), the Timeline (UC-C19), positions and route points (decision 32), a message with its recipients (decision
+ * 32), and all the scan routes of a polygon (#605).
+ */
+const COMMANDER_ONLY = new Set<MissionEvent['type']>([
+  'sighting.saved',
+  'participant.joined',
+  'timeline.recorded',
+  'participant.moved',
+  'participant.connectivity',
+  'message.sent',
+  'message.receipt',
+  'scan-routes.saved',
+]);
+
+/**
  * Who gets an event. Positions and routes go only to the commander (decision 32). Sightings go only to
  * the commander: searchers see the LKP, not sightings (decisions 31, 32). An LKP change reaches every member.
  * A message and its receipts go to the commander; each recipient gets only their own copy (decision 32). Reports go
@@ -66,22 +82,17 @@ function audienceOf(event: MissionEvent, searcherIds: readonly string[] = [], co
     ...[...new Set(searcherIds)].map((id) => searcherRoom(event.missionId, id)),
   ];
   if (event.type === 'sos.saved') return [...withSearchers(), ...commanderUserRooms(commanderId)];
-  if (event.type === 'sighting.saved') return [commanderRoom(event.missionId)];
+  if (COMMANDER_ONLY.has(event.type)) return [commanderRoom(event.missionId)];
   if (event.type === 'report.saved' || event.type === 'report.deleted') return withSearchers();
-  // The searcher pool is the commander's (UC-C08); searchers do not see who else joined.
-  if (event.type === 'participant.joined') return [commanderRoom(event.missionId)];
-  // The Timeline is the commander's (UC-C19); searchers do not get it.
-  if (event.type === 'timeline.recorded') return [commanderRoom(event.missionId)];
-  // Positions and route points are the commander's alone (decision 32).
-  if (event.type === 'participant.moved' || event.type === 'participant.connectivity')
-    return [commanderRoom(event.missionId)];
   // Assignments go to the commander and the searcher concerned (decision 32).
   if (event.type === 'participant.updated') {
     return [commanderRoom(event.missionId), searcherRoom(event.missionId, event.participant.searcherId)];
   }
-  // A message with its recipients is the commander's; each recipient gets only their own copy (decision 32).
-  if (event.type === 'message.sent' || event.type === 'message.receipt') return [commanderRoom(event.missionId)];
   if (event.type === 'message.received') return [searcherRoom(event.missionId, event.searcherId)];
+  // Each searcher gets only their own scan route (#605, decision 32).
+  if (event.type === 'scan-route.assigned' || event.type === 'scan-route.stale') {
+    return [searcherRoom(event.missionId, event.searcherId)];
+  }
   return [membersRoom(event.missionId)];
 }
 

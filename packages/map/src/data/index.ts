@@ -1,7 +1,10 @@
 import { formatCallsign } from '@trace/domain';
-import { areaSquareMeters, type LngLat, type Polygon } from '@trace/geo';
+import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import { formatSquareKm } from '../squareKm';
+import { polygonFeatures } from './polygons';
+import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
+
+export type { MapScanRoute } from './scanRoutes';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -16,6 +19,8 @@ export interface MapPolygon {
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
+  /** The viewing searcher's own polygon (Field): named "שלי". `false`, or another polygon being theirs, marks it as not assigned to them. */
+  mine?: boolean;
 }
 
 export interface MapUnit {
@@ -92,6 +97,8 @@ export interface MissionMapData {
   sos: MapSos[];
   /** The cells one searcher covered, outlined over the rest: their searched ground, in place of a route. */
   focus?: LngLat[][];
+  /** The scan routes of the open polygon (#605). */
+  scanRoutes?: MapScanRoute[];
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -121,6 +128,7 @@ export const SOURCE = {
   reports: 'trace-reports',
   sos: 'trace-sos',
   sosTracks: 'trace-sos-tracks',
+  scanRoutes: 'trace-scan-routes',
 } as const;
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
@@ -138,29 +146,7 @@ const point = (position: LngLat, properties: Record<string, unknown>): Feature =
 
 /** How each overlay source is built from the mission data. */
 const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
-  [SOURCE.polygons]: (data) =>
-    collection(
-      data.polygons.map((p) => ({
-        type: 'Feature',
-        id: p.id,
-        geometry: p.geometry,
-        properties: {
-          id: p.id,
-          status: p.status,
-          selected: p.selected ?? false,
-          area: formatSquareKm(areaSquareMeters(p.geometry)),
-          // Two lines: the name, then the coverage or the state under it.
-          label: [
-            p.name,
-            p.status === 'completed'
-              ? 'הושלם'
-              : p.status === 'unassigned'
-                ? 'לא משובץ'
-                : `${Math.round(p.coverage ?? 0)}%`,
-          ].join('\n'),
-        },
-      })),
-    ),
+  [SOURCE.polygons]: (data) => polygonFeatures(data.polygons),
   [SOURCE.coverage]: (data) =>
     collection(
       data.coverage.flatMap((c) =>
@@ -237,6 +223,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
         ];
       }),
     ),
+  [SOURCE.scanRoutes]: (data) => scanRouteFeatures(data.scanRoutes),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
@@ -256,6 +243,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.reports]: 'reports',
   [SOURCE.sosTracks]: 'sos',
   [SOURCE.sos]: 'sos',
+  [SOURCE.scanRoutes]: 'scanRoutes',
 };
 
 const SOURCE_IDS = Object.values(SOURCE);
@@ -276,6 +264,7 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.reports]: BUILDERS[SOURCE.reports](data),
     [SOURCE.sosTracks]: BUILDERS[SOURCE.sosTracks](data),
     [SOURCE.sos]: BUILDERS[SOURCE.sos](data),
+    [SOURCE.scanRoutes]: BUILDERS[SOURCE.scanRoutes](data),
   };
 }
 

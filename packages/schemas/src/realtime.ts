@@ -7,6 +7,7 @@ import { Lkp, Mission } from './missions';
 import { Participant } from './participants';
 import { MissionPolygon } from './polygons';
 import { Report } from './reports';
+import { PolygonScanRoutes, ScanRoute } from './scanRoutes';
 import { Sighting } from './sightings';
 import { Sos } from './sos';
 import { MissionDetailField, TimelineEvent } from './timeline';
@@ -151,6 +152,33 @@ const ReportSaved = z.object({ type: z.literal('report.saved'), missionId: z.uui
 /** The commander deleted a report (UC-C11, decision 89). It goes to the same audience as `report.saved`. */
 const ReportDeleted = z.object({ type: z.literal('report.deleted'), missionId: z.uuid(), reportId: z.uuid() });
 
+/** The commander approved the scan routes of a polygon (#605). Only the commander gets them all. */
+const ScanRoutesSaved = z.object({
+  type: z.literal('scan-routes.saved'),
+  missionId: z.uuid(),
+  scanRoutes: PolygonScanRoutes,
+});
+
+/** A searcher's own approved scan route (#605); each searcher of the polygon gets only theirs. */
+const ScanRouteAssigned = z.object({
+  type: z.literal('scan-route.assigned'),
+  missionId: z.uuid(),
+  searcherId: z.uuid(),
+  polygonId: z.uuid(),
+  route: ScanRoute,
+});
+
+/**
+ * A searcher's route no longer fits: a searcher was moved into or out of their polygon (#688). Sent to that searcher
+ * only; a new boundary already reaches everyone as `polygon.saved`.
+ */
+const ScanRouteStale = z.object({
+  type: z.literal('scan-route.stale'),
+  missionId: z.uuid(),
+  searcherId: z.uuid(),
+  polygonId: z.uuid(),
+});
+
 /** Every event the server sends about a mission, on the `mission:event` channel. */
 export const MissionEvent = z.discriminatedUnion('type', [
   PolygonSaved,
@@ -170,6 +198,9 @@ export const MissionEvent = z.discriminatedUnion('type', [
   SosSaved,
   ReportSaved,
   ReportDeleted,
+  ScanRoutesSaved,
+  ScanRouteAssigned,
+  ScanRouteStale,
 ]);
 
 /** Event names and payloads, for typing both ends of the Socket.IO connection. */

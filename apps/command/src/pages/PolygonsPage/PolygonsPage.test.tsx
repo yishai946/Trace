@@ -46,6 +46,40 @@ describe('PolygonsPage', () => {
     expect(onOpen).toHaveBeenLastCalledWith(polygonA);
   });
 
+  describe('actions on each area', () => {
+    const actions = () => ({ disabled: false, onSetStatus: vi.fn(), onEditBoundary: vi.fn(), onDelete: vi.fn() });
+
+    it('puts the actions in every row as icon buttons that do not open the map', () => {
+      const onOpen = vi.fn();
+      const handlers = actions();
+      render(<PolygonsPage {...props({ onOpen, actions: handlers })} />);
+      expect(screen.getByRole('columnheader', { name: 'פעולות' })).toBeTruthy();
+      for (const row of rows()) {
+        expect(within(row).getByRole('button', { name: 'ערוך גבול' })).toBeTruthy();
+        expect(within(row).getByRole('button', { name: 'מחק' })).toBeTruthy();
+      }
+      fireEvent.click(within(rows()[1] as HTMLElement).getByRole('button', { name: 'ערוך גבול' }));
+      expect(handlers.onEditBoundary).toHaveBeenCalledWith(polygonB);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('has no actions column once the polygons can no longer change', () => {
+      render(<PolygonsPage {...props()} />);
+      expect(screen.queryByRole('columnheader', { name: 'פעולות' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'מחק' })).toBeNull();
+    });
+
+    it('puts the actions on each phone card too', () => {
+      render(<PolygonsPage {...props({ phone: true, actions: actions() })} />);
+      expect(screen.getAllByRole('group', { name: /^פעולות על / })).toHaveLength(2);
+    });
+
+    it('shows why an action failed', () => {
+      render(<PolygonsPage {...props({ actions: actions(), actionError: 'לא ניתן למחוק את הפוליגון.' })} />);
+      expect(screen.getByRole('alert').textContent).toBe('לא ניתן למחוק את הפוליגון.');
+    });
+  });
+
   describe('many assigned searchers', () => {
     const many = Array.from({ length: 300 }, (_, i) => ({
       ...participants[0]!,

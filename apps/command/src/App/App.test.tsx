@@ -134,12 +134,14 @@ describe('App mission details', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
-  it('opens the details as a page of the navigation and returns to the map when it is closed', async () => {
+  it('opens the details as a page of the navigation and returns to the map from it', async () => {
     renderApp();
     const link = await openDetails();
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'מפה' })).not.toHaveAttribute('aria-current');
-    fireEvent.click(await screen.findByRole('button', { name: 'בטל' }));
+    // "בטל שינויים" only undoes the changes; the navigation leads back to the map.
+    expect(await screen.findByRole('button', { name: 'בטל שינויים' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('link', { name: 'מפה' }));
     await waitFor(() => expect(screen.queryByRole('form', { name: 'פרטי מסע ונעדר' })).not.toBeInTheDocument());
     expect(screen.getByRole('link', { name: 'מפה' })).toHaveAttribute('aria-current', 'page');
   });

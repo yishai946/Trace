@@ -146,4 +146,35 @@ describe('Console notifications', () => {
     expect(screen.getByRole('button', { name: '+1 נוספות' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'דלג להתראות' })).toBeInTheDocument();
   });
+
+  const listRegion = () => screen.queryByRole('region', { name: 'התראות' });
+
+  it.each([
+    ['the bell again', () => fireEvent.click(screen.getByRole('button', { name: 'התראות' }))],
+    ['its close button', () => fireEvent.click(screen.getByRole('button', { name: 'סגור' }))],
+    ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+  ])('leaves the notifications page by %s, back to the map, with the focus on the bell', async (_how, leave) => {
+    const bell = await openMission();
+    fireEvent.click(bell);
+    expect(listRegion()).toBeInTheDocument();
+    leave();
+    expect(listRegion()).not.toBeInTheDocument();
+    expect(bell).toHaveFocus();
+  });
+
+  it('returns to the page the commander was on before the notifications', async () => {
+    const bell = await openMission();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'ניווט מסע' })).getByRole('link', { name: /SOS/ }));
+    fireEvent.click(bell);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(screen.getByRole('region', { name: 'SOS' })).toBeInTheDocument();
+  });
+
+  it('closes the notifications screen on the phone and focuses the bell of the mission bar', async () => {
+    layout.phone = true;
+    fireEvent.click(await openMission());
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(screen.queryByRole('heading', { name: 'התראות' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות' })).toHaveFocus();
+  });
 });

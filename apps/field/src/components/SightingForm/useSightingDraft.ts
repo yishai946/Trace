@@ -1,10 +1,10 @@
-import { isInsidePolygon, formatLatLng, type LngLat } from '@trace/geo';
+import { formatLatLng, type LngLat } from '@trace/geo';
 import type { MissionPolygon, SightingSource } from '@trace/schemas';
 import { useState } from 'react';
 import { isolate, ltr } from '../../i18n/rtl';
 import { useCurrentFix } from '../../location/useCurrentFix';
 import { uuidv7 } from '../../outbox/uuidv7';
-import { clockOf, toSighting, type DraftErrors, type LocationMode } from '../../sightings/draft';
+import { clockOf, placeOf, toSighting, type DraftErrors, type LocationMode } from '../../sightings/draft';
 import { submitSighting } from '../../sightings/submit';
 
 export type SightingStatus =
@@ -13,10 +13,20 @@ export type SightingStatus =
 interface Input {
   missionId: string;
   polygons: MissionPolygon[];
+  /** The searcher's own polygon; a point outside it is marked. */
+  assignedPolygonId: string | null;
+}
+
+/** What was sent, as it was at that moment: the phone's position goes on moving after. */
+export interface SentSighting {
+  source: SightingSource;
+  place: string;
+  clock: string;
+  description: string | null;
 }
 
 /** The sighting form (UC-F10): what was entered, where it was seen, and sending it or keeping it on the phone. */
-export function useSightingDraft({ missionId, polygons }: Input) {
+export function useSightingDraft({ missionId, polygons, assignedPolygonId }: Input) {
   const [source, setSource] = useState<SightingSource>('self');
   const [mode, setMode] = useState<LocationMode>('mine');
   const [picked, setPicked] = useState<LngLat | null>(null);
@@ -24,13 +34,18 @@ export function useSightingDraft({ missionId, polygons }: Input) {
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [status, setStatus] = useState<SightingStatus>('idle');
+  const [sent, setSent] = useState<SentSighting | null>(null);
 
   const fix = useCurrentFix();
   const position = mode === 'mine' ? (fix.fix?.position ?? null) : picked;
-  const polygon = position ? polygons.find((p) => isInsidePolygon(position, p.geometry)) : undefined;
+  const placed = position ? placeOf(position, polygons, assignedPolygonId) : null;
+  const where = [
+    placed?.polygon ? `, פוליגון ${isolate(placed.polygon.name)}` : '',
+    placed?.outsideOwn ? ', מחוץ לפוליגון שלך' : '',
+  ].join('');
 
   const meta = position
-    ? `${ltr(formatLatLng(position))}${polygon ? `, פוליגון ${isolate(polygon.name)}` : ''}`
+    ? `${ltr(formatLatLng(position))}${where}`
     : mode === 'map'
       ? 'יש להקיש על המפה במקום שבו נראה הנעדר.'
       : fix.state === 'locating'
@@ -48,6 +63,7 @@ export function useSightingDraft({ missionId, polygons }: Input) {
     if ('errors' in result) return setErrors(result.errors);
     setErrors({});
     setStatus('sending');
+    setSent({ source, place: meta, clock, description: result.sighting.description });
     try {
       const delivery = await submitSighting({ missionId, sighting: result.sighting });
       setStatus(delivery);
@@ -69,6 +85,8 @@ export function useSightingDraft({ missionId, polygons }: Input) {
     errors,
     setErrors,
     status,
+    sent,
+    outsideOwn: !!placed?.outsideOwn,
     position,
     meta,
     pick,

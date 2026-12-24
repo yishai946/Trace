@@ -1,5 +1,5 @@
 import { spacing } from '@trace/design';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useCurrentFix } from '../../location/useCurrentFix';
 import { endedSentence, ownActiveSos, ownClosedSos, sosLocationOf } from '../../sos/sosList';
@@ -10,6 +10,7 @@ import { useMissionSos } from '../../sos/useMissionSos';
 import { useMissionPolygons } from '../../mission/queries';
 import { useSession } from '../../state/session';
 import { Notice } from '../Notice';
+import { OutOfSight } from '../OutOfSight';
 import { Screen } from '../Screen';
 import { SosActivation } from '../SosActivation';
 import { SosActive } from '../SosActive';
@@ -32,6 +33,9 @@ export function SosScreen() {
   useEffect(() => resetClose(), [activeId, resetClose]);
   const polygonName = polygons.data?.find((p) => p.id === participation?.polygonId)?.name ?? null;
   const endedNote = endedSentence(closed);
+  // The SOS often turns active while the finger is still on the button. Removing it then made Android lose the next
+  // tap anywhere (#644), so it stays mounted until the finger lifts.
+  const [held, setHeld] = useState(false);
 
   const send = (message: string) => activate.mutate({ message, location: sosLocationOf(fix) });
 
@@ -50,17 +54,21 @@ export function SosScreen() {
             closeFailure={sosSendFailure(close.error)}
             onClose={(onFailed) => close.mutate(active.id, { onError: onFailed })}
           />
-        ) : (
-          <SosActivation
-            callsign={participation?.callsign ?? null}
-            polygonName={polygonName}
-            fix={fix}
-            sending={activate.isPending}
-            failure={sosSendFailure(activate.error)}
-            endedNote={endedNote}
-            onActivate={send}
-          />
-        )}
+        ) : null}
+        {!active || held ? (
+          <OutOfSight hidden={Boolean(active)}>
+            <SosActivation
+              callsign={participation?.callsign ?? null}
+              polygonName={polygonName}
+              fix={fix}
+              sending={activate.isPending}
+              failure={sosSendFailure(activate.error)}
+              endedNote={endedNote}
+              onActivate={send}
+              onHeldChange={setHeld}
+            />
+          </OutOfSight>
+        ) : null}
       </View>
     </Screen>
   );

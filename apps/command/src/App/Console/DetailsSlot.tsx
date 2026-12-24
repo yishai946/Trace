@@ -44,7 +44,6 @@ export function DetailsSlot({ mission, user, data, nav, provider, themeId, opera
         onRetry: () => void data.timeline.refetch(),
       }}
       onOpenTimeline={phone ? undefined : () => nav.setView('timeline')}
-      onClose={() => nav.setView('map')}
       focusName={nav.view !== 'control'}
       rally={<RallyPointSection mission={mission} provider={provider} themeId={themeId} online={operational} />}
       control={
