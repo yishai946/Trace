@@ -25,6 +25,7 @@ export interface SosActivationProps {
   /** How the searcher's previous SOS ended, as a sentence. */
   endedNote: string | null;
   onActivate: (message: string) => void;
+  onHeldChange?: (held: boolean) => void;
 }
 
 /** Fm12 before an SOS: the hold button, who and where it is sent from, and an optional short message (decision 24). */
@@ -36,6 +37,7 @@ export function SosActivation({
   failure,
   endedNote,
   onActivate,
+  onHeldChange,
 }: SosActivationProps) {
   const { color } = useTheme().theme;
   const [message, setMessage] = useState('');
@@ -46,7 +48,7 @@ export function SosActivation({
     <View style={styles.stack}>
       {failure ? <SosNotDelivered failure={failure} /> : null}
       {endedNote ? <Notice icon="check">{endedNote}</Notice> : null}
-      <SosHoldButton sending={sending} onActivate={() => onActivate(message)} />
+      <SosHoldButton sending={sending} onActivate={() => onActivate(message)} onHeldChange={onHeldChange} />
       <Text
         style={[typography.meta, styles.center, { color: color.inkSecondary }]}
       >{`לחיצה ארוכה להפעלה. ${sentTo}`}</Text>
