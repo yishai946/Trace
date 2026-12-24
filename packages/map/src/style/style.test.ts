@@ -144,6 +144,19 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
   });
 
+  it('keeps polygon names off the searcher dots and the SOS ring, which circles alone would not', () => {
+    const obstacles = style.layers.slice(-2) as SymbolLayerSpecification[];
+    expect(obstacles.map((l) => [l.id, l.source, l.layout?.['text-size']])).toEqual([
+      ['mission-units-obstacle', SOURCE.units, 14],
+      ['mission-sos-obstacle', SOURCE.sos, 36],
+    ]);
+    for (const layer of obstacles) {
+      // Unseen, always placed, and placed before every label under it, so those move away.
+      expect(layer.paint).toEqual({ 'text-opacity': 0 });
+      expect(layer.layout).toMatchObject({ 'text-allow-overlap': true });
+    }
+  });
+
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {
     const c = themes[themeId].color;
     const layer = style.layers.find((l) => l.id === 'mission-reports') as SymbolLayerSpecification | undefined;
