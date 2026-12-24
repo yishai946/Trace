@@ -18,7 +18,7 @@ export function MissionSummary({ mission, data, nav }: MissionSummaryProps) {
   const assignments = useAssignments(mission.id, ended);
   if (!ended) return null;
   return (
-    <div className={`${styles.inspector} ${styles.scrolling}`}>
+    <div className={`${styles.inspector} ${styles.scrolling} ${styles.summary}`}>
       <EndedSummary
         mission={mission}
         polygons={data.polygons.data}
