@@ -1,17 +1,19 @@
-import { radius, size, spacing, stroke, typography } from '@trace/design';
+import type { MapRef } from '@maplibre/maplibre-react-native';
 import type { LngLat } from '@trace/geo';
-import { buildMapStyle, iconId, ISRAEL_BOUNDS, mapIcons, type MapIconName, type MapReport } from '@trace/map';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import { buildMapStyle, ISRAEL_BOUNDS } from '@trace/map';
+import { useMemo, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { MissionArea } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { loadMapLibre, mapProvider, mapTerrain as terrain } from '../../map/provider';
 import { MapControls } from './MapControls';
-import { reportLabel } from './reportLabel';
+import { MapUnavailable } from './MapUnavailable';
+import { PointMarker } from './PointMarker';
+import { ReportMarker } from './ReportMarker';
 import { framePadding } from './framePadding';
 import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
+import { useCenterOnMe } from './useCenterOnMe';
 
 const mapLibre = loadMapLibre();
 const provider = mapProvider;
@@ -46,87 +48,26 @@ export function MissionMap({
   controls = false,
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
-  const { themeId, theme } = useTheme();
-  const { camera, locateError, showArea, centerOnMe } = useCameraControls(area.bounds, controls);
+  const { themeId } = useTheme();
+  const { camera, showArea } = useCameraControls(area.bounds, controls);
+  const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
+  const map = useRef<MapRef>(null);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
     [themeId, area.data],
   );
 
   if (!mapLibre || !mapStyle) {
-    return (
-      <View
-        accessibilityRole="image"
-        accessibilityLabel={accessibilityLabel}
-        style={[styles.fill, styles.notice, { backgroundColor: theme.color.mapGround }]}
-      >
-        <Text style={[typography.body, { color: theme.color.inkSecondary }]}>
-          {mapLibre ? 'המפה לא מוגדרת: חסר EXPO_PUBLIC_MAPTILER_API_KEY' : 'המפה דורשת בילד פיתוח (לא Expo Go)'}
-        </Text>
-      </View>
-    );
+    return <MapUnavailable accessibilityLabel={accessibilityLabel} configured={!!mapLibre} />;
   }
 
-  const { Camera, Map, Marker } = mapLibre;
-  const icons = mapIcons(themeId);
-  // The style's symbol layers need raster images, which MapLibre Native cannot make from the shared SVG symbols.
-  // The few fixed points a searcher sees are drawn as markers from the same SVG instead.
-  const symbol = (name: MapIconName, label: string, lngLat: LngLat) => {
-    const icon = icons[iconId(themeId, name)];
-    return icon ? (
-      <Marker key={name} id={name} lngLat={lngLat}>
-        <View accessibilityRole="image" accessibilityLabel={label} style={styles.symbol}>
-          <SvgXml xml={icon.svg} width={icon.size} height={icon.size} />
-          <Text
-            numberOfLines={1}
-            style={[typography.mapLabel, styles.tag, { color: theme.color.ink, backgroundColor: theme.color.surface }]}
-          >
-            {label}
-          </Text>
-        </View>
-      </Marker>
-    ) : null;
-  };
-  const reportSymbol = (report: MapReport) => {
-    const icon = icons[iconId(themeId, report.located ? 'located' : report.hazard ? 'hazard' : 'report')];
-    if (!icon) return null;
-    const label = reportLabel(report);
-    return (
-      <Marker key={`report-${report.id}`} id={`report-${report.id}`} lngLat={report.position}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          accessibilityState={{ selected: report.id === selectedReportId }}
-          hitSlop={size.touchTarget / 2}
-          onPress={() => onPressReport?.(report.id)}
-          style={[
-            styles.report,
-            report.id === selectedReportId && {
-              borderColor: theme.color.accent,
-              borderWidth: stroke.strokeStrong,
-            },
-          ]}
-        >
-          <SvgXml xml={icon.svg} width={icon.size} height={icon.size} />
-          {report.located && report.time ? (
-            <Text
-              numberOfLines={1}
-              style={[
-                typography.mapLabel,
-                styles.tag,
-                { color: theme.color.ink, backgroundColor: theme.color.surface },
-              ]}
-            >
-              {report.time}
-            </Text>
-          ) : null}
-        </Pressable>
-      </Marker>
-    );
-  };
+  const { Camera, Map, NativeUserLocation } = mapLibre;
   return (
     <View style={styles.fill}>
       <Map
+        ref={map}
+        // On the mission map the sources open from the controls, which the bell does not cover.
+        attribution={!controls}
         style={styles.fill}
         mapStyle={mapStyle}
         accessibilityLabel={accessibilityLabel}
@@ -135,15 +76,33 @@ export function MissionMap({
         onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
       >
         <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
-        {area.data.rally ? symbol('rally', 'כינוס', area.data.rally) : null}
-        {area.data.lkp
-          ? symbol('lkp', `נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim(), area.data.lkp.position)
-          : null}
-        {area.data.reports.map(reportSymbol)}
-        {marker ? symbol('sighting', marker.label, marker.position) : null}
+        {area.data.rally ? <PointMarker name="rally" label="כינוס" lngLat={area.data.rally} /> : null}
+        {area.data.lkp ? (
+          <PointMarker
+            name="lkp"
+            label={`נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim()}
+            lngLat={area.data.lkp.position}
+          />
+        ) : null}
+        {area.data.reports.map((report) => (
+          <ReportMarker
+            key={report.id}
+            report={report}
+            selected={report.id === selectedReportId}
+            onPress={onPressReport}
+          />
+        ))}
+        {marker ? <PointMarker name="sighting" label={marker.label} lngLat={marker.position} /> : null}
+        {showsUser ? <NativeUserLocation /> : null}
       </Map>
       {controls ? (
-        <MapControls onCenterOnMe={() => void centerOnMe()} onShowArea={showArea} locateError={locateError} />
+        <MapControls
+          onCenterOnMe={() => void centerOnMe()}
+          onShowArea={showArea}
+          locating={locating}
+          locateError={locateError}
+          onAttribution={() => void map.current?.showAttribution()}
+        />
       ) : null}
     </View>
   );
@@ -151,9 +110,4 @@ export function MissionMap({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  symbol: { alignItems: 'center', gap: spacing.space1 },
-  report: { alignItems: 'center', gap: spacing.space1, borderRadius: radius.radiusSm },
-  // A marker is measured before its text is laid out: without a fixed shrink the end of a label (the time) is cut.
-  tag: { paddingHorizontal: spacing.space2, borderRadius: radius.radiusSm, overflow: 'hidden', flexShrink: 0 },
-  notice: { alignItems: 'center', justifyContent: 'center', padding: spacing.space7 },
 });

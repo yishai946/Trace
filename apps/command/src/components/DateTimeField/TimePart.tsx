@@ -1,0 +1,48 @@
+import type { Time } from '@internationalized/date';
+import { DateInput, DateSegment, TimeField } from 'react-aria-components';
+import styles from './DateTimeField.module.css';
+import { TimeListPicker } from './TimeListPicker';
+
+interface TimePartProps {
+  /** The accessible name; also shown above the field when `visibleLabel` is set. */
+  label: string;
+  visibleLabel?: boolean;
+  className?: string;
+  value: Time | null;
+  onChange: (value: Time | null) => void;
+  isInvalid?: boolean;
+  isReadOnly?: boolean;
+}
+
+/** The time of a DateTimeField: a 24-hour TimeField read left to right, with a list of hours and minutes beside it. */
+export function TimePart({ label, visibleLabel, className, value, onChange, isInvalid, isReadOnly }: TimePartProps) {
+  const field = (
+    <div className={styles.group} data-invalid={isInvalid || undefined}>
+      <TimeField
+        aria-label={label}
+        granularity="minute"
+        hourCycle={24}
+        shouldForceLeadingZeros
+        value={value}
+        onChange={onChange}
+        isInvalid={isInvalid}
+        isReadOnly={isReadOnly}
+        className={styles.timeField}
+      >
+        <DateInput className={styles.input} dir="ltr">
+          {(segment) => <DateSegment className={styles.segment} segment={segment} />}
+        </DateInput>
+      </TimeField>
+      {!isReadOnly && <TimeListPicker time={value} onChange={onChange} />}
+    </div>
+  );
+  if (!visibleLabel) return <div className={[styles.time, className].filter(Boolean).join(' ')}>{field}</div>;
+  return (
+    <div className={[styles.field, className].filter(Boolean).join(' ')}>
+      <span className={styles.label} aria-hidden="true">
+        {label}
+      </span>
+      {field}
+    </div>
+  );
+}

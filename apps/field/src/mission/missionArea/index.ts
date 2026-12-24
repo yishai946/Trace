@@ -61,6 +61,7 @@ export function toMissionArea(
         coverage: p.coverage,
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
+        mine: p.id === assignedPolygonId,
       })),
       lkp: lkp ? { id: 'lkp', position: lkp.position.coordinates, time: formatTime(lkp.observedAt) } : null,
       reports,

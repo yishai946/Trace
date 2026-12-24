@@ -5,10 +5,18 @@ import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
+import { RowActions, type PolygonRowActions } from './RowActions';
 import styles from './PolygonsPage.module.css';
 
-/** One search area in the table: its coverage, who searches it now and who is assigned. The row opens it on the map. */
-export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (polygon: MissionPolygon) => void }) {
+interface PolygonRowProps {
+  row: PolygonRosterRow;
+  onOpen: (polygon: MissionPolygon) => void;
+  /** Missing once the polygons can no longer change: the row has no actions. */
+  actions?: PolygonRowActions;
+}
+
+/** One search area in the table: its coverage, who searches it now, who is assigned and its actions. The row opens it on the map. */
+export function PolygonRow({ row, onOpen, actions }: PolygonRowProps) {
   const { polygon, status } = row;
   return (
     <tr
@@ -39,6 +47,11 @@ export function PolygonRow({ row, onOpen }: { row: PolygonRosterRow; onOpen: (po
       <td>
         <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
       </td>
+      {actions && (
+        <td>
+          <RowActions polygon={polygon} status={status} openTasks={row.openTasks} actions={actions} />
+        </td>
+      )}
     </tr>
   );
 }

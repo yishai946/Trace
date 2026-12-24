@@ -8,32 +8,34 @@ interface MissionFactsProps {
   searcherCount: number;
 }
 
-/** The mission's state, when it opened, who commands it and how many searchers are in it. */
+const searchers = (count: number) => (count === 1 ? 'מחפש אחד' : `${count} מחפשים`);
+
+/** The summary card: the mission's state, when it opened, who commands it and how many searchers are in the field. */
 export function MissionFacts({ mission, commanderName, searcherCount }: MissionFactsProps) {
   const { label, tone } = MISSION_STATUS_LABELS[mission.status];
   return (
-    <dl className={styles.facts}>
-      <div>
-        <dt>מצב</dt>
-        <dd>
-          <span className={styles.state} data-tone={tone}>
+    <section className={styles.facts} aria-label="תקציר מסע">
+      <dl className={styles.factsList}>
+        <div>
+          <dt>מצב</dt>
+          <dd className={styles.state} data-tone={tone}>
             <span className={styles.stateDot} aria-hidden="true" />
             {label}
-          </span>
-        </dd>
-      </div>
-      <div>
-        <dt>נפתח</dt>
-        <dd className={styles.num}>{formatOpened(mission.createdAt)}</dd>
-      </div>
-      <div>
-        <dt>מנהל מסע</dt>
-        <dd>{commanderName}</dd>
-      </div>
-      <div>
-        <dt>מחפשים</dt>
-        <dd className={styles.num}>{searcherCount}</dd>
-      </div>
-    </dl>
+          </dd>
+        </div>
+        <div>
+          <dt>נפתח</dt>
+          <dd className={styles.num}>{formatOpened(mission.createdAt)}</dd>
+        </div>
+        <div>
+          <dt>מנהל מסע</dt>
+          <dd>{commanderName}</dd>
+        </div>
+        <div>
+          <dt>מחפשים בשטח</dt>
+          <dd>{searchers(searcherCount)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }

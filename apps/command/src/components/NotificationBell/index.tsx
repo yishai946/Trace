@@ -13,6 +13,9 @@ interface NotificationBellProps {
 /** What the bell is called, with the unread count when there is one. */
 export const bellLabel = (unreadCount: number) => (unreadCount > 0 ? `התראות, ${unreadCount} שלא נקראו` : 'התראות');
 
+/** Moves the focus to the bell, where notifications are: after a popup or the notifications list goes away. */
+export const focusBell = () => document.querySelector<HTMLElement>('[data-notification-bell]')?.focus();
+
 /** The bell of the app bar: a tooltip, the number of unread notifications on it, and the notifications page behind it. */
 export function NotificationBell({ unreadCount, current, onPress, placement = 'bottom' }: NotificationBellProps) {
   const label = bellLabel(unreadCount);

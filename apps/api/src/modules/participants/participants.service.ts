@@ -10,6 +10,7 @@ import { lowBatteryPush } from './participants.lowBattery';
 import type { ServiceDeps } from '../serviceDeps';
 import { CLOCK_SKEW_MS } from '../tracking/tracking.service';
 import { findParticipant, ownColumns } from './participants.read';
+import { markScanRoutesStale, publishStaleRoutes } from '../scanRoutes/scanRoutes.stale';
 import { recordParticipantEvent } from './participants.timeline';
 import type { EventActor } from '../timeline/timeline.service';
 
@@ -107,9 +108,9 @@ export async function endParticipation(
   { db, realtime }: ServiceDeps,
   input: { missionId: string; participantId: string; actor: EventActor },
 ): Promise<Participant> {
-  const event = await db.transaction(async (tx) => {
+  const ended = await db.transaction(async (tx) => {
     const [participation] = await tx
-      .select({ id: participations.id, status: participations.status })
+      .select({ id: participations.id, status: participations.status, polygonId: participations.polygonId })
       .from(participations)
       .where(and(eq(participations.id, input.participantId), eq(participations.missionId, input.missionId)))
       .for('update');
@@ -123,19 +124,28 @@ export async function endParticipation(
       .update(participations)
       .set({ status: 'ended', polygonId: null, taskStatus: null })
       .where(eq(participations.id, participation.id));
-    return recordParticipantEvent(tx, {
+    // The other searchers' routes were cut with this searcher in the polygon (#688).
+    const staleRoutes = await markScanRoutesStale(tx, [participation.polygonId]);
+    const recorded = await recordParticipantEvent(tx, {
       missionId: input.missionId,
       participationId: participation.id,
       actor: input.actor,
       type: 'participant.ended',
       details: {},
     });
+    return { event: recorded, staleRoutes };
   });
+  const event = ended?.event;
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
   if (!participant) throw notFound('Searcher');
   if (event) {
     realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
     realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
+    publishStaleRoutes(realtime, {
+      missionId: input.missionId,
+      staleRoutes: ended.staleRoutes,
+      causedBy: participant.searcherId,
+    });
   }
   return participant;
 }

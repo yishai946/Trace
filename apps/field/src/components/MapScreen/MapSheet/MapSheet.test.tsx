@@ -53,3 +53,26 @@ describe('MapSheet when the mission ended', () => {
     expect(screen.queryByRole('button', { name: 'סיימתי פעילות…' })).not.toBeInTheDocument();
   });
 });
+
+describe('MapSheet when collapsed', () => {
+  const collapse = (taskStatus: 'searching' | null) => {
+    const task = { ...participation, taskStatus };
+    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation: task });
+    render(<MapSheet assigned={task} polygons={[]} hasMission missionPaused={false} missionEnded={false} />, {
+      wrapper: TestProviders,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
+  };
+
+  it('keeps the task state and "התחל חיפוש" before the search starts', () => {
+    collapse(null);
+    expect(screen.getByRole('heading', { name: /שיבוץ לפוליגון/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeInTheDocument();
+  });
+
+  it('keeps the task state while searching, with no start button', () => {
+    collapse('searching');
+    expect(screen.getByRole('heading', { name: /בחיפוש/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'התחל חיפוש' })).toBeNull();
+  });
+});

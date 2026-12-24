@@ -90,7 +90,9 @@ function audienceOf(event: MissionEvent, searcherIds: readonly string[] = [], co
   }
   if (event.type === 'message.received') return [searcherRoom(event.missionId, event.searcherId)];
   // Each searcher gets only their own scan route (#605, decision 32).
-  if (event.type === 'scan-route.assigned') return [searcherRoom(event.missionId, event.searcherId)];
+  if (event.type === 'scan-route.assigned' || event.type === 'scan-route.stale') {
+    return [searcherRoom(event.missionId, event.searcherId)];
+  }
   return [membersRoom(event.missionId)];
 }
 

@@ -13,14 +13,14 @@ interface DetailsSideProps {
   changes: RecentChangesProps;
 }
 
-/** The column beside the details: the mission control, the rally point, the join code and the recent changes (wireframe Cd05). */
+/** The side panel: the mission control, the rally point, a compact join code and the recent changes, in view without scrolling. */
 export function DetailsSide({ mission, control, rally, changes }: DetailsSideProps) {
   return (
-    <div className={styles.side}>
+    <aside className={styles.side} aria-label="לוח צד">
       {control}
       {rally}
-      <JoinCodePanel mission={mission} />
+      <JoinCodePanel mission={mission} compact />
       <RecentChanges {...changes} />
-    </div>
+    </aside>
   );
 }

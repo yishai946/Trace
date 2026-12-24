@@ -1,5 +1,7 @@
 import {
   ApiError,
+  MissionParams,
+  OwnScanRoute,
   PolygonScanRoutes,
   ProposeScanRoutesBody,
   SaveScanRoutesBody,
@@ -7,11 +9,11 @@ import {
   ScanRoutesProposal,
 } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { missionAccess } from '../../auth/auth.access';
-import { actorOf } from '../../auth/auth.plugin';
+import { missionAccess, searchersOnly } from '../../auth/auth.access';
+import { actorOf, searcherOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
 import { proposeScanRoutes } from './scanRoutes.propose';
-import { readScanRoutes } from './scanRoutes.read';
+import { readOwnScanRoute, readScanRoutes } from './scanRoutes.read';
 import { saveScanRoutes } from './scanRoutes.save';
 
 const PATH = '/missions/:missionId/polygons/:polygonId/scan-routes';
@@ -72,5 +74,24 @@ export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, d
       preHandler: missionAccess(db, 'commander'),
     },
     (request) => saveScanRoutes(deps, { ...request.params, body: request.body, actor: actorOf(request) }),
+  );
+
+  app.get(
+    '/missions/:missionId/participation/scan-route',
+    {
+      schema: {
+        tags: ['scan-routes'],
+        summary: "The signed-in searcher's own scan route",
+        description:
+          'The route the commander approved for the searcher in the polygon they are assigned to now, or null. ' +
+          'Field reads it after joining and after reconnecting; `scan-route.assigned` brings a new one. A searcher ' +
+          "never sees the others' routes (decision 32). Also after the mission ended.",
+        params: MissionParams,
+        response: { 200: OwnScanRoute, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
+      },
+      preHandler: [searchersOnly, missionAccess(db, 'member')],
+    },
+    (request) =>
+      readOwnScanRoute(db, { missionId: request.params.missionId, searcherId: searcherOf(request).searcherId }),
   );
 };
