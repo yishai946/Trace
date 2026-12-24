@@ -16,6 +16,7 @@ import { reportBattery } from './batteryReport';
 import { noteGps } from './gpsStatus';
 import { reportPhotoSender, reportSender } from '../reports/senders';
 import { profileSender } from '../profile/sender';
+import { noteRouteDeviation } from './routeDeviation';
 import { noteLocalPresence } from './polygonPresence';
 import { LOCATION_TASK, recordFixes, trackPointSender } from './locationTask';
 import type { Fix } from './trackPoints';
@@ -51,6 +52,8 @@ export async function receiveFixes({ data, error }: { data?: { locations: Fix[] 
   await recordFixes(data.locations).catch(() => undefined);
   // Judged on the phone from the saved polygon, so the warning does not wait for a connection (UC-S04).
   await noteLocalPresence(data.locations).catch(() => undefined);
+  // The gentle reminder to keep to the scan route, judged on the phone too (#606).
+  await noteRouteDeviation(data.locations).catch(() => undefined);
   await syncOutbox();
 }
 

@@ -1,7 +1,7 @@
 import { STOP_REASON_LABELS } from '@trace/domain';
 import { useOwnPosition } from '../../location/useOwnPosition';
 import { toMissionArea } from '../../mission/missionArea';
-import { toMapScanRoutes, useOwnScanRoute } from '../../mission/ownScanRoute';
+import { useScanRouteOnMap } from '../../mission/ownScanRoute/useScanRouteOnMap';
 import { useMission, useMissionPolygons } from '../../mission/queries';
 import { filterItems, toMapReports, toReportItems } from '../../reports/reportItems';
 import { useMissionReports } from '../../reports/useMissionReports';
@@ -16,8 +16,8 @@ export function useMapArea() {
   const mission = useMission();
   const polygons = useMissionPolygons();
   const reports = useMissionReports();
-  const scanRoute = useOwnScanRoute();
   const assigned = participation?.status === 'assigned' ? participation : null;
+  const scanRoute = useScanRouteOnMap(assigned);
   // Only the own polygon's name moves off the searcher's dot, so nothing is watched without one.
   const ownPosition = useOwnPosition(!!assigned, assigned?.taskStatus);
   // The reports of my polygon and my own, the same ones as on the reports screen (UC-F11, decision 80).
@@ -32,8 +32,8 @@ export function useMapArea() {
     reports: toMapReports(filterItems(reportItems, 'polygon', assigned?.polygonId ?? null)),
     ownPosition,
   });
-  // The searcher's own scan route (#688), drawn over their polygon.
-  const area = { ...missionArea, data: { ...missionArea.data, scanRoutes: toMapScanRoutes(scanRoute.data, assigned) } };
+  // The searcher's own scan route (#688), with the part walked apart (#606).
+  const area = { ...missionArea, data: { ...missionArea.data, scanRoutes: scanRoute.lines } };
   // The stop reason the searcher is told when the commander ended the mission as stopped (UC-C17).
   const stopped = mission.data?.status === 'ended_stopped' ? mission.data.stopped : null;
   return {

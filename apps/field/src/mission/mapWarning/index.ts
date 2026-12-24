@@ -16,11 +16,24 @@ function endOfMission(located: boolean, stopped: string | null): string | null {
   return stopped ? `החיפוש הופסק: ${isolate(stopped)}. ${finish}` : null;
 }
 
+/** The gentle reminder of #606: a suggestion, since the searcher in the field knows the ground better. */
+export const OFF_ROUTE = 'התרחקתם מהמסלול שלכם. כדאי לחזור אליו אם השטח מאפשר.';
+
+type Warning = { text: string; action: null; dismissible?: boolean };
+
+/** The last of the warnings, none of them urgent: the route reminder, no connection, then saved information. */
+function quietWarning(input: { offRoute: boolean; offline: boolean; notUpToDate: boolean }): Warning | null {
+  if (input.offRoute) return { text: OFF_ROUTE, action: null, dismissible: true };
+  if (input.offline) return { text: OFFLINE, action: null };
+  return input.notUpToDate ? { text: NOT_UP_TO_DATE, action: null } : null;
+}
+
 /**
  * The warning on the map when nothing more urgent shows: leaving the polygon comes first, a safety matter that stays
  * while it lasts and clears on return (UC-S04); then the end of the mission as located (UC-C16), which the
  * searcher must not miss; then the mission stopped by the commander (UC-C17), then the mission paused by the commander (UC-C15); then a "הנעדר אותר" report that waits
- * on the phone (the commander has not heard the person was found, UC-F09), then a lost GPS (decision 42), then a low battery (decision 45), then no connection (UC-F04), then saved
+ * on the phone (the commander has not heard the person was found, UC-F09), then a lost GPS (decision 42), then a low battery (decision 45), then the reminder to keep to the scan route (#606), which the searcher can dismiss,
+ * then no connection (UC-F04), then saved
  * mission information shown without a connection (UC-F04).
  */
 export function mapWarning({
@@ -33,6 +46,7 @@ export function mapWarning({
   missionLocated = false,
   missionStopped = null,
   missionPaused = false,
+  offRoute = false,
 }: {
   gpsLost: boolean;
   locatedWaiting: boolean;
@@ -48,7 +62,9 @@ export function mapWarning({
   missionStopped?: string | null;
   /** The commander paused the mission: stop searching and return to the Rally Point (UC-C15). */
   missionPaused?: boolean;
-}): { text: string; action: null } | null {
+  /** The searcher walked away from their scan route and has not dismissed the reminder (#606). */
+  offRoute?: boolean;
+}): Warning | null {
   if (outsidePolygon) {
     return { text: 'יצאתם מגבול הפוליגון שלכם. יש לחזור לתוך האזור או לפנות למנהל.', action: null };
   }
@@ -66,11 +82,5 @@ export function mapWarning({
   if (isLowBattery(batteryLevel)) {
     return { text: 'הסוללה נמוכה: יש לחבר מטען או לחזור לנקודת הכינוס.', action: null };
   }
-  if (offline) {
-    return { text: OFFLINE, action: null };
-  }
-  if (notUpToDate) {
-    return { text: NOT_UP_TO_DATE, action: null };
-  }
-  return null;
+  return quietWarning({ offRoute, offline, notUpToDate });
 }
