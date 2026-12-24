@@ -351,11 +351,11 @@ describe('PhoneMissionScreen', () => {
 
   it('PM9: the SOS item shows the SOS screen in place of the map, with the active count, and has no alert', () => {
     renderScreen({ sos: [sosActive] });
-    fireEvent.click(screen.getByRole('link', { name: 'SOS, 1 פעילות' }));
+    fireEvent.click(screen.getByRole('link', { name: 'SOS, אחת פעילה' }));
     expect(screen.getByText('מסך ה-SOS')).toBeInTheDocument();
     expect(screen.queryByText('המפה')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'התראת SOS' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SOS, 1 פעילות' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'SOS, אחת פעילה' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
     expect(screen.getByText('המפה')).toBeInTheDocument();
   });

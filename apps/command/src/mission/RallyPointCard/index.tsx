@@ -93,7 +93,7 @@ export function RallyPointCard({
             <h3 className={styles.label}>שינוי כינוס</h3>
             <PlacePicker
               provider={provider}
-              pointName="נקודת כינוס"
+              pointName="נקודת הכינוס"
               point={point}
               mode={mode}
               onModeChange={onModeChange}

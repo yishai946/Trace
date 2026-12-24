@@ -171,10 +171,10 @@ describe('NewMissionPage', () => {
     expect(lkpSection().getByText('חובה, לא הוגדר')).toBeInTheDocument();
     expect(lkpSection().getByRole('tab', { name: 'מפה' })).toHaveAttribute('aria-selected', 'true');
 
-    fireEvent.click(lkpSection().getByRole('button', { name: 'הציבו על המפה את נקודת נראה לאחרונה' }));
+    fireEvent.click(lkpSection().getByRole('button', { name: 'הציבו על המפה את נקודת הנראה לאחרונה' }));
     fireEvent.click(screen.getByRole('button', { name: 'לחיצה על המפה' }));
     expect(lkpSection().getByText('הוגדר')).toBeInTheDocument();
-    expect(rallySection().getByRole('button', { name: 'הציבו על המפה את נקודת כינוס' })).toBeInTheDocument();
+    expect(rallySection().getByRole('button', { name: 'הציבו על המפה את נקודת הכינוס' })).toBeInTheDocument();
   });
 
   it('creates the mission and hands it over to be opened', async () => {

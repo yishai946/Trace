@@ -25,7 +25,7 @@ describe('ThemeToggle', () => {
     renderToggle();
     fireEvent.click(screen.getByRole('button'));
     expect(document.documentElement.dataset.theme).toBe('night');
-    expect(screen.getByRole('button', { name: 'ערכת צבעים: לילה. מעבר ללפי המכשיר' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ערכת צבעים: לילה. מעבר להתאמה למכשיר' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button'));
     expect(localStorage.getItem('trace.theme')).toBe('system');
     expect(screen.getByRole('button', { name: 'ערכת צבעים: לפי המכשיר. מעבר ליום' })).toBeInTheDocument();
