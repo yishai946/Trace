@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mission, participants } from '../../mission/fixtures';
+import { mission, participants, sosActive } from '../../mission/fixtures';
 import { missionKeys } from '../../mission/missionQueries';
 import { useEndLocated } from './useEndLocated';
 
@@ -13,7 +13,7 @@ const located = {
   note: '',
 };
 
-function setup(inField: boolean, cached = true) {
+function setup(inField: boolean, cached = true, sos: unknown[] = []) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const list = participants.map((p, i) => ({
     ...p,
@@ -24,6 +24,7 @@ function setup(inField: boolean, cached = true) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
+      if (String(url).endsWith('/sos')) return json(sos);
       urls.push(String(url));
       if (String(url).endsWith('/participants')) return json(list);
       if (String(url).includes('/end')) {
@@ -61,6 +62,14 @@ describe('useEndLocated: searchers in the field (decision 102)', () => {
     expect(urls.findIndex((u) => u.includes('/end-located'))).toBeGreaterThan(
       urls.findIndex((u) => u.includes(`/participants/${participants[0]?.id}/end`)),
     );
+  });
+
+  it('ends nobody while an SOS is active: the server would refuse the end (#800)', async () => {
+    const { result, urls } = setup(true, true, [sosActive]);
+    act(() => result.current.end(located));
+    await waitFor(() => expect(result.current.error).toContain('SOS פעיל'));
+    expect(urls).toEqual([]);
+    expect(result.current.sosActive).toEqual([sosActive.sender.name]);
   });
 
   it('ends the mission at once when nobody is in the field', async () => {

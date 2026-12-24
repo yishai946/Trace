@@ -424,3 +424,21 @@ describe('MissionControlPanel: inside the mission details (no map)', () => {
     expect(screen.queryByRole('group', { name: 'סיום המסע' })).not.toBeInTheDocument();
   });
 });
+
+describe('MissionControlPanel: an SOS is still active (#800)', () => {
+  it.each([
+    ['over the map', {}],
+    ['in the mission details', { onClose: undefined }],
+  ])('greys both ways to end %s and says why on a press', async (_where, props) => {
+    const { onEnd, onStop } = setup({ ...props, sosActive: ['דנה'] });
+    expect(screen.queryByRole('radio', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
+    for (const name of ['הנעדר אותר…', 'הפסק חיפוש…']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('כל עוד יש SOS פעיל: דנה');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
+  });
+});
