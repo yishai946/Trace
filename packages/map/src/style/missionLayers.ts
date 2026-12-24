@@ -3,6 +3,7 @@ import type { ExpressionSpecification, LayerSpecification } from '@maplibre/mapl
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
 import { lkpLayer } from './lkpLayer';
+import { scanRouteLayers } from './scanRouteLayers';
 import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
 
@@ -251,6 +252,7 @@ export function missionLayers(
   const c = themes[themeId].color;
   return [
     ...areaLayers(c, boldFont, regularFont),
+    ...scanRouteLayers(c, boldFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),
     ...sosLayers(c, boldFont),

@@ -8,6 +8,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent, type EventActor } from '../timeline/timeline.service';
 import { findParticipant } from './participants.read';
 import { recordParticipantEvent } from './participants.timeline';
+import { markScanRoutesStale } from '../scanRoutes/scanRoutes.stale';
 
 /**
  * Assigns a searcher to a polygon, or moves them to another one (UC-C09). Only the commander assigns (decision 7).
@@ -72,6 +73,8 @@ export async function assignParticipant(
       .update(participations)
       .set({ status: 'assigned', polygonId: polygon.id, taskStatus: 'ready' })
       .where(eq(participations.id, participation.id));
+    // The scan routes of both polygons were cut for the searchers they had (#605).
+    await markScanRoutesStale(tx, [participation.polygonId, polygon.id]);
     const actor: EventActor = { role: 'commander', userId: input.commanderId };
     const events = [
       await recordParticipantEvent(tx, {

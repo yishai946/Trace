@@ -1,5 +1,5 @@
 import { opacity, size, spacing, stroke, typography } from '@trace/design';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { ltr } from '../../i18n/rtl';
 import { SOS_HOLD_MS, useHoldToActivate } from '../../sos/useHoldToActivate';
@@ -8,12 +8,19 @@ import { useTheme } from '../../theme';
 const HOLD_SECONDS = SOS_HOLD_MS / 1_000;
 const ACTIVATE = 'activate';
 
+export interface SosHoldButtonProps {
+  sending: boolean;
+  onActivate: () => void;
+  /** True from the press until the finger lifts, even after it slid off. The button must stay mounted: see `SosScreen`. */
+  onHeldChange?: (held: boolean) => void;
+}
+
 /**
  * The round SOS button (Fm12 `.tcx-sosbtn` in its ring). Only holding it for 3 seconds sends the SOS: a tap or an
  * early release does nothing, so a pocket touch cannot raise a false alarm (UC-F13). A screen reader user cannot hold,
  * so the button offers the custom action "הפעל SOS", which they must choose on purpose; a plain double tap does not send.
  */
-export function SosHoldButton({ sending, onActivate }: { sending: boolean; onActivate: () => void }) {
+export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButtonProps) {
   const { color } = useTheme().theme;
   const { secondsLeft, progress, start, cancel } = useHoldToActivate({ onComplete: onActivate, disabled: sending });
   const ring = size.sosRing;
@@ -22,6 +29,7 @@ export function SosHoldButton({ sending, onActivate }: { sending: boolean; onAct
     : secondsLeft === null
       ? `החזק ${ltr(HOLD_SECONDS)} שניות`
       : `המשך להחזיק, ${ltr(secondsLeft)}`;
+  const release = () => onHeldChange?.(false);
   const center = ring / 2;
   const radius = (ring - stroke.strokeRing) / 2;
   const length = 2 * Math.PI * radius;
@@ -61,8 +69,17 @@ export function SosHoldButton({ sending, onActivate }: { sending: boolean; onAct
         }}
         accessibilityState={{ busy: sending, disabled: sending }}
         disabled={sending}
-        onPressIn={start}
-        onPressOut={cancel}
+        onPressIn={() => {
+          onHeldChange?.(true);
+          start();
+        }}
+        onPressOut={() => {
+          cancel();
+          // A mouse has no touch events. A finger may still be down here (it slid off), so phones wait for the lift.
+          if (Platform.OS === 'web') release();
+        }}
+        onTouchEnd={release}
+        onTouchCancel={release}
         // Web only (react-native-web): dragging the mouse off the button cancels the hold. On a phone the press ends
         // by itself once the finger leaves the button's retention area.
         onHoverOut={cancel}

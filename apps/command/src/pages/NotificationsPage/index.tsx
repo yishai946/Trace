@@ -1,29 +1,42 @@
 import type { Connection } from '../../components/ConnectionStatus';
 import { Button } from '../../components/Button';
+import { CloseIcon } from '../../components/icons';
 import { ListState } from '../../components/ListState';
 import type { NotificationItem } from '../../notifications/useNotificationCenter';
 import { PhoneScreenBar } from '../../mission/PhoneScreenBar';
 import { NotificationRow } from './NotificationRow';
 import styles from './NotificationsPage.module.css';
+import { useLeaveList } from './useLeaveList';
 
 export interface NotificationsPageProps {
   /** Newest first. */
   notifications: NotificationItem[];
   onOpen: (notification: NotificationItem) => void;
   onMarkAllRead: () => void;
+  /** The close button, Escape or a click beside the list. */
+  onClose: () => void;
   /** The phone layout (a bar with the title and the connection, no panel frame). */
   phone?: { connection: Connection };
 }
 
-/** The commander's notifications of the open mission, newest first, each leading to what it is about; one button marks them all read. */
-export function NotificationsPage({ notifications, onOpen, onMarkAllRead, phone }: NotificationsPageProps) {
+/** The commander's notifications of the open mission, newest first, each leading to what it is about; one button marks them all read, another closes the list. */
+export function NotificationsPage({ notifications, onOpen, onMarkAllRead, onClose, phone }: NotificationsPageProps) {
+  const list = useLeaveList(onClose);
   const unread = notifications.filter((n) => !n.read).length;
+  const close = (
+    <Button variant="icon" aria-label="סגור" onPress={onClose}>
+      <CloseIcon />
+    </Button>
+  );
   return (
-    <section className={styles.page} data-phone={phone ? true : undefined} aria-label="התראות">
+    <section ref={list} className={styles.page} data-phone={phone ? true : undefined} aria-label="התראות">
       {phone ? (
-        <PhoneScreenBar title="התראות" connection={phone.connection} />
+        <PhoneScreenBar title="התראות" connection={phone.connection} action={close} />
       ) : (
-        <h1 className={styles.title}>התראות</h1>
+        <header className={styles.header}>
+          <h1 className={styles.title}>התראות</h1>
+          {close}
+        </header>
       )}
       <div className={styles.toolbar}>
         <span className={styles.meta} role="status">

@@ -92,7 +92,7 @@ export function isProfileLink(value: string): boolean {
 }
 
 /**
- * How much walking a searcher takes in an automatic split of a polygon into routes (#604, UC-C27), relative to others:
+ * How much walking a searcher takes in an automatic split of a polygon into routes (#604, #605), relative to others:
  * a fit searcher gets a longer or steeper route. TBD in the spec; 1 when the searcher did not say.
  */
 export const ROUTE_WEIGHT_BY_FITNESS: Record<FitnessLevel, number> = { low: 0.8, medium: 1, high: 1.25 };

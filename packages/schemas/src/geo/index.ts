@@ -25,6 +25,12 @@ export const MultiPolygonGeometry = z
   .object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(LinearRing).min(1)).min(1) })
   .meta({ id: 'MultiPolygonGeometry' });
 
+/** A route in runs: a line breaks where the route jumps, such as over a bay of the polygon. */
+export const MultiLineStringGeometry = z
+  .object({ type: z.literal('MultiLineString'), coordinates: z.array(z.array(LngLat).min(2)).min(1) })
+  .meta({ id: 'MultiLineStringGeometry' });
+
+export type MultiLineStringGeometry = z.infer<typeof MultiLineStringGeometry>;
 export type MultiPolygonGeometry = z.infer<typeof MultiPolygonGeometry>;
 export type LngLat = z.infer<typeof LngLat>;
 export type PointGeometry = z.infer<typeof PointGeometry>;

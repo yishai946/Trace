@@ -2,46 +2,10 @@
   position: relative;
   height: 100%;
 
-  /* From the map's bottom edge up past the layers picker and the compass, jump and zoom column (7 rows when the tools are open, padding, border). */
-  --map-controls-h: calc(var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 7 + var(--space-2) * 2 + 2px);
-}
-
-.appbar {
-  position: absolute;
-  top: var(--space-6);
-  inset-inline-start: var(--space-6);
-  /* As wide as its content: an empty stretch in the middle would only hide the map. */
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  max-width: calc(100% - var(--space-6) * 2);
-  height: var(--header-h);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
-  /* Above the details screen, which covers the map and its controls. */
-  z-index: 4;
-}
-
-.barStart,
-.barEnd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  min-width: 0;
-}
-
-.barStart > *,
-.barEnd > * {
-  flex-shrink: 0;
-}
-
-.brand {
-  padding-inline: var(--space-3);
-  font: var(--text-title);
-  font-weight: 700;
+  /* From the map's bottom edge up past the layers picker and the navigation column with its tools open (6 rows, the tab, padding, border). */
+  --map-controls-h: calc(
+    var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--badge-h) + var(--space-2) * 2 + 2px
+  );
 }
 
 .setup {
@@ -51,20 +15,6 @@
   place-items: center;
   padding: var(--space-7);
   color: var(--ink-secondary);
-}
-
-/* Between the brand and the mission selector (Trace Console .tc-appbar__sep). */
-.sep {
-  width: 1px;
-  height: 24px;
-  background-color: var(--border-strong);
-}
-
-/* The selector shrinks with the window; its name is cut with an ellipsis. */
-.barStart > .mission {
-  display: flex;
-  flex-shrink: 1;
-  min-width: 0;
 }
 
 .inspector {

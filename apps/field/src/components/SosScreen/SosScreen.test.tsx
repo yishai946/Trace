@@ -86,6 +86,26 @@ describe('SosScreen activation', () => {
     expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
   });
 
+  // Android drops the release of a view removed under the finger, and the next tap anywhere is then lost (#644).
+  it('keeps the held button mounted, out of sight, until the finger lifts', async () => {
+    view();
+    const held = sosButton();
+    hold(SOS_HOLD_MS);
+    expect(await screen.findByLabelText('SOS פעיל')).toBeInTheDocument();
+    expect(held).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /הפעל SOS/ })).toBeNull();
+
+    fireEvent.mouseUp(held);
+    await waitFor(() => expect(held).not.toBeInTheDocument());
+  });
+
+  it('has no hold button when the SOS was active before the screen opened', async () => {
+    existing = [makeSos()];
+    view();
+    await screen.findByLabelText('SOS פעיל');
+    expect(screen.queryByRole('button', { name: /הפעל SOS/, hidden: true })).toBeNull();
+  });
+
   it('sends nothing when the button is released early or only tapped', () => {
     view();
     hold(SOS_HOLD_MS - 500);
