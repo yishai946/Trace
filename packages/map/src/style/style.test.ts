@@ -302,7 +302,12 @@ describe('scan route layers (#606)', () => {
   };
 
   it('draws the walked part on its own layer, muted, and keeps it off the route, draft and label layers', () => {
-    expect(filterOf('mission-scan-route-walked')).toEqual(['get', 'walked']);
+    expect(filterOf('mission-scan-route-walked')).toEqual(['all', ['get', 'walked'], ['!', ['get', 'draft']]]);
+    expect(filterOf('mission-scan-route-walked-draft')).toEqual(['all', ['get', 'walked'], ['get', 'draft']]);
+    const walkedDraft = layers.find((l) => l.id === 'mission-scan-route-walked-draft');
+    expect(walkedDraft && 'paint' in walkedDraft ? walkedDraft.paint : null).toMatchObject({
+      'line-dasharray': [2, 1.5],
+    });
     for (const id of ['mission-scan-route', 'mission-scan-route-draft']) {
       expect(filterOf(id)).toEqual(expect.arrayContaining([['!', ['get', 'walked']]]));
     }

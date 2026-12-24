@@ -32,9 +32,18 @@ export function scanRouteLayers(c: ThemeColors, boldFont: string[]): LayerSpecif
       id: 'mission-scan-route-walked',
       type: 'line',
       source: SOURCE.scanRoutes,
-      filter: walked,
+      filter: ['all', walked, ['!', ['get', 'draft']]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': c.inkMuted, 'line-width': 2 },
+    },
+    {
+      // A walked part of a route that is no longer current stays dashed, like the rest of it.
+      id: 'mission-scan-route-walked-draft',
+      type: 'line',
+      source: SOURCE.scanRoutes,
+      filter: ['all', walked, ['get', 'draft']],
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': c.inkMuted, 'line-width': 2, 'line-dasharray': [2, 1.5] },
     },
     {
       id: 'mission-scan-route-draft',

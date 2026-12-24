@@ -47,8 +47,11 @@ export function thin<T>(points: readonly T[], max: number): T[] {
   return points.filter((_, i) => picked.has(i));
 }
 
-/** The fixes of the last hours, oldest first, without those too coarse to place a step (decision 103's limit). */
-async function rowsOf(missionId: string): Promise<RouteRow[]> {
+/**
+ * The fixes of the last hours, oldest first, without those too coarse to place a step: decision 103's limit, or a
+ * stricter one.
+ */
+async function rowsOf(missionId: string, maxAccuracy = TRACK_MAX_ACCURACY_METERS): Promise<RouteRow[]> {
   const db = await database();
   return db.getAllAsync<RouteRow>(
     `SELECT recorded_at, lng, lat FROM route_points
@@ -56,7 +59,7 @@ async function rowsOf(missionId: string): Promise<RouteRow[]> {
      ORDER BY recorded_at`,
     missionId,
     Date.now() - ROUTE_KEEP_MILLISECONDS,
-    TRACK_MAX_ACCURACY_METERS,
+    maxAccuracy,
   );
 }
 
@@ -71,7 +74,13 @@ export async function routeForSos(missionId: string): Promise<SosTrackPoint[]> {
   }));
 }
 
+/**
+ * The coarsest fix that counts toward progress along a route, meters (#606): a fix as uncertain as the spacing between
+ * two stripes could mark the next stripe as walked.
+ */
+export const WALKED_MAX_ACCURACY_METERS = 10;
+
 /** Where the searcher walked while searching in the last hours, oldest first: their progress along a route (#606). */
 export async function walkedPoints(missionId: string): Promise<LngLat[]> {
-  return (await rowsOf(missionId)).map((row) => [row.lng, row.lat]);
+  return (await rowsOf(missionId, WALKED_MAX_ACCURACY_METERS)).map((row) => [row.lng, row.lat]);
 }
