@@ -1,9 +1,6 @@
 import { radius, spacing } from '@trace/design';
-import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { ComponentProps } from 'react';
-import { openScreen } from '../../../navigation/navigate';
-import { routes } from '../../../navigation/routes';
 import { useSearchFinish } from '../../../mission/useSearchFinish';
 import { useSearchPause } from '../../../mission/useSearchPause';
 import { useStartSearch } from '../../../mission/useStartSearch';
@@ -12,13 +9,12 @@ import { useTheme } from '../../../theme';
 import { pendingTokens } from '../../../theme/pending';
 import { AssignedTask } from '../../AssignedTask';
 import { StartSearchControls } from '../../AssignedTask/StartSearchControls';
-import { Button } from '../../Button';
 import { FinishActivity } from '../../FinishActivity';
 import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
-import { SheetToggle } from '../SheetToggle';
 import { CollapsedTask } from './CollapsedTask';
 import { SheetActions } from './SheetActions';
+import { SheetHeader } from './SheetHeader';
 import { useSheetCollapse } from './useSheetCollapse';
 import { useStartPinned } from './useStartPinned';
 
@@ -51,7 +47,6 @@ function bodyStyle(side: boolean, collapsed: boolean, height: number) {
 
 /** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and the searcher's actions. */
 export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded, side = false }: MapSheetProps) {
-  const router = useRouter();
   const { theme } = useTheme();
   const { color } = theme;
   const missionId = useSession((s) => s.missionId);
@@ -76,7 +71,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <SheetToggle hidden={side} collapsed={collapsed} onToggle={toggle} />
+      <SheetHeader collapsed={collapsed} onToggle={toggle} side={side} hasMission={hasMission} />
       {collapsed && assigned ? (
         <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}
@@ -107,10 +102,6 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         ) : null}
         <PendingReports missionId={missionId} />
         {missionEnded ? <FinishActivity /> : null}
-        {/* The missing person's details stay one tap away for the whole mission (UC-F04, decision 33). */}
-        {hasMission && !collapsed ? (
-          <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
-        ) : null}
       </ScrollView>
       {startPinned ? (
         <StartSearchControls

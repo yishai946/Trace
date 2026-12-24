@@ -103,3 +103,14 @@ describe('MapSheet beside the map', () => {
     expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
   });
 });
+
+describe("the missing person's details", () => {
+  it('stay in reach outside the scrolling body, also when the sheet is shrunk', () => {
+    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
+    show(false);
+    const details = () => screen.getByRole('button', { name: 'פרטי נעדר מלאים' });
+    expect(screen.getByTestId('map-sheet-body')).not.toContainElement(details());
+    fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
+    expect(details()).toBeInTheDocument();
+  });
+});
