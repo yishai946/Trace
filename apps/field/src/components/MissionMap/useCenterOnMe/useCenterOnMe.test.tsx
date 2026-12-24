@@ -6,7 +6,8 @@ import {
   requestForegroundPermissionsAsync,
 } from 'expo-location';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOCATION_CHECK_MS, useCenterOnMe } from '.';
+import { LOCATION_CHECK_MS } from '../../../location/useWhenLocationReturns';
+import { useCenterOnMe } from '.';
 
 vi.mock('../../../location/useCurrentFix', () => ({ FIX_TIMEOUT_MS: 50 }));
 const gps = vi.hoisted(() => vi.fn());

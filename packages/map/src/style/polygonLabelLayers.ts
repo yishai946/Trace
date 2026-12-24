@@ -11,13 +11,14 @@ const SHIFT_OFFSET = 3.5;
 
 const SIDES: { suffix: string; shift: string; offset: number; anchors: Anchors }[] = [
   { suffix: '', shift: 'none', offset: OFFSET, anchors: ['center', 'bottom', 'top', 'left', 'right'] },
-  { suffix: '-down', shift: 'down', offset: SHIFT_OFFSET, anchors: ['top', 'left', 'right', 'bottom'] },
-  { suffix: '-up', shift: 'up', offset: SHIFT_OFFSET, anchors: ['bottom', 'left', 'right', 'top'] },
+  { suffix: '-down', shift: 'down', offset: SHIFT_OFFSET, anchors: ['top', 'bottom', 'left', 'right'] },
+  { suffix: '-up', shift: 'up', offset: SHIFT_OFFSET, anchors: ['bottom', 'top', 'left', 'right'] },
 ];
 
 /**
  * Each polygon's area, name and coverage, in its middle. A polygon has one label, so where a symbol or another name
- * holds its place it moves to a free side instead of disappearing (#738, #766). One layer per `labelShift` side.
+ * holds its place it moves to a free side instead of disappearing (#738, #766). A shifted name tries the other side of
+ * the middle before the left and right, where it would leave the polygon (#780). One layer per `labelShift` side.
  */
 export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   return SIDES.map(({ suffix, shift, offset, anchors }) => ({
