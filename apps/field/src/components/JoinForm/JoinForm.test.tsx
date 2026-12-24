@@ -1,5 +1,5 @@
 import { themes } from '@trace/design';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JoinForm, toJoinCode, toTypedCode } from '.';
 import { usePreferences } from '../../state/preferences';
@@ -142,6 +142,22 @@ describe('JoinForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'scan' }));
     expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
     expect(await screen.findByText('מסע 0412')).toBeInTheDocument();
+  });
+
+  it('fills the code of a join link opened while the screen is already open', () => {
+    stubApi();
+    renderForm();
+    act(() => useSession.getState().setPendingJoinCode('K7-4Q2'));
+    expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
+  });
+
+  it('fills the code again when the same link is opened after the field was edited', () => {
+    stubApi();
+    renderForm();
+    act(() => useSession.getState().setPendingJoinCode('K7-4Q2'));
+    typeCode('AB');
+    act(() => useSession.getState().setPendingJoinCode('K7-4Q2'));
+    expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
   });
 
   it('ignores a QR that is not a join link', () => {
