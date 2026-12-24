@@ -53,7 +53,7 @@ const FIELD_LABELS: [keyof FormErrors, string][] = [
 /** One line, shown beside the create button, naming the fields to fix; null when there is nothing to fix. */
 export function errorsSummary(errors: FormErrors): string | null {
   const labels = FIELD_LABELS.filter(([key]) => errors[key]).map(([, label]) => label);
-  return labels.length > 0 ? `יש להשלים: ${labels.join(', ')}.` : null;
+  return labels.length > 0 ? `יש להשלים או לתקן: ${labels.join(', ')}.` : null;
 }
 
 /** The mission's name: the one typed in the title, or else the missing person's name. */
