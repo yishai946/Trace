@@ -1,7 +1,14 @@
 import { isActiveInPolygon, routeWeightOf } from '@trace/domain';
 import { boundsOf, fromItm, isInsidePolygon, scanRoutes, toItm, type LngLat, type TerrainSample } from '@trace/geo';
-import type { Participant, PolygonGeometry, ScanRoutesProposal } from '@trace/schemas';
+import {
+  SCAN_SPACING_MIN_METERS,
+  type Participant,
+  type PolygonGeometry,
+  type ScanRoutesProposal,
+} from '@trace/schemas';
+import { sql } from 'drizzle-orm';
 import type { Db } from '../../db';
+import { SRID } from '../../db/geometry';
 import { AppError, notFound } from '../../errors';
 import { listParticipants, type ParticipantReadDeps } from '../participants/participants.read';
 import { listPolygons, lockActiveMission } from '../polygons/polygons.service';
@@ -37,6 +44,29 @@ async function terrainOf(db: Db, polygon: PolygonGeometry): Promise<TerrainSampl
     slopeDeg: terrain[i]?.slopeDeg ?? null,
     landCover: terrain[i]?.landCover ?? null,
   }));
+}
+
+/** How near a trail or a road the polygon edge must pass for a searcher to walk in from there, meters (#670). */
+const ACCESS_METERS = 50;
+/** How finely the polygon edge is checked for a trail or a road, meters. */
+const ACCESS_STEP_METERS = 25;
+
+/**
+ * Points of the polygon edge within reach of a trail or a road from OpenStreetMap (#670): every route then starts and
+ * ends there. None where the terrain layers have no trail or road near the polygon.
+ */
+async function accessPointsOf(db: Db, polygon: PolygonGeometry): Promise<LngLat[]> {
+  const rows = await db.execute<{ lng: number; lat: number }>(sql`
+    with edge as (
+      select (ST_DumpPoints(ST_Segmentize(ST_ExteriorRing(
+        ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(polygon)}), ${SRID}::int), 2039)
+      ), ${ACCESS_STEP_METERS}::float8))).geom as geom
+    )
+    select ST_X(ST_Transform(e.geom, ${SRID}::int)) as lng, ST_Y(ST_Transform(e.geom, ${SRID}::int)) as lat
+    from edge e
+    where exists (select 1 from terrain.trails t where ST_DWithin(t.geom, e.geom, ${ACCESS_METERS}::float8))
+       or exists (select 1 from terrain.roads r where ST_DWithin(r.geom, e.geom, ${ACCESS_METERS}::float8))`);
+  return rows.map((row) => [row.lng, row.lat]);
 }
 
 /** A polygon on the mission's active map; 404 for one deleted or of another mission. */
@@ -75,11 +105,15 @@ export async function proposeScanRoutes(
     polygon: polygon.geometry,
     searchers: searchers.map((s) => ({ id: s.id, weight: routeWeightOf(s.fieldProfile?.fitness ?? null) })),
     terrain: await terrainOf(deps.db, polygon.geometry),
+    accessPoints: await accessPointsOf(deps.db, polygon.geometry),
     spacingMeters: input.spacingMeters,
+    minSpacingMeters: SCAN_SPACING_MIN_METERS,
   });
+  // A trail lays a few more stripes so they split evenly (#670): the spacing to the decimeter is enough to show.
+  const spacing = routes.features[0]?.properties.spacingMeters;
   return {
     polygonId: input.polygonId,
-    spacingMeters: routes.features[0]?.properties.spacingMeters ?? input.spacingMeters ?? 0,
+    spacingMeters: spacing === undefined ? (input.spacingMeters ?? 0) : Math.round(spacing * 10) / 10,
     routes: routes.features.map(({ geometry, properties }) => ({
       participantId: properties.searcherId,
       route: {
