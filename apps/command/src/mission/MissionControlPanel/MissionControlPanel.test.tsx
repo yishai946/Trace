@@ -69,6 +69,12 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     expect(screen.getByRole('textbox', { name: /הערה/ })).toBeInTheDocument();
   });
 
+  it('names the place picker after the found spot', () => {
+    setup();
+    chooseLocated();
+    expect(screen.getByRole('tablist', { name: 'אופן הגדרת נקודת האיתור' })).toBeInTheDocument();
+  });
+
   it('refuses to end without a place and says what is missing, without asking for confirmation', () => {
     const { onEnd } = setup();
     chooseLocated();

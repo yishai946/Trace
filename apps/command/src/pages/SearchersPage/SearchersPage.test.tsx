@@ -370,7 +370,7 @@ describe('opening a searcher from the row (UC-C10)', () => {
     const one = [{ ...first, status: 'available' as const, polygonId: null }];
     const props = { polygons: [polygonA], loadFailed: false, onRetry: vi.fn(), onOpen: vi.fn(), onShowOnMap: vi.fn() };
     const view = render(<SearchersPage {...props} participants={one} />);
-    expect(screen.getByText('1 במסע, אחד ממתין לשיבוץ')).toBeInTheDocument();
+    expect(screen.getByText('מחפש אחד במסע, אחד ממתין לשיבוץ')).toBeInTheDocument();
     view.rerender(<SearchersPage {...props} participants={one} missionEnded />);
     expect(screen.getByText('מחפש אחד השתתף')).toBeInTheDocument();
   });

@@ -44,9 +44,6 @@ interface MissionNavProps {
   onToggleCollapsed?: () => void;
 }
 
-/** What the number after a label counts, for screen readers: the New reports, the active SOS. */
-const countNoun: Partial<Record<NavView, string>> = { sos: 'פעילות' };
-
 const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
   { view: 'map', label: 'מפה', group: 'pages' },
   { view: 'polygons', label: 'אזורי חיפוש', group: 'pages' },
@@ -78,7 +75,6 @@ export function MissionNav({
       label={item.label}
       current={item.view === 'details' ? DETAILS_VIEWS.includes(view) : item.view === view}
       count={counts?.[item.view]}
-      noun={countNoun[item.view] ?? 'חדשים'}
       collapsed={collapsed}
       onOpen={() => onNavigate(item.view)}
     />

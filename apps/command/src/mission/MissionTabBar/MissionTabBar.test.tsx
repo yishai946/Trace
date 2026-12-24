@@ -37,7 +37,7 @@ describe('MissionTabBar', () => {
   it('TB3: opens SOS and counts the active ones on its item', () => {
     const onNavigate = vi.fn();
     render(<MissionTabBar current="board" onNavigate={onNavigate} counts={{ sos: 1 }} />);
-    const link = screen.getByRole('link', { name: 'SOS, 1 פעילות' });
+    const link = screen.getByRole('link', { name: 'SOS, אחת פעילה' });
     expect(link).toHaveTextContent('1');
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledWith('sos');

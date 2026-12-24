@@ -1,3 +1,4 @@
+import { navCount } from '../../plural';
 import type { ReactNode } from 'react';
 import { Link } from 'react-aria-components';
 import styles from './MissionTabBar.module.css';
@@ -74,9 +75,6 @@ const ITEMS: { tab: MissionTab; label: string; icon: ReactNode }[] = [
   },
 ];
 
-/** What the number on an item counts, for screen readers. */
-const COUNT_NOUN: Partial<Record<MissionTab, string>> = { sos: 'פעילות' };
-
 /** The bottom tab bar of the phone mission screen (Console "Command בטלפון", wireframes Cm04 and Cm11): board, searchers, search areas, reports, messages and SOS. */
 export function MissionTabBar({ current, onNavigate, counts }: MissionTabBarProps) {
   return (
@@ -90,11 +88,7 @@ export function MissionTabBar({ current, onNavigate, counts }: MissionTabBarProp
             key={tab}
             className={styles.item}
             aria-label={
-              unknown
-                ? `${label}, המצב לא ידוע`
-                : count > 0
-                  ? `${label}, ${count} ${COUNT_NOUN[tab] ?? 'חדשים'}`
-                  : undefined
+              unknown ? `${label}, המצב לא ידוע` : count > 0 ? `${label}, ${navCount(tab, count)}` : undefined
             }
             aria-current={current === tab ? 'page' : undefined}
             onPress={() => onNavigate(tab)}

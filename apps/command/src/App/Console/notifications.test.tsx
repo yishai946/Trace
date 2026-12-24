@@ -75,7 +75,7 @@ describe('Console notifications', () => {
     send(located);
     const popup = screen.getByRole('alert', { name: 'התראה קריטית' });
     expect(popup).toHaveTextContent('דווח שהנעדר אותר');
-    expect(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe('Console notifications', () => {
     send(located);
     fireEvent.click(screen.getByRole('button', { name: 'סגור התראה' }));
     expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
   });
 
   it('has the bell and the notifications screen on the phone', async () => {
@@ -123,7 +123,7 @@ describe('Console notifications', () => {
     await openMission();
     send(located);
     expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' }));
+    fireEvent.click(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' }));
     expect(await screen.findByRole('heading', { name: 'התראות' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סמן הכל כנקרא' })).toBeEnabled();
   });
@@ -132,7 +132,7 @@ describe('Console notifications', () => {
     const bell = await openMission();
     send(sos);
     expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
     send({ type: 'sos.saved', missionId: mission.id, sos: { ...sosActive, status: 'closed' } });
     expect(bell).toHaveAccessibleName('התראות');
     fireEvent.click(bell);

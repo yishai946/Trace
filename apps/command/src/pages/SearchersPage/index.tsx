@@ -71,7 +71,7 @@ export function SearchersPage({
           <span className={styles.meta}>
             {missionEnded
               ? countOf(inMission.length, 'מחפש אחד השתתף', 'השתתפו')
-              : `${inMission.length} במסע, ${countOf(waiting, 'אחד ממתין לשיבוץ', 'ממתינים לשיבוץ')}`}
+              : `${countOf(inMission.length, 'מחפש אחד במסע', 'במסע')}, ${countOf(waiting, 'אחד ממתין לשיבוץ', 'ממתינים לשיבוץ')}`}
           </span>
         )}
       </div>
