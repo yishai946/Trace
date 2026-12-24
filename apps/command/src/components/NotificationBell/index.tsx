@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import { Button } from '../Button';
 import { Tip } from '../Tip';
 import styles from './NotificationBell.module.css';
@@ -11,7 +12,8 @@ interface NotificationBellProps {
 }
 
 /** What the bell is called, with the unread count when there is one. */
-export const bellLabel = (unreadCount: number) => (unreadCount > 0 ? `התראות, ${unreadCount} שלא נקראו` : 'התראות');
+export const bellLabel = (unreadCount: number) =>
+  unreadCount > 0 ? `התראות, ${countOf(unreadCount, 'אחת שלא נקראה', 'שלא נקראו')}` : 'התראות';
 
 /** Moves the focus to the bell, where notifications are: after a popup or the notifications list goes away. */
 export const focusBell = () => document.querySelector<HTMLElement>('[data-notification-bell]')?.focus();

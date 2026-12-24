@@ -76,7 +76,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
             <PointPicker
               provider={provider}
               title="נראה לאחרונה"
-              pointName="נקודת נראה לאחרונה"
+              pointName="נקודת הנראה לאחרונה"
               point={form.lkp}
               status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
               mode={modes.lkp}
@@ -100,7 +100,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
             <PointPicker
               provider={provider}
               title="נקודת כינוס"
-              pointName="נקודת כינוס"
+              pointName="נקודת הכינוס"
               point={form.rally}
               status={form.rally ? { label: 'הוגדרה', tone: 'ok' } : { label: 'חובה, לא הוגדרה', tone: 'warn' }}
               mode={modes.rally}

@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import type { Report } from '@trace/schemas';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import styles from './MissionSheet.module.css';
@@ -94,7 +95,12 @@ export function MissionSheet({
           </TabList>
           <TabPanel id="alerts" className={styles.body}>
             <p className={styles.empty}>
-              {notifications?.unreadCount ? `${notifications.unreadCount} התראות שלא נקראו.` : 'אין התראות שלא נקראו.'}
+              {countOf(
+                notifications?.unreadCount ?? 0,
+                'התראה אחת שלא נקראה.',
+                'התראות שלא נקראו.',
+                'אין התראות שלא נקראו.',
+              )}
             </p>
             {notifications && <ActionButton onPress={notifications.onOpenPage}>פתח את ההתראות</ActionButton>}
           </TabPanel>

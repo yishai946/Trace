@@ -136,4 +136,9 @@ describe('NotificationToast', () => {
     fireEvent.click(screen.getByRole('button', { name: 'דלג להתראות' }));
     expect(screen.getByRole('group', { name: 'התראות חדשות' })).toHaveFocus();
   });
+
+  it('says in the singular that one more popup waits', () => {
+    renderToasts([joined, sos]);
+    expect(screen.getByRole('button', { name: '+1 נוספת' })).toBeInTheDocument();
+  });
 });

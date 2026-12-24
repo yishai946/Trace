@@ -63,31 +63,31 @@ describe('App: what is new', () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
     expect(await screen.findByRole('alert', { name: 'חדש: תצפית על הנעדר' })).toHaveTextContent('חדש · 2');
-    expect(screen.getByRole('link', { name: 'דיווחים, 1 חדשים' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'תצפיות, 1 חדשים' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'דיווחים, אחד חדש' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'תצפיות, אחת חדשה' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'דיווחים, 1 חדשים' }));
+    fireEvent.click(screen.getByRole('link', { name: 'דיווחים, אחד חדש' }));
     await waitFor(() => expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('link', { name: /מפה/ }));
     expect(screen.getByRole('link', { name: 'דיווחים' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /דיווחים, .* חדשים/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /דיווחים, .*(חדשים|חדש)/ })).not.toBeInTheDocument();
     // Coming back to the map is how the sighting is seen.
-    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .* חדשים/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .*(חדשות|חדשה)/ })).not.toBeInTheDocument());
   });
 
   it('marks the sightings seen when the commander opens the Sightings page', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    fireEvent.click(await screen.findByRole('link', { name: 'תצפיות, 1 חדשים' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'תצפיות, אחת חדשה' }));
     expect(await screen.findByRole('region', { name: 'נראה לאחרונה ותצפיות' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .* חדשים/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .*(חדשות|חדשה)/ })).not.toBeInTheDocument());
   });
 
   it('marks a sighting seen when the commander opens it from the banner', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
     fireEvent.click(await screen.findByRole('button', { name: 'פתח' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .* חדשים/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /תצפיות, .*(חדשות|חדשה)/ })).not.toBeInTheDocument());
     expect(screen.getByRole('alert', { name: 'חדש: דיווח, ממצא / רמז' })).toBeInTheDocument();
   });
 

@@ -136,6 +136,11 @@ describe('RallyPointCard', () => {
       expect(onDoneEditing).toHaveBeenCalledOnce();
     });
 
+    it('names the place picker with the definite article', () => {
+      setup();
+      expect(screen.getByRole('tablist', { name: 'אופן הגדרת נקודת הכינוס' })).toBeInTheDocument();
+    });
+
     it('still shows that the last change was saved', () => {
       setup({ editing: false, saved: true });
       expect(screen.getByRole('status')).toHaveTextContent('נקודת הכינוס עודכנה.');

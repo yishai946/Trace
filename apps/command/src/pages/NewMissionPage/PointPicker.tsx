@@ -12,7 +12,7 @@ export type { PlaceMode };
 interface PointPickerProps {
   provider: MapProvider;
   title: string;
-  /** Names the point in labels, e.g. "LKP" or "נקודת כינוס". */
+  /** Names the point in labels, with the definite article, e.g. "נקודת הכינוס". */
   pointName: string;
   point: LngLat | null;
   /** The status badge: set, missing and required, or missing and optional. */

@@ -152,4 +152,9 @@ describe('EndedSummary', () => {
       expect(screen.queryByText('שיבוצים')).not.toBeInTheDocument();
     });
   });
+
+  it('counts a single SOS still active in the singular', () => {
+    renderSummary({ sos: [{ ...sosClosed, status: 'active' }] });
+    expect(screen.getByText(`${ltr(1)}, אחד פעיל`)).toBeInTheDocument();
+  });
 });

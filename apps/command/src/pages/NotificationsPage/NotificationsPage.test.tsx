@@ -106,7 +106,7 @@ describe('NotificationsPage', () => {
 
   it('marks everything read with the button, which is disabled when nothing is unread', () => {
     const { onMarkAllRead } = renderPage();
-    expect(screen.getByRole('status')).toHaveTextContent('1 שלא נקראו');
+    expect(screen.getByRole('status')).toHaveTextContent('אחת שלא נקראה');
     fireEvent.click(screen.getByRole('button', { name: 'סמן הכל כנקרא' }));
     expect(onMarkAllRead).toHaveBeenCalledOnce();
   });
