@@ -65,6 +65,9 @@ export function MissionMap({
   return (
     <View style={styles.fill}>
       <Map
+        // MapLibre Native can draw the labels as black blocks after its style is swapped, so a theme change makes a
+        // new map.
+        key={themeId}
         ref={map}
         // On the mission map the sources open from the controls, which the bell does not cover.
         attribution={!controls}
