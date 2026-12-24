@@ -1,7 +1,7 @@
 import { Mission, TimelineEventList, type MissionEvent } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { missions, participations } from '../../db/schema';
+import { missions, participations, polygons } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -40,7 +40,22 @@ describe('lost contact alert (UC-S04, decision 44)', () => {
     });
     missionId = Mission.parse(created.json()).id;
     const searcher = await signInSearcher(ctx);
-    participationId = await addParticipant(ctx.db, { missionId, callsign: 7, searcherId: searcher.searcherId });
+    const ring = [
+      [35.12, 31.77],
+      [35.14, 31.77],
+      [35.14, 31.79],
+      [35.12, 31.77],
+    ];
+    const [polygon] = await ctx.db
+      .insert(polygons)
+      .values({ missionId, name: 'א', geometry: { type: 'Polygon', coordinates: [ring] } })
+      .returning({ id: polygons.id });
+    participationId = await addParticipant(ctx.db, {
+      missionId,
+      callsign: 7,
+      searcherId: searcher.searcherId,
+      polygonId: polygon!.id,
+    });
     await setLastPosition(LAST_UPDATE);
   });
   afterAll(() => ctx.close());
@@ -105,6 +120,14 @@ describe('lost contact alert (UC-S04, decision 44)', () => {
     expect(await alertLostContact(ctx.deps, at(AFTER_SECONDS * 1000))).toBe(0);
     expect(await alerts()).toHaveLength(0);
   });
+
+  it.each(['ready', 'paused', 'finished'] as const)(
+    'does not alert outside a search (%s): the phone sends nothing by design',
+    async (taskStatus) => {
+      await ctx.db.update(participations).set({ taskStatus }).where(eq(participations.id, participationId));
+      expect(await alertLostContact(ctx.deps, at(AFTER_SECONDS * 10_000))).toBe(0);
+    },
+  );
 
   it('alerts during a paused mission', async () => {
     await ctx.db.update(missions).set({ status: 'paused' }).where(eq(missions.id, missionId));

@@ -86,7 +86,12 @@ export async function listParticipants(
     return {
       ...row,
       lastUpdateAt: lastUpdateAt?.toISOString() ?? null,
-      offline: isSearcherOffline({ connected: connected.has(row.searcherId), lastUpdateAt, now }),
+      offline: isSearcherOffline({
+        connected: connected.has(row.searcherId),
+        lastUpdateAt,
+        now,
+        taskStatus: row.taskStatus,
+      }),
       battery:
         batteryLevel === null || batteryMeasuredAt === null
           ? null

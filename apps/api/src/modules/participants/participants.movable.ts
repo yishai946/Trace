@@ -1,4 +1,4 @@
-import { isSearcherOffline, latestUpdateAt } from '@trace/domain';
+import { isSearcherOffline, latestUpdateAt, type TaskStatus } from '@trace/domain';
 import type { SearcherOfflineDetails } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import type { Tx } from '../../db';
@@ -12,6 +12,7 @@ export async function assertMovable(
     id: string;
     searcherId: string;
     callsign: number;
+    taskStatus: TaskStatus | null;
     positionAt: Date | null;
     batteryMeasuredAt: Date | null;
   },
@@ -22,6 +23,7 @@ export async function assertMovable(
     connected: connected.has(participation.searcherId),
     lastUpdateAt,
     now: new Date(),
+    taskStatus: participation.taskStatus,
   });
   if (online) return;
   const [searcher] = await tx

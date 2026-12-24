@@ -59,18 +59,18 @@ describe('moving an offline searcher (UC-C09, decision 86)', () => {
       payload: { polygonId },
     });
   /** A searcher in polygon A whose last update is `minutesAgo` old, with no open connection. */
-  async function assignedSearcher(minutesAgo: number) {
+  async function assignedSearcher(minutesAgo: number, taskStatus: 'searching' | 'ready' | 'paused' | 'finished') {
     const id = await addParticipant(ctx.db, { missionId, callsign: 4 });
     await assign(id, polygonA);
     await ctx.db
       .update(participations)
-      .set({ lastPositionAt: new Date(Date.now() - minutesAgo * 60_000) })
+      .set({ taskStatus, lastPositionAt: new Date(Date.now() - minutesAgo * 60_000) })
       .where(eq(participations.id, id));
     return id;
   }
 
   it('refuses the move and keeps the assignment', async () => {
-    const id = await assignedSearcher(60);
+    const id = await assignedSearcher(60, 'searching');
     const res = await assign(id, polygonB);
 
     expect(res.statusCode).toBe(409);
@@ -85,9 +85,17 @@ describe('moving an offline searcher (UC-C09, decision 86)', () => {
   });
 
   it('moves a searcher who reported lately', async () => {
-    const id = await assignedSearcher(0);
+    const id = await assignedSearcher(0, 'searching');
     expect((await assign(id, polygonB)).statusCode).toBe(200);
   });
+
+  it.each(['ready', 'paused', 'finished'] as const)(
+    'moves a silent searcher who is not searching (%s): their phone sends nothing by design',
+    async (taskStatus) => {
+      const id = await assignedSearcher(60, taskStatus);
+      expect((await assign(id, polygonB)).statusCode).toBe(200);
+    },
+  );
 
   it('still gives a waiting offline searcher a first polygon', async () => {
     const id = await addParticipant(ctx.db, { missionId, callsign: 4 });
@@ -95,7 +103,7 @@ describe('moving an offline searcher (UC-C09, decision 86)', () => {
   });
 
   it('accepts the polygon an offline searcher already has, changing nothing', async () => {
-    const id = await assignedSearcher(60);
+    const id = await assignedSearcher(60, 'searching');
     expect((await assign(id, polygonA)).statusCode).toBe(200);
   });
 });
