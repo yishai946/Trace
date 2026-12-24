@@ -3,6 +3,7 @@ import {
   Accuracy,
   getCurrentPositionAsync,
   getForegroundPermissionsAsync,
+  hasServicesEnabledAsync,
   requestForegroundPermissionsAsync,
 } from 'expo-location';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,14 @@ export interface CurrentFix {
 interface CurrentFixState {
   state: 'locating' | 'ready' | 'unavailable';
   fix: CurrentFix | null;
+  /** Why it is `unavailable`: location is off or not allowed, or it is on and the phone found no fix. */
+  reason?: 'off' | 'no-fix';
+}
+
+/** Tells apart a phone with location switched off from one that just found no fix. */
+async function missReason(): Promise<'off' | 'no-fix'> {
+  const on = await hasServicesEnabledAsync().catch(() => true);
+  return on === false ? 'off' : 'no-fix';
 }
 
 /** How long the phone gets to give a fix before the state becomes `unavailable`. */
@@ -41,19 +50,20 @@ export function useCurrentFix({ prompt = true }: { prompt?: boolean } = {}): Cur
       setResult(next);
     };
     void (async () => {
+      const unavailable = async () => finish({ state: 'unavailable', fix: null, reason: await missReason() });
       try {
         let permission = await getForegroundPermissionsAsync();
         if (!permission.granted && prompt) permission = await requestForegroundPermissionsAsync();
-        if (!permission.granted) return finish({ state: 'unavailable', fix: null });
+        if (!permission.granted) return finish({ state: 'unavailable', fix: null, reason: 'off' });
         // The time limit is for the phone to find a fix, not for the person to answer the permission prompt.
-        timer = setTimeout(() => finish({ state: 'unavailable', fix: null }), FIX_TIMEOUT_MS);
+        timer = setTimeout(() => void unavailable(), FIX_TIMEOUT_MS);
         const { coords, timestamp } = await getCurrentPositionAsync({ accuracy: Accuracy.High });
         finish({
           state: 'ready',
           fix: { position: [coords.longitude, coords.latitude], accuracy: coords.accuracy ?? null, at: timestamp },
         });
       } catch {
-        finish({ state: 'unavailable', fix: null });
+        await unavailable();
       }
     })();
     return () => {

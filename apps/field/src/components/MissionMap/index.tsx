@@ -50,7 +50,7 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId } = useTheme();
-  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area));
+  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area), area.ownBounds);
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const mapStyle = useMemo(

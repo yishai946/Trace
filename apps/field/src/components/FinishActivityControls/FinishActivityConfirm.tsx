@@ -50,11 +50,6 @@ export function FinishActivityConfirm({
             <Text style={[typography.body, { color: color.inkSecondary }]}>
               מעקב המיקום ייפסק ותפסיק להיחשב מחפש פעיל במסע. מה שאספת נשמר, ואפשר להצטרף שוב למסע פעיל.
             </Text>
-            {advice === 'near' ? null : (
-              <Notice icon="alert" tone="warn" live>
-                {ADVICE[advice]}
-              </Notice>
-            )}
             {error ? (
               <Text accessibilityRole="alert" style={[typography.caption, { color: color.dangerInk }]}>
                 {error}
@@ -69,6 +64,12 @@ export function FinishActivityConfirm({
               onPress={onConfirm}
             />
             <Button label="ביטול" size="lg" block disabled={pending} onPress={onCancel} />
+            {/* Below the buttons: the distance is known only after a moment, and must not move them under the finger. */}
+            {advice === 'near' ? null : (
+              <Notice icon="alert" tone="warn" live>
+                {ADVICE[advice]}
+              </Notice>
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -78,6 +79,6 @@ export function FinishActivityConfirm({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: spacing.space6 },
+  scroll: { flexGrow: 1, padding: spacing.space6 },
   confirm: { gap: spacing.space4, padding: spacing.space5, borderWidth: 1, borderRadius: radius.radiusMd },
 });

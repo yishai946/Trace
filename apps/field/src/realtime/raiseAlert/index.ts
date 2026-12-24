@@ -1,3 +1,4 @@
+import { MISSION_PAUSED_MESSAGE } from '@trace/domain';
 import type { QueryClient } from '@tanstack/react-query';
 import type { Mission, MissionEvent, MissionPolygon, OwnMessage } from '@trace/schemas';
 import { useAlerts } from '../../alerts';
@@ -34,6 +35,10 @@ export function raiseAlertFor(queryClient: QueryClient, event: MissionEvent, mis
     knownMessageIds: new Set(messages?.map((message) => message.id)),
     cachedPolygons: queryClient.getQueryData<MissionPolygon[]>(missionKeys.polygons(event.missionId)),
   };
+  // A resumed mission ends the pause, so its "stop searching" message must not stay on screen next to the new one.
+  if (event.type === 'mission.updated' && event.mission.status === 'active') {
+    useAlerts.getState().dismissText(MISSION_PAUSED_MESSAGE);
+  }
   const alert = alertFromEvent(event, context);
   const center = useNotificationCenter.getState();
   if (alert && 'raise' in alert) useAlerts.getState().raise(alert.raise);

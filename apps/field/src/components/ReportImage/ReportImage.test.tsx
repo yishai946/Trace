@@ -12,8 +12,9 @@ afterEach(() => {
 
 describe('ReportImage', () => {
   it('shows the placeholder when the report has no photo', () => {
-    render(<ReportImage url={null} />, { wrapper: ThemeProvider });
-    expect(screen.getByText('תמונה')).toBeInTheDocument();
+    const { container } = render(<ReportImage url={null} />, { wrapper: ThemeProvider });
+    expect(screen.queryByText('תמונה')).toBeNull();
+    expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
   });
 

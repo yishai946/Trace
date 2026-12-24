@@ -90,7 +90,7 @@ describe('ReportCard collapsed', () => {
 });
 
 describe('ReportCard expanded', () => {
-  it('shows the coordinates, the polygon and the photo placeholder', () => {
+  it('shows the coordinates and the polygon, with no empty photo box', () => {
     show(item(), true);
     expect(screen.getByRole('button', { name: /מפגע, 16:44/ })).toHaveAttribute('aria-expanded', 'true');
     // The numbers are isolated left to right inside the Hebrew line; the isolate marks are not text to read.
@@ -98,7 +98,7 @@ describe('ReportCard expanded', () => {
       screen.getByText((text) => text.replace(/[\u2066-\u2069]/g, '').startsWith('31.7421, 35.0152')),
     ).toBeInTheDocument();
     expect(screen.getByText(/פוליגון \u2068A\u2069/)).toBeInTheDocument();
-    expect(screen.getByText('תמונה')).toBeInTheDocument();
+    expect(screen.queryByText('תמונה')).toBeNull();
   });
 
   it('shows "נשלח" for my own report the server has', () => {

@@ -16,10 +16,13 @@ export function ReportLocation({
   state,
   fix,
   polygonName,
+  noFix = false,
 }: {
   state: 'locating' | 'ready' | 'unavailable';
   fix: CurrentFix | null;
   polygonName: string | null;
+  /** Location is on, but the phone found no fix. */
+  noFix?: boolean;
 }) {
   const { color } = useTheme().theme;
   const meta =
@@ -27,7 +30,9 @@ export function ReportLocation({
       ? `${ltr(formatLatLng(fix.position))}, ${ltr(formatTime(new Date(fix.at).toISOString()))}`
       : state === 'locating'
         ? 'מאתר מיקום…'
-        : 'אין מיקום GPS. יש להפעיל את שירותי המיקום בטלפון כדי לשלוח.';
+        : noFix
+          ? 'לא נמצא מיקום GPS. כדאי לצאת לשטח פתוח ולפתוח את המסך מחדש.'
+          : 'אין מיקום GPS. יש להפעיל את שירותי המיקום בטלפון כדי לשלוח.';
   return (
     <View style={[styles.card, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}>
       <Icon name="reports" large color={state === 'unavailable' ? color.warning : color.inkSecondary} />

@@ -92,3 +92,6 @@ export const MESSAGE_TEMPLATES = [
   { id: 'stay-put', label: 'הישארו במקום', text: 'הישארו במקום ואל תתקדמו עד להנחיה נוספת.' },
 ] as const;
 export type MessageTemplate = (typeof MESSAGE_TEMPLATES)[number];
+
+/** What the searchers are sent when the commander pauses the mission (UC-C15); Field withdraws it on resume. */
+export const MISSION_PAUSED_MESSAGE = 'החיפוש הושהה. הפסיקו לחפש וחזרו לנקודת הכינוס. המעקב הבטיחותי נמשך.';

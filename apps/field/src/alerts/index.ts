@@ -21,6 +21,8 @@ interface AlertsState {
   dismiss: (id: string) => void;
   /** Drops every alert of one kind, e.g. the messages once the searcher opened the messages screen. */
   dismissKind: (kind: FieldAlert['kind']) => void;
+  /** Drops the alerts that say exactly this, once it no longer holds. */
+  dismissText: (text: string) => void;
   /** Drops what was announced about a mission. */
   clearMission: () => void;
 }
@@ -43,5 +45,6 @@ export const useAlerts = create<AlertsState>()((set) => ({
     ),
   dismiss: (id) => set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
   dismissKind: (kind) => set((s) => ({ alerts: s.alerts.filter((a) => a.kind !== kind) })),
+  dismissText: (text) => set((s) => ({ alerts: s.alerts.filter((a) => a.text !== text) })),
   clearMission: () => set({ alerts: [] }),
 }));

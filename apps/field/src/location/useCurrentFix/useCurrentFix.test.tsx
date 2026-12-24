@@ -6,15 +6,18 @@ const location = vi.hoisted(() => ({
   get: vi.fn(),
   request: vi.fn(),
   position: vi.fn(),
+  services: vi.fn(),
 }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   getForegroundPermissionsAsync: location.get,
   requestForegroundPermissionsAsync: location.request,
   getCurrentPositionAsync: location.position,
+  hasServicesEnabledAsync: location.services,
 }));
 
 beforeEach(() => {
+  location.services.mockReset().mockResolvedValue(true);
   location.get.mockReset().mockResolvedValue({ granted: true });
   location.request.mockReset().mockResolvedValue({ granted: true });
   location.position
@@ -54,6 +57,13 @@ describe('useCurrentFix', () => {
     expect(result.current.fix).toBeNull();
   });
 
+  it('says location is off when the phone has location services switched off', async () => {
+    location.services.mockResolvedValue(false);
+    location.position.mockRejectedValue(new Error('off'));
+    const { result } = renderHook(() => useCurrentFix());
+    await waitFor(() => expect(result.current.reason).toBe('off'));
+  });
+
   it('does not ask for permission when told not to prompt, and is unavailable without it', async () => {
     location.get.mockResolvedValue({ granted: false });
     const { result } = renderHook(() => useCurrentFix({ prompt: false }));
@@ -76,7 +86,7 @@ describe('useCurrentFix', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(FIX_TIMEOUT_MS);
       });
-      expect(result.current).toEqual({ state: 'unavailable', fix: null });
+      expect(result.current).toEqual({ state: 'unavailable', fix: null, reason: 'no-fix' });
     } finally {
       vi.useRealTimers();
     }
@@ -105,7 +115,7 @@ describe('useCurrentFix', () => {
         await vi.advanceTimersByTimeAsync(FIX_TIMEOUT_MS);
       });
       await act(async () => arrive({ coords: { latitude: 31, longitude: 35, accuracy: 5 }, timestamp: 1 }));
-      expect(result.current).toEqual({ state: 'unavailable', fix: null });
+      expect(result.current).toEqual({ state: 'unavailable', fix: null, reason: 'no-fix' });
     } finally {
       vi.useRealTimers();
     }
