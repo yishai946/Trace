@@ -18,7 +18,7 @@ export function PhoneStep({ value, onChange, onSubmit, pending, error }: PhoneSt
       steps={{ labels: ['טלפון', 'אימות'], current: 0 }}
       footer={
         <Button
-          label={pending ? 'שולח…' : 'שלח קוד'}
+          label={pending ? 'שולח…' : 'שליחת קוד'}
           variant="primary"
           size="lg"
           block
