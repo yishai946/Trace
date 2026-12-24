@@ -1,4 +1,4 @@
-import { areaSquareMeters } from '@trace/geo';
+import { areaSquareMeters, labelPoint } from '@trace/geo';
 import type { FeatureCollection } from 'geojson';
 import { formatSquareKm } from '../squareKm';
 import type { MapPolygon } from '.';
@@ -32,5 +32,20 @@ export function polygonFeatures(polygons: readonly MapPolygon[]): FeatureCollect
         ].join('\n'),
       },
     })),
+  };
+}
+
+/**
+ * One point per polygon for its name. A symbol on the polygon itself is placed once in every map tile the polygon
+ * crosses, so close up the name shows twice.
+ */
+export function polygonLabelFeatures(polygons: readonly MapPolygon[]): FeatureCollection {
+  const { features } = polygonFeatures(polygons);
+  return {
+    type: 'FeatureCollection',
+    features: polygons.flatMap((p, i) => {
+      const feature = features[i];
+      return feature ? [{ ...feature, geometry: { type: 'Point', coordinates: labelPoint(p.geometry) } }] : [];
+    }),
   };
 }

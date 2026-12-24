@@ -20,7 +20,7 @@ function polygonLabelLayer(c: ThemeColors, boldFont: string[]): LayerSpecificati
   return {
     id: 'mission-polygon-label',
     type: 'symbol',
-    source: SOURCE.polygons,
+    source: SOURCE.polygonLabels,
     layout: {
       // The area in square kilometers sits above the name and the coverage, in the muted ink.
       'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
