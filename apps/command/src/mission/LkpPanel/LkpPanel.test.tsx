@@ -49,6 +49,29 @@ afterEach(() => {
 const timelineRows = () => within(screen.getByRole('list', { name: 'תצפיות' })).getAllByRole('listitem');
 
 describe('LkpPanel', () => {
+  it('closes the comparison once the sighting is no longer a candidate', () => {
+    const panel = (lkpCandidate: boolean) => (
+      <LkpPanel
+        mission={mission}
+        lkps={lkps}
+        sightings={[{ ...sightingB, lkpCandidate }]}
+        loading={false}
+        loadFailed={false}
+        canChange
+        busy={false}
+        error={null}
+        selectedSightingId={null}
+        adding={null}
+        {...handlers()}
+      />
+    );
+    const view = render(panel(true));
+    fireEvent.click(screen.getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
+    expect(screen.getByRole('dialog', { name: 'הפיכה לנראה לאחרונה' })).toBeInTheDocument();
+    view.rerender(panel(false));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('does not show the rally point: it has its own page', () => {
     renderPanel();
     expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).toBeNull();

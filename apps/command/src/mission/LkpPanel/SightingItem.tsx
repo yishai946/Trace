@@ -40,6 +40,7 @@ export function SightingItem({
   useEffect(() => {
     if (selected) row.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
+  const decidable = sighting.lkpCandidate && writable;
   const state = sighting.lkpCandidate ? 'candidate' : (sighting.lkpDecision ?? 'plain');
   return (
     <li ref={row} className={styles.sighting} aria-current={selected ? 'true' : undefined}>
@@ -88,7 +89,7 @@ export function SightingItem({
           onPress={() => onShowPoint(sighting.id)}
         />
         {sighting.description && <p className={styles.description}>{sighting.description}</p>}
-        {sighting.lkpCandidate && writable && (
+        {decidable && (
           <div className={styles.row}>
             <Button size="sm" variant="primary" isDisabled={disabled} onPress={() => setConfirming(true)}>
               הפוך לנראה לאחרונה
@@ -99,7 +100,8 @@ export function SightingItem({
           </div>
         )}
       </div>
-      {confirming && (
+      {/* Gone once there is nothing to decide, e.g. a newer point arrived while it was open. */}
+      {confirming && decidable && (
         <LastSeenCompare
           current={current}
           next={sighting}

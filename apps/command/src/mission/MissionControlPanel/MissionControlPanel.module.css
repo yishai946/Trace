@@ -175,6 +175,7 @@
 .reason {
   display: flex;
   align-items: center;
+  gap: var(--space-4);
   min-height: var(--control-h-sm);
   padding-inline: var(--space-4);
   border-radius: var(--radius-md);
@@ -309,17 +310,13 @@
 }
 
 /* A radio circle before each stop reason, so the list reads as a single choice. */
-.reason {
-  gap: var(--space-4);
-}
-
 .reason::before {
   content: '';
   flex-shrink: 0;
   width: var(--icon-sm);
   height: var(--icon-sm);
   border: var(--stroke-field) solid var(--border-field);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xl);
 }
 
 .reason[data-selected]::before {
