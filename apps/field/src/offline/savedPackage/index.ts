@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Mission, MissionPolygonList, ReportList } from '@trace/schemas';
+import { Mission, MissionPolygonList, OwnScanRoute, ReportList } from '@trace/schemas';
 import { useSession } from '../../state/session';
 import { useOfflineState } from '../state';
 import { loadPhoto, loadStep, type OfflineStep } from '../store';
@@ -33,6 +33,9 @@ export const useSavedPolygons = () => useSaved('polygons', (id) => loadStep(id, 
 
 /** The reports list saved on the phone (UC-F11): what the searcher last saw of their polygon and their own. */
 export const useSavedReports = () => useSaved('reports', (id) => loadStep(id, 'reports', ReportList));
+
+/** The searcher's own scan route saved on the phone (#696): the last one they saw. */
+export const useSavedScanRoute = () => useSaved('scanRoute', (id) => loadStep(id, 'scanRoute', OwnScanRoute));
 
 /** The missing person's photo saved on the phone, as an address an image can show; null when there is none. */
 export const useSavedPhotoUri = () =>

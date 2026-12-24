@@ -9,14 +9,12 @@ interface SightingsSlotProps {
   data: MissionData;
   nav: ConsoleNav;
   actions: SightingActions;
-  /** Centers the map on the current last-seen point; without it the page has no such button. */
-  onShowLkp?: () => void;
   /** The phone layout: its top bar and the way back to the Reports screen. */
   phone?: SightingsPageProps['phone'];
 }
 
 /** The Sightings page with the mission's data and actions; adding a sighting opens the form on the map. */
-export function SightingsSlot({ mission, data, nav, actions, onShowLkp, phone }: SightingsSlotProps) {
+export function SightingsSlot({ mission, data, nav, actions, phone }: SightingsSlotProps) {
   const { sightings, lkps } = data;
   return (
     <SightingsPage
@@ -33,8 +31,8 @@ export function SightingsSlot({ mission, data, nav, actions, onShowLkp, phone }:
       ended={actions.ended}
       canAdd={actions.canAdd}
       onAdd={nav.openAddSighting}
-      onShowLkp={onShowLkp}
       onDecide={actions.onDecide}
+      onShowPoint={nav.showOnMap}
       phone={phone}
       busy={actions.busy}
       error={actions.error}

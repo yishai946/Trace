@@ -6,9 +6,11 @@ import {
   requestForegroundPermissionsAsync,
 } from 'expo-location';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCenterOnMe } from '.';
+import { LOCATION_CHECK_MS, useCenterOnMe } from '.';
 
 vi.mock('../../../location/useCurrentFix', () => ({ FIX_TIMEOUT_MS: 50 }));
+const gps = vi.hoisted(() => vi.fn());
+vi.mock('../../../tracking/gpsStatus', () => ({ hasGps: gps }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   getCurrentPositionAsync: vi.fn(),
@@ -28,6 +30,7 @@ const show = () => renderHook(() => useCenterOnMe({ current: { easeTo } }, true)
 describe('useCenterOnMe', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    gps.mockResolvedValue(true);
     vi.mocked(getForegroundPermissionsAsync).mockResolvedValue(granted);
     vi.mocked(requestForegroundPermissionsAsync).mockResolvedValue(granted);
   });
@@ -78,6 +81,38 @@ describe('useCenterOnMe', () => {
     await act(() => result.current.centerOnMe());
     expect(result.current.locateError).toBe('לא ניתן לאתר אותך כרגע');
     expect(easeTo).not.toHaveBeenCalled();
+  });
+
+  it('takes the message down once location is back on, without another press', async () => {
+    vi.useFakeTimers();
+    try {
+      gps.mockResolvedValue(false);
+      vi.mocked(getCurrentPositionAsync).mockRejectedValue(new Error('location off'));
+      vi.mocked(getLastKnownPositionAsync).mockResolvedValue(null);
+      const { result } = show();
+      await act(() => result.current.centerOnMe());
+      await act(() => vi.advanceTimersByTimeAsync(LOCATION_CHECK_MS));
+      expect(result.current.locateError).toBe('לא ניתן לאתר אותך כרגע');
+      gps.mockResolvedValue(true);
+      await act(() => vi.advanceTimersByTimeAsync(LOCATION_CHECK_MS));
+      expect(result.current.locateError).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the message when location is on and there is still no position', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(getCurrentPositionAsync).mockRejectedValue(new Error('no fix'));
+      vi.mocked(getLastKnownPositionAsync).mockResolvedValue(null);
+      const { result } = show();
+      await act(() => result.current.centerOnMe());
+      await act(() => vi.advanceTimersByTimeAsync(LOCATION_CHECK_MS * 2));
+      expect(result.current.locateError).toBe('לא ניתן לאתר אותך כרגע');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says there is no permission and draws no dot', async () => {

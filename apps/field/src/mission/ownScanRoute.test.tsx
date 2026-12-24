@@ -1,8 +1,12 @@
 import type { OwnScanRoute, ScanRoute } from '@trace/schemas';
-import { QueryClient } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { OwnScanRoute as OwnScanRouteSchema } from '@trace/schemas';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadStep, saveStep } from '../offline/store';
 import { useSession } from '../state/session';
-import { applyScanRouteEvent, ownScanRouteKey, toMapScanRoutes } from './ownScanRoute';
+import { applyScanRouteEvent, ownScanRouteKey, toMapScanRoutes, useOwnScanRoute } from './ownScanRoute';
 
 const missionId = '00000000-0000-4000-8000-000000000001';
 const polygonId = '00000000-0000-4000-8000-0000000000a1';
@@ -133,5 +137,36 @@ describe('applyScanRouteEvent', () => {
     it('keeps it after a task status change', () => {
       expect(update({ taskStatus: 'searching' })).toBe(false);
     });
+  });
+});
+
+describe('useOwnScanRoute', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {children}
+    </QueryClientProvider>
+  );
+  beforeEach(() => useSession.setState({ token: 'tok', missionId, participation: null }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('saves the route on the phone whenever it is read (#696)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(own(false))),
+    );
+    const { result } = renderHook(() => useOwnScanRoute(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual(own(false)));
+    await waitFor(async () => expect(await loadStep(missionId, 'scanRoute', OwnScanRouteSchema)).toEqual(own(false)));
+  });
+
+  it('shows the saved route when the server cannot be reached, as possibly out of date (#696)', async () => {
+    await saveStep(missionId, 'scanRoute', { json: own(true) });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Network request failed'))),
+    );
+    const { result } = renderHook(() => useOwnScanRoute(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual(own(true)));
+    await waitFor(() => expect(result.current.notUpToDate).toBe(true));
   });
 });

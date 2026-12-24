@@ -74,11 +74,6 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     const position = data.participants.data?.find((p) => p.id === participantId)?.position;
     if (position) setFocus({ center: position });
   };
-  const showLkp = () => {
-    const lkp = data.lkps.data?.find((p) => p.current)?.position ?? mission?.lkp?.position;
-    nav.setView('map');
-    if (lkp) setFocus({ center: lkp.coordinates });
-  };
   const openPolygon = (polygon: MissionPolygon) => {
     nav.openPolygon(polygon.id);
     setFocus(geometryFocus(polygon.geometry));
@@ -128,7 +123,6 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           phone={phone}
           onOpenPolygon={openPolygon}
           onShowSearcher={showSearcher}
-          onShowLkp={showLkp}
           searcherActions={searcherActions}
           messageSending={messageSending}
           profileMenu={

@@ -38,7 +38,8 @@ export function useMapArea() {
   return {
     mission,
     missionStopped: stopped ? STOP_REASON_LABELS[stopped.reason] : null,
-    polygons,
+    // The map may be out of date when its route is the copy saved on the phone, even if the polygons were read (#696).
+    polygons: { ...polygons, notUpToDate: polygons.notUpToDate || scanRoute.notUpToDate },
     assigned,
     area,
     /** Null while the reports load. */

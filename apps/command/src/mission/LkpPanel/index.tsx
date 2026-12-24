@@ -28,6 +28,8 @@ interface LkpPanelProps {
   onCancelAdd: () => void;
   onSubmit: (body: CreateSightingBody, asLkp: boolean) => void;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  /** Shows a sighting, or the current LKP (`lkp`), on the map. */
+  onShowPoint: (id: string) => void;
   /** A field of the add form was edited. */
   onEdit: () => void;
   onClose: () => void;
@@ -52,6 +54,7 @@ export function LkpPanel({
   onCancelAdd,
   onSubmit,
   onDecide,
+  onShowPoint,
   onEdit,
   onClose,
 }: LkpPanelProps) {
@@ -84,7 +87,7 @@ export function LkpPanel({
 
       {/* The head and the add button stay; the current LKP and the timeline between them scroll as one. */}
       <div className={styles.body} data-testid="lkp-panel-body">
-        <CurrentLkp mission={mission} lkps={lkps} />
+        <CurrentLkp mission={mission} lkps={lkps} selected={selectedSightingId === 'lkp'} onShowPoint={onShowPoint} />
 
         <div className={`${styles.section} ${styles.sightings}`}>
           <div className={styles.titleRow}>
@@ -105,6 +108,7 @@ export function LkpPanel({
             writable={writable}
             disabled={disabled}
             onDecide={onDecide}
+            onShowPoint={onShowPoint}
           />
         </div>
       </div>

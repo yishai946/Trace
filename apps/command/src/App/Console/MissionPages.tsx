@@ -39,7 +39,6 @@ interface MissionPagesProps {
   notifications: ConsoleNotifications;
   onOpenPolygon: (polygon: MissionPolygon) => void;
   onShowSearcher: (participantId: string) => void;
-  onShowLkp: () => void;
 }
 
 /** The number on the SOS item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
@@ -72,7 +71,6 @@ export function MissionPages({
   notifications,
   onOpenPolygon,
   onShowSearcher,
-  onShowLkp,
 }: MissionPagesProps) {
   const { view } = nav;
   const polygons = data.polygons.data ?? [];
@@ -133,7 +131,7 @@ export function MissionPages({
           {...reportActions}
         />
       )}
-      {view === 'sightings' && <SightingsSlot {...{ mission, data, nav, onShowLkp }} actions={sightingActions} />}
+      {view === 'sightings' && <SightingsSlot {...{ mission, data, nav }} actions={sightingActions} />}
       {view === 'messages' && (
         <MessagesPage
           key={mission.id}

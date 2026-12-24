@@ -22,10 +22,10 @@ export interface SightingsPageProps {
   canAdd: boolean;
   /** Opens the add form on the map, where the position is chosen. */
   onAdd: () => void;
-  /** Centers the map on the current last-seen point. */
-  onShowLkp?: () => void;
   /** Missing when the mission cannot change LKP now (offline or ended). */
   onDecide: ((sightingId: string, decision: LkpDecision) => void) | undefined;
+  /** Opens the map on a sighting, or on the current LKP (`lkp`). */
+  onShowPoint: (id: string) => void;
   busy: boolean;
   error: string | null;
   /** The phone layout: a top bar with the connection light, and a way back to the Reports screen. */
@@ -45,8 +45,8 @@ export function SightingsPage({
   ended,
   canAdd,
   onAdd,
-  onShowLkp,
   onDecide,
+  onShowPoint,
   busy,
   error,
   phone,
@@ -77,7 +77,7 @@ export function SightingsPage({
       </div>
 
       <div className={styles.body}>
-        <CurrentLkp mission={mission} lkps={lkps} onShowOnMap={onShowLkp} />
+        <CurrentLkp mission={mission} lkps={lkps} onShowPoint={onShowPoint} />
         <div className={styles.sightings}>
           <PanelNotices ended={ended} canChange={writable && canAdd} error={error} />
           <SightingList
@@ -89,6 +89,7 @@ export function SightingsPage({
             writable={writable && !!onDecide}
             disabled={busy || !onDecide}
             onDecide={(id, decision) => onDecide?.(id, decision)}
+            onShowPoint={onShowPoint}
           />
         </div>
       </div>

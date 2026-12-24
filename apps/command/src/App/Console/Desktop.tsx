@@ -41,8 +41,6 @@ interface DesktopProps {
   onOpenPolygon: (polygon: MissionPolygon) => void;
   /** Opens a searcher over the map and centers the map on them. */
   onShowSearcher: (participantId: string) => void;
-  /** Centers the map on the current last-seen point. */
-  onShowLkp: () => void;
   reportActions: ReportActions;
   sosActions: SosActions;
   sightingActions: SightingActions;
@@ -74,7 +72,6 @@ export function Desktop({
   onPlaceFound,
   onOpenPolygon,
   onShowSearcher,
-  onShowLkp,
   notifications,
   ...actions
 }: DesktopProps) {
@@ -112,7 +109,6 @@ export function Desktop({
           notifications={notifications}
           onOpenPolygon={onOpenPolygon}
           onShowSearcher={onShowSearcher}
-          onShowLkp={onShowLkp}
         />
       )}
 
