@@ -111,4 +111,20 @@ describe('toMissionArea', () => {
   it('draws no reports by default', () => {
     expect(toMissionArea([]).data.reports).toEqual([]);
   });
+
+  it('moves the name of the own polygon away from a rally point inside it, so the two stay readable', () => {
+    const ring: [number, number][] = [
+      [35, 31.7],
+      [35.01, 31.7],
+      [35.01, 31.71],
+      [35, 31.71],
+      [35, 31.7],
+    ];
+    const shift = (coordinates: [number, number]) =>
+      toMissionArea([polygon('a', ring)], { lkp: null, rallyPoint: { type: 'Point', coordinates } }, 'a').data
+        .polygons[0]?.labelShift;
+    expect(shift([35.005, 31.706])).toBe('down');
+    expect(shift([35.005, 31.704])).toBe('up');
+    expect(shift([35.2, 31.705])).toBeUndefined();
+  });
 });
