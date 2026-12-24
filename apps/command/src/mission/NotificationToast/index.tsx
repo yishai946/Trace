@@ -35,7 +35,7 @@ export function NotificationToast({ toasts, onOpen, onDismiss, onOpenPage, compa
       <Toast key={first.id} notification={first} compact={compact} onOpen={onOpen} onDismiss={onDismiss} />
       {more.length > 0 && (
         <Button size="sm" onPress={onOpenPage}>
-          +{more.length} נוספות
+          {more.length === 1 ? '+1 נוספת' : `+${more.length} נוספות`}
         </Button>
       )}
     </div>

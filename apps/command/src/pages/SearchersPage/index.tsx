@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
 import { SearcherRow } from './SearcherRow';
@@ -68,7 +69,9 @@ export function SearchersPage({
         <h1 className={styles.title}>מאגר מחפשים</h1>
         {inMission && (
           <span className={styles.meta}>
-            {missionEnded ? `${inMission.length} השתתפו` : `${inMission.length} במסע, ${waiting} ממתינים לשיבוץ`}
+            {missionEnded
+              ? countOf(inMission.length, 'מחפש אחד השתתף', 'השתתפו')
+              : `${inMission.length} במסע, ${countOf(waiting, 'אחד ממתין לשיבוץ', 'ממתינים לשיבוץ')}`}
           </span>
         )}
       </div>

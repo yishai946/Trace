@@ -225,4 +225,9 @@ describe('MissionSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'הרחבת הגיליון', expanded: false }));
     expect(onExpandedChange).toHaveBeenCalledWith(true);
   });
+
+  it('counts a single unread notification in the singular', () => {
+    renderSheet({ notifications: { unreadCount: 1, onOpenPage: vi.fn() } });
+    expect(screen.getByText('התראה אחת שלא נקראה.')).toBeInTheDocument();
+  });
 });

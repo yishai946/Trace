@@ -68,7 +68,7 @@ export function EndLocatedForm({
       <h3 className={styles.label}>מיקום האיתור</h3>
       <PlacePicker
         provider={provider}
-        pointName="האיתור"
+        pointName="נקודת האיתור"
         point={point}
         mode={mapless && mode === 'map' ? 'search' : mode}
         mapless={mapless}

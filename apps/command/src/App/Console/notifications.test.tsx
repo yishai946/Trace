@@ -144,7 +144,7 @@ describe('Console notifications', () => {
     send(located);
     send({ type: 'sighting.saved', missionId: mission.id, sighting: sightingC });
     expect(screen.getAllByRole('alert', { name: 'התראה קריטית' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: '+1 נוספות' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+1 נוספת' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'דלג להתראות' })).toBeInTheDocument();
   });
 

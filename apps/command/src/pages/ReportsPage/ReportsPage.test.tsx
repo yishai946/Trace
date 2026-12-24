@@ -321,4 +321,9 @@ describe('ReportsPage', () => {
       expect(within(inspector()).getByRole('button', { name: 'מחק' })).toHaveFocus();
     });
   });
+
+  it('counts a single report in the singular', () => {
+    renderPage({ reports: base.reports?.slice(0, 1) });
+    expect(within(list()).getByText('דיווח אחד')).toBeInTheDocument();
+  });
 });

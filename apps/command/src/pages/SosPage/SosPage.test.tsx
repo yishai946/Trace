@@ -117,7 +117,7 @@ describe('SosPage', () => {
   it('shows only the header count and the history when no SOS is active', () => {
     renderPage({ sos: [sosClosed] });
     expect(screen.queryByText('אין קריאות SOS פעילות.')).toBeNull();
-    expect(screen.getByText(/0 פעילות, 1 סגורות/)).toBeTruthy();
+    expect(screen.getByText(/0 פעילות, אחת סגורה/)).toBeTruthy();
     expect(screen.getByRole('region', { name: /היסטוריית SOS/ })).toBeTruthy();
   });
 
@@ -131,5 +131,10 @@ describe('SosPage', () => {
     render(<SosPage sos={undefined} loadFailed onRetry={onRetry} participants={[]} closingId={null} error={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('counts one active and one closed SOS in the singular', () => {
+    renderPage({ sos: [sosActive, sosClosed] });
+    expect(screen.getByText('אחת פעילה, אחת סגורה')).toBeInTheDocument();
   });
 });
