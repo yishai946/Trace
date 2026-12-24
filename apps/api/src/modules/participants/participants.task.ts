@@ -69,7 +69,11 @@ export async function moveTask(
     if (unchanged) return { own, moved: false, event: null };
     const refusal = refuse({ missionStatus, participationStatus: own.status, taskStatus: own.taskStatus });
     if (refusal) throw refusal;
-    await tx.update(participations).set({ taskStatus: target }).where(eq(participations.id, own.id));
+    await tx
+      .update(participations)
+      // A loss from an earlier search is old news: the phone reports its GPS afresh, and a new loss escalates anew.
+      .set({ taskStatus: target, ...(target === 'searching' && { gpsUnavailableSince: null }) })
+      .where(eq(participations.id, own.id));
     const event =
       record && (record === 'search.finished' || own.taskStatus === 'ready')
         ? await recordSearchEvent(tx, { missionId, searcherId, participation: own, type: record })

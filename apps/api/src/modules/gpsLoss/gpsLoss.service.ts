@@ -28,7 +28,7 @@ export async function scheduleGpsLossEscalation(deps: ServiceDeps, job: GpsLossJ
 
 /**
  * What a check did: `escalated`, `early` (the time has not passed yet, so the job must run again), `stale` (the GPS
- * came back, was lost again later, or the searcher's activity or the mission ended) or `done` (already escalated).
+ * came back, was lost again later, the searcher stopped searching, or their activity or the mission ended) or `done` (already escalated).
  */
 export type GpsLossOutcome = 'escalated' | 'early' | 'stale' | 'done';
 
@@ -45,6 +45,7 @@ export async function escalateGpsLoss(deps: ServiceDeps, job: GpsLossJob, now = 
         missionId: participations.missionId,
         missionStatus: missions.status,
         status: participations.status,
+        taskStatus: participations.taskStatus,
         callsign: participations.callsign,
         name: searchers.name,
         since: participations.gpsUnavailableSince,
@@ -55,6 +56,8 @@ export async function escalateGpsLoss(deps: ServiceDeps, job: GpsLossJob, now = 
       .where(eq(participations.id, job.participationId))
       .for('update', { of: participations });
     if (!row || row.status === 'ended' || isMissionEnded(row.missionStatus)) return 'stale';
+    // The phone checks its GPS only while searching: after that nothing would ever clear the loss.
+    if (row.taskStatus !== 'searching') return 'stale';
     if (row.since?.toISOString() !== new Date(job.since).toISOString()) return 'stale';
     if (!gpsLossEscalationDue({ since: row.since, now, afterMs })) return 'early';
     const [already] = await tx
