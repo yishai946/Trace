@@ -12,13 +12,25 @@ interface TimePartProps {
   onChange: (value: Time | null) => void;
   isInvalid?: boolean;
   isReadOnly?: boolean;
+  /** The id of the field's error message, so a screen reader reads it with the input. */
+  describedBy?: string;
 }
 
 /** The time of a DateTimeField: a 24-hour TimeField read left to right, with a list of hours and minutes beside it. */
-export function TimePart({ label, visibleLabel, className, value, onChange, isInvalid, isReadOnly }: TimePartProps) {
+export function TimePart({
+  label,
+  visibleLabel,
+  className,
+  value,
+  onChange,
+  isInvalid,
+  isReadOnly,
+  describedBy,
+}: TimePartProps) {
   const field = (
     <div className={styles.group} data-invalid={isInvalid || undefined}>
       <TimeField
+        aria-describedby={describedBy}
         aria-label={label}
         granularity="minute"
         hourCycle={24}

@@ -57,6 +57,8 @@ export function PersonFields({ form, errors, readOnly, update, autoFocus }: Pers
             isReadOnly={readOnly}
             value={form.disappearedAt}
             onChange={(disappearedAt) => update({ disappearedAt })}
+            isInvalid={!!errors.disappearedAt}
+            errorMessage={errors.disappearedAt}
           />
         </div>
         {/* Under the row, not under the narrow age field, so the message reads in one line. */}

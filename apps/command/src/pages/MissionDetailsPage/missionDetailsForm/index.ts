@@ -1,7 +1,12 @@
-import { israelDateTimeOf } from '@trace/domain';
+import { isIsraelDateTimeInFuture, israelDateTimeOf } from '@trace/domain';
 import type { Mission, UpdateMissionDetailsBody } from '@trace/schemas';
 import { ApiRequestError } from '../../../api';
-import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
+import {
+  AGE_MESSAGE,
+  ageError,
+  DISAPPEARED_AT_FUTURE_MESSAGE,
+  toMissingPerson,
+} from '../../../mission/missingPersonForm';
 
 /** What the commander edits on the mission details screen, as the inputs hold it. */
 export interface MissionDetailsForm {
@@ -14,11 +19,12 @@ export interface MissionDetailsForm {
   additionalInfo: string;
 }
 
-export type DetailsErrors = Partial<Record<'name' | 'age', string>>;
+export type DetailsErrors = Partial<Record<'name' | 'age' | 'disappearedAt', string>>;
 
 export const DETAILS_MESSAGES = {
   name: 'חסר שם או מזהה למסע.',
   age: AGE_MESSAGE,
+  disappearedAt: DISAPPEARED_AT_FUTURE_MESSAGE,
 } as const;
 
 export const PHOTO_SAVE_FAILED = 'הפרטים נשמרו, אבל התמונה לא נשמרה. נסו שוב.';
@@ -41,12 +47,13 @@ export function fromMission(mission: Mission): MissionDetailsForm {
   };
 }
 
-/** The fields to fix before saving: a mission name, and an age that is a whole number 0–130. */
-export function validate(form: MissionDetailsForm): DetailsErrors {
+/** The fields to fix before saving: a mission name, a whole age 0–130 and a disappearance time that has passed. */
+export function validate(form: MissionDetailsForm, now = new Date()): DetailsErrors {
   const errors: DetailsErrors = {};
   if (!form.name.trim()) errors.name = DETAILS_MESSAGES.name;
   const age = ageError(form.age);
   if (age) errors.age = age;
+  if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAt;
   return errors;
 }
 
