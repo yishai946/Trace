@@ -1,4 +1,5 @@
 import type { LngLat } from '@trace/geo';
+import { recommendedLevels } from '../../mission/recommendedArea';
 import { useRecommendedArea } from '../../mission/recommendedArea/useRecommendedArea';
 import { useProbability } from '../../mission/missionQueries';
 import type { usePolygonEdit } from './usePolygonEdit';
@@ -15,7 +16,7 @@ export function useRecommendedAreaFlow(missionId: string, polygon: ReturnType<ty
   return {
     ...area,
     draftRing,
-    hasMap: map !== null,
+    hasMap: recommendedLevels(map).length > 0,
     save: () => {
       if (area.piece) polygon.create(area.piece.polygon, area.close);
     },
