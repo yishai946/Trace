@@ -26,6 +26,9 @@ const AREA: Polygon = {
   ],
 };
 
+/** A position just reported: a searcher mid-search who is not Offline. */
+const HEARD: [number, number] = [35.129, 31.775];
+
 describe('polygon status (UC-C07)', () => {
   let ctx: TestContext;
   let inject: ReturnType<typeof injectAs>;
@@ -84,6 +87,31 @@ describe('polygon status (UC-C07)', () => {
     return row;
   };
 
+  it('refuses Completed while a searcher is Offline in the middle of a search (decision 86)', async () => {
+    const a = await create();
+    const id = await addParticipant(ctx.db, {
+      position: HEARD,
+      missionId,
+      callsign: 9,
+      polygonId: a.id,
+      taskStatus: 'searching',
+    });
+    const heard = (minutesAgo: number) =>
+      ctx.db
+        .update(participations)
+        .set({ lastPositionAt: new Date(Date.now() - minutesAgo * 60_000) })
+        .where(eq(participations.id, id));
+    await heard(10);
+
+    const res = await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true });
+    expect(res.statusCode).toBe(409);
+    expect(errorCode(res)).toBe('SEARCHER_OFFLINE');
+    expect(await taskOf(id)).toMatchObject({ taskStatus: 'searching' });
+
+    await heard(0);
+    expect((await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true })).statusCode).toBe(200);
+  });
+
   it('completes a polygon with no searchers at any Coverage, including 0%', async () => {
     const a = await create();
     const res = await setStatus(a.id, { status: 'completed' });
@@ -94,7 +122,7 @@ describe('polygon status (UC-C07)', () => {
 
   it('asks for confirmation when searchers are active, and changes nothing without it', async () => {
     const a = await create();
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
+    const searcher = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
     const res = await setStatus(a.id, { status: 'completed' });
     expect(res.statusCode).toBe(409);
     expect(errorCode(res)).toBe('POLYGON_SEARCHERS_ACTIVE');
@@ -107,11 +135,23 @@ describe('polygon status (UC-C07)', () => {
 
   it('on confirmation ends the searchers tasks, keeps them assigned and sends them a message', async () => {
     const a = await create();
-    const searching = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
-    const paused = await addParticipant(ctx.db, { missionId, callsign: 5, polygonId: a.id, taskStatus: 'paused' });
-    const done = await addParticipant(ctx.db, { missionId, callsign: 6, polygonId: a.id, taskStatus: 'finished' });
+    const searching = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
+    const paused = await addParticipant(ctx.db, {
+      position: HEARD,
+      missionId,
+      callsign: 5,
+      polygonId: a.id,
+      taskStatus: 'paused',
+    });
+    const done = await addParticipant(ctx.db, {
+      position: HEARD,
+      missionId,
+      callsign: 6,
+      polygonId: a.id,
+      taskStatus: 'finished',
+    });
     const other = await create();
-    const elsewhere = await addParticipant(ctx.db, { missionId, callsign: 7, polygonId: other.id });
+    const elsewhere = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 7, polygonId: other.id });
 
     const res = await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true });
     expect(res.statusCode).toBe(200);
@@ -130,7 +170,7 @@ describe('polygon status (UC-C07)', () => {
 
   it('does not ask for confirmation when every task already finished', async () => {
     const a = await create();
-    await addParticipant(ctx.db, { missionId, callsign: 6, polygonId: a.id, taskStatus: 'finished' });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 6, polygonId: a.id, taskStatus: 'finished' });
     expect((await setStatus(a.id, { status: 'completed' })).statusCode).toBe(200);
     expect(await messages()).toHaveLength(0);
   });
@@ -146,10 +186,17 @@ describe('polygon status (UC-C07)', () => {
 
   it('on request restarts the finished tasks of the assigned searchers and messages them', async () => {
     const a = await create();
-    const first = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
-    const second = await addParticipant(ctx.db, { missionId, callsign: 5, polygonId: a.id, taskStatus: 'paused' });
+    const first = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
+    const second = await addParticipant(ctx.db, {
+      position: HEARD,
+      missionId,
+      callsign: 5,
+      polygonId: a.id,
+      taskStatus: 'paused',
+    });
     const other = await create();
     const elsewhere = await addParticipant(ctx.db, {
+      position: HEARD,
       missionId,
       callsign: 7,
       polygonId: other.id,
@@ -173,7 +220,7 @@ describe('polygon status (UC-C07)', () => {
 
   it('leaves the finished tasks finished when no restart is requested', async () => {
     const a = await create();
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
+    const searcher = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
     await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true });
     await setStatus(a.id, { status: 'active' });
     expect((await taskOf(searcher))?.taskStatus).toBe('finished');
@@ -190,7 +237,13 @@ describe('polygon status (UC-C07)', () => {
 
   it('ignores restartSearchers on an unchanged status', async () => {
     const a = await create();
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id, taskStatus: 'finished' });
+    const searcher = await addParticipant(ctx.db, {
+      position: HEARD,
+      missionId,
+      callsign: 4,
+      polygonId: a.id,
+      taskStatus: 'finished',
+    });
     await setStatus(a.id, { status: 'completed' });
     await setStatus(a.id, { status: 'completed', restartSearchers: true });
     expect((await taskOf(searcher))?.taskStatus).toBe('finished');
@@ -198,7 +251,7 @@ describe('polygon status (UC-C07)', () => {
 
   it('is idempotent and announces nothing the second time', async () => {
     const a = await create();
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
+    const searcher = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
     await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true });
     const again = await setStatus(a.id, { status: 'completed' });
     expect(again.statusCode).toBe(200);
@@ -246,7 +299,7 @@ describe('polygon status (UC-C07)', () => {
   it('reactivates a Completed polygon when a searcher is assigned to it', async () => {
     const a = await create();
     await setStatus(a.id, { status: 'completed' });
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4 });
+    const searcher = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4 });
     const res = await inject({
       method: 'PUT',
       url: `/api/missions/${missionId}/participants/${searcher}/assignment`,
@@ -259,8 +312,8 @@ describe('polygon status (UC-C07)', () => {
 
   it('stops counting a finished searcher as active, so a Completed polygon can be deleted', async () => {
     const a = await create();
-    await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
-    await addParticipant(ctx.db, { missionId, callsign: 5, polygonId: a.id, taskStatus: 'finished' });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 5, polygonId: a.id, taskStatus: 'finished' });
     const count = async () => {
       const list = MissionPolygonList.parse(
         (await inject({ method: 'GET', url: `/api/missions/${missionId}/polygons` })).json(),
@@ -276,9 +329,9 @@ describe('polygon status (UC-C07)', () => {
 
   it('records Completed on the Timeline with the commander, the polygon and how many tasks ended', async () => {
     const a = await create();
-    await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
-    await addParticipant(ctx.db, { missionId, callsign: 5, polygonId: a.id, taskStatus: 'paused' });
-    await addParticipant(ctx.db, { missionId, callsign: 6, polygonId: a.id, taskStatus: 'finished' });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 5, polygonId: a.id, taskStatus: 'paused' });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 6, polygonId: a.id, taskStatus: 'finished' });
     await setStatus(a.id, { status: 'completed', confirmActiveSearchers: true });
     expect(await timeline()).toMatchObject([
       {
@@ -300,7 +353,7 @@ describe('polygon status (UC-C07)', () => {
   it('records Back to Active when an assignment brings a Completed polygon back', async () => {
     const a = await create();
     await setStatus(a.id, { status: 'completed' });
-    const searcher = await addParticipant(ctx.db, { missionId, callsign: 4 });
+    const searcher = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4 });
     await inject({
       method: 'PUT',
       url: `/api/missions/${missionId}/participants/${searcher}/assignment`,
@@ -312,8 +365,8 @@ describe('polygon status (UC-C07)', () => {
   it('records one Back to Active when two searchers are assigned to a Completed polygon at once', async () => {
     const a = await create();
     await setStatus(a.id, { status: 'completed' });
-    const first = await addParticipant(ctx.db, { missionId, callsign: 4 });
-    const second = await addParticipant(ctx.db, { missionId, callsign: 5 });
+    const first = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4 });
+    const second = await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 5 });
     const assign = (id: string) =>
       inject({
         method: 'PUT',
@@ -326,7 +379,7 @@ describe('polygon status (UC-C07)', () => {
 
   it('records nothing for a refused or repeated change', async () => {
     const a = await create();
-    await addParticipant(ctx.db, { missionId, callsign: 4, polygonId: a.id });
+    await addParticipant(ctx.db, { position: HEARD, missionId, callsign: 4, polygonId: a.id });
     await setStatus(a.id, { status: 'completed' });
     await setStatus(a.id, { status: 'active' });
     expect(await timeline()).toHaveLength(0);
