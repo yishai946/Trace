@@ -1,34 +1,35 @@
-import { spacing } from '@trace/design';
-import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-import { openScreen } from '../../../navigation/navigate';
-import { routes } from '../../../navigation/routes';
+import { useState } from 'react';
 import { Button } from '../../Button';
+import { ReportChoice } from '../../ReportChoice';
 
-/** The searcher's two main actions, always in reach at the foot of the sheet. */
-export function SheetActions({ assigned }: { assigned: boolean }) {
-  const router = useRouter();
-  return (
-    <View style={styles.actions}>
-      <View style={styles.action}>
-        <Button
-          label="דיווח"
-          // One primary action per area: Start Search while assigned.
-          variant={assigned ? 'secondary' : 'primary'}
-          size="lg"
-          block
-          icon="plus"
-          onPress={() => openScreen(router, routes.report)}
-        />
-      </View>
-      <View style={styles.action}>
-        <Button label="תצפית" size="lg" block icon="sighting" onPress={() => openScreen(router, routes.sighting)} />
-      </View>
-    </View>
-  );
+interface SheetActionsProps {
+  /** The searcher's task: a finding can be reported only while searching or paused (the approved home screen). */
+  taskStatus: string | null;
+  /** The commander paused the mission: the searcher stays out, but may still report what they find. */
+  missionPaused: boolean;
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: spacing.space4 },
-  action: { flex: 1 },
-});
+/** Whether there is something to report: while searching, in a pause of their own, or in the commander's pause. */
+export function canReportFinding(taskStatus: string | null, missionPaused: boolean): boolean {
+  return taskStatus === 'searching' || taskStatus === 'paused' || (missionPaused && taskStatus !== 'finished');
+}
+
+/** "דווח על ממצא", the one reporting action at the foot of the sheet: it asks what to report, then opens the form. */
+export function SheetActions({ taskStatus, missionPaused }: SheetActionsProps) {
+  const [choosing, setChoosing] = useState(false);
+  if (!canReportFinding(taskStatus, missionPaused)) return null;
+  return (
+    <>
+      <Button
+        label="דווח על ממצא"
+        // The one primary action while searching; in a pause "המשך חיפוש" is.
+        variant={taskStatus === 'searching' ? 'primary' : 'secondary'}
+        size="lg"
+        block
+        icon="plus"
+        onPress={() => setChoosing(true)}
+      />
+      {choosing ? <ReportChoice onClose={() => setChoosing(false)} /> : null}
+    </>
+  );
+}
