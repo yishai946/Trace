@@ -26,11 +26,26 @@ export interface FeatureDistances {
   building: number | null;
 }
 
-/** What the terrain layers say about the middle of one cell. `distances` is null where the terrain was not loaded. */
+/** The land cover classes of ESA WorldCover, by name (the same names as `LandCover` in `@trace/geo`). */
+export type LandCoverClass =
+  'tree' | 'shrub' | 'grass' | 'crop' | 'built' | 'bare' | 'snow' | 'water' | 'wetland' | 'mangrove' | 'moss';
+
+/** Steepness of a cell in degrees from the horizontal: the mean of the points sampled in it, and the steepest. */
+export interface CellSlope {
+  meanDeg: number;
+  maxDeg: number;
+}
+
+/**
+ * What the terrain layers say about one cell. Every part is null where that layer was not loaded for the search's area
+ * (`distances`: OpenStreetMap, `landCover` and `slope`: the raster layers), and the cell is then weighed without it.
+ */
 export interface CellFeatures {
   distances: FeatureDistances | null;
   /** True where the cell lies in the sea, false on land, null where unknown. */
   inSea: boolean | null;
+  landCover: LandCoverClass | null;
+  slope: CellSlope | null;
 }
 
 /**
@@ -38,7 +53,26 @@ export interface CellFeatures {
  * stands for every class this data cannot tell apart), `blocked` for the sea or a water body, `unknown` where there is
  * no terrain data.
  */
-export type CellGround = PlaceClass | 'ground' | 'blocked' | 'unknown';
+export type CellGround = LandGround | 'blocked' | 'unknown';
+
+/**
+ * The land grounds a cell can have. `shrub` is the land cover class that stands for the book's brush and scrub together,
+ * which satellite cover cannot tell apart; the other names are the book's.
+ */
+export const LAND_GROUNDS = [
+  'structure',
+  'road',
+  'linear',
+  'drainage',
+  'water',
+  'woods',
+  'shrub',
+  'field',
+  'rock',
+  'ground',
+] as const;
+
+export type LandGround = (typeof LAND_GROUNDS)[number];
 
 /** Where a number comes from, shown in the tooltip: the book (with its page) or our own estimate. */
 export type ParameterOrigin = { kind: 'book'; source: LpbSource } | { kind: 'estimate'; reason: string };

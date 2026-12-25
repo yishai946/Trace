@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { CellFeatures, CellGround, FeatureDistances } from './types';
+import type { CellFeatures, CellGround, FeatureDistances, LandCoverClass } from './types';
 import { featureWeight, groundOfCell, softenedMultiplier, terrainWeights } from './index';
 
 const FAR: FeatureDistances = { road: 900, trail: 900, waterway: 900, water: 900, coastline: 9000, building: 900 };
 const cell = (distances: Partial<FeatureDistances> = {}, inSea: boolean | null = false): CellFeatures => ({
   distances: { ...FAR, ...distances },
   inSea,
+  landCover: null,
+  slope: null,
+});
+const covered = (landCover: LandCoverClass | null, distances: Partial<FeatureDistances> = {}): CellFeatures => ({
+  ...cell(distances),
+  landCover,
 });
 const repeat = (ground: CellGround, times: number): CellGround[] => Array.from({ length: times }, () => ground);
 
 describe('groundOfCell', () => {
   it('is unknown where the terrain was not loaded', () => {
-    expect(groundOfCell({ distances: null, inSea: null })).toBe('unknown');
+    expect(groundOfCell({ distances: null, inSea: null, landCover: null, slope: null })).toBe('unknown');
     const none = { road: null, trail: null, waterway: null, water: null, coastline: null, building: null };
-    expect(groundOfCell({ distances: none, inSea: null })).toBe('unknown');
+    expect(groundOfCell({ distances: none, inSea: null, landCover: null, slope: null })).toBe('unknown');
   });
 
   it('is blocked in the sea and inside a water body', () => {
@@ -41,6 +47,29 @@ describe('groundOfCell', () => {
   it('treats a layer that was not imported as absent', () => {
     expect(groundOfCell(cell({ road: null, trail: 10 }))).toBe('linear');
     expect(groundOfCell(cell({ road: null, water: null, coastline: null }, null))).toBe('ground');
+  });
+});
+
+describe('groundOfCell with land cover', () => {
+  it('names the ground by its cover when no mapped feature is near', () => {
+    expect(groundOfCell(covered('tree'))).toBe('woods');
+    expect(groundOfCell(covered('shrub'))).toBe('shrub');
+    expect(groundOfCell(covered('grass'))).toBe('field');
+    expect(groundOfCell(covered('crop'))).toBe('field');
+    expect(groundOfCell(covered('bare'))).toBe('rock');
+    expect(groundOfCell(covered('built'))).toBe('structure');
+    expect(groundOfCell(covered('wetland'))).toBe('ground');
+  });
+
+  it('lets a near road or trail win over the cover, and water cover block', () => {
+    expect(groundOfCell(covered('tree', { trail: 5 }))).toBe('linear');
+    expect(groundOfCell(covered('water'))).toBe('blocked');
+  });
+
+  it('uses the cover alone where the OSM layers were not loaded, and is unknown with neither', () => {
+    const noOsm: CellFeatures = { distances: null, inSea: null, landCover: 'tree', slope: null };
+    expect(groundOfCell(noOsm)).toBe('woods');
+    expect(groundOfCell({ ...noOsm, landCover: null })).toBe('unknown');
   });
 });
 
@@ -138,5 +167,28 @@ describe('terrainWeights', () => {
   it('falls back to temperate, then to any table, when the asked climate has no usable one', () => {
     const asked = terrainWeights('hiker', grounds, { climate: 'tropical' });
     expect(asked.cases).toBe(312);
+  });
+});
+
+describe('terrainWeights with land cover', () => {
+  // Child 1-3 (pooled ages 1-12), temperate, 197 cases (p. 136): 13% of finds at woods, 1% brush, 2% scrub, 6% field, 1% rock.
+  const area = [...repeat('woods', 20), ...repeat('field', 40), ...repeat('rock', 20), ...repeat('shrub', 20)];
+
+  it('gives trees the weight of the book for a child, against how little wood there is', () => {
+    const weights = terrainWeights('child-1-3', area, { climate: 'temperate', landCover: true });
+    // Woods: 13 of the 23 the cover can name = 0.565 against a local share of 0.2, softened by 197/217.
+    expect(weights.classes.woods?.multiplier).toBeCloseTo(1 + (0.5652 / 0.2 - 1) * (197 / 217), 2);
+    expect(weights.classes.rock?.multiplier).toBeLessThan(1);
+  });
+
+  it('sums brush and scrub for the shrub ground', () => {
+    const weights = terrainWeights('child-1-3', area, { climate: 'temperate', landCover: true });
+    expect(weights.classes.shrub?.bookShare).toBeCloseTo(0.03);
+  });
+
+  it('pools woods and the rest into ground when the cover is not loaded', () => {
+    const weights = terrainWeights('child-1-3', repeat('ground', 10), { climate: 'temperate' });
+    // 13 + 1 + 2 + 6 + 1 = 23% of the finds are at places this data cannot name.
+    expect(weights.classes.ground?.bookShare).toBeCloseTo(0.23);
   });
 });
