@@ -6,6 +6,7 @@ import { dateTimeLabel } from '../../../mission/timeLabel';
 import type { ProbabilityInfo } from '../info';
 import { percentOf } from '../percent';
 import { LIMITS } from './names';
+import { Distance } from './Distance';
 import { Terrain } from './Terrain';
 import styles from './BasisPanel.module.css';
 
@@ -13,8 +14,6 @@ interface BasisPanelProps {
   info: ProbabilityInfo;
   onClose: () => void;
 }
-
-const km = (value: number) => `${Number(value.toFixed(value < 10 ? 1 : 0))}`;
 
 /**
  * "What is this based on" (UC-C24): what went into the probability map, which numbers are the book's and which are our
@@ -44,15 +43,7 @@ export function BasisPanel({ info, onClose }: BasisPanelProps) {
           </p>
           <p className={styles.text}>נראה לאחרונה: {dateTimeLabel(basis.lkp.observedAt)}</p>
           <h3 className={styles.heading}>מרחק מהנקודה, לפי הספר</h3>
-          <p className={styles.text}>
-            חצי מהנעדרים נמצאו עד {km(distance.percentilesKm[1])} ק״מ, 75% עד {km(distance.percentilesKm[2])}, 95% עד{' '}
-            {km(distance.percentilesKm[3])} ק״מ.
-          </p>
-          <p className={styles.note}>
-            עמוד {distance.source.printedPage}
-            {distance.cases !== null && ` · ${countOf(distance.cases, 'מקרה אחד', 'מקרים')}`}
-            {distance.subgroup && ` · ${distance.subgroup}`}
-          </p>
+          <Distance distance={distance} />
           <h3 className={styles.heading}>מכפילי שטח</h3>
           <Terrain terrain={basis.terrain} />
           {basis.clues.length > 0 && (

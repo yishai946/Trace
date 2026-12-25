@@ -126,6 +126,7 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
       (await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` })).json(),
     );
     expect(basis.basis?.category).toBe('dementia');
+    expect(basis.basis.distance).toMatchObject({ selection: expect.any(String), israelFit: expect.any(String) });
   });
 
   it('reads the basis of a map made before clues were kept as having none', async () => {

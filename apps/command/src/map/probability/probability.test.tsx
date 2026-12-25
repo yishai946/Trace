@@ -56,6 +56,12 @@ describe('ProbabilityTooltip', () => {
     expect(screen.getByText(/מעלה את הסיכוי פי 1.50 \(לפי 120 מקרים בספר\)/)).toBeInTheDocument();
   });
 
+  it('names the fit of the table to Israel as our own rating', () => {
+    const basis = { basis: { distance: { israelFit: 'medium' } } } as ProbabilityInfo['basis'];
+    render(<ProbabilityTooltip cell={cell} info={{ ...info, basis }} />);
+    expect(screen.getByText('התאמה לישראל: בינונית (הערכה שלנו)')).toBeInTheDocument();
+  });
+
   it('marks a cell past the book range as our own estimate, and says nothing of a weight of 1', () => {
     render(<ProbabilityTooltip cell={{ ...cell, weight: 1, estimate: true }} info={info} />);
     expect(screen.getByText(/הערכה שלנו/)).toBeInTheDocument();

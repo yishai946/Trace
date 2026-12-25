@@ -133,6 +133,21 @@ function bookGround(terrainType: string | null): { climate: string; terrain: str
 }
 
 /**
+ * How the table relates to what the commander said about the ground: `exact` is the table of that ground,
+ * `replaced` a table of another ground because the book has none for it, `default` is when no ground was given.
+ */
+export type TableSelection = 'exact' | 'replaced' | 'default';
+/** How well the table's climate and ground suit Israel. A rating of ours, not the book's (decision 107). */
+export type IsraelFit = 'strong' | 'medium' | 'weak';
+
+/** Our rating: the table of the ground the commander named is strong, a replacement is weak, no ground is medium. */
+export const ISRAEL_FIT_OF: Record<TableSelection, IsraelFit> = {
+  exact: 'strong',
+  replaced: 'weak',
+  default: 'medium',
+};
+
+/**
  * The distance table to use for a category and the commander's terrain type: the one for that ground when the book has
  * it with all four percentiles, else the temperate table of the same kind of terrain (or the first complete table of
  * the category). Null when the book has no complete distance table for the category; that is then missing input, not
@@ -141,7 +156,13 @@ function bookGround(terrainType: string | null): { climate: string; terrain: str
 export function selectDistanceTable(
   category: string,
   terrainType: string | null,
-): { table: LpbDistanceTable; selector: LpbTerrainSelector } | null {
+): {
+  table: LpbDistanceTable;
+  selector: LpbTerrainSelector;
+  selection: TableSelection;
+  /** The book's column the commander's terrain type stands for; null when no ground was given. */
+  requested: { climate: string; terrain: string | null } | null;
+} | null {
   const complete = lpbDistanceTables(category).filter(isComplete);
   const ground = bookGround(terrainType);
   const flatLike = (table: LpbDistanceTable) => table.terrain === 'flat' || table.terrain === 'non-mountain';
@@ -153,7 +174,14 @@ export function selectDistanceTable(
     complete.find((t) => t.climate === 'temperate') ??
     complete[0];
   if (!table) return null;
-  return { table, selector: { subgroup: table.subgroup, climate: table.climate, terrain: table.terrain } };
+  const exact = !!ground && table.climate === ground.climate && sameTerrain(table);
+  const selection: TableSelection = !ground ? 'default' : exact ? 'exact' : 'replaced';
+  return {
+    table,
+    selector: { subgroup: table.subgroup, climate: table.climate, terrain: table.terrain },
+    selection,
+    requested: ground,
+  };
 }
 
 export function distanceDensity(category: string, where: LpbTerrainSelector, meters: number): number {

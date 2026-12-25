@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { LPB_CATEGORIES, lpbDistanceTables } from '../index';
-import { LpbNoDataError, distanceDensity, distanceModel, ringProbability, selectDistanceTable } from './index';
+import {
+  ISRAEL_FIT_OF,
+  LpbNoDataError,
+  distanceDensity,
+  distanceModel,
+  ringProbability,
+  selectDistanceTable,
+} from './index';
 
 const PERCENTILES = [
   ['p25', 0.25],
@@ -149,5 +156,23 @@ describe('distance model tuning', () => {
     expect(wide.maxMeters / base.maxMeters).toBeCloseTo(1.4 / 1.2, 9);
     expect(wide.cdf(18_300)).toBeCloseTo(0.95, 9);
     expect(distanceModel('hiker', where, {}).maxMeters).toBe(base.maxMeters);
+  });
+});
+
+describe('how the selected table relates to the commander ground', () => {
+  it('is exact for the table of the named ground, replaced for another, and default when none was named', () => {
+    expect(selectDistanceTable('hiker', 'dry-mountain')).toMatchObject({
+      selection: 'exact',
+      requested: { climate: 'dry', terrain: 'mountain' },
+    });
+    expect(selectDistanceTable('hiker', 'urban')).toMatchObject({
+      selection: 'replaced',
+      requested: { climate: 'urban', terrain: null },
+    });
+    expect(selectDistanceTable('hiker', null)).toMatchObject({ selection: 'default', requested: null });
+  });
+
+  it('rates the fit to Israel by that relation', () => {
+    expect(ISRAEL_FIT_OF).toEqual({ exact: 'strong', default: 'medium', replaced: 'weak' });
   });
 });

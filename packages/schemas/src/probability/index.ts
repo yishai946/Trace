@@ -61,6 +61,15 @@ export const ProbabilityBasis = z.object({
     /** The book's percentiles in km: 25, 50, 75 and 95. */
     percentilesKm: z.tuple([z.number(), z.number(), z.number(), z.number()]),
     source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }),
+    /**
+     * `exact` is the table of the ground the commander named, `replaced` one of another ground because the book has none
+     * (a warning, never silent), `default` when no ground was named. Null for a map made before this was kept.
+     */
+    selection: z.enum(['exact', 'replaced', 'default']).nullable().default(null),
+    /** The book's column the commander's ground stands for. */
+    requested: z.object({ climate: z.string(), terrain: z.string().nullable() }).nullable().default(null),
+    /** How well the table suits Israel: our own rating, not the book's (decision 107). */
+    israelFit: z.enum(['strong', 'medium', 'weak']).nullable().default(null),
   }),
   terrain: z.object({
     status: z.enum(['ready', 'missing']),
