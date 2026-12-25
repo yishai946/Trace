@@ -19,7 +19,8 @@ const MIN_FACTOR = MIN_PROBABILITY_CELL_CIRCUMRADIUS_METERS / HEX_CIRCUMRADIUS_M
 
 /** The radius the probability covers and the map shows: the book's 95th percentile radius plus the margin. */
 export function rangeRadius(radius95Meters: number): number {
-  return Math.max(0, radius95Meters) * (1 + ADAPTIVE_RANGE_MARGIN);
+  if (!Number.isFinite(radius95Meters) || radius95Meters <= 0) return 0;
+  return radius95Meters * (1 + ADAPTIVE_RANGE_MARGIN);
 }
 
 /**

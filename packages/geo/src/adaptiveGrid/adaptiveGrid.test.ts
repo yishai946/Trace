@@ -26,6 +26,13 @@ describe('adaptiveGrid', () => {
     expect(rangeRadius(0)).toBe(0);
   });
 
+  it('treats an infinite, NaN or negative radius as no range, so the grid cannot hang', () => {
+    for (const radius of [Number.POSITIVE_INFINITY, Number.NaN, -1]) {
+      expect(rangeRadius(radius)).toBe(0);
+      expect(buildProbabilityGrid(ORIGIN, radius).cells).toEqual([{ q: 0, r: 0 }]);
+    }
+  });
+
   describe('cell size', () => {
     it('never goes below 24 m, even for a tiny radius', () => {
       expect(MIN_PROBABILITY_CELL_CIRCUMRADIUS_METERS).toBe(24);
