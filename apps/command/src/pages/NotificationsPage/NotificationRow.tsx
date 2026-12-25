@@ -14,8 +14,8 @@ export function NotificationRow({
     <li className={styles.item}>
       <button type="button" className={styles.row} data-unread={!n.read || undefined} onClick={() => onOpen(n)}>
         <span className={styles.tags}>
-          {/* A closed SOS is no longer urgent: it reads "טופל" alone, so the eye goes to the open ones. */}
-          {!(n.kind === 'sos' && n.resolved) && (
+          {/* A closed SOS or a searcher who is back is no longer urgent: it reads "טופל" alone, so the eye goes to the open ones. */}
+          {!(n.resolved && (n.kind === 'sos' || n.kind === 'warning')) && (
             <span className={styles.tag} data-severity={n.severity}>
               {n.severity === 'critical' ? 'קריטי' : 'מידע'}
             </span>

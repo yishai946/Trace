@@ -45,7 +45,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
-  useSettleExits(data, notifications.settleAll);
+  useSettleExits(data.timeline.data, notifications.settleAll);
   const live = useMissionLive(missionId, notifications.onEvent);
   const operational = isOperational(connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);
