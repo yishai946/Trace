@@ -25,7 +25,9 @@ const offlineBlockMessage = (details: unknown) =>
 /** A Hebrew message for a failed Completed or back to Active (UC-C07). */
 export function statusErrorMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.code === 'SEARCHER_OFFLINE') {
-    return `אי אפשר להשלים את הפוליגון: ${offlineNames(error.details)} לא מקוון באמצע חיפוש. נסו שוב כשהחיבור יחזור.`;
+    const names = offlineNames(error.details);
+    const offline = names.includes(', ') ? 'לא מקוונים' : 'לא מקוון';
+    return `אי אפשר להשלים את הפוליגון: ${names} ${offline} באמצע חיפוש. נסו שוב כשהחיבור יחזור.`;
   }
   return errorMessage(error);
 }
