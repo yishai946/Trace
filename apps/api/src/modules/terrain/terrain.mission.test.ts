@@ -104,7 +104,7 @@ describe('the terrain of a mission', { timeout: 60_000 }, () => {
     };
     expect(radiusOfCategory(null)).toBe(DEFAULT_RADIUS95_METERS);
     expect(radiusOfCategory('not-a-category')).toBe(DEFAULT_RADIUS95_METERS);
-    expect(radiusOfCategory('child-1-3')).toBe(10_800);
+    expect(radiusOfCategory('child-1-3')).toBe(9_000);
 
     const child = await withCategory('child-1-3');
     const unknown = await withCategory(null);

@@ -17,13 +17,13 @@ import { requestMissionTerrain } from './terrain.onDemand';
  */
 export const DEFAULT_RADIUS95_METERS = 25_000;
 
-/** The map reaches 20% beyond the book's 95% distance (decision 2 in #582), so the terrain must too. */
-const BEYOND_BOOK = 1.2;
-
-/** The radius of the area to load: the category's 95% distance plus the 20%, or the default without a category. */
+/**
+ * The radius of the area to load: the category's 95% distance, or the default without a category. `terrainAreaFor`
+ * adds the 20% the map shows beyond the book (decision 2 in #582).
+ */
 export function radiusOfCategory(categoryId: string | null): number {
   const km = categoryId ? lpbRadius95Km(categoryId) : null;
-  return km === null ? DEFAULT_RADIUS95_METERS : Math.round(km * 1000 * BEYOND_BOOK);
+  return km === null ? DEFAULT_RADIUS95_METERS : Math.round(km * 1000);
 }
 
 const parsePoint = (json: string): LngLat => {

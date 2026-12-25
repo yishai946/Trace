@@ -99,3 +99,4 @@ export function lpbRadius95Km(categoryId: string): number | null {
   const distances = lpbDistanceTables(categoryId).flatMap((table) => (table.p95 === null ? [] : [table.p95]));
   return distances.length > 0 ? Math.max(...distances) : null;
 }
+export * from './combine';
