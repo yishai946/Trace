@@ -2,7 +2,10 @@ import { boundsOf, type LngLat, type LngLatBox } from '@trace/geo';
 import type { MapScanRoute } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useMemo, useState } from 'react';
-import { useCoverageCells } from '../../mission/missionQueries';
+import { useOnline } from '../../hooks/useOnline';
+import { probabilityInfoOf } from '../../map/probability';
+import { useCoverageCells, useProbability, useProbabilityBasis } from '../../mission/missionQueries';
+import { probabilityOverlay } from '../../mission/probabilityOverlay';
 import { toMapData } from '../../mission/toMapData';
 import { shownPoint } from './shownPoint';
 import { focusRings, useStableCoverage, useStableGrid } from '../../mission/hexOverlay';
@@ -68,6 +71,17 @@ export function useWorkspaceMapData({
   const focus = useMemo(() => focusRings(covered ?? [], focusSearcherId), [covered, focusSearcherId]);
   const overlay = useMemo(() => ({ coverage, grid }), [coverage, grid]);
 
+  // The probability map (UC-C23): read again when a new version is announced, drawn from its cells by reference.
+  const { data: probabilityResponse } = useProbability(mission.id);
+  const { data: basis } = useProbabilityBasis(mission.id, probabilityResponse?.map?.version);
+  const online = useOnline();
+  const probabilityMap = probabilityResponse?.map;
+  const probability = useMemo(() => (probabilityMap ? probabilityOverlay(probabilityMap) : null), [probabilityMap]);
+  const probabilityInfo = useMemo(
+    () => probabilityInfoOf(probabilityResponse, basis, online),
+    [probabilityResponse, basis, online],
+  );
+
   const saved = useMemo(
     () =>
       toMapData({
@@ -94,6 +108,7 @@ export function useWorkspaceMapData({
       focus,
       scanRoutes,
       highlight,
+      probability,
       sightings: draft
         ? [
             ...saved.sightings,
@@ -101,11 +116,11 @@ export function useWorkspaceMapData({
           ]
         : saved.sightings,
     }),
-    [saved, draft, highlight, focus, scanRoutes],
+    [saved, draft, highlight, focus, scanRoutes, probability],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.
   const coverageFailed = coverageError && !covered ? { onRetry: () => void retryCoverage() } : null;
 
-  return { initialView, data, onVisibleAreaChange: setVisible, coverageFailed };
+  return { initialView, data, onVisibleAreaChange: setVisible, coverageFailed, probabilityInfo };
 }

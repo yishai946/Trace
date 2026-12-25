@@ -112,3 +112,18 @@ describe('applyEvent: a searcher list still being fetched', () => {
     expect(queryClient.getQueryData<Participant[]>(key)).toEqual([searching]);
   });
 });
+
+describe('applyEvent: probability map', () => {
+  it('reads the probability map again when a new version is announced', () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const event: MissionEvent = {
+      type: 'probability.updated',
+      missionId,
+      version: 3,
+      createdAt: '2026-12-25T10:00:00.000Z',
+    };
+    applyEvent(queryClient, event);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.probability(missionId) });
+  });
+});

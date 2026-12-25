@@ -1,0 +1,52 @@
+import type { ProbabilityView } from '@trace/map';
+import { Checkbox, CheckboxGroup, Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
+import styles from './MapLayersControl.module.css';
+
+export interface ProbabilityControl {
+  view: ProbabilityView;
+  onChange: (view: ProbabilityView) => void;
+}
+
+const LAYERS = [
+  { key: 'heat', name: 'מפת הסתברות' },
+  { key: 'containment', name: 'קווי Containment' },
+] as const;
+
+/** The probability map's own layers: the heat and its Containment lines, and how opaque the heat is (UC-C23). */
+export function ProbabilityToggles({ view, onChange }: ProbabilityControl) {
+  const on = LAYERS.filter(({ key }) => view[key]).map(({ key }) => key);
+  return (
+    <div className={styles.group}>
+      <CheckboxGroup
+        className={styles.group}
+        value={on}
+        onChange={(keys) =>
+          onChange({ ...view, heat: keys.includes('heat'), containment: keys.includes('containment') })
+        }
+      >
+        <Label className={styles.label}>עדיפות חיפוש</Label>
+        {LAYERS.map(({ key, name }) => (
+          <Checkbox key={key} value={key} className={styles.check}>
+            <span className={styles.box} aria-hidden="true" />
+            {name}
+          </Checkbox>
+        ))}
+      </CheckboxGroup>
+      <Slider
+        className={styles.slider}
+        minValue={0.1}
+        maxValue={1}
+        step={0.05}
+        value={view.opacity}
+        isDisabled={!view.heat}
+        onChange={(opacity) => onChange({ ...view, opacity })}
+      >
+        <Label className={styles.label}>שקיפות</Label>
+        <SliderOutput className={styles.output}>{() => `${Math.round(view.opacity * 100)}%`}</SliderOutput>
+        <SliderTrack className={styles.track}>
+          <SliderThumb className={styles.thumb} />
+        </SliderTrack>
+      </Slider>
+    </div>
+  );
+}

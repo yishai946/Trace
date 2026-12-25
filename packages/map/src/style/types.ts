@@ -1,6 +1,7 @@
 import type { themes, ThemeId } from '@trace/design';
 import type { MissionMapData } from '../data';
 import type { MapProvider } from '../provider';
+import type { ProbabilityView } from './probabilityLayers';
 
 /** The color tokens of one theme. */
 export type ThemeColors = (typeof themes)[ThemeId]['color'];
@@ -41,4 +42,6 @@ export interface BuildMapStyleOptions {
   demTilesUrl?: string;
   /** The last-seen point's text is drawn by its layer (default). The web map turns it off and draws its own, kept inside the screen. */
   lkpLabel?: boolean;
+  /** What of the probability map is shown (UC-C23); all of it by default. */
+  probability?: ProbabilityView;
 }

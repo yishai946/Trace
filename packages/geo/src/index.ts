@@ -11,3 +11,4 @@ export * from './types';
 export * from './scanRoutes';
 export * from './routeProgress';
 export * from './labelPoint';
+export * from './hexRegion';
