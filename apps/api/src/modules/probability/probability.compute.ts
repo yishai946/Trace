@@ -4,7 +4,10 @@ import {
   combineLayers,
   distanceModel,
   selectDistanceTable,
+  type ClueStrength,
+  type DistanceTuning,
   type LpbDistanceTable,
+  type SightingSource,
   type TerrainWeights,
 } from '@trace/domain';
 import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell, type LngLat } from '@trace/geo';
@@ -19,6 +22,12 @@ export interface CellTerrain {
   layers: { slope: boolean; landCover: boolean };
 }
 
+/** The values of the calculation that are our own estimates; a sensitivity run passes changed ones (#601). */
+export interface ProbabilityTuning extends DistanceTuning {
+  clueStrengths?: Readonly<Record<SightingSource, Pick<ClueStrength, 'mass' | 'spreadMeters'>>>;
+  maxCluesMass?: number;
+}
+
 export interface ProbabilityInput {
   origin: LngLat;
   categoryId: string;
@@ -26,6 +35,8 @@ export interface ProbabilityInput {
   /** The sightings the commander included in the heat map; they raise the probability around them (UC-C29). */
   clues?: readonly ClueInput[];
   /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
+  /** Replaces our own estimates for a sensitivity run; absent means the defaults. */
+  tuning?: ProbabilityTuning;
   terrainOf?: (points: TerrainPoint[], cellRadiusMeters: number) => Promise<CellTerrain>;
 }
 
@@ -77,9 +88,9 @@ export function containmentOf(cells: readonly { p: number }[]): ProbabilityConta
 export async function computeProbability(input: ProbabilityInput): Promise<ComputedProbability | null> {
   const picked = selectDistanceTable(input.categoryId, input.terrainType);
   if (!picked) return null;
-  const model = distanceModel(input.categoryId, picked.selector);
+  const model = distanceModel(input.categoryId, picked.selector, input.tuning);
   const radius95Meters = (picked.table.p95 ?? 0) * 1000;
-  const grid = buildProbabilityGrid(input.origin, radius95Meters);
+  const grid = buildProbabilityGrid(input.origin, radius95Meters, input.tuning?.reachMargin);
   const centers = grid.cells.map((cell) => hexCenter(grid.origin, cell, grid.size));
   const terrain = input.terrainOf
     ? await input.terrainOf(
@@ -95,12 +106,13 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     })),
     model,
   );
-  const strengths = (input.clues ?? []).map((clue) => ({ clue, ...CLUE_STRENGTHS[clue.source] }));
+  const clueStrengths = input.tuning?.clueStrengths ?? CLUE_STRENGTHS;
+  const strengths = (input.clues ?? []).map((clue) => ({ clue, ...clueStrengths[clue.source] }));
   const withClues = addClues(
     centers.map((center, index) => ({ center, p: combined.probabilities[index] ?? 0 })),
     combined.rowProbability,
     strengths.map(({ clue, mass, spreadMeters }) => ({ position: clue.position, mass, spreadMeters })),
-    { cellRadiusMeters: grid.size, maxTotalMass: MAX_CLUES_MASS },
+    { cellRadiusMeters: grid.size, maxTotalMass: input.tuning?.maxCluesMass ?? MAX_CLUES_MASS },
   );
   const cells = grid.cells.map((cell, index) => ({
     cell,

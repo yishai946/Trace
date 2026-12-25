@@ -22,6 +22,9 @@ export const TERRAIN_PARAMETERS = {
   cliffFactor: 0.5,
 } as const;
 
+/** The tunable values of the terrain weights, so a sensitivity run can move one at a time (#601). */
+export type TerrainParameters = Record<keyof typeof TERRAIN_PARAMETERS, number>;
+
 /** Categories for whom steepness is no obstacle, so the slope never weighs on them. */
 export const SLOPE_IGNORED_BY: readonly string[] = ['climber'];
 

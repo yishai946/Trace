@@ -18,9 +18,9 @@ export const MIN_PROBABILITY_CELL_CIRCUMRADIUS_METERS = 24;
 const MIN_FACTOR = MIN_PROBABILITY_CELL_CIRCUMRADIUS_METERS / HEX_CIRCUMRADIUS_METERS;
 
 /** The radius the probability covers and the map shows: the book's 95th percentile radius plus the margin. */
-export function rangeRadius(radius95Meters: number): number {
+export function rangeRadius(radius95Meters: number, margin = ADAPTIVE_RANGE_MARGIN): number {
   if (!Number.isFinite(radius95Meters) || radius95Meters <= 0) return 0;
-  return radius95Meters * (1 + ADAPTIVE_RANGE_MARGIN);
+  return radius95Meters * (1 + margin);
 }
 
 /**
@@ -53,9 +53,13 @@ export interface ProbabilityGrid {
 }
 
 /** The probability grid of a category: cell size from its 95th percentile radius, cells filling its range around `origin`. */
-export function buildProbabilityGrid(origin: LngLat, radius95Meters: number): ProbabilityGrid {
+export function buildProbabilityGrid(
+  origin: LngLat,
+  radius95Meters: number,
+  margin = ADAPTIVE_RANGE_MARGIN,
+): ProbabilityGrid {
   const size = adaptiveCellSize(radius95Meters);
-  const range = rangeRadius(radius95Meters);
+  const range = rangeRadius(radius95Meters, margin);
   return {
     origin,
     size,

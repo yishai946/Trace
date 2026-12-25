@@ -1,5 +1,5 @@
 export { groundOfCell } from './groundOfCell';
-export { TERRAIN_PARAMETERS } from './parameters';
+export { TERRAIN_PARAMETERS, type TerrainParameters } from './parameters';
 export {
   TERRAIN_PARAMETER_REASONS,
   featureWeight,

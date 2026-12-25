@@ -68,3 +68,12 @@ describe('updateForCoverage', () => {
     expect(updateForCoverage([0], [1], 0)).toEqual({ probabilities: [0], rowProbability: 0 });
   });
 });
+
+describe('cellPod with another strip width', () => {
+  it('counts a shorter track in a wider strip, so the same covered area gives a lower chance', () => {
+    const search = { areaSquareMeters: 10_000, sweepWidthMeters: 50, coveredAreaPerSearcher: [1_000] };
+    expect(cellPod({ ...search, stripWidthMeters: COVERAGE_STRIP_WIDTH_METERS })).toBe(cellPod(search));
+    expect(cellPod({ ...search, stripWidthMeters: 2 * COVERAGE_STRIP_WIDTH_METERS })).toBeLessThan(cellPod(search));
+    expect(cellPod({ ...search, stripWidthMeters: 0 })).toBe(0);
+  });
+});
