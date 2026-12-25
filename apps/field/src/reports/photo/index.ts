@@ -2,6 +2,7 @@ import { fitWithin, PHOTO_JPEG_QUALITY } from '@trace/domain';
 import { CameraView } from 'expo-camera';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchCameraAsync } from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 /**
  * Opens the camera and gives the photo shrunk on the phone: the long side at most PHOTO_MAX_SIDE, as JPEG, like
@@ -19,8 +20,13 @@ export async function takeReportPhoto(): Promise<{ uri: string; base64: string }
   return { uri: saved.uri, base64: saved.base64 };
 }
 
-/** False on a device without a camera (an iOS Simulator), or when the check itself fails; the caller then skips the camera. */
+/**
+ * False in a browser without a camera, or when the check itself fails; the caller then skips the camera. Only the web
+ * can ask (expo-camera has no such check on Android or iOS), so a phone counts as having one: if it does not, taking
+ * the photo fails and says so.
+ */
 export async function isCameraAvailable(): Promise<boolean> {
+  if (Platform.OS !== 'web') return true;
   try {
     return await CameraView.isAvailableAsync();
   } catch {

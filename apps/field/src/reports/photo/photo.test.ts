@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   manipulate: vi.fn(),
   available: vi.fn(),
+  platform: { OS: 'web' },
 }));
+vi.mock('react-native', () => ({ Platform: mocks.platform }));
 vi.mock('expo-camera', () => ({ CameraView: { isAvailableAsync: mocks.available } }));
 vi.mock('expo-image-picker', () => ({ launchCameraAsync: mocks.launch }));
 vi.mock('expo-image-manipulator', () => ({
@@ -23,6 +25,8 @@ beforeEach(() => {
   mocks.render.mockReset().mockResolvedValue({ saveAsync: mocks.save });
   mocks.save.mockReset().mockResolvedValue({ uri: 'file:///small.jpg', base64: 'QUJD' });
   mocks.launch.mockReset();
+  mocks.available.mockReset();
+  mocks.platform.OS = 'web';
 });
 
 describe('takeReportPhoto', () => {
@@ -65,5 +69,15 @@ describe('isCameraAvailable', () => {
     await expect(isCameraAvailable()).resolves.toBe(false);
     mocks.available.mockRejectedValue(new Error('native'));
     await expect(isCameraAvailable()).resolves.toBe(false);
+  });
+});
+
+describe('isCameraAvailable on a phone', () => {
+  // expo-camera has `isAvailableAsync` on the web only: on Android and iOS it throws.
+  it.each(['android', 'ios'])('is true on %s without asking expo-camera', async (os) => {
+    mocks.platform.OS = os;
+    mocks.available.mockRejectedValue(new Error('UnavailabilityError'));
+    await expect(isCameraAvailable()).resolves.toBe(true);
+    expect(mocks.available).not.toHaveBeenCalled();
   });
 });
