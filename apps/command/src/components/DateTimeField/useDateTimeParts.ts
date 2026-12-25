@@ -6,6 +6,14 @@ interface Parts {
   time: Time | null;
 }
 
+/** Which parts show only some of their segments; those count as missing, whatever they held before. */
+interface Partly {
+  date: boolean;
+  time: boolean;
+}
+
+const WHOLE: Partly = { date: false, time: false };
+
 const EMPTY: Parts = { date: null, time: null };
 
 const split = (value: string): Parts => {
@@ -21,10 +29,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 const clock = (time: Time) => `${pad(time.hour)}:${pad(time.minute)}`;
 
-/** `YYYY-MM-DDTHH:mm` when both parts are set. With one of them: empty, or, kept, `YYYY-MM-DDT` or `THH:mm`. */
-const join = ({ date, time }: Parts, keepHalf: boolean) => {
+/**
+ * `YYYY-MM-DDTHH:mm` when both parts are set. With one of them: empty, or, kept, `YYYY-MM-DDT` or `THH:mm`, and `T`
+ * when neither is but one is partly filled.
+ */
+const join = (parts: Parts, partial: Partly, keepHalf: boolean) => {
+  const date = partial.date ? null : parts.date;
+  const time = partial.time ? null : parts.time;
   if (!keepHalf && !(date && time)) return '';
-  if (!date && !time) return '';
+  if (!date && !time) return partial.date || partial.time ? 'T' : '';
   return `${date?.toString() ?? ''}T${time ? clock(time) : ''}`;
 };
 
@@ -33,18 +46,28 @@ const join = ({ date, time }: Parts, keepHalf: boolean) => {
  * when both are set; until then the half-filled field is kept here and a new `value` from outside replaces it.
  */
 export function useDateTimeParts(value: string, onChange: (value: string) => void, keepHalf = false) {
-  const [parts, setParts] = useState<Parts>(() => split(value));
-  const held = !keepHalf && value === '' && (parts.date || parts.time);
-  if (value !== join(parts, keepHalf) && !held) setParts(split(value));
-  const update = (next: Parts) => {
-    setParts(next);
-    const joined = join(next, keepHalf);
+  const [state, setState] = useState(() => ({ parts: split(value), partial: WHOLE, seen: value }));
+  const { parts, partial, seen } = state;
+  // Only a `value` that changed outside replaces what is shown: comparing on every render would fight PartialReport.
+  if (value !== seen) {
+    const held = !keepHalf && value === '' && (parts.date || parts.time);
+    const outside = value !== join(parts, partial, keepHalf) && !held;
+    setState(outside ? { parts: split(value), partial: WHOLE, seen: value } : { ...state, seen: value });
+  }
+  const update = (nextParts: Parts, nextPartial: Partly) => {
+    setState({ parts: nextParts, partial: nextPartial, seen: value });
+    const joined = join(nextParts, nextPartial, keepHalf);
     if (joined !== value) onChange(joined);
+  };
+  const setPartial = (part: keyof Partly, next: boolean) => {
+    if (partial[part] !== next) update(parts, { ...partial, [part]: next });
   };
   return {
     date: parts.date,
     time: parts.time,
-    setDate: (date: CalendarDate | null) => update({ ...parts, date }),
-    setTime: (time: Time | null) => update({ ...parts, time }),
+    setDate: (date: CalendarDate | null) => update({ ...parts, date }, partial),
+    setTime: (time: Time | null) => update({ ...parts, time }, partial),
+    setDatePartial: (next: boolean) => setPartial('date', next),
+    setTimePartial: (next: boolean) => setPartial('time', next),
   };
 }

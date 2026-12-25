@@ -14,6 +14,7 @@ import {
   Popover,
 } from 'react-aria-components';
 import styles from './DateTimeField.module.css';
+import { PartialReport } from './PartialReport';
 
 interface DatePartProps {
   /** The accessible name; shown above the field when `visibleLabel` is set. */
@@ -22,6 +23,8 @@ interface DatePartProps {
   className?: string;
   value: CalendarDate | null;
   onChange: (value: CalendarDate | null) => void;
+  /** Whether the date shown is only partly filled. */
+  onPartial: (partial: boolean) => void;
   isInvalid?: boolean;
   isReadOnly?: boolean;
   /** The id of the field's error message, so a screen reader reads it with the input. */
@@ -35,6 +38,7 @@ export function DatePart({
   className,
   value,
   onChange,
+  onPartial,
   isInvalid,
   isReadOnly,
   describedBy,
@@ -58,7 +62,10 @@ export function DatePart({
             segment.type === 'literal' ? (
               <span aria-hidden="true">/</span>
             ) : (
-              <DateSegment className={styles.segment} segment={segment} />
+              <>
+                {segment.type === 'day' && <PartialReport onPartial={onPartial} />}
+                <DateSegment className={styles.segment} segment={segment} />
+              </>
             )
           }
         </DateInput>
