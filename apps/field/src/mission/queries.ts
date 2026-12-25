@@ -1,7 +1,7 @@
 import { JoinedMission, JoinPreview, Mission, MissionPolygonList, OwnParticipation } from '@trace/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { missionDataKeys } from '@trace/mission-cache';
-import { apiBaseUrl, apiRequest } from '../api';
+import { apiBaseUrl, apiRequest, ApiRequestError } from '../api';
 import { useSavedMission, useSavedPolygons } from '../offline/savedPackage';
 import { refreshStep } from '../offline/store';
 import { withSaved } from '../offline/withSaved';
@@ -60,6 +60,11 @@ export function useMission() {
   return withSaved(query, useSavedMission());
 }
 
+function limitWaitMs(error: unknown) {
+  if (!(error instanceof ApiRequestError) || error.code !== 'TOO_MANY_JOIN_ATTEMPTS') return false;
+  return (error.retryAfter ?? 60) * 1000;
+}
+
 /** GET /api/join/:code: the mission behind a join code, shown before the searcher confirms (UC-F02). */
 export function useJoinPreview(code: string | null) {
   const token = useSession((s) => s.token);
@@ -68,6 +73,8 @@ export function useJoinPreview(code: string | null) {
     queryFn: ({ signal }) => apiRequest(`/join/${code}`, { baseUrl: apiBaseUrl, token, schema: JoinPreview, signal }),
     enabled: !!code,
     retry: false,
+    // Over the wrong-code limit (#789) the look-up runs again by itself once the wait is over.
+    refetchInterval: (query) => limitWaitMs(query.state.error),
   });
 }
 
