@@ -45,7 +45,7 @@ function bodyStyle(side: boolean, collapsed: boolean, height: number) {
   return [styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }];
 }
 
-/** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and the searcher's actions. */
+/** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and "דווח על ממצא" while there is something to report. */
 export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded, side = false }: MapSheetProps) {
   const { theme } = useTheme();
   const { color } = theme;
@@ -75,7 +75,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
       {collapsed && assigned ? (
         <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}
-      {/* What does not fit scrolls; a ready "התחל חיפוש" and the two main actions stay in reach. */}
+      {/* What does not fit scrolls; a ready "התחל חיפוש" and "דווח על ממצא" stay in reach. */}
       <ScrollView
         testID="map-sheet-body"
         persistentScrollbar
@@ -110,7 +110,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
           startError={startSearch.error}
         />
       ) : null}
-      <SheetActions assigned={!!assigned} />
+      <SheetActions taskStatus={assigned?.taskStatus ?? null} missionPaused={missionPaused} />
     </View>
   );
 }
