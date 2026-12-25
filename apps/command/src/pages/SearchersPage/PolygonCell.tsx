@@ -1,8 +1,10 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
-import { Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { missingDataText, type SearcherFit } from '@trace/domain';
+import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import styles from './SearchersPage.module.css';
 import { Button } from '../../components/Button';
 import { ChevronDownIcon } from '../../components/icons';
+import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
 
 /**
  * The polygon cell is also the assign control (UC-C09, wireframe Cd08): for an assigned searcher it names the polygon
@@ -13,15 +15,21 @@ export function PolygonCell({
   participant,
   polygonName,
   polygons,
+  advice,
   onAssign,
 }: {
   participant: Participant;
   polygonName: string;
   polygons: MissionPolygon[];
+  /** The areas are listed best match first, each with the reason, when the searcher has a profile (UC-C26). */
+  advice?: AssignmentAdvice;
   onAssign?: (participantId: string, polygonId: string) => void;
 }) {
   const assigned = participant.status === 'assigned';
-  const targets = polygons.filter((p) => !assigned || p.id !== participant.polygonId);
+  const candidates = polygons.filter((p) => !assigned || p.id !== participant.polygonId);
+  const targets = advice
+    ? advice.rankAreas(participant, candidates).map(({ area, fit }) => ({ ...area, fit }))
+    : candidates.map((area) => ({ ...area, fit: null }));
   const unreachable = assigned && participant.offline && targets.length > 0;
   const hintId = `move-hint-${participant.id}`;
   return (
@@ -45,7 +53,12 @@ export function PolygonCell({
         >
           {(polygon) => (
             <MenuItem id={polygon.id} className={styles.item}>
-              {polygon.name}
+              <Text slot="label">{polygon.name}</Text>
+              {polygon.fit && (
+                <Text slot="description" className={styles.itemReason}>
+                  {adviceText(polygon.fit)}
+                </Text>
+              )}
             </MenuItem>
           )}
         </Menu>
@@ -57,4 +70,14 @@ export function PolygonCell({
       )}
     </MenuTrigger>
   );
+}
+
+const LEVEL_TEXT = { good: 'מתאים', neutral: '', poor: 'פחות מתאים' } as const;
+
+/** The recommendation of an area in a phrase: how well it suits, why, and what the advice lacked. */
+function adviceText(fit: SearcherFit): string {
+  const level = LEVEL_TEXT[fit.level];
+  const reason = fit.reasons.slice(0, 2).join(' · ');
+  const text = [level, reason].filter(Boolean).join(': ');
+  return text || missingDataText(fit.missing);
 }

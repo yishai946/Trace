@@ -129,11 +129,18 @@ a.num:focus-visible {
 }
 
 .item {
+  display: flex;
+  flex-direction: column;
   padding-block: var(--space-3);
   padding-inline: var(--space-5);
   border-radius: var(--radius-sm);
   cursor: pointer;
   outline: none;
+}
+
+.itemReason {
+  color: var(--ink-muted);
+  font: var(--text-caption);
 }
 
 .item[data-focused] {

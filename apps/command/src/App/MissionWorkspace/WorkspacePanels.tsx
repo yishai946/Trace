@@ -8,6 +8,8 @@ import { LkpPanel } from '../../mission/LkpPanel';
 import { PolygonInspector } from '../../mission/PolygonInspector';
 import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
 import { usePolygonPriorities } from '../../mission/polygonPriority';
+import { suitedSection } from '../../mission/SuitedSearchers/suitedSection';
+import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
 import { RecommendedAreaPanel } from '../../mission/RecommendedAreaPanel';
 import type { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
 import type { usePolygonEdit } from './usePolygonEdit';
@@ -68,6 +70,7 @@ export function WorkspacePanels({
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
   const priorities = usePolygonPriorities(mission.id, selected ? [selected] : undefined);
+  const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
 
   if (edit && selected) {
     return (
@@ -123,6 +126,7 @@ export function WorkspacePanels({
           onDelete={polygon.remove}
           onSetStatus={polygon.setStatus}
           priority={priorities.get(selected.id)}
+          suited={suitedSection(advice, participants, selected, canEditPolygons)}
         >
           {(canEditPolygons || scanRoutes.saved?.approvedAt) && (
             <ScanRoutesPanel plan={scanRoutes} assigned={assigned} canEdit={canEditPolygons} />

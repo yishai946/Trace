@@ -79,6 +79,8 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
   };
 
   return {
+    /** All the mission's polygons, as given. */
+    polygons,
     selected,
     selectedId,
     edit,
