@@ -107,7 +107,7 @@
   outline: none;
 }
 
-.sliderThumb {
+.thumb {
   display: block;
   width: var(--map-thumb);
   height: var(--map-thumb);
