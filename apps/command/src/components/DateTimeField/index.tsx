@@ -14,6 +14,11 @@ export interface DateTimeFieldProps {
   /** `YYYY-MM-DDTHH:mm` in the commander's time zone, or empty. */
   value: string;
   onChange: (value: string) => void;
+  /**
+   * Reports a field with only one of the two as `YYYY-MM-DDT` or `THH:mm` instead of empty, so an optional time can be
+   * refused rather than dropped.
+   */
+  keepHalf?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
   /** The value is shown and cannot be changed (an ended mission). */
@@ -29,11 +34,12 @@ export function DateTimeField({
   timeLabel,
   value,
   onChange,
+  keepHalf,
   isInvalid,
   errorMessage,
   isReadOnly,
 }: DateTimeFieldProps) {
-  const { date, time, setDate, setTime } = useDateTimeParts(value, onChange);
+  const { date, time, setDate, setTime } = useDateTimeParts(value, onChange, keepHalf);
   const errorId = useId();
   const hasError = Boolean(isInvalid && errorMessage);
   const error = hasError && (
