@@ -3,6 +3,7 @@ export * from './geometry';
 export * from './hexGrid';
 export * from './probabilityGrid';
 export * from './adaptiveGrid';
+export * from './sweepWidth';
 export * from './itm';
 export * from './trackFilter';
 export * from './terrain';
