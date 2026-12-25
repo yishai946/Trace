@@ -1,6 +1,9 @@
+import { ProbabilityBasis, type TimelineEvent } from '@trace/schemas';
 import { featureWeightsOf } from './probability.terrain';
+import { recordEvent } from '../timeline/timeline.service';
+import { changeReasons } from './probability.reasons';
 import { and, desc, eq, max } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { computeProbability, containmentOf, type ComputedProbability } from './probability.compute';
@@ -24,7 +27,34 @@ interface Calculation {
   computeMs: number;
 }
 
-async function save(db: Db, calculation: Calculation): Promise<{ version: number; createdAt: Date } | null> {
+interface Saved {
+  version: number;
+  createdAt: Date;
+  /** The Timeline event of a version that changed something since the one before (#599). */
+  event: TimelineEvent | null;
+}
+
+/** Records a new version on the Timeline with what changed, unless it is the first one (#599). */
+async function recordVersion(tx: Tx, missionId: string, version: number, basis: ProbabilityBasis) {
+  const [previous] = await tx
+    .select({ basis: probabilityMaps.basis })
+    .from(probabilityMaps)
+    .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
+    .orderBy(desc(probabilityMaps.version))
+    .limit(1);
+  const reasons = changeReasons(previous?.basis ? ProbabilityBasis.parse(previous.basis) : null, basis);
+  if (reasons.length === 0) return null;
+  const [mission] = await tx.select({ name: missions.name }).from(missions).where(eq(missions.id, missionId));
+  return recordEvent(tx, {
+    missionId,
+    actor: 'system',
+    type: 'probability.version_created',
+    subject: { kind: 'mission', id: missionId, label: mission?.name ?? null },
+    details: { version, reasons },
+  });
+}
+
+async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
   const { missionId, inputs, computed, current, computeMs } = calculation;
   const lkp = inputs.lkp;
   if (!lkp || !inputs.categoryId) return null;
@@ -38,6 +68,8 @@ async function save(db: Db, calculation: Calculation): Promise<{ version: number
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)
       .where(eq(probabilityMaps.missionId, missionId));
+    const basis = basisOf(inputs, computed);
+    const event = await recordVersion(tx, missionId, (latest?.version ?? 0) + 1, basis);
     const [map] = await tx
       .insert(probabilityMaps)
       .values({
@@ -54,7 +86,7 @@ async function save(db: Db, calculation: Calculation): Promise<{ version: number
         rowCurrent: current.rowCurrent,
         terrain: computed.terrain ? 'ready' : 'missing',
         containment: containmentOf(computed.cells.map((cell, index) => ({ p: current.probabilities[index] ?? 0 }))),
-        basis: basisOf(inputs, computed),
+        basis,
         computeMs,
       })
       .returning({ id: probabilityMaps.id, version: probabilityMaps.version, createdAt: probabilityMaps.createdAt });
@@ -70,7 +102,7 @@ async function save(db: Db, calculation: Calculation): Promise<{ version: number
     for (let at = 0; at < rows.length; at += CELLS_PER_INSERT) {
       await tx.insert(probabilityCells).values(rows.slice(at, at + CELLS_PER_INSERT));
     }
-    return { version: map.version, createdAt: map.createdAt };
+    return { version: map.version, createdAt: map.createdAt, event };
   });
 }
 
@@ -155,6 +187,7 @@ export async function refreshProbability(deps: ServiceDeps, missionId: string): 
     });
     const saved = await save(db, { missionId, inputs, computed, current, computeMs: Date.now() - started });
     if (!saved) return 'stale';
+    if (saved.event) realtime.publish({ type: 'timeline.recorded', missionId, event: saved.event });
     realtime.publish({
       type: 'probability.updated',
       missionId,

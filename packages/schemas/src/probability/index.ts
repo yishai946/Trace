@@ -5,6 +5,23 @@ import { LngLat } from '../geo';
 
 export const PROBABILITY_LEVELS = [0.25, 0.5, 0.75, 0.95] as const;
 
+/** Why a new version of the map was made: what changed since the version before (UC-C19, #599). */
+export const PROBABILITY_CHANGE_REASONS = ['lkp_changed', 'profile_changed', 'clues_changed', 'terrain_ready'] as const;
+
+/**
+ * Where the missing person was located, against the last map (UC-C16, #599). `probability` is the cell's share as the
+ * commander last saw it, and `containment` the share of the cells at least as likely as it: the smallest containment
+ * level the place falls in (0.5 means the most likely half of the map). Both are null when the place is beyond the map.
+ */
+export const ProbabilityLocated = z
+  .object({
+    version: z.number().int(),
+    insideMap: z.boolean(),
+    probability: z.number().min(0).max(1).nullable(),
+    containment: z.number().min(0).max(1).nullable(),
+  })
+  .meta({ id: 'ProbabilityLocated' });
+
 /** Where a number comes from: the book (with its page) or our own estimate. */
 const ParameterOrigin = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('book'), source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }) }),
@@ -109,6 +126,8 @@ export const ProbabilityResponse = z
     /** The terrain loading status now, so the screen can say that terrain data is missing. */
     terrain: z.enum(['none', 'pending', 'ready', 'failed']),
     map: ProbabilityMap.nullable(),
+    /** Only for a mission that ended with "located": where, against the last map (#599). */
+    located: ProbabilityLocated.extend({ position: LngLat }).optional(),
   })
   .meta({ id: 'ProbabilityResponse' });
 
@@ -116,6 +135,7 @@ export const ProbabilityBasisResponse = z
   .object({ version: z.number().int(), createdAt: IsoDateTime, basis: ProbabilityBasis })
   .meta({ id: 'ProbabilityBasisResponse' });
 
+export type ProbabilityLocated = z.output<typeof ProbabilityLocated>;
 export type ProbabilityCell = z.output<typeof ProbabilityCell>;
 export type ProbabilityContainment = z.output<typeof ProbabilityContainment>;
 export type ProbabilityBasis = z.output<typeof ProbabilityBasis>;

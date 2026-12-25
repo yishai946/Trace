@@ -1,10 +1,12 @@
-import type { ProbabilityBasisResponse, ProbabilityResponse } from '@trace/schemas';
+import { PointGeometry, type ProbabilityBasisResponse, type ProbabilityResponse } from '@trace/schemas';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Db } from '../../db';
-import { probabilityCells, probabilityMaps } from '../../db/schema';
+import { asGeoJson } from '../../db/geometry';
+import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import { notFound } from '../../errors';
 import { inputsKeyOf, missingOf, readInputs, type MissingInput } from './probability.inputs';
 import { selectDistanceTable } from '@trace/domain';
+import { locatedOn } from './probability.located';
 
 async function latestMap(db: Db, missionId: string, status: 'ready' | 'failed') {
   const [map] = await db
@@ -42,9 +44,11 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
     .from(probabilityCells)
     .where(eq(probabilityCells.mapId, ready.id));
   const failedSince = failed !== null && failed.version > ready.version;
-  const current = ready.inputsKey === inputsKeyOf(inputs);
+  // An ended mission keeps its last map as it is (decision 53): nothing is calculated again, so it is never out of date.
+  const current = inputs.ended || ready.inputsKey === inputsKeyOf(inputs);
+  const located = await locatedOfEnded(db, missionId);
   return {
-    status: failedSince ? 'not_updated' : current ? 'ready' : 'pending',
+    status: failedSince && !inputs.ended ? 'not_updated' : current ? 'ready' : 'pending',
     missing,
     terrain,
     map: {
@@ -60,7 +64,20 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
       cells,
       containment: ready.containment,
     },
+    ...(located ? { located } : {}),
   };
+}
+
+/** Where the missing person was located against the last map, for a mission that ended with "located" (#599). */
+async function locatedOfEnded(db: Db, missionId: string): Promise<ProbabilityResponse['located']> {
+  const [row] = await db
+    .select({ status: missions.status, position: asGeoJson(missions.locatedPosition) })
+    .from(missions)
+    .where(eq(missions.id, missionId));
+  if (row?.status !== 'ended_located' || !row.position) return undefined;
+  const position = PointGeometry.parse(JSON.parse(row.position));
+  const located = await locatedOn(db, missionId, position);
+  return located ? { ...located, position: position.coordinates } : undefined;
 }
 
 /** What the latest ready map was calculated from (UC-C24). */

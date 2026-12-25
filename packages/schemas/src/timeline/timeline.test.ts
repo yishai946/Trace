@@ -113,6 +113,12 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('sighting', null),
     details: { source: 'witness' },
   },
+  'probability.version_created': {
+    type: 'probability.version_created',
+    actor: system,
+    subject: subject('mission', 'מסע'),
+    details: { version: 2, reasons: ['lkp_changed', 'clues_changed'] },
+  },
   'sighting.heatmap_changed': {
     type: 'sighting.heatmap_changed',
     actor: commander,

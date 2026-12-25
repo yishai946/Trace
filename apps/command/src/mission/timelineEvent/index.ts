@@ -4,6 +4,7 @@ import { timeLabelWithDate } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
+import { foundOnMapText, versionText } from './probability';
 import { heatmapSegments, sightingSegments } from './sighting';
 import { formatEventTime } from './time';
 
@@ -54,7 +55,9 @@ const bySearcher = (event: TimelineEvent, text: string): Segment[] => {
 };
 
 function endedText({ details }: EventOf<'mission.ended'>): string {
-  if (details.outcome === 'located') return 'המסע הסתיים, הנעדר אותר';
+  if (details.outcome === 'located') {
+    return `המסע הסתיים, הנעדר אותר${details.located ? `, ${foundOnMapText(details.located)}` : ''}`;
+  }
   return `המסע הסתיים, החיפוש הופסק${details.reason ? `: ${STOP_REASON_LABELS[details.reason]}` : ''}`;
 }
 
@@ -182,7 +185,8 @@ const describeRest = (
     | EventOf<'search.started'>
     | EventOf<'report.submitted'>
     | EventOf<'sighting.added'>
-    | EventOf<'sighting.heatmap_changed'>,
+    | EventOf<'sighting.heatmap_changed'>
+    | EventOf<'probability.version_created'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -194,6 +198,8 @@ const describeRest = (
       return segmented('תצפית', sightingSegments(event));
     case 'sighting.heatmap_changed':
       return segmented('תצפית', heatmapSegments(event));
+    case 'probability.version_created':
+      return plain('מפת הסתברות', versionText(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);
