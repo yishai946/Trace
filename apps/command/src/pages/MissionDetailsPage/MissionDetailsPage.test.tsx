@@ -185,6 +185,52 @@ describe('MissionDetailsPage', () => {
     });
   });
 
+  describe('suggesting a profile (UC-C22)', () => {
+    const suggestion = {
+      enoughInformation: true,
+      lpbCategory: [{ value: 'hiker', probability: 0.9 }],
+      terrainType: [],
+      mobility: [{ value: 'limited', probability: 0.8 }],
+    };
+    const ask = () => fireEvent.click(screen.getByRole('button', { name: 'הצע פרופיל' }));
+
+    it('sends the typed description, shows the suggestion, and adopting fills the form without saving', async () => {
+      const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(suggestion));
+      renderPage();
+      type('תיאור ולבוש', 'מטייל מנוסה בן שבעים עם תרמיל קטן');
+      ask();
+
+      const panel = within(await screen.findByRole('group', { name: 'הצעת פרופיל' }));
+      const [url, init] = fetch.mock.calls[0] ?? [];
+      expect(url).toBe(`/api/missions/${mission.id}/profile-suggestion`);
+      expect(JSON.parse(String(init?.body))).toEqual({ text: 'מטייל מנוסה בן שבעים עם תרמיל קטן' });
+      fireEvent.click(panel.getByRole('button', { name: 'אמץ קטגוריה: מטייל' }));
+      expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('says so when the service is down, and the manual way still works', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(apiError(503, 'SERVICE_UNAVAILABLE'));
+      renderPage();
+      ask();
+      expect(await screen.findByRole('alert')).toHaveTextContent('שירות ההצעות לא זמין כרגע');
+      fireEvent.click(screen.getByRole('button', { name: /סוג שטח/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'עירוני' }));
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('is off while offline and for an ended mission', () => {
+      renderPage({ online: false });
+      expect(screen.getByRole('button', { name: 'הצע פרופיל' })).toBeDisabled();
+    });
+
+    it('is not offered for an ended mission', () => {
+      renderPage({ mission: { ...mission, status: 'ended_stopped' } });
+      expect(screen.queryByRole('button', { name: 'הצע פרופיל' })).not.toBeInTheDocument();
+    });
+  });
+
   it('tells the commander there is no recommendation while the category is unknown', () => {
     renderPage();
     const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
