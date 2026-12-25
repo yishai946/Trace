@@ -179,6 +179,17 @@ const ScanRouteStale = z.object({
   polygonId: z.uuid(),
 });
 
+/**
+ * A new version of the probability map was calculated (UC-S05). Only the mission's commander gets it, and fetches the
+ * map from `GET /missions/:id/probability`: it holds thousands of cells, which an event should not carry.
+ */
+const ProbabilityUpdated = z.object({
+  type: z.literal('probability.updated'),
+  missionId: z.uuid(),
+  version: z.number().int(),
+  createdAt: IsoDateTime,
+});
+
 /** Every event the server sends about a mission, on the `mission:event` channel. */
 export const MissionEvent = z.discriminatedUnion('type', [
   PolygonSaved,
@@ -201,6 +212,7 @@ export const MissionEvent = z.discriminatedUnion('type', [
   ScanRoutesSaved,
   ScanRouteAssigned,
   ScanRouteStale,
+  ProbabilityUpdated,
 ]);
 
 /** Event names and payloads, for typing both ends of the Socket.IO connection. */

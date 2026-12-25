@@ -1,7 +1,7 @@
 import { PointGeometry, PolygonGeometry, type TerrainStatus } from '@trace/schemas';
 import type { LngLat } from '@trace/geo';
 import { and, desc, eq, isNull } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { missionEnded } from '../../errors';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, polygons } from '../../db/schema';
@@ -93,7 +93,7 @@ export async function releaseTerrainOfMission(deps: ServiceDeps, missionId: stri
 }
 
 /** Whether the mission's terrain is there: `none` before it was ever requested (or after the mission ended). */
-export async function terrainStatusOf(db: Db, missionId: string): Promise<TerrainStatus> {
+export async function terrainStatusOf(db: Db | Tx, missionId: string): Promise<TerrainStatus> {
   const lease = await findLease(db, missionId);
   if (!lease) return { status: 'none', error: null };
   return { status: lease.status, error: lease.status === 'failed' ? lease.error : null };

@@ -65,6 +65,7 @@ const COMMANDER_ONLY = new Set<MissionEvent['type']>([
   'message.sent',
   'message.receipt',
   'scan-routes.saved',
+  'probability.updated',
 ]);
 
 /**

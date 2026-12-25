@@ -6,6 +6,7 @@ import type { GpsLossConfig } from './gpsLoss';
 import type { LostContactConfig } from './lostContact';
 import type { PushNotifier } from './notifications/notifications.service';
 import type { CoverageScheduler } from './polygons/polygons.coverage';
+import type { ProbabilityScheduler } from './probability/probability.scheduler';
 import type { TerrainScheduler } from './terrain/terrain.scheduler';
 
 /** What a write service needs to publish after its transaction commits: realtime events, push, photo storage and the logger. */
@@ -28,4 +29,6 @@ export interface ServiceDeps {
   coverageScheduler?: CoverageScheduler;
   /** Loads a mission's terrain in the background (#855). Without it nothing is loaded: the status stays `pending`. */
   terrainScheduler?: TerrainScheduler;
+  /** Calculates a mission's probability map in the background (#593). Without it the calculation runs right away. */
+  probabilityScheduler?: ProbabilityScheduler;
 }

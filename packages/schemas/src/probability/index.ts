@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import { IsoDateTime } from '../datetime';
+import { LngLat } from '../geo';
+
+export const PROBABILITY_LEVELS = [0.25, 0.5, 0.75, 0.95] as const;
+
+/** Where a number comes from: the book (with its page) or our own estimate. */
+const ParameterOrigin = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('book'), source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }) }),
+  z.object({ kind: z.literal('estimate'), reason: z.string() }),
+]);
+
+/** One cell of the map, by its axial coordinates on the grid centered on `origin`. */
+export const ProbabilityCell = z.object({
+  q: z.number().int(),
+  r: z.number().int(),
+  /** Probability that the missing person is in this cell. */
+  p: z.number().min(0).max(1),
+  /** The terrain weight the cell was shared out by; 1 where there was no terrain data. */
+  weight: z.number().min(0),
+});
+
+/** The smallest set of cells holding `level` of the probability: the cells with `p` of at least `minProbability`. */
+export const ProbabilityContainment = z.object({
+  level: z.number().min(0).max(1),
+  cells: z.number().int(),
+  /** Null when the cells do not hold that much: the rest of the world is larger than `1 - level`. */
+  minProbability: z.number().min(0).max(1).nullable(),
+});
+
+/** What a version of the map was calculated from, for "what is this based on" (UC-C24). */
+export const ProbabilityBasis = z.object({
+  category: z.string(),
+  terrainType: z.string().nullable(),
+  lkp: z.object({ position: LngLat, observedAt: IsoDateTime }),
+  distance: z.object({
+    climate: z.string().nullable(),
+    terrain: z.string().nullable(),
+    subgroup: z.string().nullable(),
+    cases: z.number().nullable(),
+    /** The book's percentiles in km: 25, 50, 75 and 95. */
+    percentilesKm: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }),
+  }),
+  terrain: z.object({
+    status: z.enum(['ready', 'missing']),
+    classes: z.record(
+      z.string(),
+      z.object({ multiplier: z.number(), bookShare: z.number().nullable(), localShare: z.number() }),
+    ),
+    cases: z.number().nullable(),
+    origin: ParameterOrigin.nullable(),
+    layers: z.object({ slope: z.boolean(), landCover: z.boolean() }),
+  }),
+  /** Experience does not enter the calculation (decision 5 in #582). */
+  parametersVersion: z.string(),
+});
+
+export const ProbabilityMap = z
+  .object({
+    version: z.number().int(),
+    createdAt: IsoDateTime,
+    origin: LngLat,
+    cellSizeMeters: z.number(),
+    radius95Meters: z.number(),
+    rangeRadiusMeters: z.number(),
+    /** Whatever is outside the cells: beyond the map edge, and the mass of rings with nowhere to put it. */
+    rowProbability: z.number().min(0).max(1),
+    /** `ready` when the terrain layers were used; `missing` when the map was made without them (weights of 1). */
+    terrain: z.enum(['ready', 'missing']),
+    cells: z.array(ProbabilityCell),
+    containment: z.array(ProbabilityContainment),
+  })
+  .meta({ id: 'ProbabilityMap' });
+
+/**
+ * `GET /missions/:id/probability`. `missing_input` names what is missing (no map is made then), `pending` is between a
+ * change and its calculation, `not_updated` is a failed calculation (the earlier map, if any, is still in `map`).
+ */
+export const ProbabilityResponse = z
+  .object({
+    status: z.enum(['ready', 'missing_input', 'pending', 'not_updated']),
+    missing: z.array(z.enum(['lkp', 'category', 'distance_table'])),
+    /** The terrain loading status now, so the screen can say that terrain data is missing. */
+    terrain: z.enum(['none', 'pending', 'ready', 'failed']),
+    map: ProbabilityMap.nullable(),
+  })
+  .meta({ id: 'ProbabilityResponse' });
+
+export const ProbabilityBasisResponse = z
+  .object({ version: z.number().int(), createdAt: IsoDateTime, basis: ProbabilityBasis })
+  .meta({ id: 'ProbabilityBasisResponse' });
+
+export type ProbabilityCell = z.output<typeof ProbabilityCell>;
+export type ProbabilityContainment = z.output<typeof ProbabilityContainment>;
+export type ProbabilityBasis = z.output<typeof ProbabilityBasis>;
+export type ProbabilityMap = z.output<typeof ProbabilityMap>;
+export type ProbabilityResponse = z.output<typeof ProbabilityResponse>;
+export type ProbabilityBasisResponse = z.output<typeof ProbabilityBasisResponse>;

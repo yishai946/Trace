@@ -19,6 +19,7 @@ import { missionEnded, unsupportedPhoto } from '../../errors';
 import { discardPhoto, missionPhotoKey, nextPhotoVersion } from '../../storage';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
+import { requestProbability } from '../probability';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
@@ -45,6 +46,7 @@ function isJoinCodeConflict(error: unknown): boolean {
 export async function openMission(deps: ServiceDeps, input: CreateMissionInput): Promise<Mission> {
   const mission = await createMission(deps.db, input);
   await requestTerrainForMission(deps, mission.id);
+  await requestProbability(deps, mission.id);
   return mission;
 }
 

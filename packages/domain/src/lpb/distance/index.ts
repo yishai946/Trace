@@ -113,6 +113,41 @@ export function distanceModel(category: string, where: LpbTerrainSelector): Dist
   };
 }
 
+function isComplete(table: LpbDistanceTable): boolean {
+  return table.p25 !== null && table.p50 !== null && table.p75 !== null && table.p95 !== null;
+}
+
+/** What the missing person's `terrainType` means in the book's two columns. 'urban' has no terrain column. */
+function bookGround(terrainType: string | null): { climate: string; terrain: string | null } | null {
+  if (terrainType === 'urban') return { climate: 'urban', terrain: null };
+  const match = /^(temperate|dry)-(mountain|flat)$/.exec(terrainType ?? '');
+  return match?.[1] && match[2] ? { climate: match[1], terrain: match[2] } : null;
+}
+
+/**
+ * The distance table to use for a category and the commander's terrain type: the one for that ground when the book has
+ * it with all four percentiles, else the temperate table of the same kind of terrain (or the first complete table of
+ * the category). Null when the book has no complete distance table for the category; that is then missing input, not
+ * a guess. `selector` picks exactly this table in `distanceModel`.
+ */
+export function selectDistanceTable(
+  category: string,
+  terrainType: string | null,
+): { table: LpbDistanceTable; selector: LpbTerrainSelector } | null {
+  const complete = lpbDistanceTables(category).filter(isComplete);
+  const ground = bookGround(terrainType);
+  const flatLike = (table: LpbDistanceTable) => table.terrain === 'flat' || table.terrain === 'non-mountain';
+  const sameTerrain = (table: LpbDistanceTable) =>
+    ground?.terrain === 'flat' ? flatLike(table) : table.terrain === ground?.terrain;
+  const table =
+    complete.find((t) => ground && t.climate === ground.climate && sameTerrain(t)) ??
+    complete.find((t) => t.climate === 'temperate' && ground && sameTerrain(t)) ??
+    complete.find((t) => t.climate === 'temperate') ??
+    complete[0];
+  if (!table) return null;
+  return { table, selector: { subgroup: table.subgroup, climate: table.climate, terrain: table.terrain } };
+}
+
 export function distanceDensity(category: string, where: LpbTerrainSelector, meters: number): number {
   return distanceModel(category, where).density(meters);
 }
