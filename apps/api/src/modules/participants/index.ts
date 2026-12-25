@@ -3,9 +3,6 @@ import {
   AssignBody,
   BatteryBody,
   GpsStatusBody,
-  JoinedMission,
-  JoinParams,
-  JoinPreview,
   MissionParams,
   OwnParticipation,
   Participant,
@@ -17,10 +14,11 @@ import { z } from 'zod';
 import { missionAccess, searchersOnly } from '../../auth/auth.access';
 import { actorOf, searcherOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
-import { getOwnParticipation, listParticipants, previewJoin } from './participants.read';
+import { getOwnParticipation, listParticipants } from './participants.read';
+import { joinRoutes } from './participants.joinRoutes';
 import { searchRoutes } from './participants.searchRoutes';
 import { assignParticipant } from './participants.assign';
-import { endParticipation, joinMission, setBattery, setGpsStatus } from './participants.service';
+import { endParticipation, setBattery, setGpsStatus } from './participants.service';
 
 export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -154,49 +152,5 @@ export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app,
     (request) => endParticipation(deps, { ...request.params, actor: actorOf(request) }),
   );
 
-  app.get(
-    '/join/:code',
-    {
-      schema: {
-        tags: ['participants'],
-        summary: 'Look up the mission of a join code before joining it (UC-F02)',
-        description: 'Searchers only. The code comes from the QR, the join link or is typed by hand (decision 6).',
-        params: JoinParams,
-        response: { 200: JoinPreview, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
-      },
-      preHandler: searchersOnly,
-    },
-    (request) => previewJoin(db, request.params.code),
-  );
-
-  app.post(
-    '/join/:code',
-    {
-      schema: {
-        tags: ['participants'],
-        summary: 'Join the mission of a join code as an available searcher (UC-F02)',
-        description:
-          'Searchers only. 201 when the searcher became available now: a new participation, or one that had ended ' +
-          '(it keeps its callsign). 200 with the unchanged participation when the searcher already takes part ' +
-          '(decision 69). 409 MISSION_NOT_ACTIVE for anyone else when the mission is paused or ended (decision 82); ' +
-          '409 MISSION_FULL when every callsign is taken.',
-        params: JoinParams,
-        response: {
-          200: JoinedMission,
-          201: JoinedMission,
-          400: ApiError,
-          401: ApiError,
-          403: ApiError,
-          404: ApiError,
-          409: ApiError,
-        },
-      },
-      preHandler: searchersOnly,
-    },
-    async (request, reply) => {
-      const { searcherId } = searcherOf(request);
-      const { joined, mission, participation } = await joinMission(deps, searcherId, request.params.code);
-      return reply.status(joined ? 201 : 200).send({ mission, participation });
-    },
-  );
+  await app.register(joinRoutes, deps);
 };

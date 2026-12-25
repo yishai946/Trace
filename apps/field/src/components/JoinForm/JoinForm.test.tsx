@@ -187,6 +187,13 @@ describe('JoinForm', () => {
     expect(confirm()).toBeDisabled();
   });
 
+  it('says to wait after too many wrong codes', async () => {
+    stubApi({ preview: () => refusal(429, 'TOO_MANY_JOIN_ATTEMPTS') });
+    renderForm();
+    typeCode('k7-4q2');
+    expect(await screen.findByRole('alert')).toHaveTextContent('יותר מדי קודים שגויים');
+  });
+
   it('says so when no mission has the code', async () => {
     stubApi({ preview: () => refusal(404, 'NOT_FOUND') });
     renderForm();
