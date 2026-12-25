@@ -1,9 +1,8 @@
 import { isActiveInPolygon } from '@trace/domain';
-import { isValidPolygon } from '@trace/geo';
 import type { ReactNode } from 'react';
 import type { LkpPoint, Mission, Participant, Sighting } from '@trace/schemas';
 import styles from '../App.module.css';
-import { BoundaryEditBar } from '../../mission/BoundaryEditBar';
+import { BoundaryEditSlot } from './BoundaryEditSlot';
 import { LkpPanel } from '../../mission/LkpPanel';
 import { PolygonInspector } from '../../mission/PolygonInspector';
 import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
@@ -72,20 +71,7 @@ export function WorkspacePanels({
   const priorities = usePolygonPriorities(mission.id, selected ? [selected] : undefined);
   const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
   if (edit && selected) {
-    return (
-      <div className={styles.editBar}>
-        <BoundaryEditBar
-          name={selected.name}
-          outside={polygon.outside}
-          invalid={!isValidPolygon(edit.draft)}
-          busy={polygon.busy}
-          offline={offline}
-          error={polygon.error}
-          onCancel={polygon.cancelBoundaryEdit}
-          onSave={polygon.saveBoundary}
-        />
-      </div>
-    );
+    return <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />;
   }
 
   if (recommended.open && !selected) {
