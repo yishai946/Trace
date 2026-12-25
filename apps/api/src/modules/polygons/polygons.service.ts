@@ -15,6 +15,7 @@ import { polygons } from '../../db/schema';
 import type { Actor } from '../../auth/auth.plugin';
 import { AppError, notFound } from '../../errors';
 import { lockMission } from '../lockMission';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { refreshCoverage } from './polygons.coverage';
@@ -63,11 +64,12 @@ export async function listPolygons(db: Db, missionId: string): Promise<MissionPo
 
 /** Draws a new polygon (UC-C06). Unnamed, it is called "פוליגון N"; it starts unassigned. Overlap is allowed. */
 export async function createPolygon(
-  { db, realtime }: ServiceDeps,
+  deps: ServiceDeps,
   missionId: string,
   input: CreatePolygonInput,
   actor: Actor,
 ): Promise<MissionPolygon> {
+  const { db, realtime } = deps;
   await assertValid(db, input.geometry);
   const { polygon, event } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
@@ -93,6 +95,7 @@ export async function createPolygon(
   });
   realtime.publish({ type: 'polygon.saved', missionId, polygon });
   realtime.publish({ type: 'timeline.recorded', missionId, event });
+  await requestTerrainForMission(deps, missionId);
   return polygon;
 }
 
@@ -191,6 +194,7 @@ export async function updatePolygon(
   realtime.publish({ type: 'polygon.saved', missionId, polygon });
   for (const event of [...events, ...alerts]) realtime.publish({ type: 'timeline.recorded', missionId, event });
   await alertSearchersOutside(deps, { missionId, polygonName: polygon.name, outside, actor });
+  if (input.geometry) await requestTerrainForMission(deps, missionId);
   return polygon;
 }
 

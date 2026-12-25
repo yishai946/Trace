@@ -30,6 +30,8 @@ import { participantRoutes } from '../modules/participants';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
+import { terrainRoutes } from '../modules/terrain/terrain.routes';
+import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
 import { sightingRoutes } from '../modules/sightings';
 import { sosRoutes } from '../modules/sos';
 import { scanRouteRoutes } from '../modules/scanRoutes';
@@ -63,6 +65,8 @@ interface AppOptions {
   gpsLossScheduler?: GpsLossScheduler;
   /** Recalculates Coverage in the background; without it the recalculation runs right after the upload. */
   coverageScheduler?: CoverageScheduler;
+  /** Loads the terrain of a mission's area in the background; without it nothing is loaded. */
+  terrainScheduler?: TerrainScheduler;
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -77,6 +81,7 @@ export async function buildApp({
   photoStorage,
   gpsLossScheduler,
   coverageScheduler,
+  terrainScheduler,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -134,6 +139,7 @@ export async function buildApp({
         ? { afterSeconds: env.GPS_LOST_ESCALATION_SECONDS, scheduler: gpsLossScheduler }
         : undefined,
     coverageScheduler,
+    terrainScheduler,
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
@@ -163,6 +169,7 @@ export async function buildApp({
         requireSignIn(signedIn, { auth, db });
         await signedIn.register(missionRoutes, deps);
         await signedIn.register(polygonRoutes, deps);
+        await signedIn.register(terrainRoutes, deps);
         await signedIn.register(sightingRoutes, deps);
         await signedIn.register(messageRoutes, deps);
         await signedIn.register(sosRoutes, deps);

@@ -16,6 +16,7 @@ import { lkpPoints, participations, searchers, sightings, users } from '../../db
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import type { Actor } from '../../auth/auth.plugin';
 import { lockMission } from '../lockMission';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 
@@ -227,9 +228,10 @@ export async function createSighting(
  * rejecting changes nothing but the sighting. Only an undecided sighting later than the current LKP can be decided.
  */
 export async function decideLkp(
-  { db, realtime }: ServiceDeps,
+  deps: ServiceDeps,
   input: { missionId: string; sightingId: string; decision: LkpDecision; userId: string },
 ): Promise<LkpDecisionResult> {
+  const { db, realtime } = deps;
   const result = await db.transaction(async (tx) => {
     await lockLkp(tx, input.missionId);
     const found = await findSighting(tx, input.missionId, input.sightingId);
@@ -282,6 +284,8 @@ export async function decideLkp(
   realtime.publish({ type: 'sighting.saved', missionId: input.missionId, sighting: result.sighting });
   if (input.decision === 'accepted') {
     realtime.publish({ type: 'lkp.changed', missionId: input.missionId, lkp: result.lkp });
+    // A new LKP moves the heat map: the terrain around it is loaded if it is not there yet (#855).
+    await requestTerrainForMission(deps, input.missionId);
   }
   if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
   return { sighting: result.sighting, lkp: result.lkp };

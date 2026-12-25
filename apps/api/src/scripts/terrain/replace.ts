@@ -32,6 +32,9 @@ export async function replaceTerrain(db: Db, schema: string, source: string): Pr
         ),
       );
     }
+    // Rows loaded for missions went with the truncate: they are loaded again when a mission asks (#855).
+    await tx.execute(sql`delete from terrain_osm_chunks`);
+    await tx.execute(sql`update terrain_leases set status = 'pending'`);
     await tx.execute(sql`
       insert into terrain.import_info (id, source, imported_at) values (1, ${source}, now())
       on conflict (id) do update set source = excluded.source, imported_at = excluded.imported_at

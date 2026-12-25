@@ -19,6 +19,7 @@ import { missionEnded, unsupportedPhoto } from '../../errors';
 import { discardPhoto, missionPhotoKey, nextPhotoVersion } from '../../storage';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
 
@@ -38,6 +39,13 @@ function isJoinCodeConflict(error: unknown): boolean {
     'constraint_name' in cause &&
     cause.constraint_name === 'missions_join_code_unique'
   );
+}
+
+/** `createMission`, then the terrain of its area is requested (#855); the mission opens without waiting for it. */
+export async function openMission(deps: ServiceDeps, input: CreateMissionInput): Promise<Mission> {
+  const mission = await createMission(deps.db, input);
+  await requestTerrainForMission(deps, mission.id);
+  return mission;
 }
 
 /** Creates an active mission with a unique join code (UC-C02). */
@@ -117,10 +125,11 @@ export async function createMission(
  * ended is read-only. The status is locked while checking, so an ending mission cannot slip through.
  */
 export async function updateRallyPoint(
-  { db, realtime }: ServiceDeps,
+  deps: ServiceDeps,
   missionId: string,
   rallyPoint: PointGeometry,
 ): Promise<Mission> {
+  const { db, realtime } = deps;
   await db.transaction(async (tx) => {
     await lockMission(tx, missionId, {
       allowed: canChangeRallyPoint,
@@ -129,6 +138,7 @@ export async function updateRallyPoint(
     await tx.update(missions).set({ rallyPoint, updatedAt: new Date() }).where(eq(missions.id, missionId));
   });
   const mission = await getMission(db, missionId);
+  await requestTerrainForMission(deps, missionId);
   realtime.publish({
     type: 'rally.changed',
     missionId,
