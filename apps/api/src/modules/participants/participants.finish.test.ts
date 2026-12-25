@@ -94,6 +94,7 @@ describe('Finish the search (UC-F08)', () => {
       expect(published).toMatchObject([
         { type: 'timeline.recorded', missionId: mission.id, event: { type: 'search.finished' } },
         { type: 'participant.updated', missionId: mission.id, participant: { id, taskStatus: 'finished' } },
+        { type: 'polygon.saved', missionId: mission.id, polygon: { activeSearchers: 0 } },
       ]);
     },
   );

@@ -3,7 +3,7 @@ import type { Participant } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import { assignments, missions, participations, polygons } from '../../db/schema';
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
-import { listPolygons } from '../polygons/polygons.service';
+import { publishPolygons } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent, type EventActor } from '../timeline/timeline.service';
 import { assertMovable } from './participants.movable';
@@ -24,8 +24,8 @@ export async function assignParticipant(
   input: { missionId: string; participantId: string; polygonId: string; commanderId: string },
 ): Promise<Participant> {
   const connected = await realtime.connectedSearcherIds(input.missionId);
-  // What the assignment changed: the polygon that became active with its first searcher, to send to the mission, and
-  // the Timeline events (the assignment, and a Completed polygon coming back).
+  // What the assignment changed: the polygons whose searcher count changed, to send to the mission, and the Timeline
+  // events (the assignment, and a Completed polygon coming back).
   const result = await db.transaction(async (tx) => {
     // Shared lock: polygon deletes and boundary changes lock the mission for update, so they wait for this assignment
     // (and it for them); assignments in parallel do not block one another.
@@ -64,7 +64,7 @@ export async function assignParticipant(
       );
     if (!polygon) throw new AppError(404, 'POLYGON_NOT_FOUND', 'The polygon is not on the mission map');
     if (participation.status === 'assigned' && participation.polygonId === polygon.id) {
-      return { polygonId: null, events: [], staleRoutes: [] };
+      return { polygonIds: [], events: [], staleRoutes: [] };
     }
     if (participation.status === 'assigned') await assertMovable(tx, participation, connected);
 
@@ -88,6 +88,7 @@ export async function assignParticipant(
       .where(eq(participations.id, participation.id));
     // The scan routes of both polygons were cut for the searchers they had (#605).
     const staleRoutes = await markScanRoutesStale(tx, [participation.polygonId, polygon.id]);
+    const polygonIds = [participation.polygonId, polygon.id];
     const actor: EventActor = { role: 'commander', userId: input.commanderId };
     const events = [
       await recordParticipantEvent(tx, {
@@ -99,7 +100,7 @@ export async function assignParticipant(
       }),
     ];
     // Assigning to a Completed polygon brings it back to Active (decision 57); an Active one stays as it is.
-    if (polygon.status === 'active') return { polygonId: null, events, staleRoutes };
+    if (polygon.status === 'active') return { polygonIds, events, staleRoutes };
     // Concurrent assignments both read Completed: only the update that changes it records the return.
     const [reactivated] = await tx
       .update(polygons)
@@ -108,7 +109,7 @@ export async function assignParticipant(
       .returning({ id: polygons.id });
     if (!reactivated) {
       await tx.update(polygons).set({ status: 'active' }).where(eq(polygons.id, polygon.id));
-      return { polygonId: polygon.id, events, staleRoutes };
+      return { polygonIds, events, staleRoutes };
     }
     const event = await recordEvent(tx, {
       missionId: input.missionId,
@@ -117,14 +118,13 @@ export async function assignParticipant(
       subject: { kind: 'polygon', id: polygon.id, label: polygon.name },
       details: {},
     });
-    return { polygonId: polygon.id, events: [...events, event], staleRoutes };
+    return { polygonIds, events: [...events, event], staleRoutes };
   });
 
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
   if (!participant) throw notFound('Searcher');
   realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
-  const polygon = result.polygonId && (await listPolygons(db, input.missionId)).find((p) => p.id === result.polygonId);
-  if (polygon) realtime.publish({ type: 'polygon.saved', missionId: input.missionId, polygon });
+  await publishPolygons({ db, realtime }, input.missionId, result.polygonIds);
   for (const event of result.events) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
   // The other searchers of both polygons: their routes were cut for the searchers the polygon had (#688).
   publishStaleRoutes(realtime, {

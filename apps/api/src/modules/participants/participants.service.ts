@@ -7,6 +7,7 @@ import { getMission } from '../missions/missions.read';
 import { recordEvent } from '../timeline/timeline.service';
 import { scheduleGpsLossEscalation } from '../gpsLoss';
 import { lowBatteryPush } from './participants.lowBattery';
+import { publishPolygons } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { CLOCK_SKEW_MS } from '../tracking/tracking.service';
 import { findParticipant, ownColumns } from './participants.read';
@@ -141,13 +142,14 @@ export async function endParticipation(
       type: 'participant.ended',
       details: {},
     });
-    return { event: recorded, staleRoutes };
+    return { event: recorded, staleRoutes, polygonId: participation.polygonId };
   });
   const event = ended?.event;
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
   if (!participant) throw notFound('Searcher');
   if (event) {
     realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
+    await publishPolygons({ db, realtime }, input.missionId, [ended.polygonId]);
     realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
     publishStaleRoutes(realtime, {
       missionId: input.missionId,
