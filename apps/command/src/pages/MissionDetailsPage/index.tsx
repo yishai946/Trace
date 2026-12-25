@@ -81,7 +81,14 @@ export function MissionDetailsPage({
             autoFocus={!readOnly && focusName}
             photo={{ photo, onChange: choosePhoto, currentUrl: mission.missingPerson.photoUrl, readOnly }}
           />
-          <ProfileCard mission={mission} form={form} readOnly={readOnly} update={update} />
+          <ProfileCard
+            mission={mission}
+            form={form}
+            readOnly={readOnly}
+            online={online}
+            caseText={[form.description, form.additionalInfo].filter((part) => part.trim()).join('\n')}
+            update={update}
+          />
           {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
       </Form>

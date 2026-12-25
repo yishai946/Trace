@@ -54,6 +54,10 @@ const EnvInput = z.object({
    */
   TEST_PHONES: optional(z.string().regex(/^\+[1-9]\d{7,14}(,\+[1-9]\d{7,14})*$/, 'E.164 numbers separated by commas')),
   TEST_OTP_CODE: optional(z.string().regex(new RegExp(String.raw`^\d{${OTP_LENGTH}}$`), `${OTP_LENGTH} digits`)),
+  /** Server side only. Without it the profile suggestion (UC-C22) is off and the commander fills the profile by hand. */
+  GEMINI_API_KEY: optional(z.string().min(1)),
+  /** The Gemini model that reads the case description. */
+  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
   /** Error tracking is off without a DSN. */
   SENTRY_DSN: optional(z.url()),
   /** Defaults to NODE_ENV. */

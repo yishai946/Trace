@@ -22,6 +22,9 @@ import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
+import { createGeminiProvider } from '../modules/profileSuggestion/gemini';
+import { profileSuggestionRoutes } from '../modules/profileSuggestion';
+import type { ProfileSuggestionProvider } from '../modules/profileSuggestion/provider';
 import type { PushSender } from '../modules/notifications/pushSender';
 import { missionRoutes } from '../modules/missions';
 import type { GpsLossScheduler } from '../modules/gpsLoss';
@@ -70,6 +73,8 @@ interface AppOptions {
   terrainScheduler?: TerrainScheduler;
   /** Calculates probability maps in the background; without it the calculation runs right away. */
   probabilityScheduler?: ProbabilityScheduler;
+  /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
+  profileSuggestions?: ProfileSuggestionProvider;
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -86,6 +91,7 @@ export async function buildApp({
   coverageScheduler,
   terrainScheduler,
   probabilityScheduler,
+  profileSuggestions,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -145,6 +151,9 @@ export async function buildApp({
     coverageScheduler,
     terrainScheduler,
     probabilityScheduler,
+    profileSuggestions:
+      profileSuggestions ??
+      (env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
@@ -174,6 +183,7 @@ export async function buildApp({
         requireSignIn(signedIn, { auth, db });
         await signedIn.register(missionRoutes, deps);
         await signedIn.register(polygonRoutes, deps);
+        await signedIn.register(profileSuggestionRoutes, deps);
         await signedIn.register(terrainRoutes, deps);
         await signedIn.register(sightingRoutes, deps);
         await signedIn.register(messageRoutes, deps);

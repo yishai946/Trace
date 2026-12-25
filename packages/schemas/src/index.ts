@@ -10,6 +10,7 @@ export * from './notifications';
 export * from './participants';
 export * from './polygons';
 export * from './probability';
+export * from './profileSuggestion';
 export * from './realtime';
 export * from './reports';
 export * from './scanRoutes';
