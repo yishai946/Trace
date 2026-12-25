@@ -6,6 +6,7 @@ import styles from './MapLayersControl.module.css';
 import { MapStyleThumb, type MapStyle } from './MapStyleThumb';
 import { TerrainToggles } from './TerrainToggles';
 import { useHoverOpen } from './useHoverOpen';
+import { usePanelPlace } from './usePanelPlace';
 
 interface MapLayersControlProps {
   view: MapView;
@@ -53,6 +54,7 @@ export function MapLayersControl({
   const current = styleOf(view);
   const next = alternativeOf(view, !!satelliteTile);
   const { isOpen, tileRef, wrapper } = useHoverOpen();
+  const panelRef = usePanelPlace(isOpen, tileRef);
 
   return (
     <div className={styles.root} {...wrapper}>
@@ -71,7 +73,7 @@ export function MapLayersControl({
         </span>
       </Button>
       {isOpen && (
-        <div role="group" aria-label="שכבות מפה" className={styles.panel}>
+        <div ref={panelRef} role="group" aria-label="שכבות מפה" className={styles.panel}>
           <RadioGroup
             className={styles.group}
             orientation="horizontal"

@@ -99,6 +99,21 @@ describe('MapLayersControl keyboard', () => {
   const tileButton = () => screen.getByRole('button', { name: /שכבות/ });
   const panel = () => screen.queryByRole('group', { name: 'שכבות מפה' });
 
+  it('shows the panel in the top layer, where no map edge or dialog cuts it', () => {
+    const shown: Element[] = [];
+    Object.assign(HTMLElement.prototype, {
+      showPopover(this: Element) {
+        shown.push(this);
+      },
+    });
+    renderControl();
+
+    act(() => tileButton().focus());
+
+    expect(shown).toEqual([panel()]);
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+  });
+
   it('opens beside the focused tile without taking the focus from it', () => {
     renderControl();
     act(() => tileButton().focus());

@@ -50,36 +50,33 @@
   height: 14px;
 }
 
-.root {
-  position: relative;
-}
-
-/* Beside the tile, to its right, bottoms aligned. */
+/*
+ * In the top layer (usePanelPlace): beside the tile, to its right, bottoms aligned, moved down when it would leave the
+ * screen at the top.
+ */
 .panel {
-  position: absolute;
-  bottom: 0;
-  left: calc(100% + var(--space-6));
-  /* Over the map's markers and labels, and its controls. */
-  z-index: 3;
+  position: fixed;
+  inset: auto;
+  top: max(var(--space-6), calc(var(--tile-bottom) - var(--panel-h)));
+  left: calc(var(--tile-right) + var(--space-6));
   width: max-content;
   max-height: calc(100dvh - var(--space-6) * 2);
+  margin: 0;
   overflow-y: auto;
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
 
-/* On a phone the tile sits at the right edge, above the sheet: the panel opens to its left, within what is left. */
+/* On a phone the tile sits at the right edge: the panel opens to its left, within what is left. */
 @media (width <= 768px) {
   .panel {
-    right: calc(100% + var(--space-6));
+    right: calc(100vw - var(--tile-left) + var(--space-6));
     left: auto;
-    max-width: calc(100vw - var(--touch-target) * 2 - var(--space-6) * 3);
-
-    /* Up to the top bar: the tile sits above the sheet, 55% of the screen without the tab bar. */
-    max-height: calc((100dvh - var(--header-h) * 2) * 0.55 - var(--header-h) - var(--space-6) * 3);
+    max-width: calc(var(--tile-left) - var(--space-6) * 2);
   }
 }
 
@@ -96,6 +93,7 @@
 
 .tiles {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
@@ -145,19 +143,7 @@
   font: var(--text-meta);
 }
 
-.dialog .group + /* On a phone the tile sits at the right edge, above the sheet: the panel opens to its left, within what is left. */
-@media (width <= 768px) {
-  .panel {
-    right: calc(100% + var(--space-6));
-    left: auto;
-    max-width: calc(100vw - var(--touch-target) * 2 - var(--space-6) * 3);
-
-    /* Up to the top bar: the tile sits above the sheet, 55% of the screen without the tab bar. */
-    max-height: calc((100dvh - var(--header-h) * 2) * 0.55 - var(--header-h) - var(--space-6) * 3);
-  }
-}
-
-.group {
+.group + .group {
   margin-top: var(--space-5);
 }
 
@@ -188,10 +174,4 @@
 .check[data-focus-visible] .box {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: var(--stroke-strong);
-}
-
-@media (width <= 768px) {
-  .tiles {
-    flex-wrap: wrap;
-  }
 }
