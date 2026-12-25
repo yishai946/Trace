@@ -260,3 +260,24 @@ describe('loads that overlap changes', () => {
     expect(boxOf((await findLease(db, missionId)) ?? { west: 0, south: 0, east: 0, north: 0 }).west).toBeLessThan(35);
   });
 });
+
+describe('overlapping jobs and ended missions', () => {
+  it('leaves one copy of a feature when two missions load the same blocks at once', async () => {
+    const first = await newMission();
+    const second = await newMission();
+    for (const id of [first, second]) await requestMissionTerrain(db, id, NEED);
+    const osm = async () => [road(1), lake(2)];
+    await Promise.all([first, second].map((id) => loadMissionTerrain(db, sources(osm), id, { pauseMs: 0 })));
+    expect(await count('terrain.roads')).toBe(1);
+    expect(await count('terrain.water')).toBe(1);
+  });
+
+  it('does not bring the lease back for a mission that already ended', async () => {
+    const missionId = await newMission();
+    await requestMissionTerrain(db, missionId, NEED);
+    await db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
+    await releaseMissionTerrain(db, missionId);
+    expect(await requestMissionTerrain(db, missionId, NEED)).toEqual({ loadNeeded: false });
+    expect(await findLease(db, missionId)).toBeNull();
+  });
+});

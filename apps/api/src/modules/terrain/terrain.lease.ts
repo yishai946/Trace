@@ -2,7 +2,7 @@ import { bboxContains, unionBbox, type GeoBbox } from '@trace/geo';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { OSM_CHUNK_DEGREES } from './terrain.chunks';
-import { terrainLeases } from '../../db/schema';
+import { missions, terrainLeases } from '../../db/schema';
 
 export type TerrainLease = typeof terrainLeases.$inferSelect;
 
@@ -30,9 +30,12 @@ export async function growLease(
   db: Db,
   missionId: string,
   needed: GeoBbox,
-): Promise<{ lease: TerrainLease; loadNeeded: boolean }> {
+): Promise<{ lease: TerrainLease | null; loadNeeded: boolean }> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${TERRAIN_LOCK})`);
+    // A change that commits just before the mission ends must not bring the lease back after the end removed it.
+    const [mission] = await tx.select({ status: missions.status }).from(missions).where(eq(missions.id, missionId));
+    if (!mission || mission.status.startsWith('ended')) return { lease: null, loadNeeded: false };
     const current = await findLease(tx, missionId);
     if (current && bboxContains(boxOf(current), needed) && current.status === 'ready') {
       return { lease: current, loadNeeded: false };
@@ -110,7 +113,10 @@ async function pruneLocked(db: Tx): Promise<void> {
 }
 
 /** The mission no longer needs terrain (it ended): its lease goes and what nobody else needs is deleted. */
-export async function releaseMissionTerrain(db: Db, missionId: string): Promise<void> {
-  await db.delete(terrainLeases).where(eq(terrainLeases.missionId, missionId));
-  await pruneTerrain(db);
+export async function releaseMissionTerrain(database: Db, missionId: string): Promise<void> {
+  await database.transaction(async (db) => {
+    await db.execute(sql`select pg_advisory_xact_lock(${TERRAIN_LOCK})`);
+    await db.delete(terrainLeases).where(eq(terrainLeases.missionId, missionId));
+    await pruneLocked(db);
+  });
 }
