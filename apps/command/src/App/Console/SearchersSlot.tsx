@@ -1,5 +1,6 @@
 import { isMissionEnded } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
+import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { outsideIds } from './missionWarnings';
 import type { SearcherActions } from './useMissionActions';
@@ -19,12 +20,19 @@ export function SearchersSlot({
   onShowOnMap: (participantId: string) => void;
   actions: SearcherActions;
 }) {
+  const advice = useAssignmentAdvice(
+    mission.id,
+    data.polygons.data,
+    data.participants.data,
+    !isMissionEnded(mission.status),
+  );
   return (
     <SearchersPage
       participants={data.participants.data}
       outside={outsideIds(data)}
       missionEnded={isMissionEnded(mission.status)}
       polygons={data.polygons.data ?? []}
+      advice={advice}
       loadFailed={data.participants.isError}
       onRetry={() => void data.participants.refetch()}
       onOpen={onOpen}

@@ -1,0 +1,6 @@
+.brief {
+  display: block;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+}

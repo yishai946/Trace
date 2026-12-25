@@ -5,6 +5,8 @@ import styles from './SearchersPage.module.css';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
 import { isRowClick } from '../../components/rowClick';
+import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
+import { ProfileBrief } from '../../mission/ProfileBrief';
 import { statusLabel } from '../../mission/participantStatus';
 import { DeviceCell } from './DeviceCell';
 import { PolygonCell } from './PolygonCell';
@@ -15,6 +17,8 @@ interface SearcherRowProps {
   /** The assigned polygon's name, or `—`. */
   polygonName: string;
   polygons: MissionPolygon[];
+  /** How this searcher's profile suits the areas (UC-C26); without it the areas are listed as they come. */
+  advice?: AssignmentAdvice;
   /** The searcher is outside the polygon they are searching in (UC-S04). */
   outside?: boolean;
   onOpen?: (participantId: string) => void;
@@ -28,6 +32,7 @@ export function SearcherRow({
   participant: p,
   polygonName,
   polygons,
+  advice,
   outside,
   onOpen,
   onShowOnMap,
@@ -54,6 +59,7 @@ export function SearcherRow({
           <span className={styles.identity}>
             {name}
             <span className={[styles.num, styles.meta].join(' ')}>{formatPhone(p.phone)}</span>
+            <ProfileBrief profile={p.fieldProfile} />
           </span>
         </span>
       </td>
@@ -62,7 +68,13 @@ export function SearcherRow({
       </td>
       <td>
         <span className={styles.deviceInfo}>
-          <PolygonCell participant={p} polygonName={polygonName} polygons={polygons} onAssign={onAssign} />
+          <PolygonCell
+            participant={p}
+            polygonName={polygonName}
+            polygons={polygons}
+            advice={advice}
+            onAssign={onAssign}
+          />
           {outside && <span className={styles.warning}>מחוץ לפוליגון</span>}
         </span>
       </td>
