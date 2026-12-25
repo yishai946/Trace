@@ -62,8 +62,13 @@ describe('probabilityInfoOf', () => {
   });
 
   it('carries the number of cases the terrain weights are based on', () => {
-    const basis = { basis: { terrain: { cases: 120 } } } as ProbabilityBasisResponse;
+    const basis = { version: 2, basis: { terrain: { cases: 120 } } } as ProbabilityBasisResponse;
     expect(probabilityInfoOf(ready, basis, true).terrainCases).toBe(120);
+  });
+
+  it('leaves out the basis of another version than the map shown', () => {
+    const basis = { version: 3, basis: { terrain: { cases: 120 } } } as ProbabilityBasisResponse;
+    expect(probabilityInfoOf(ready, basis, true)).toMatchObject({ terrainCases: null, basis: null });
   });
 });
 
