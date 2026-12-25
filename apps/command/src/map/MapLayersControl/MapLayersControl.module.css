@@ -107,7 +107,7 @@
   outline: none;
 }
 
-.thumb {
+.sliderThumb {
   display: block;
   width: var(--map-thumb);
   height: var(--map-thumb);
@@ -215,7 +215,7 @@
   background-color: var(--track);
 }
 
-.thumb {
+.sliderThumb {
   top: 50%;
   width: var(--space-6);
   height: var(--space-6);
@@ -225,7 +225,7 @@
   outline: none;
 }
 
-.thumb[data-focus-visible] {
+.sliderThumb[data-focus-visible] {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: var(--stroke-strong);
 }

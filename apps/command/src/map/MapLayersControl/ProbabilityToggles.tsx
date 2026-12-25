@@ -44,7 +44,7 @@ export function ProbabilityToggles({ view, onChange }: ProbabilityControl) {
         <Label className={styles.label}>שקיפות</Label>
         <SliderOutput className={styles.output}>{() => `${Math.round(view.opacity * 100)}%`}</SliderOutput>
         <SliderTrack className={styles.track}>
-          <SliderThumb className={styles.thumb} />
+          <SliderThumb className={styles.sliderThumb} />
         </SliderTrack>
       </Slider>
     </div>
