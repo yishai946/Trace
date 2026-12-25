@@ -89,3 +89,13 @@ export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
   return scenarioTables.filter((table) => table.category === categoryId);
 }
 export * from './distance';
+
+/**
+ * The widest 95% distance from the last known point, in km, over the ground tables of a category; null when the
+ * category is unknown or the book prints no 95% distance for it. The widest, so the area loaded for the search holds
+ * every ground the category may be on.
+ */
+export function lpbRadius95Km(categoryId: string): number | null {
+  const distances = lpbDistanceTables(categoryId).flatMap((table) => (table.p95 === null ? [] : [table.p95]));
+  return distances.length > 0 ? Math.max(...distances) : null;
+}
