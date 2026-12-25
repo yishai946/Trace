@@ -5,36 +5,41 @@ export type SweepWidthOrigin = 'published' | 'estimate';
 
 export interface SweepWidthDefault {
   /** Effective sweep width in meters for a medium-visibility adult subject, by day. */
-  meters: number;
-  origin: SweepWidthOrigin;
+  readonly meters: number;
+  readonly origin: SweepWidthOrigin;
   /**
    * `true` only when the value was checked against the paper itself. The forest value so far came from search
    * summaries; the papers were blocked from the build environment. Check it before presenting it as published fact.
    */
-  verified: boolean;
-  note: string;
+  readonly verified: boolean;
+  readonly note: string;
 }
 
-const OPEN_GROUND_ESTIMATE: SweepWidthDefault = {
+const OPEN_GROUND_ESTIMATE: SweepWidthDefault = Object.freeze({
   meters: 64,
   origin: 'estimate',
   verified: false,
   note: 'Our estimate: no sweep-width experiment in open ground or desert was found, so the temperate-forest value is reused.',
-};
+});
 
-const DENSE_ESTIMATE: SweepWidthDefault = {
+const DENSE_ESTIMATE: SweepWidthDefault = Object.freeze({
   meters: 40,
   origin: 'estimate',
   verified: false,
   note: 'Our estimate: lower than open ground because vegetation or water hides a person.',
-};
+});
+
+function freezeEntries(entries: Record<LandCover, SweepWidthDefault>): Readonly<Record<LandCover, SweepWidthDefault>> {
+  for (const entry of Object.values(entries)) Object.freeze(entry);
+  return Object.freeze(entries);
+}
 
 /**
  * Default sweep width per land cover (decision 6 in #582). Only the forest value comes from a published experiment
  * (Koester et al., Journal of Search & Rescue, vol. 4 no. 1, 2020: temperate forest, medium-visibility adult, 64 m by
  * day and 22 m at night). Every other class is our own estimate and says so.
  */
-export const SWEEP_WIDTH_DEFAULTS: Readonly<Record<LandCover, SweepWidthDefault>> = {
+export const SWEEP_WIDTH_DEFAULTS: Readonly<Record<LandCover, SweepWidthDefault>> = freezeEntries({
   tree: {
     meters: 64,
     origin: 'published',
@@ -61,7 +66,7 @@ export const SWEEP_WIDTH_DEFAULTS: Readonly<Record<LandCover, SweepWidthDefault>
   wetland: DENSE_ESTIMATE,
   mangrove: { ...DENSE_ESTIMATE, meters: 30 },
   moss: OPEN_GROUND_ESTIMATE,
-};
+});
 
 /** Night sweep width over day sweep width in the same forest experiment: 22 m / 64 m. */
 export const NIGHT_SWEEP_WIDTH_FACTOR = 22 / 64;

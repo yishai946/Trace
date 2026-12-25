@@ -38,6 +38,16 @@ describe('SWEEP_WIDTH_DEFAULTS', () => {
   });
 });
 
+describe('SWEEP_WIDTH_DEFAULTS immutability', () => {
+  it('cannot be changed at runtime through a shared entry', () => {
+    const entry: { meters: number } = SWEEP_WIDTH_DEFAULTS.grass;
+    expect(() => {
+      entry.meters = 1;
+    }).toThrow();
+    expect(SWEEP_WIDTH_DEFAULTS.crop.meters).toBe(64);
+  });
+});
+
 describe('sweepWidthMeters', () => {
   it('returns the day value by default', () => {
     expect(sweepWidthMeters('tree')).toBe(64);
