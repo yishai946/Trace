@@ -1,4 +1,11 @@
-import { ApiError, Mission, ProbabilityBasisResponse, ProbabilityResponse, Sighting } from '@trace/schemas';
+import {
+  ApiError,
+  Mission,
+  ProbabilityBasisResponse,
+  ProbabilityResponse,
+  Sighting,
+  TimelineEventList,
+} from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { missions } from '../../db/schema';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -107,6 +114,22 @@ describe('a clue in the heat map (UC-C29)', { timeout: 30_000 }, () => {
     const version = (await read()).map?.version;
     expect((await include(sighting.id, true)).statusCode).toBe(200);
     expect((await read()).map?.version).toBe(version);
+  });
+
+  it('records the inclusion and the removal on the timeline, and nothing for a repeat', async () => {
+    const sighting = await addSighting('self');
+    await include(sighting.id, true);
+    await include(sighting.id, true);
+    await include(sighting.id, false);
+    const events = TimelineEventList.parse(
+      (await inject({ method: 'GET', url: `/api/missions/${missionId}/timeline` })).json(),
+    ).filter((e) => e.type === 'sighting.heatmap_changed');
+    expect(events.map((e) => e.details)).toEqual([
+      { included: true, source: 'self' },
+      { included: false, source: 'self' },
+    ]);
+    expect(events[0]?.subject.id).toBe(sighting.id);
+    expect(events[0]?.actor.kind).toBe('commander');
   });
 
   it('gives an eyewitness a weaker clue than the reporter who saw the person themself', async () => {

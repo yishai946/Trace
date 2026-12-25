@@ -113,6 +113,12 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('sighting', null),
     details: { source: 'witness' },
   },
+  'sighting.heatmap_changed': {
+    type: 'sighting.heatmap_changed',
+    actor: commander,
+    subject: subject('sighting', null),
+    details: { included: true, source: 'witness' },
+  },
   'coverage.threshold_reached': {
     type: 'coverage.threshold_reached',
     actor: system,

@@ -365,6 +365,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('sighting', null),
     details: { source: 'witness' },
   },
+  'sighting.heatmap_changed': {
+    id: '00000000-0000-4000-8000-000000000348',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:25:00.000Z',
+    type: 'sighting.heatmap_changed',
+    actor: commanderActor,
+    subject: subjectOf('sighting', null),
+    details: { included: true, source: 'witness' },
+  },
   'report.submitted': {
     id: '00000000-0000-4000-8000-00000000030a',
     missionId: mission.id,

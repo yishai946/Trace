@@ -122,6 +122,7 @@ export const sightingRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, de
       setHeatmapInclusion(deps, {
         missionId: request.params.missionId,
         sightingId: request.params.sightingId,
+        userId: actorOf(request).userId,
         included: request.body.included,
       }),
   );
