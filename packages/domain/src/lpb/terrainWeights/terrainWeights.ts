@@ -1,18 +1,38 @@
 import { bookTableOf, type BookShares } from './bookShares';
 import { PARAMETER_REASONS, TERRAIN_PARAMETERS } from './parameters';
-import { PLACE_CLASSES, type CellGround, type ClassWeight, type PlaceClass, type TerrainWeights } from './types';
+import {
+  LAND_GROUNDS,
+  PLACE_CLASSES,
+  type CellGround,
+  type ClassWeight,
+  type LandGround,
+  type PlaceClass,
+  type TerrainWeights,
+} from './types';
 
-/** What the cell classifier can tell apart from OpenStreetMap alone; the rest of the book's classes pool into `ground`. */
-export const OSM_PLACE_CLASSES: readonly PlaceClass[] = ['structure', 'road', 'linear', 'drainage', 'water'];
+/** The book's classes each ground of a cell stands for; `ground` stands for those no other ground in the area names. */
+const CLASSES_OF_GROUND: Record<Exclude<LandGround, 'ground'>, readonly PlaceClass[]> = {
+  structure: ['structure'],
+  road: ['road'],
+  linear: ['linear'],
+  drainage: ['drainage'],
+  water: ['water'],
+  woods: ['woods'],
+  shrub: ['brush', 'scrub'],
+  field: ['field'],
+  rock: ['rock'],
+};
+
+const OSM_GROUNDS: readonly LandGround[] = ['structure', 'road', 'linear', 'drainage', 'water'];
+const COVER_GROUNDS: readonly LandGround[] = ['woods', 'shrub', 'field', 'rock'];
 
 export interface TerrainWeightOptions {
   /** The book's climate column: 'temperate', 'dry' or 'urban'. Default 'temperate' (Israel's populated north and centre). */
   climate?: string;
-  /** The place classes the cell grounds can name; the others are pooled into `ground`. Default: the OSM classes. */
-  detectable?: readonly PlaceClass[];
+  /** Whether the land cover layer is loaded for the area: then woods, shrub, field and rock are told apart from `ground`. */
+  landCover?: boolean;
 }
 
-const LAND_GROUNDS: readonly CellGround[] = [...PLACE_CLASSES, 'ground'];
 const BLANK_SHARES: BookShares = {
   structure: null,
   road: null,
@@ -33,13 +53,9 @@ export function softenedMultiplier(raw: number, cases: number | null): number {
   return Math.min(maxMultiplier, Math.max(1 / maxMultiplier, 1 + (raw - 1) * trust));
 }
 
-function poolShare(shares: BookShares, pooled: readonly PlaceClass[]): number | null {
-  const known = pooled.flatMap((place) => shares[place] ?? []);
+function sumShares(shares: BookShares, classes: readonly PlaceClass[]): number | null {
+  const known = classes.flatMap((place) => shares[place] ?? []);
   return known.length === 0 ? null : known.reduce((sum, share) => sum + share, 0);
-}
-
-function bookShareOf(shares: BookShares, ground: CellGround): number | null {
-  return ground === 'ground' || ground === 'blocked' || ground === 'unknown' ? null : shares[ground];
 }
 
 function countGrounds(grounds: readonly CellGround[]): Partial<Record<CellGround, number>> {
@@ -52,13 +68,13 @@ function landMultipliers(
   shares: BookShares,
   cases: number | null,
   counts: Partial<Record<CellGround, number>>,
-  detectable: readonly PlaceClass[],
+  detectable: readonly LandGround[],
 ): Partial<Record<CellGround, ClassWeight>> {
   const land = LAND_GROUNDS.filter((ground) => (counts[ground] ?? 0) > 0);
   const landTotal = land.reduce((sum, ground) => sum + (counts[ground] ?? 0), 0);
-  const pooled = PLACE_CLASSES.filter((place) => !detectable.includes(place));
-  const bookShare = (ground: CellGround) =>
-    ground === 'ground' ? poolShare(shares, pooled) : bookShareOf(shares, ground);
+  const named = detectable.flatMap((ground) => (ground === 'ground' ? [] : CLASSES_OF_GROUND[ground]));
+  const pooled = PLACE_CLASSES.filter((place) => !named.includes(place));
+  const bookShare = (ground: LandGround) => sumShares(shares, ground === 'ground' ? pooled : CLASSES_OF_GROUND[ground]);
   const covered = land.reduce((sum, ground) => sum + (bookShare(ground) ?? 0), 0);
   const classes: Partial<Record<CellGround, ClassWeight>> = {};
   for (const ground of land) {
@@ -87,7 +103,12 @@ export function terrainWeights(
   const shares = book?.shares ?? BLANK_SHARES;
   const cases = book?.table.n ?? null;
   const counts = countGrounds(grounds);
-  const classes = landMultipliers(shares, cases, counts, options.detectable ?? OSM_PLACE_CLASSES);
+  const classes = landMultipliers(
+    shares,
+    cases,
+    counts,
+    options.landCover ? [...OSM_GROUNDS, ...COVER_GROUNDS] : OSM_GROUNDS,
+  );
   const blocked = counts.blocked ?? 0;
   if (blocked > 0) {
     const landCells = LAND_GROUNDS.reduce((sum, ground) => sum + (counts[ground] ?? 0), 0);
