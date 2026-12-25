@@ -34,6 +34,7 @@ export function MissionControlSlot({ mission, provider, control, onPlaceFound, o
         error={control.error}
         offline={control.offline}
         inField={control.inField}
+        sosActive={control.sosActive}
         onEnd={control.end}
         onStop={control.stop}
         onPause={control.pause}
