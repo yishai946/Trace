@@ -187,6 +187,26 @@ describe('JoinForm', () => {
     expect(confirm()).toBeDisabled();
   });
 
+  it('says to wait after too many wrong codes', async () => {
+    stubApi({ preview: () => refusal(429, 'TOO_MANY_JOIN_ATTEMPTS') });
+    renderForm();
+    typeCode('k7-4q2');
+    expect(await screen.findByRole('alert')).toHaveTextContent('יותר מדי קודים שגויים');
+  });
+
+  it('looks the code up again by itself once the wait is over', async () => {
+    let limited = true;
+    const headers = { 'content-type': 'application/json', 'retry-after': '1' };
+    const tooMany = JSON.stringify({ error: { code: 'TOO_MANY_JOIN_ATTEMPTS', message: 'x' } });
+    stubApi({ preview: () => (limited ? new Response(tooMany, { status: 429, headers }) : json(200, preview)) });
+    renderForm();
+    typeCode('k7-4q2');
+    await screen.findByRole('alert');
+    limited = false;
+    await waitFor(() => expect(confirm()).toBeEnabled(), { timeout: 3000 });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('says so when no mission has the code', async () => {
     stubApi({ preview: () => refusal(404, 'NOT_FOUND') });
     renderForm();
