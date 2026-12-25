@@ -75,6 +75,15 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
     expect(map.cells.length).toBeGreaterThan(100);
   });
 
+  it('gives each cell the probability it first had, apart from the current one', async () => {
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
+    const map = (await read()).map;
+    if (!map) throw new Error('no map');
+    const initial = map.cells.reduce((sum, cell) => sum + cell.pInitial, 0);
+    expect(initial).toBeGreaterThan(0.5);
+    expect(initial).toBeLessThanOrEqual(1 + 1e-9);
+  });
+
   it('gives containment sets made of the strongest cells that hold the level', async () => {
     await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
     const map = (await read()).map;

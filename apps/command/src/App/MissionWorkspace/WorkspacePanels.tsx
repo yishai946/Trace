@@ -7,6 +7,9 @@ import { BoundaryEditBar } from '../../mission/BoundaryEditBar';
 import { LkpPanel } from '../../mission/LkpPanel';
 import { PolygonInspector } from '../../mission/PolygonInspector';
 import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
+import { usePolygonPriorities } from '../../mission/polygonPriority';
+import { RecommendedAreaPanel } from '../../mission/RecommendedAreaPanel';
+import type { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
@@ -14,6 +17,8 @@ interface WorkspacePanelsProps {
   mission: Mission;
   participants: Participant[];
   polygon: ReturnType<typeof usePolygonEdit>;
+  /** The recommended-area proposal (UC-C25), open or not. */
+  recommended: ReturnType<typeof useRecommendedAreaFlow>;
   /** The selected polygon's scan routes (#605). */
   scanRoutes: ScanRoutesPlan;
   sighting: ReturnType<typeof useSightingPanel>;
@@ -44,6 +49,7 @@ export function WorkspacePanels({
   mission,
   participants,
   polygon,
+  recommended,
   scanRoutes,
   sighting,
   sightings,
@@ -61,6 +67,7 @@ export function WorkspacePanels({
   onToggleAddSighting,
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
+  const priorities = usePolygonPriorities(mission.id, selected ? [selected] : undefined);
 
   if (edit && selected) {
     return (
@@ -74,6 +81,26 @@ export function WorkspacePanels({
           error={polygon.error}
           onCancel={polygon.cancelBoundaryEdit}
           onSave={polygon.saveBoundary}
+        />
+      </div>
+    );
+  }
+
+  if (recommended.open && !selected) {
+    return (
+      <div className={styles.editBar}>
+        <RecommendedAreaPanel
+          levels={recommended.levels}
+          level={recommended.level}
+          onLevel={recommended.setLevel}
+          pieces={recommended.pieces}
+          index={recommended.index}
+          onIndex={recommended.setIndex}
+          busy={polygon.busy}
+          offline={offline}
+          error={polygon.error}
+          onSave={recommended.save}
+          onClose={recommended.close}
         />
       </div>
     );
@@ -95,6 +122,7 @@ export function WorkspacePanels({
           onEditBoundary={polygon.startBoundaryEdit}
           onDelete={polygon.remove}
           onSetStatus={polygon.setStatus}
+          priority={priorities.get(selected.id)}
         >
           {(canEditPolygons || scanRoutes.saved?.approvedAt) && (
             <ScanRoutesPanel plan={scanRoutes} assigned={assigned} canEdit={canEditPolygons} />

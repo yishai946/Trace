@@ -3,6 +3,24 @@ import { typography } from '@trace/design';
 import { SOURCE } from '../data';
 import type { ThemeColors } from './types';
 
+/** The recommended area not saved yet: a faint accent fill inside a dashed accent outline. */
+export function draftAreaLayers(c: ThemeColors): LayerSpecification[] {
+  return [
+    {
+      id: 'mission-draft-area-fill',
+      type: 'fill',
+      source: SOURCE.draftArea,
+      paint: { 'fill-color': c.accent, 'fill-opacity': 0.14 },
+    },
+    {
+      id: 'mission-draft-area-line',
+      type: 'line',
+      source: SOURCE.draftArea,
+      paint: { 'line-color': c.accent, 'line-width': 2.4, 'line-dasharray': ['literal', [3, 2]] },
+    },
+  ];
+}
+
 export const PROBABILITY_LAYER = {
   heat: 'mission-probability',
   containment: 'mission-probability-containment',

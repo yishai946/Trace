@@ -36,6 +36,7 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
       q: probabilityCells.q,
       r: probabilityCells.r,
       p: probabilityCells.pCurrent,
+      pInitial: probabilityCells.pInitial,
       weight: probabilityCells.weight,
     })
     .from(probabilityCells)

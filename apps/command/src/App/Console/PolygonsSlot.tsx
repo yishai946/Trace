@@ -2,6 +2,7 @@ import type { Mission, MissionPolygon } from '@trace/schemas';
 import { PolygonsPage } from '../../pages/PolygonsPage';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
+import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { usePolygonRowActions } from './usePolygonRowActions';
 
 interface PolygonsSlotProps {
@@ -21,6 +22,7 @@ export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }:
     onOpen(polygon);
     nav.openPolygonBoundary(polygon.id);
   });
+  const priorities = usePolygonPriorities(mission.id, data.polygons.data);
   return (
     <PolygonsPage
       polygons={data.polygons.data}
@@ -34,6 +36,7 @@ export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }:
       actions={actions}
       actionError={error}
       phone={phone}
+      priorities={priorities}
     />
   );
 }

@@ -10,6 +10,7 @@ import styles from './MissionMap.module.css';
 
 export interface AddActions {
   onSighting?: () => void;
+  onRecommended?: () => void;
 }
 
 interface MapControlsProps {
@@ -62,6 +63,13 @@ export function MapControls({
         <AddMenu
           onSearchArea={drawingDisabled ? undefined : () => onToolChange('polygon')}
           onMeasure={measureDisabled ? undefined : () => onToolChange('measure')}
+          onRecommended={
+            add.onRecommended &&
+            (() => {
+              onToolChange('select');
+              add.onRecommended?.();
+            })
+          }
           onSighting={
             add.onSighting &&
             (() => {

@@ -28,6 +28,8 @@ interface WorkspaceMapInput {
   shownPointId?: string | null;
   /** The selected polygon's scan routes: a proposal under review, else the approved ones. */
   scanRoutes?: MapScanRoute[];
+  /** The recommended area waiting to be saved (UC-C25). */
+  draftArea?: LngLat[] | null;
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
@@ -51,6 +53,7 @@ export function useWorkspaceMapData({
   draft,
   shownPointId = null,
   scanRoutes,
+  draftArea = null,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
   const [initialView] = useState(() => {
@@ -109,6 +112,7 @@ export function useWorkspaceMapData({
       scanRoutes,
       highlight,
       probability,
+      draftArea,
       sightings: draft
         ? [
             ...saved.sightings,
@@ -116,7 +120,7 @@ export function useWorkspaceMapData({
           ]
         : saved.sightings,
     }),
-    [saved, draft, highlight, focus, scanRoutes, probability],
+    [saved, draft, highlight, focus, scanRoutes, probability, draftArea],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.
