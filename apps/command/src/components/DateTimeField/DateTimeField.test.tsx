@@ -54,6 +54,20 @@ describe('DateTimeField', () => {
     for (const part of screen.getAllByRole('spinbutton')) expect(part).toHaveAccessibleDescription(/שגיאה/);
   });
 
+  it('reports a date without a time when half values are kept, and empties on an empty value', () => {
+    const onChange = vi.fn();
+    const field = (value: string) => <DateTimeField label="זמן היעלמות" value={value} onChange={onChange} keepHalf />;
+    const { rerender } = render(field(''));
+    const date = within(screen.getByRole('group', { name: /^תאריך,/ }));
+    for (const part of date.getAllByRole('spinbutton')) fireEvent.keyDown(part, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}T$/));
+
+    rerender(field('T11:20'));
+    for (const part of date.getAllByRole('spinbutton')) expect(part).not.toHaveAttribute('aria-valuenow');
+    rerender(field(''));
+    for (const part of screen.getAllByRole('spinbutton')) expect(part).not.toHaveAttribute('aria-valuenow');
+  });
+
   it('has a date field and a time field side by side, each with its own label', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} />);
     expect(screen.getByRole('group', { name: 'זמן היעלמות' })).toBeInTheDocument();

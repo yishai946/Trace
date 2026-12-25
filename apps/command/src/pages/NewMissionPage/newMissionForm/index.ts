@@ -5,6 +5,8 @@ import {
   AGE_MESSAGE,
   ageError,
   DISAPPEARED_AT_FUTURE_MESSAGE,
+  DISAPPEARED_AT_HALF_MESSAGE,
+  isHalfFilled,
   toMissingPerson,
 } from '../../../mission/missingPersonForm';
 
@@ -44,6 +46,7 @@ export const MESSAGES = {
   personName: 'חסר שם הנעדר. הוא גם שם המסע, ואפשר לשנות אותו בכותרת.',
   age: AGE_MESSAGE,
   disappearedAtFuture: DISAPPEARED_AT_FUTURE_MESSAGE,
+  disappearedAtHalf: DISAPPEARED_AT_HALF_MESSAGE,
   lkp: 'חסר נראה לאחרונה — חובה לפני יצירת המסע.',
   lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה לאחרונה.',
   lkpObservedAtFuture: 'זמן הנראה לאחרונה לא יכול להיות בעתיד.',
@@ -75,7 +78,8 @@ export function validate(form: NewMissionForm, now = new Date()): FormErrors {
   if (!missionName(form)) errors.personName = MESSAGES.personName;
   const age = ageError(form.age);
   if (age) errors.age = age;
-  if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = MESSAGES.disappearedAtFuture;
+  if (isHalfFilled(form.disappearedAt)) errors.disappearedAt = MESSAGES.disappearedAtHalf;
+  else if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = MESSAGES.disappearedAtFuture;
   if (!form.lkp) errors.lkp = MESSAGES.lkp;
   else if (!form.lkpObservedAt) errors.lkpObservedAt = MESSAGES.lkpObservedAt;
   else if (isIsraelDateTimeInFuture(form.lkpObservedAt, now)) errors.lkpObservedAt = MESSAGES.lkpObservedAtFuture;

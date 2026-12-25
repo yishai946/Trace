@@ -5,6 +5,8 @@ import {
   AGE_MESSAGE,
   ageError,
   DISAPPEARED_AT_FUTURE_MESSAGE,
+  DISAPPEARED_AT_HALF_MESSAGE,
+  isHalfFilled,
   toMissingPerson,
 } from '../../../mission/missingPersonForm';
 
@@ -25,6 +27,7 @@ export const DETAILS_MESSAGES = {
   name: 'חסר שם או מזהה למסע.',
   age: AGE_MESSAGE,
   disappearedAt: DISAPPEARED_AT_FUTURE_MESSAGE,
+  disappearedAtHalf: DISAPPEARED_AT_HALF_MESSAGE,
 } as const;
 
 export const PHOTO_SAVE_FAILED = 'הפרטים נשמרו, אבל התמונה לא נשמרה. נסו שוב.';
@@ -53,7 +56,8 @@ export function validate(form: MissionDetailsForm, now = new Date()): DetailsErr
   if (!form.name.trim()) errors.name = DETAILS_MESSAGES.name;
   const age = ageError(form.age);
   if (age) errors.age = age;
-  if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAt;
+  if (isHalfFilled(form.disappearedAt)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAtHalf;
+  else if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAt;
   return errors;
 }
 
