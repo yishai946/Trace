@@ -88,3 +88,4 @@ export function lpbFindLocationTables(categoryId: string): LpbFindLocationTable[
 export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
   return scenarioTables.filter((table) => table.category === categoryId);
 }
+export * from './distance';
