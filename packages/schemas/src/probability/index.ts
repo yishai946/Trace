@@ -16,6 +16,8 @@ export const ProbabilityCell = z.object({
   r: z.number().int(),
   /** Probability that the missing person is in this cell now: as calculated, lowered by the coverage searched since. */
   p: z.number().min(0).max(1),
+  /** Probability that the missing person is in this cell as the map was first calculated, before any coverage. */
+  pInitial: z.number().min(0).max(1),
   /** The terrain weight the cell was shared out by; 1 where there was no terrain data. */
   weight: z.number().min(0),
 });

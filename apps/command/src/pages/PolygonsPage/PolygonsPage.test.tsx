@@ -31,6 +31,39 @@ describe('PolygonsPage', () => {
     expect(within(idle).getByText('—')).toBeTruthy();
   });
 
+  describe('with a probability map (UC-C25)', () => {
+    const priorities = new Map([
+      [polygonA.id, { initial: 0.3, current: 0.2, density: 0.5 }],
+      [polygonB.id, { initial: 0.4, current: 0.4, density: 0.1 }],
+    ]);
+    const names = () => rows().map((row) => within(row).getAllByRole('button')[0]?.textContent);
+
+    it('shows the POA and the density of each polygon, and says that overlapping areas can pass 100%', () => {
+      render(<PolygonsPage {...props({ priorities })} />);
+      const [first] = rows() as [HTMLElement];
+      expect(within(first).getByText('20%')).toBeTruthy();
+      expect(within(first).getByText('50% לקמ״ר')).toBeTruthy();
+      expect(screen.getByText(/הסכום יכול לעבור 100%/)).toBeTruthy();
+    });
+
+    it('sorts by POA or by density, highest first, and back by status', () => {
+      render(<PolygonsPage {...props({ priorities })} />);
+      expect(names()).toEqual([polygonA.name, polygonB.name]);
+      fireEvent.click(screen.getByRole('button', { name: /מיון/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'הסתברות (POA)' }));
+      expect(names()).toEqual([polygonB.name, polygonA.name]);
+      fireEvent.click(screen.getByRole('button', { name: /מיון/ }));
+      fireEvent.click(screen.getByRole('option', { name: /צפיפות/ }));
+      expect(names()).toEqual([polygonA.name, polygonB.name]);
+    });
+
+    it('shows no probability columns or sort without a map', () => {
+      render(<PolygonsPage {...props()} />);
+      expect(screen.queryByText('הסתברות (POA)')).toBeNull();
+      expect(screen.queryByRole('button', { name: /מיון/ })).toBeNull();
+    });
+  });
+
   it('counts the polygons with a correct plural', () => {
     const { unmount } = render(<PolygonsPage {...props({ polygons: [polygonA] })} />);
     expect(screen.getByText('אזור אחד')).toBeTruthy();

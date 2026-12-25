@@ -5,6 +5,7 @@ import { probabilityOverlay } from './index';
 const map: ProbabilityMap = {
   version: 1,
   createdAt: '2026-12-25T10:00:00.000Z',
+  updatedAt: '2026-12-25T10:00:00.000Z',
   origin: [34.78, 32.08],
   cellSizeMeters: 30,
   radius95Meters: 100,
@@ -12,9 +13,9 @@ const map: ProbabilityMap = {
   rowProbability: 0.02,
   terrain: 'ready',
   cells: [
-    { q: 0, r: 0, p: 0.4, weight: 1.5 },
-    { q: 1, r: 0, p: 0.1, weight: 1 },
-    { q: 5, r: 0, p: 0.025, weight: 0.8 },
+    { q: 0, r: 0, p: 0.4, pInitial: 0.4, weight: 1.5 },
+    { q: 1, r: 0, p: 0.1, pInitial: 0.1, weight: 1 },
+    { q: 5, r: 0, p: 0.025, pInitial: 0.025, weight: 0.8 },
   ],
   containment: [
     { level: 0.25, cells: 1, minProbability: 0.4 },

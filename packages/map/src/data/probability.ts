@@ -54,3 +54,11 @@ export function containmentFeatures(probability: MapProbability | null | undefin
       })),
   };
 }
+
+/** The recommended area waiting to be saved, as one polygon. */
+export function draftAreaFeatures(ring: LngLat[] | null | undefined): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: ring ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [],
+  };
+}

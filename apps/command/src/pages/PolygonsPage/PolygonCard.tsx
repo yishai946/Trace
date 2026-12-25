@@ -5,6 +5,9 @@ import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
+import type { PolygonPriority } from '../../mission/polygonPriority';
+import { Density } from './Density';
+import { Poa } from './Poa';
 import { RowActions, type PolygonRowActions } from './RowActions';
 import styles from './PolygonsPage.module.css';
 
@@ -13,10 +16,12 @@ interface PolygonCardProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** Missing once the polygons can no longer change: the card has no actions. */
   actions?: PolygonRowActions;
+  priority?: PolygonPriority;
+  showPriority?: boolean;
 }
 
 /** One search area on the phone (wireframe Cm07): its status, coverage, who searches it, who is assigned and its actions. The card opens it on the map. */
-export function PolygonCard({ row, onOpen, actions }: PolygonCardProps) {
+export function PolygonCard({ row, onOpen, actions, priority, showPriority }: PolygonCardProps) {
   const { polygon, status } = row;
   return (
     <li
@@ -37,6 +42,14 @@ export function PolygonCard({ row, onOpen, actions }: PolygonCardProps) {
         </span>
       </div>
       <Coverage polygon={polygon} />
+      {showPriority && (
+        <div className={styles.cardLine}>
+          <span className={styles.meta}>הסתברות (POA)</span>
+          <span>
+            <Poa priority={priority} /> · <Density priority={priority} />
+          </span>
+        </div>
+      )}
       <div className={styles.cardLine}>
         <span className={styles.meta}>מחפשים עכשיו</span>
         <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} noun="מחפשים" searchers={row.searching} none="—" />

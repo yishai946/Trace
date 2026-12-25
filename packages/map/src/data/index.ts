@@ -3,7 +3,7 @@ import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { polygonFeatures, polygonLabelFeatures } from './polygons';
 import { coarseCoverageFeatures, coverageFeatures, focusFeatures, gridFeatures } from './coverage';
-import { containmentFeatures, probabilityCellFeatures, type MapProbability } from './probability';
+import { containmentFeatures, draftAreaFeatures, probabilityCellFeatures, type MapProbability } from './probability';
 
 export type { MapContainment, MapProbability, MapProbabilityCell } from './probability';
 import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
@@ -114,6 +114,8 @@ export interface MissionMapData {
   highlight?: LngLat | null;
   /** The probability map and its Containment lines (UC-C23). */
   probability?: MapProbability | null;
+  /** The outline of a search area TRACE recommends, not saved yet (UC-C25). */
+  draftArea?: LngLat[] | null;
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -147,6 +149,7 @@ export const SOURCE = {
   scanRoutes: 'trace-scan-routes',
   probability: 'trace-probability',
   probabilityContainment: 'trace-probability-containment',
+  draftArea: 'trace-draft-area',
   highlight: 'trace-highlight',
 } as const;
 
@@ -211,6 +214,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
   [SOURCE.scanRoutes]: (data) => scanRouteFeatures(data.scanRoutes),
   [SOURCE.probability]: ({ probability }) => probabilityCellFeatures(probability),
   [SOURCE.probabilityContainment]: ({ probability }) => containmentFeatures(probability),
+  [SOURCE.draftArea]: ({ draftArea }) => draftAreaFeatures(draftArea),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
@@ -234,6 +238,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.scanRoutes]: 'scanRoutes',
   [SOURCE.probability]: 'probability',
   [SOURCE.probabilityContainment]: 'probability',
+  [SOURCE.draftArea]: 'draftArea',
   [SOURCE.highlight]: 'highlight',
 };
 
@@ -259,6 +264,7 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.scanRoutes]: BUILDERS[SOURCE.scanRoutes](data),
     [SOURCE.probability]: BUILDERS[SOURCE.probability](data),
     [SOURCE.probabilityContainment]: BUILDERS[SOURCE.probabilityContainment](data),
+    [SOURCE.draftArea]: BUILDERS[SOURCE.draftArea](data),
     [SOURCE.highlight]: BUILDERS[SOURCE.highlight](data),
   };
 }

@@ -5,7 +5,7 @@ import { iconId } from '../icons';
 import { lkpLayer } from './lkpLayer';
 import { pointObstacleLayers } from './pointObstacleLayers';
 import { areaLayers } from './areaLayers';
-import { defaultProbabilityView, probabilityLayers, type ProbabilityView } from './probabilityLayers';
+import { defaultProbabilityView, draftAreaLayers, probabilityLayers, type ProbabilityView } from './probabilityLayers';
 import { scanRouteLayers } from './scanRouteLayers';
 import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
@@ -158,6 +158,7 @@ export function missionLayers(
     heat,
     ...areaLayers(c, boldFont, regularFont),
     ...lines,
+    ...draftAreaLayers(c),
     ...scanRouteLayers(c, boldFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),

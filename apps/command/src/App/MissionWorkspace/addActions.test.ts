@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { addActions } from './addActions';
 
 const base = {
-  access: { canToggleSighting: true },
+  access: { canToggleSighting: true, canEditPolygons: true },
   startAddSighting: vi.fn(),
+  recommended: { hasMap: true, start: vi.fn() },
 };
 
 describe('addActions', () => {
@@ -13,8 +14,17 @@ describe('addActions', () => {
     expect(startAddSighting).toHaveBeenCalledOnce();
   });
 
-  it('offers nothing while sightings cannot change, and never a rally point', () => {
-    const actions = addActions({ ...base, access: { canToggleSighting: false } });
-    expect(actions).toEqual({ onSighting: undefined });
+  it('offers nothing while nothing can change, and never a rally point', () => {
+    const access = { canToggleSighting: false, canEditPolygons: false };
+    expect(addActions({ ...base, access })).toEqual({ onSighting: undefined, onRecommended: undefined });
+  });
+
+  it('proposes an area from the recommended one only with a probability map and when areas can change', () => {
+    const start = vi.fn();
+    addActions({ ...base, recommended: { hasMap: true, start } }).onRecommended?.();
+    expect(start).toHaveBeenCalledOnce();
+    expect(addActions({ ...base, recommended: { hasMap: false, start } }).onRecommended).toBeUndefined();
+    const access = { canToggleSighting: true, canEditPolygons: false };
+    expect(addActions({ ...base, access }).onRecommended).toBeUndefined();
   });
 });
