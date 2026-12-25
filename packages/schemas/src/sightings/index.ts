@@ -49,8 +49,9 @@ export const Sighting = z
     lkpDecision: LkpDecision.nullable(),
     /** TRACE suggests making it the new LKP: undecided and later than the current LKP (decisions 59, 63). */
     lkpCandidate: z.boolean(),
-    /** The commander included it in the heat map as a clue (UC-C29); false for the sighting that became the LKP. */
-    inHeatmap: z.boolean(),
+    /** The commander included it in the heat map as a clue (UC-C29); false for the sighting that became the LKP.
+     * Defaults to false so a phone that is newer than the server still reads a sighting. */
+    inHeatmap: z.boolean().default(false),
     createdAt: IsoDateTime,
   })
   .meta({ id: 'Sighting' });

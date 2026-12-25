@@ -17,7 +17,8 @@ import { forbidden } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
 import { setHeatmapInclusion } from './sightings.heatmap';
 import { listLkps } from './sightings.lkps';
-import { createSighting, decideLkp, listSightings } from './sightings.service';
+import { decideLkp } from './sightings.decide';
+import { createSighting, listSightings } from './sightings.service';
 
 export const sightingRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;

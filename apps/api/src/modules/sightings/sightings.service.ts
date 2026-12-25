@@ -1,13 +1,5 @@
 import { canChangeLkp, canReportSighting, isLkpCandidate } from '@trace/domain';
-import {
-  PointGeometry,
-  type CreateSightingBody,
-  type Lkp,
-  type LkpDecision,
-  type LkpDecisionResult,
-  type Sighting,
-  type TimelineEvent,
-} from '@trace/schemas';
+import { PointGeometry, type CreateSightingBody, type Lkp, type Sighting } from '@trace/schemas';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db } from '../../db';
@@ -16,8 +8,6 @@ import { lkpPoints, participations, searchers, sightings, users } from '../../db
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import type { Actor } from '../../auth/auth.plugin';
 import { lockMission } from '../lockMission';
-import { requestProbability } from '../probability';
-import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 
@@ -36,7 +26,7 @@ interface CurrentLkp {
   observedAt: Date;
 }
 
-const toLkp = (lkp: CurrentLkp): Lkp => ({
+export const toLkp = (lkp: CurrentLkp): Lkp => ({
   position: PointGeometry.parse(JSON.parse(lkp.position)),
   observedAt: lkp.observedAt.toISOString(),
 });
@@ -105,7 +95,7 @@ export async function currentLkp(db: Db | Tx, missionId: string): Promise<Curren
  * earlier but got the lock later would look older; `clock_timestamp()` is read after the lock is held, so the stamps
  * follow the order the changes were committed. "Newest created_at" is the current LKP and orders sighting numbers.
  */
-const lockedAt = sql<Date>`clock_timestamp()`;
+export const lockedAt = sql<Date>`clock_timestamp()`;
 
 /** Locks the mission row so concurrent LKP changes in one mission run one after another. */
 export const lockLkp = (tx: Tx, missionId: string) =>
@@ -224,78 +214,4 @@ export async function createSighting(
     realtime.publish({ type: 'sighting.saved', missionId: input.missionId, sighting: result.sighting });
   if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
   return { sighting: result.sighting, created: result.created };
-}
-
-/**
- * The commander's answer to the LKP suggestion. Accepting adds a new LKP point and keeps the old ones as history;
- * rejecting changes nothing but the sighting. Only an undecided sighting later than the current LKP can be decided.
- */
-export async function decideLkp(
-  deps: ServiceDeps,
-  input: { missionId: string; sightingId: string; decision: LkpDecision; userId: string },
-): Promise<LkpDecisionResult> {
-  const { db, realtime } = deps;
-  const result = await db.transaction(async (tx) => {
-    await lockLkp(tx, input.missionId);
-    const found = await findSighting(tx, input.missionId, input.sightingId);
-    const current = await currentLkp(tx, input.missionId);
-    if (!isLkpCandidate(found, current?.observedAt ?? null)) {
-      throw new AppError(
-        409,
-        'SIGHTING_NOT_LKP_CANDIDATE',
-        'The sighting was already decided or is not later than the current LKP',
-        { lkpDecision: found.lkpDecision },
-      );
-    }
-    await tx
-      .update(sightings)
-      // The sighting that becomes the LKP is no clue any more: the new LKP carries the whole map.
-      .set({
-        lkpDecision: input.decision,
-        decidedAt: new Date(),
-        ...(input.decision === 'accepted' ? { heatmapIncluded: false } : {}),
-      })
-      .where(eq(sightings.id, found.id));
-    let lkpPointId: string | null = null;
-    if (input.decision === 'accepted') {
-      const [point] = await tx
-        .insert(lkpPoints)
-        .values({
-          missionId: input.missionId,
-          position: PointGeometry.parse(JSON.parse(found.position)),
-          observedAt: found.observedAt,
-          sightingId: found.id,
-          setBy: input.userId,
-          createdAt: lockedAt,
-        })
-        .returning({ id: lkpPoints.id });
-      lkpPointId = point?.id ?? null;
-    }
-    const lkp = await currentLkp(tx, input.missionId);
-    if (!lkp) throw new Error('The mission has no LKP');
-    const updated = await findSighting(tx, input.missionId, found.id);
-    const event: TimelineEvent | null =
-      input.decision === 'accepted' && lkpPointId
-        ? await recordEvent(tx, {
-            missionId: input.missionId,
-            actor: { role: 'commander', userId: input.userId },
-            type: 'lkp.changed',
-            subject: { kind: 'lkp', id: lkpPointId, label: null },
-            details: {
-              observedAt: found.observedAt.toISOString(),
-              previousObservedAt: current?.observedAt.toISOString() ?? null,
-            },
-          })
-        : null;
-    return { sighting: toSighting(updated, lkp), lkp: toLkp(lkp), event };
-  });
-  realtime.publish({ type: 'sighting.saved', missionId: input.missionId, sighting: result.sighting });
-  if (input.decision === 'accepted') {
-    realtime.publish({ type: 'lkp.changed', missionId: input.missionId, lkp: result.lkp });
-    // A new LKP moves the heat map: the terrain around it is loaded if it is not there yet (#855).
-    await requestTerrainForMission(deps, input.missionId);
-    await requestProbability(deps, input.missionId);
-  }
-  if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
-  return { sighting: result.sighting, lkp: result.lkp };
 }
