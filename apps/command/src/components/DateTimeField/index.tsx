@@ -39,7 +39,11 @@ export function DateTimeField({
   errorMessage,
   isReadOnly,
 }: DateTimeFieldProps) {
-  const { date, time, setDate, setTime, setDatePartial, setTimePartial } = useDateTimeParts(value, onChange, keepHalf);
+  const { date, time, timePartial, setDate, setTime, setDatePartial, setTimePartial } = useDateTimeParts(
+    value,
+    onChange,
+    keepHalf,
+  );
   const errorId = useId();
   const hasError = Boolean(isInvalid && errorMessage);
   const error = hasError && (
@@ -68,6 +72,7 @@ export function DateTimeField({
             value={time}
             onChange={setTime}
             onPartial={setTimePartial}
+            isPartial={timePartial}
             {...common}
           />
         </div>
@@ -89,7 +94,14 @@ export function DateTimeField({
           onPartial={setDatePartial}
           {...common}
         />
-        <TimePart label={`שעה, ${label}`} value={time} onChange={setTime} onPartial={setTimePartial} {...common} />
+        <TimePart
+          label={`שעה, ${label}`}
+          value={time}
+          onChange={setTime}
+          onPartial={setTimePartial}
+          isPartial={timePartial}
+          {...common}
+        />
       </div>
       {error}
     </div>

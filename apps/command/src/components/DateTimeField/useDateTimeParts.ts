@@ -65,6 +65,8 @@ export function useDateTimeParts(value: string, onChange: (value: string) => voi
   return {
     date: parts.date,
     time: parts.time,
+    /** Whether the time shows only some of its segments, so `time` still holds what was erased. */
+    timePartial: partial.time,
     setDate: (date: CalendarDate | null) => update({ ...parts, date }, partial),
     setTime: (time: Time | null) => update({ ...parts, time }, partial),
     setDatePartial: (next: boolean) => setPartial('date', next),

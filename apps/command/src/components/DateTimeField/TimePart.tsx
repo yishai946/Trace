@@ -13,6 +13,8 @@ interface TimePartProps {
   onChange: (value: Time | null) => void;
   /** Whether the time shown is only partly filled. */
   onPartial: (partial: boolean) => void;
+  /** The list then starts from nothing, so an erased hour or minute does not come back with a pick. */
+  isPartial?: boolean;
   isInvalid?: boolean;
   isReadOnly?: boolean;
   /** The id of the field's error message, so a screen reader reads it with the input. */
@@ -27,6 +29,7 @@ export function TimePart({
   value,
   onChange,
   onPartial,
+  isPartial,
   isInvalid,
   isReadOnly,
   describedBy,
@@ -54,7 +57,7 @@ export function TimePart({
           )}
         </DateInput>
       </TimeField>
-      {!isReadOnly && <TimeListPicker time={value} onChange={onChange} />}
+      {!isReadOnly && <TimeListPicker time={isPartial ? null : value} onChange={onChange} />}
     </div>
   );
   if (!visibleLabel) return <div className={[styles.time, className].filter(Boolean).join(' ')}>{field}</div>;

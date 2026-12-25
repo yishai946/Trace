@@ -158,6 +158,15 @@ describe('DateTimeField', () => {
     expect(onChange).toHaveBeenLastCalledWith('2026-10-03T11:30');
   });
 
+  it('does not bring an erased hour back when a minute is picked from the list', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:30" onChange={onChange} />);
+    erase(/^שעה,/, 0, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'בחירת שעה' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'דקות' })).getByRole('option', { name: '45' }));
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T00:45');
+  });
+
   it('keeps a partly typed date as half filled, so it is refused and not dropped', () => {
     const onChange = vi.fn();
     render(<DateTimeField label="זמן היעלמות" value="" onChange={onChange} keepHalf />);
