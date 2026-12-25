@@ -66,6 +66,17 @@ function applyFeedEvent(queryClient: QueryClient, event: MissionEvent) {
   }
 }
 
+/**
+ * A list fetch still in flight may have been answered before the change just applied: its late answer must not undo
+ * it, so it is dropped and the list is read again.
+ */
+function dropLateAnswer(queryClient: QueryClient, queryKey: readonly unknown[]) {
+  if (!queryClient.isFetching({ queryKey, exact: true })) return;
+  void queryClient
+    .cancelQueries({ queryKey, exact: true }, { revert: false })
+    .then(() => queryClient.invalidateQueries({ queryKey, exact: true }));
+}
+
 /** The events of what the map shows: the mission, its polygons, sightings and searchers. */
 function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
   const { missionId } = event;
@@ -109,9 +120,11 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       return;
     case 'participant.connectivity':
       participants(patchById(event.participantId, (p) => ({ ...p, offline: event.offline })));
+      dropLateAnswer(queryClient, missionKeys.participants(missionId));
       return;
     case 'participant.updated':
       participants(replaceById(event.participant));
+      dropLateAnswer(queryClient, missionKeys.participants(missionId));
       // An assignment change marks the scan routes of both polygons as not current.
       void queryClient.invalidateQueries({ queryKey: ['missions', missionId, 'scan-routes'] });
       return;

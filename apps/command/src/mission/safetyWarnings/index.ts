@@ -39,7 +39,7 @@ function outsideWarnings({ events, participants }: Sources): SafetyWarning[] {
     participantId: s.participantId,
     callsign: s.callsign,
     name: s.name,
-    message: `מחוץ ל${s.polygonName}, ${s.meters} מ׳ מהגבול`,
+    message: `ביציאה ${s.meters} מ׳ מחוץ ל${s.polygonName}`,
     since: s.since,
   }));
 }
