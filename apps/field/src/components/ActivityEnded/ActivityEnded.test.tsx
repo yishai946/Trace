@@ -57,6 +57,20 @@ describe('ActivityEnded', () => {
     expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['ended_located', 'המנהל סיים את המסע כי הנעדר אותר.'],
+    ['ended_stopped', 'המנהל הפסיק את החיפוש.'],
+  ] as const)('says the mission ended (%s), not that the searcher was removed from it', (status, how) => {
+    // Ending the mission from Command ends each activity first, so the phone sees the same end as a removal (#815).
+    render(
+      <ActivityEnded mission={{ ...mission, status }} removed onJoinAgain={() => {}} onOpenMyMissions={() => {}} />,
+      { wrapper: TestProviders },
+    );
+    expect(screen.getByRole('heading', { name: 'המסע הסתיים' })).toBeInTheDocument();
+    expect(screen.getByText(`${how} ההשתתפות נשמרה בהיסטוריה.`)).toBeInTheDocument();
+    expect(screen.queryByText(/הסיר|הוסרת/)).not.toBeInTheDocument();
+  });
+
   it('does not offer to join a mission that is no longer active', () => {
     render(
       <ActivityEnded
