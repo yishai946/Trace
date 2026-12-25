@@ -16,6 +16,7 @@ import { lockMission } from '../lockMission';
 import type { PushMessage } from '../notifications/pushSender';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { saveProfile } from './missions.profile';
 import { getMission } from './missions.read';
 
@@ -65,9 +66,10 @@ export function detailsPushMessage(missionId: string, fields: readonly MissionDe
  * transaction and the mission's active searchers get a push. Without it nothing is recorded or sent (decision 54).
  */
 export async function updateMissionDetails(
-  { db, realtime, push }: ServiceDeps,
+  deps: ServiceDeps,
   { missionId, actor, details }: { missionId: string; actor: Actor; details: MissionDetailsInput },
 ): Promise<Mission> {
+  const { db, realtime, push } = deps;
   const { significant, profileEvent } = await db.transaction(async (tx) => {
     await lockMission(tx, missionId, {
       allowed: canEditMissionDetails,
@@ -115,6 +117,10 @@ export async function updateMissionDetails(
   });
   // The profile event starts the probability map's calculation (UC-S05); searchers are not pushed for it.
   if (profileEvent) realtime.publish({ type: 'timeline.recorded', missionId, event: profileEvent });
+  // A new category sets how far the terrain must reach; only what is not loaded yet is loaded.
+  if (profileEvent?.type === 'mission.profile_changed' && profileEvent.details.fields.includes('lpbCategory')) {
+    await requestTerrainForMission(deps, missionId);
+  }
   if (significant) {
     realtime.publish({ type: 'timeline.recorded', missionId, event: significant.event });
     void push.notifySearchers({ missionId, message: detailsPushMessage(missionId, significant.fields) });
