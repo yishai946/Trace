@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { PhoneScreen } from '../phoneScreen';
 /** The mission control of the phone mission screen, held by the console. */
 export interface PhoneControl {
   open: boolean;
@@ -7,27 +8,49 @@ export interface PhoneControl {
   canEnd: boolean;
 }
 
+/** A row of "עוד": a screen or a panel of the open mission. */
+export interface MoreRow {
+  label: string;
+  onOpen: () => void;
+}
+
+interface BarTogglesInput {
+  onJoinOpenChange: (open: boolean) => void;
+  onScreenChange: (screen: PhoneScreen) => void;
+  control?: PhoneControl;
+}
+
 /**
- * What the phone bar opens over the map: the join code, the place search and the mission control (Cm13).
- * They share the space under the bar, so opening one closes the others.
+ * What opens over the map under the phone bar: the join code, the place search and the mission control (Cm13). They share
+ * that space, so opening one closes the others. The first two open from the rows of "עוד".
  */
-export function useBarToggles(joinOpen: boolean, onJoinOpenChange: (open: boolean) => void, control?: PhoneControl) {
+export function useBarToggles({ onJoinOpenChange, onScreenChange, control }: BarTogglesInput) {
   const [searchOpen, setSearchOpen] = useState(false);
-  return {
-    searchOpen,
-    closeSearch: () => setSearchOpen(false),
-    toggleJoin: () => {
-      setSearchOpen(false);
-      if (!joinOpen) control?.onOpenChange(false);
-      onJoinOpenChange(!joinOpen);
+  const moreRows: MoreRow[] = [
+    { label: 'פרטי מסע', onOpen: () => onScreenChange('details') },
+    {
+      label: 'קוד הצטרפות',
+      onOpen: () => {
+        setSearchOpen(false);
+        control?.onOpenChange(false);
+        onScreenChange('map');
+        onJoinOpenChange(true);
+      },
     },
-    toggleSearch: () => {
-      if (!searchOpen) {
+    {
+      label: 'חיפוש מקום',
+      onOpen: () => {
+        onScreenChange('map');
         onJoinOpenChange(false);
         control?.onOpenChange(false);
-      }
-      setSearchOpen(!searchOpen);
+        setSearchOpen(true);
+      },
     },
+  ];
+  return {
+    searchOpen,
+    moreRows,
+    closeSearch: () => setSearchOpen(false),
     control: control && {
       open: control.open,
       onToggle: () => {

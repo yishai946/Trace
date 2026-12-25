@@ -12,13 +12,7 @@ interface PhoneBarProps {
   connection: Connection;
   onSelectMission: (missionId: string) => void;
   onShowAll: () => void;
-  joinOpen: boolean;
-  searchOpen: boolean;
-  onToggleJoin: () => void;
-  onToggleSearch: () => void;
-  /** Opens the mission details screen (wireframe Cm05); missing, no button. */
-  onOpenDetails?: () => void;
-  /** Opens "עוד" (wireframe Cm16): the Timeline, the account, the theme and sign-out; missing, no button. */
+  /** Opens "עוד" (wireframe Cm16): the mission's details, join code, place search and Timeline, and the account; missing, no button. */
   onOpenMore?: () => void;
   /** The mission control button (wireframe Cm13); missing, no button. */
   control?: { open: boolean; onToggle: () => void };
@@ -37,18 +31,16 @@ const icon = {
   'aria-hidden': true,
 } as const;
 
-/** The compact top bar of the phone mission screen: the mission, the connection, the join code, the place search and the mission control. */
+/**
+ * The compact top bar of the phone mission screen: the mission, the connection, the notifications, "עוד" and the mission
+ * control. A phone has room for no more, so the join code, the place search and the details are rows of "עוד".
+ */
 export function PhoneBar({
   mission,
   missions,
   connection,
   onSelectMission,
   onShowAll,
-  joinOpen,
-  searchOpen,
-  onToggleJoin,
-  onToggleSearch,
-  onOpenDetails,
   onOpenMore,
   control,
   notifications,
@@ -64,30 +56,6 @@ export function PhoneBar({
       <ConnectionStatus connection={connection} />
       <div className={styles.actions}>
         {notifications && <NotificationBell unreadCount={notifications.unreadCount} onPress={notifications.onOpen} />}
-        <Button
-          variant="icon"
-          aria-label={`קוד הצטרפות ${mission.joinCode}`}
-          aria-expanded={joinOpen}
-          onPress={onToggleJoin}
-        >
-          <svg {...icon}>
-            <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4v-2M14 18h2" />
-          </svg>
-        </Button>
-        <Button variant="icon" aria-label="חיפוש מקום" aria-expanded={searchOpen} onPress={onToggleSearch}>
-          <svg {...icon}>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-        </Button>
-        {onOpenDetails && (
-          <Button variant="icon" aria-label="פרטי מסע" onPress={onOpenDetails}>
-            <svg {...icon}>
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 11v6M12 7.5h.01" />
-            </svg>
-          </Button>
-        )}
         {onOpenMore && (
           <Button variant="icon" aria-label="עוד" onPress={onOpenMore}>
             <svg {...icon}>
