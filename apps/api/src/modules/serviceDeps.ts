@@ -6,6 +6,7 @@ import type { GpsLossConfig } from './gpsLoss';
 import type { LostContactConfig } from './lostContact';
 import type { PushNotifier } from './notifications/notifications.service';
 import type { CoverageScheduler } from './polygons/polygons.coverage';
+import type { ProfileSuggestionProvider } from './profileSuggestion/provider';
 import type { TerrainScheduler } from './terrain/terrain.scheduler';
 
 /** What a write service needs to publish after its transaction commits: realtime events, push, photo storage and the logger. */
@@ -28,4 +29,6 @@ export interface ServiceDeps {
   coverageScheduler?: CoverageScheduler;
   /** Loads a mission's terrain in the background (#855). Without it nothing is loaded: the status stays `pending`. */
   terrainScheduler?: TerrainScheduler;
+  /** Suggests a profile from the case description (UC-C22). Without it the suggestion answers 503 and the profile is filled by hand. */
+  profileSuggestions?: ProfileSuggestionProvider;
 }

@@ -47,6 +47,8 @@ export const ERROR_CODES = [
   'MESSAGE_NOT_CRITICAL',
   /** The phone number already belongs to another account. */
   'PHONE_IN_USE',
+  /** An outside service (the profile suggestion, #587) is down, slow or not set up; the manual way still works. */
+  'SERVICE_UNAVAILABLE',
   'INTERNAL_ERROR',
 ] as const;
 

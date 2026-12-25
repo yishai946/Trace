@@ -1,0 +1,149 @@
+import { ApiError, Mission, ProfileSuggestion } from '@trace/schemas';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { missions } from '../../db/schema';
+import {
+  createTestApp,
+  injectAs,
+  resetDb,
+  signInCommander,
+  signInSearcher,
+  type TestContext,
+  type TestUser,
+} from '../../testing';
+import { lkp, rallyPoint } from '../missions/fixtures';
+
+const description = 'מטייל מנוסה בן שבעים, הלך לבד בשביל בהרים עם תרמיל קטן ולא חזר, קשה לו ללכת מהר';
+
+describe('suggesting a profile (UC-C22)', () => {
+  let ctx: TestContext;
+  let commander: TestUser;
+  let inject: ReturnType<typeof injectAs>;
+  let missionId: string;
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+  });
+  beforeEach(async () => {
+    await resetDb(ctx.db);
+    ctx.suggestions.fail = false;
+    ctx.suggestions.requests.length = 0;
+    ctx.suggestions.answer = {
+      lpbCategory: [
+        { value: 'hiker', probability: 0.5 },
+        { value: 'astronaut', probability: 0.9 },
+        { value: 'dementia', probability: 0.3 },
+        { value: 'hiker', probability: 0.1 },
+      ],
+      terrainType: [{ value: 'dry-mountain', probability: 1.4 }],
+      mobility: [{ value: 'limited', probability: 0.7 }],
+    };
+    commander = await signInCommander(ctx);
+    inject = injectAs(ctx, commander);
+    const created = await inject({
+      method: 'POST',
+      url: '/api/missions',
+      payload: {
+        name: 'מסע',
+        missingPerson: {
+          name: 'נועם אברהם',
+          age: 70,
+          description: `נועם ${description}`,
+          additionalInfo: 'ל נועם יש מקל',
+        },
+        rallyPoint,
+        lkp,
+      },
+    });
+    missionId = Mission.parse(created.json()).id;
+  });
+  afterAll(() => ctx.close());
+
+  const suggest = (payload: object = {}, as = inject, id = missionId) =>
+    as({ method: 'POST', url: `/api/missions/${id}/profile-suggestion`, payload });
+  const current = async () => (await inject({ method: 'GET', url: `/api/missions/${missionId}` })).json();
+
+  it('returns the checked options, best first, and saves nothing', async () => {
+    const before = await current();
+    const res = await suggest();
+    expect(res.statusCode).toBe(200);
+    expect(ProfileSuggestion.parse(res.json())).toEqual({
+      enoughInformation: true,
+      lpbCategory: [
+        { value: 'hiker', probability: 0.5 },
+        { value: 'dementia', probability: 0.3 },
+      ],
+      terrainType: [{ value: 'dry-mountain', probability: 1 }],
+      mobility: [{ value: 'limited', probability: 0.7 }],
+    });
+    expect(await current()).toEqual(before);
+  });
+
+  it('sends the saved description and the age, never the name', async () => {
+    await suggest();
+    expect(ctx.suggestions.requests).toHaveLength(1);
+    const [request] = ctx.suggestions.requests;
+    expect(request?.age).toBe(70);
+    expect(request?.text).toContain('מטייל מנוסה');
+    expect(JSON.stringify(request)).not.toMatch(/נועם|אברהם/);
+  });
+
+  it('reads the text it is given instead of the saved one, also without the name', async () => {
+    await suggest({ text: 'אברהם נעלם אחרי שיצא לדוג בנהר הירדן בבוקר, בן שמונים' });
+    const [request] = ctx.suggestions.requests;
+    expect(request?.text).toContain('נעלם אחרי שיצא לדוג');
+    expect(request?.text).not.toContain('אברהם');
+  });
+
+  it('says there is not enough information, without calling the service, for a short or empty text', async () => {
+    for (const text of ['', '   ', 'מטייל']) {
+      const res = await suggest({ text });
+      expect(ProfileSuggestion.parse(res.json())).toEqual({
+        enoughInformation: false,
+        lpbCategory: [],
+        terrainType: [],
+        mobility: [],
+      });
+    }
+    expect(ctx.suggestions.requests).toHaveLength(0);
+  });
+
+  it('says there is not enough information when the service gives nothing usable', async () => {
+    ctx.suggestions.answer = { lpbCategory: [{ value: 'astronaut', probability: 1 }], terrainType: [], mobility: [] };
+    const res = await suggest();
+    expect(ProfileSuggestion.parse(res.json()).enoughInformation).toBe(false);
+  });
+
+  it('answers 503 with a clear message when the service fails, and the mission is unchanged', async () => {
+    ctx.suggestions.fail = true;
+    const before = await current();
+    const res = await suggest();
+    expect(res.statusCode).toBe(503);
+    const error = ApiError.parse(res.json()).error;
+    expect(error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(error.message).toMatch(/by hand/);
+    expect(await current()).toEqual(before);
+  });
+
+  it('answers 503 when the service is not set up', async () => {
+    const saved = ctx.deps.profileSuggestions;
+    ctx.deps.profileSuggestions = undefined;
+    const res = await suggest();
+    ctx.deps.profileSuggestions = saved;
+    expect(res.statusCode).toBe(503);
+  });
+
+  it('refuses an ended mission, a text over the limit, a searcher and another commander', async () => {
+    expect((await suggest({ text: 'א'.repeat(4001) })).statusCode).toBe(400);
+    const searcher = await signInSearcher(ctx);
+    const other = await signInCommander(ctx);
+    expect((await suggest({}, injectAs(ctx, searcher))).statusCode).toBe(404);
+    expect((await suggest({}, injectAs(ctx, other))).statusCode).toBe(404);
+    expect(
+      (await ctx.app.inject({ method: 'POST', url: `/api/missions/${missionId}/profile-suggestion` })).statusCode,
+    ).toBe(401);
+    await ctx.db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
+    expect((await suggest()).statusCode).toBe(409);
+    expect(ctx.suggestions.requests).toHaveLength(0);
+  });
+});

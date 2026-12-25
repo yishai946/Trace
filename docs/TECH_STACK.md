@@ -165,6 +165,10 @@
 
 אריחי MapTiler משמשים לתצוגה בלבד; לחישובי שטח בשרת (שכבת ההסתברות, V1) יש נתונים גיאומטריים משלו בסכמה `terrain` ב-PostGIS: `roads`, `trails`, `waterways`, `water`, `coastline`, `buildings`. הם מיובאים מתמליל של Geofabrik (`israel-and-palestine`) עם `osm2pgsql` בתצורת flex (`pnpm terrain:import`, `apps/api/src/scripts/terrain`), בגיאומטריית ITM (EPSG:2039) עם אינדקסי GiST, כך שמרחקים ב-PostGIS הם במטרים כמו ב-`@trace/geo`. הייבוא כותב לסכמת ביניים ומחליף את הטבלאות בטרנזקציה אחת, ולכן אפשר להריץ אותו שוב לעדכון. `distancesToTerrain` (`apps/api/src/modules/terrain`) מחזיר מרחק מנקודה לכל שכבה. הנתונים ברישיון ODbL וחייבים ייחוס `© OpenStreetMap contributors` בכל מקום שבו הם מוצגים. פירוט הפריסה, הגודל והמשך: [`DEPLOYMENT.md`](DEPLOYMENT.md#נתוני-שטח-osm). `osm2pgsql` נדרש רק להרצת הייבוא, לא להרצת ה-API.
 
+## הצעת פרופיל לנעדר (UC-C22)
+
+`POST /missions/:id/profile-suggestion` (`apps/api/src/modules/profileSuggestion`) קורא את תיאור המקרה ומחזיר עד שלוש אפשרויות עם הסתברות לקטגוריה, לסוג שטח ולניידות. הוא לא שומר דבר: המנהל מאמץ ערכים בטופס ושומר כרגיל. הספר מאחורי ממשק (`ProfileSuggestionProvider`); המימוש הוא Gemini דרך `fetch` (`generateContent` עם פלט מובנה), בלי חבילה נוספת. `GEMINI_API_KEY` קיים בצד השרת בלבד, `GEMINI_MODEL` קובע את המודל, ובלי מפתח ההצעה מחזירה 503 והמילוי הידני ממשיך. לשירות נשלחים רק הטקסט והגיל; שם הנעדר מוסר מהטקסט לפני השליחה, ואין תמונה ואין מספרי טלפון. תנאי השימוש של Gemini API (מסלול בתשלום, בלי אימון על הנתונים) נבדקים לפני שמפעילים מפתח בייצור.
+
 ## החלטות פתוחות
 
 - ספק SMS לישראל.
