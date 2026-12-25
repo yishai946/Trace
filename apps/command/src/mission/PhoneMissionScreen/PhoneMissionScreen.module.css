@@ -5,6 +5,9 @@
 }
 
 .stage {
+  /* The top bar takes two rows: everything placed under it follows. */
+  --header-h: calc(var(--touch-target) * 2 + var(--space-5));
+
   position: relative;
   flex: 1;
   min-height: 0;
@@ -31,15 +34,20 @@
   bottom: var(--touch-target);
 }
 
-/* The compact top bar: brand mark, mission selector, connection, then the icon actions. */
+/*
+ * The compact top bar: the brand mark, mission selector and connection, then a row of icon actions. One row has no room
+ * for them all on a phone.
+ */
 .bar {
   position: absolute;
   top: var(--space-6);
   inset-inline: var(--space-6);
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
-  gap: var(--space-5);
+  column-gap: var(--space-5);
   height: var(--header-h);
   padding-inline: var(--space-4);
   border: 1px solid var(--border);
@@ -65,7 +73,8 @@
 
 .actions {
   display: flex;
-  gap: var(--space-3);
+  flex-basis: 100%;
+  justify-content: space-between;
 }
 
 /* What opens under the bar: a notice, the join code, the place search. */
