@@ -36,7 +36,7 @@ export interface ProbabilityInfo {
   /** When the map was calculated and when its probabilities last changed. */
   calculatedAt: string | null;
   updatedAt: string | null;
-  /** The share of the cells' probability the search has taken off since the calculation (0-1); null without a map. */
+  /** The share of the cells' probability the searched coverage has taken off, all of it so far (0-1); null without a map. */
   searchedShare: number | null;
 }
 
@@ -63,7 +63,7 @@ const MISSING_TEXT = {
 const minimumAt = (response: ProbabilityResponse, level: number) =>
   response.map?.containment.find((line) => line.level === level)?.minProbability ?? null;
 
-/** How much of the first probability the cells have lost to the coverage searched since. */
+/** How much of the first probability the cells have lost to all the coverage searched. */
 function searchedShareOf(map: NonNullable<ProbabilityResponse['map']>): number {
   const first = map.cells.reduce((sum, cell) => sum + cell.pInitial, 0);
   const now = map.cells.reduce((sum, cell) => sum + cell.p, 0);
@@ -116,6 +116,8 @@ export function probabilityInfoOf(
 ): ProbabilityInfo {
   if (!response) return NO_INFO;
   const { map } = response;
+  // A basis of another version than the map shown is not what this map was made from.
+  const matching = map && basis?.version === map.version ? basis : undefined;
   return {
     hasMap: !!map,
     notices: noticesOf(response, online),
@@ -127,8 +129,8 @@ export function probabilityInfoOf(
       high: minimumAt(response, 0.75),
       medium: minimumAt(response, 0.95),
     },
-    terrainCases: basis?.basis.terrain.cases ?? null,
-    basis: basis ?? null,
+    terrainCases: matching?.basis.terrain.cases ?? null,
+    basis: matching ?? null,
     ...timingOf(map),
   };
 }
