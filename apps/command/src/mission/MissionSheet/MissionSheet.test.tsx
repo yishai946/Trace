@@ -41,7 +41,7 @@ describe('MissionSheet', () => {
         },
       ],
     });
-    expect(screen.getByText('מחוץ לגבול, 80 מ׳')).toBeInTheDocument();
+    expect(screen.getByText('מחוץ לגבול, 80 מ׳ ביציאה')).toBeInTheDocument();
   });
 
   it('shows the three tabs with their counts, on alerts, saying there are no unread notifications', () => {

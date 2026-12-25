@@ -88,7 +88,7 @@ describe('notificationFromEvent', () => {
   });
 
   it.each([
-    ['searcher.left_polygon', 'מחפש מחוץ לפוליגון', 'ואדי צפוני, 80 מ׳ מהגבול'],
+    ['searcher.left_polygon', 'מחפש מחוץ לפוליגון', 'ואדי צפוני, 80 מ׳ מהגבול ביציאה'],
     ['battery.low', 'סוללה חלשה', '19%'],
     ['gps.lost_escalated', 'GPS אבד', 'ללא GPS זמן רב'],
   ] as const)('raises a warning for %s, leading to the searchers view (UC-S04)', (type, title, detail) => {
