@@ -75,7 +75,10 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
       payload: { name: 'מסע 2', missingPerson: { profile }, rallyPoint, lkp },
     });
     expect(res.statusCode).toBe(201);
-    expect(Mission.parse(res.json()).missingPerson.profile).toEqual(profile);
+    const created = Mission.parse(res.json());
+    expect(created.missingPerson.profile).toEqual(profile);
+    const timeline = await inject({ method: 'GET', url: `/api/missions/${created.id}/timeline` });
+    expect(TimelineEventList.parse(timeline.json()).map((event) => event.type)).toContain('mission.profile_changed');
   });
 
   it('saves the profile, returns it and records the change on the Timeline', async () => {
