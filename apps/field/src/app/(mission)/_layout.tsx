@@ -8,13 +8,13 @@ import { useConnectivityWatch } from '../../connectivity';
 import { TabButton } from '../../components/TabButton';
 import { useMessagesInbox } from '../../messages/useMessagesInbox';
 import { useOfflineDownload } from '../../offline/useOfflineDownload';
-import { useVisibleTabs } from '../../navigation/useVisibleTabs';
+import { routes, tabs } from '../../navigation/routes';
 import { useMissionLive } from '../../realtime';
 import { useLocationTracking } from '../../tracking';
 import { useGpsStatus } from '../../tracking/gpsStatus';
 import { useTheme } from '../../theme';
 
-/** The mission screens share the bottom tab bar of the wireframes (`.tcx-tabbar`) and the live connection. */
+/** The mission screens share the bottom tab bar (`.tcx-tabbar`) and the live connection. */
 export default function MissionLayout() {
   const { color } = useTheme().theme;
   const { bottom } = useSafeAreaInsets();
@@ -24,7 +24,6 @@ export default function MissionLayout() {
   useLocationTracking();
   useGpsStatus();
   const { unread } = useMessagesInbox();
-  const tabs = useVisibleTabs();
 
   return (
     <Tabs style={styles.fill}>
@@ -49,9 +48,10 @@ export default function MissionLayout() {
       >
         {tabs.map((tab) => (
           <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-            <TabButton label={tab.label} icon={tab.icon} tone={tab.tone} count={tab.name === 'messages' ? unread : 0} />
+            <TabButton label={tab.label} icon={tab.icon} count={tab.name === 'messages' ? unread : 0} />
           </TabTrigger>
         ))}
+        <TabTrigger name="sos" href={routes.sos} style={styles.hidden} />
       </TabList>
     </Tabs>
   );
@@ -60,4 +60,6 @@ export default function MissionLayout() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   bar: { flexDirection: 'row', borderTopWidth: 1 },
+  // The SOS screen is opened from the red circle, not from the bar: its route stays, unshown.
+  hidden: { display: 'none' },
 });

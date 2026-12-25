@@ -37,9 +37,9 @@ describe('routes', () => {
     for (const href of Object.values(routes)) expect(routeFileExists(href), href).toBe(true);
   });
 
-  it('puts the mission tabs in the wireframe order, in Hebrew', () => {
-    expect(tabs.map((t) => t.label)).toEqual(['מסע', 'דיווחים', 'הודעות', 'SOS', 'עוד']);
-    expect(tabs.map((t) => t.href)).toEqual([routes.map, routes.reports, routes.messages, routes.sos, routes.more]);
+  it('puts the four mission tabs in the order of the approved home screen, without SOS (#570)', () => {
+    expect(tabs.map((t) => t.label)).toEqual(['מסע', 'דיווחים', 'הודעות', 'עוד']);
+    expect(tabs.map((t) => t.href)).toEqual([routes.map, routes.reports, routes.messages, routes.more]);
   });
 
   it('gives every tab a distinct name', () => {

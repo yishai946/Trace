@@ -1,4 +1,4 @@
-import { radius, spacing, typography } from '@trace/design';
+import { radius, size, spacing, typography } from '@trace/design';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import { mapStatus } from '../../../mission/mapStatus';
 import { mapWarning } from '../../../mission/mapWarning';
 import { openScreen } from '../../../navigation/navigate';
 import { routes } from '../../../navigation/routes';
+import { useSosAvailable } from '../../../navigation/useSosAvailable';
 import { useSession } from '../../../state/session';
 import { useTheme } from '../../../theme';
 import { useRouteReminder } from '../../../tracking/routeDeviation';
@@ -38,6 +39,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
   const gpsLost = useSession((s) => s.gpsAvailable === false);
   const outsidePolygon = useSession((s) => s.outsidePolygon);
   const offline = useConnectivity((s) => s.online === false);
+  const sosShown = useSosAvailable();
   // Only while tracking: after the activity ends the last reading says nothing.
   const batteryLevel = useSession((s) => (s.tracking ? s.batteryLevel : null));
   // Only while Searching: a pause or a move ends the walk along the route.
@@ -89,7 +91,7 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
   const action = dismissible ? <Button label="הבנתי" onPress={dismissReminder} /> : banner.action;
   return (
     // The map screen already starts under the status bar, so the banner adds no inset of its own.
-    <View style={styles.top} pointerEvents="box-none">
+    <View style={[styles.top, sosShown && styles.besideSos]} pointerEvents="box-none">
       <View
         accessibilityLiveRegion="polite"
         style={[
@@ -111,6 +113,8 @@ export function MapBanner({ polygons, locatedWaiting, missionLocated, missionSto
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, start: 0, end: 0, padding: spacing.space6 },
+  // The SOS circle sits at the start side of the top: the banner begins after it.
+  besideSos: { paddingStart: spacing.space6 + size.controlHLg + spacing.space4 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
