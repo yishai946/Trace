@@ -55,7 +55,7 @@ export function SearcherList({
               <span className={styles.name}>{p.name}</span>
               <span className={styles.status}>
                 {isSearching(p) && p.gpsUnavailableSince && <span className={styles.warn}>אין GPS</span>}
-                {out && <span className={styles.warn}>{`מחוץ לגבול, ${out.meters} מ׳ ביציאה`}</span>}
+                {out && <span className={styles.warn}>{`בחוץ, ביציאה ${out.meters} מ׳`}</span>}
                 <span>{sheetStatus(p)}</span>
                 {polygon && <span>{polygon.name}</span>}
               </span>
