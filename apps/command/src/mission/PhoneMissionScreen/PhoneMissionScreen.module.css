@@ -117,6 +117,7 @@
 
 /* The close button floats over the map beside the field. */
 .search > button {
+  flex-shrink: 0;
   border-color: var(--border);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
