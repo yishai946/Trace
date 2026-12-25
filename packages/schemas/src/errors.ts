@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   'UNSUPPORTED_PHOTO',
   'PHOTO_TOO_LARGE',
   'SIGHTING_NOT_LKP_CANDIDATE',
+  'SIGHTING_IS_LKP',
   /** The report id belongs to a report of another searcher or mission. */
   'REPORT_ID_TAKEN',
   /** The id belongs to a sighting of another reporter or mission. */

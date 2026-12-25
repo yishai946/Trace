@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { pointColumn, polygonColumn } from '../geometry';
 import { timestamps } from './columns';
 import { lkpDecision, missionStatus, polygonStatus, sightingSource } from './enums';
@@ -75,6 +75,8 @@ export const sightings = pgTable(
     /** The commander's answer to the LKP suggestion; null while undecided or never suggested. */
     lkpDecision: lkpDecision('lkp_decision'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
+    /** The commander included it in the heat map as a clue (UC-C29, decision 114). Never the sighting that is the LKP. */
+    heatmapIncluded: boolean('heatmap_included').notNull().default(false),
     createdAt: timestamps.createdAt,
   },
   (t) => [index('sightings_mission_idx').on(t.missionId, t.createdAt)],

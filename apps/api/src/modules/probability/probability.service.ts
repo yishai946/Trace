@@ -142,6 +142,7 @@ export async function refreshProbability(deps: ServiceDeps, missionId: string): 
       origin: inputs.lkp.position,
       categoryId: inputs.categoryId,
       terrainType: inputs.terrainType,
+      clues: inputs.clues,
       terrainOf: terrainReady
         ? (points, radius) => featureWeightsOf(db, inputs.categoryId ?? '', points, radius)
         : undefined,

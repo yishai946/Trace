@@ -65,6 +65,7 @@ export const activity: OwnActivity = {
       reportedBy: { role: 'searcher', name: 'דנה', callsign: 4 },
       lkpDecision: null,
       lkpCandidate: false,
+      inHeatmap: false,
       createdAt: '2026-09-14T07:01:00.000Z',
     },
   ],

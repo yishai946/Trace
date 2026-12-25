@@ -1,3 +1,4 @@
+import { SIGHTING_SOURCES } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
 import { LngLat } from '../geo';
@@ -54,6 +55,23 @@ export const ProbabilityBasis = z.object({
     origin: ParameterOrigin.nullable(),
     layers: z.object({ slope: z.boolean(), landCover: z.boolean() }),
   }),
+  /**
+   * The sightings the commander included as clues (UC-C29). The strengths are our own estimates (decision 114);
+   * `applied` is false for a clue beyond the edge of the map.
+   */
+  clues: z
+    .array(
+      z.object({
+        sightingId: z.uuid(),
+        source: z.enum(SIGHTING_SOURCES),
+        position: LngLat,
+        mass: z.number(),
+        spreadMeters: z.number(),
+        applied: z.boolean(),
+        origin: z.literal('estimate'),
+      }),
+    )
+    .default([]),
   /** Experience does not enter the calculation (decision 5 in #582). */
   parametersVersion: z.string(),
 });

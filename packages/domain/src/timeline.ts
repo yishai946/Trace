@@ -23,6 +23,7 @@ export const TIMELINE_EVENT_TYPES = [
   'message.sent',
   'report.submitted',
   'sighting.added',
+  'sighting.heatmap_changed',
   'coverage.threshold_reached',
   'contact.lost',
   'contact.restored',
