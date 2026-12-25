@@ -112,10 +112,12 @@ describe('AssignedTask', () => {
   });
 
   it('shows why the start failed and keeps the button open to try again', async () => {
+    device.read.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(granted()), 50)));
     setSaved(['mission', 'photo', 'polygons', 'map']);
     renderTask({ onStartSearch: () => {}, startError: 'אין חיבור לשרת. החיפוש לא התחיל, נסו שוב.' });
     expect(await screen.findByRole('alert')).toHaveTextContent('אין חיבור לשרת. החיפוש לא התחיל, נסו שוב.');
-    expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeEnabled();
+    // The error shows at once; the button opens only when the phone says what it allows.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeEnabled());
   });
 
   it('closes the button while the start is on its way', async () => {
