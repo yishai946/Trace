@@ -39,7 +39,11 @@ export function DateTimeField({
   errorMessage,
   isReadOnly,
 }: DateTimeFieldProps) {
-  const { date, time, setDate, setTime } = useDateTimeParts(value, onChange, keepHalf);
+  const { date, time, timePartial, setDate, setTime, setDatePartial, setTimePartial } = useDateTimeParts(
+    value,
+    onChange,
+    keepHalf,
+  );
   const errorId = useId();
   const hasError = Boolean(isInvalid && errorMessage);
   const error = hasError && (
@@ -58,6 +62,7 @@ export function DateTimeField({
             className={styles.splitDate}
             value={date}
             onChange={setDate}
+            onPartial={setDatePartial}
             {...common}
           />
           <TimePart
@@ -66,6 +71,8 @@ export function DateTimeField({
             className={styles.splitTime}
             value={time}
             onChange={setTime}
+            onPartial={setTimePartial}
+            isPartial={timePartial}
             {...common}
           />
         </div>
@@ -79,8 +86,22 @@ export function DateTimeField({
         {label}
       </span>
       <div className={styles.row}>
-        <DatePart label={`תאריך, ${label}`} className={styles.date} value={date} onChange={setDate} {...common} />
-        <TimePart label={`שעה, ${label}`} value={time} onChange={setTime} {...common} />
+        <DatePart
+          label={`תאריך, ${label}`}
+          className={styles.date}
+          value={date}
+          onChange={setDate}
+          onPartial={setDatePartial}
+          {...common}
+        />
+        <TimePart
+          label={`שעה, ${label}`}
+          value={time}
+          onChange={setTime}
+          onPartial={setTimePartial}
+          isPartial={timePartial}
+          {...common}
+        />
       </div>
       {error}
     </div>
