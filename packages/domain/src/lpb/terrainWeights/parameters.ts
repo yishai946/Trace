@@ -1,0 +1,26 @@
+/**
+ * Parameters of the terrain weights that are ours, not the book's. Each carries its reason, which the tooltip shows as
+ * "our estimate". They are tuning values for V1 and are meant to be checked against real searches.
+ */
+export const TERRAIN_PARAMETERS = {
+  /** A cell is "at" a road, trail, stream, building or shore when the feature is this close to its middle (m). */
+  nearMeters: 30,
+  /** Cases at which a book table counts for half: with `n` cases a multiplier moves `n / (n + this)` of the way from 1. */
+  halfWeightCases: 20,
+  /** A multiplier never goes above this or below its inverse, however rare the ground is locally. */
+  maxMultiplier: 5,
+  /** A category counts as drawn to water when the book finds at least this share (0-1) of its cases there. */
+  drawnToWaterShare: 0.25,
+  /** Weight of a cell inside water for a category drawn to water. */
+  waterMarginWeight: 0.1,
+} as const;
+
+export const PARAMETER_REASONS = {
+  nearMeters: 'Probability cells are tens of metres wide; a feature within 30 m of the middle marks the cell.',
+  halfWeightCases:
+    'Half of the book columns rest on 17 cases or fewer; few cases must pull the multiplier toward 1 (decision in #582).',
+  maxMultiplier: 'A cap so a rare kind of ground cannot take over a ring (decision in #582).',
+  drawnToWaterShare: 'Categories that the book finds mostly at water keep a thin weight in water.',
+  waterMarginWeight:
+    'The sea and water bodies are blocked, with a thin margin where the book finds the category at water.',
+} as const;
