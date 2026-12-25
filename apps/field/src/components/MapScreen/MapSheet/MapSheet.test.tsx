@@ -101,7 +101,7 @@ describe('MapSheet beside the map', () => {
     );
     expect(screen.queryByRole('button', { name: 'הקטן את החלונית' })).not.toBeInTheDocument();
     expect(getComputedStyle(screen.getByTestId('map-sheet-body')).maxHeight).not.toMatch(/px$/);
-    expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'דווח על ממצא' })).toBeInTheDocument();
   });
 });
 

@@ -7,6 +7,7 @@ export * from './outOfPolygon';
 export * from './joinCode';
 export * from './localTime';
 export * from './lpb';
+export * from './lpb/terrainWeights';
 export * from './gpsLoss';
 export * from './lostContact';
 export * from './lowBattery';

@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../../theme';
 import { NotificationBell } from '../NotificationBell';
 import { PhoneColumn } from '../PhoneColumn';
+import { SosButton } from '../SosButton';
 
 export interface ScreenProps {
   /** Shown in the top bar and announced as the screen's heading. */
@@ -16,10 +17,12 @@ export interface ScreenProps {
   children: ReactNode;
   /** Pinned under the content, e.g. the screen's main action. */
   footer?: ReactNode;
-  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the notifications bell. */
+  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the SOS circle and the notifications bell. */
   tabbed?: boolean;
   /** False for a screen whose content fills the space itself, such as a map, instead of scrolling (Fm10 map view). */
   scroll?: boolean;
+  /** False on the SOS screen itself, where the circle that opens it has nothing to open. */
+  sos?: boolean;
 }
 
 /**
@@ -27,7 +30,16 @@ export interface ScreenProps {
  * indicator. Right to left comes from the app: forced RTL on Android and iOS (expo-localization), `dir="rtl"` on
  * the web document.
  */
-export function Screen({ title, leading, action, children, footer, tabbed = false, scroll = true }: ScreenProps) {
+export function Screen({
+  title,
+  leading,
+  action,
+  children,
+  footer,
+  tabbed = false,
+  scroll = true,
+  sos = true,
+}: ScreenProps) {
   const { color } = useTheme().theme;
   const insets = useSafeAreaInsets();
   const bottom = tabbed ? 0 : insets.bottom;
@@ -46,7 +58,12 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
           </Text>
           {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
           {action ? <View>{action}</View> : null}
-          {tabbed ? <NotificationBell /> : null}
+          {tabbed ? (
+            <>
+              {sos ? <SosButton /> : null}
+              <NotificationBell />
+            </>
+          ) : null}
         </View>
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
