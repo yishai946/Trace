@@ -64,6 +64,7 @@ export function DetailsSlot({ mission, user, data, nav, provider, themeId, opera
           error={control.error}
           offline={control.offline}
           inField={control.inField}
+          sosActive={control.sosActive}
           onEnd={control.end}
           onStop={control.stop}
           onPause={control.pause}
