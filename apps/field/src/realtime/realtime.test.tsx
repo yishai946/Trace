@@ -424,6 +424,13 @@ describe('useMissionLive: reports (UC-F11)', () => {
     });
   });
 
+  it('reads the polygons again when the searcher is assigned, so their count includes them', () => {
+    const { socket, queryClient } = setup();
+    queryClient.setQueryData(missionKeys.polygons(missionId), []);
+    act(() => socket?.fire('mission:event', participantEvent({ polygonId: '00000000-0000-4000-8000-0000000000a2' })));
+    expect(queryClient.getQueryState(missionKeys.polygons(missionId))?.isInvalidated).toBe(true);
+  });
+
   it('adds a saved report to the cached list, newest first, and replaces an edited one', () => {
     const { socket, queryClient } = setup();
     const older = makeReport({ reportedAt: '2026-10-03T10:00:00.000Z' });
