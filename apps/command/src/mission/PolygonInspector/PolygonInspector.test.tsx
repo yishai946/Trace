@@ -47,6 +47,21 @@ describe('PolygonInspector', () => {
     expect(screen.getByText('צפיפות').nextSibling).toHaveTextContent('4% לקמ״ר');
   });
 
+  it('shows the section of suited searchers under the facts when it is given (UC-C26)', () => {
+    render(
+      <PolygonInspector
+        polygon={polygonA}
+        assigned={[]}
+        canEdit
+        busy={false}
+        error={null}
+        suited={<p>מחפשים מתאימים לכאן</p>}
+        {...handlers()}
+      />,
+    );
+    expect(screen.getByText('מחפשים מתאימים לכאן')).toBeTruthy();
+  });
+
   it('shows no probability rows without a probability map', () => {
     render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     expect(screen.queryByText('הסתברות עכשיו (POA)')).toBeNull();

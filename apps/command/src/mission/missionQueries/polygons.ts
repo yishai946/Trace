@@ -2,6 +2,7 @@ import {
   MissionPolygon,
   MissionPolygonList,
   PolygonCoverageCellsList,
+  PolygonTerrainList,
   type CreatePolygonBody,
   type SetPolygonStatusBody,
   type UpdatePolygonBody,
@@ -15,6 +16,27 @@ export function usePolygons(missionId: string | undefined) {
     queryKey: missionKeys.polygons(missionId ?? ''),
     queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/polygons`, { schema: MissionPolygonList, signal }),
     enabled: !!missionId,
+  });
+}
+
+/**
+ * The steepness and main land cover of each polygon, for the assignment advice (UC-C26). It is read again when a polygon
+ * is added, moved or deleted, which changes `polygons`; `enabled` is false where the advice is not shown.
+ */
+export function usePolygonTerrain(
+  missionId: string | undefined,
+  polygons: readonly Pick<MissionPolygon, 'id' | 'updatedAt'>[] | undefined,
+  enabled = true,
+  /** The terrain loads in the background and then the probability map is made again: a new version reads this again. */
+  mapVersion?: number,
+) {
+  const signature = (polygons ?? []).map((p) => `${p.id}:${p.updatedAt}`).join(',');
+  return useQuery({
+    queryKey: missionKeys.polygonTerrain(missionId ?? '', `${signature}@${mapVersion ?? ''}`),
+    queryFn: ({ signal }) =>
+      apiRequest(`/missions/${missionId}/polygon-terrain`, { schema: PolygonTerrainList, signal }),
+    enabled: !!missionId && !!polygons && polygons.length > 0 && enabled,
+    staleTime: 60_000,
   });
 }
 

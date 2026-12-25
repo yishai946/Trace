@@ -31,6 +31,8 @@ interface PolygonInspectorProps {
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
   /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
   priority?: PolygonPriority;
+  /** A section under the facts: the waiting searchers who suit the polygon (UC-C26). */
+  suited?: ReactNode;
   /** A section under the facts: the polygon's scan routes. */
   children?: ReactNode;
 }
@@ -48,6 +50,7 @@ export function PolygonInspector({
   onDelete,
   onSetStatus,
   priority,
+  suited,
   children,
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
@@ -114,6 +117,8 @@ export function PolygonInspector({
           </ul>
         )}
       </div>
+
+      {suited && <div className={styles.section}>{suited}</div>}
 
       {children && <div className={styles.section}>{children}</div>}
 

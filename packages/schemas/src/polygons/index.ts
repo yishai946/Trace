@@ -50,6 +50,35 @@ export const PolygonCoverageCells = z
   .meta({ id: 'PolygonCoverageCells' });
 
 export const PolygonCoverageCellsList = z.array(PolygonCoverageCells).meta({ id: 'PolygonCoverageCellsList' });
+const LAND_COVER_NAMES = [
+  'tree',
+  'shrub',
+  'grass',
+  'crop',
+  'built',
+  'bare',
+  'snow',
+  'water',
+  'wetland',
+  'mangrove',
+  'moss',
+] as const;
+
+/**
+ * What the terrain layers say about one polygon, for the assignment advice (UC-C26): the steepness over the polygon
+ * (mean, and the steepest point sampled) and the land cover most of it has. A part is null where its layer is not loaded.
+ */
+export const PolygonTerrain = z
+  .object({
+    polygonId: z.uuid(),
+    slope: z.object({ meanDeg: z.number().min(0).max(90), maxDeg: z.number().min(0).max(90) }).nullable(),
+    landCover: z.enum(LAND_COVER_NAMES).nullable(),
+  })
+  .meta({ id: 'PolygonTerrain' });
+
+export const PolygonTerrainList = z.array(PolygonTerrain).meta({ id: 'PolygonTerrainList' });
+export type PolygonTerrain = z.infer<typeof PolygonTerrain>;
+
 export type PolygonCoverageCells = z.infer<typeof PolygonCoverageCells>;
 export type CoverageCell = z.infer<typeof CoverageCell>;
 
