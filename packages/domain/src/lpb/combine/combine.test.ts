@@ -98,6 +98,22 @@ describe('combineLayers', () => {
     expect(result.rowProbability).toBeCloseTo(1, 12);
   });
 
+  it('does not lose the mass of rings that are narrower than the gap between cells (#876)', () => {
+    // A cell every 700 m on a line: the 100 default rings are about 220 m wide, so most of them hold no cell.
+    const sparse: CombineCell[] = Array.from({ length: 40 }, (_, index) => ({
+      distanceMeters: index * 700,
+      areaSquareMeters: 1,
+      weight: 1,
+    }));
+    const result = combineLayers(sparse, model);
+    expect(result.rings.every((ring) => ring.cells > 0)).toBe(true);
+    expect(result.rowProbability).toBeCloseTo(model.rowProbability, 9);
+    const total = result.probabilities.reduce((sum, value) => sum + value, 0) + result.rowProbability;
+    expect(total).toBeCloseTo(1, 9);
+    expect(result.rings[0]?.fromMeters).toBe(0);
+    expect(result.rings.at(-1)?.toMeters).toBe(model.maxMeters);
+  });
+
   it('rejects a negative or missing weight and a non-positive area', () => {
     expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: 1, weight: -1 }], model)).toThrow();
     expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: 0, weight: 1 }], model)).toThrow();
