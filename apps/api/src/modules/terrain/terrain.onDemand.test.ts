@@ -4,7 +4,7 @@ import { createDb } from '../../db';
 import { missions, terrainLeases, terrainOsmChunks, terrainTiles, users } from '../../db/schema';
 import { TEST_DATABASE_URL } from '../../testing/testing.config';
 import type { GridSource } from './terrain.grid';
-import { findLease, releaseMissionTerrain } from './terrain.lease';
+import { boxOf, findLease, releaseMissionTerrain } from './terrain.lease';
 import { loadMissionTerrain, requestMissionTerrain, type TerrainSources } from './terrain.onDemand';
 import type { OsmFeature } from './terrain.osm';
 
@@ -201,5 +201,62 @@ describe('releasing the terrain of a mission', () => {
     expect(await count('terrain_leases')).toBe(0);
     expect(await db.select().from(terrainTiles)).toBeDefined();
     expect(await db.select().from(terrainOsmChunks)).toBeDefined();
+  });
+});
+
+describe('loads that overlap changes', () => {
+  it('does not call an older, smaller load ready when the area has grown meanwhile', async () => {
+    const missionId = await newMission();
+    await requestMissionTerrain(db, missionId, NEED);
+    const osm = async () => {
+      // While the first load runs, a polygon far away makes the area grow.
+      await requestMissionTerrain(db, missionId, { ...NEED, radius95Meters: 9000 });
+      return [];
+    };
+    await loadMissionTerrain(db, sources(osm), missionId, { pauseMs: 0 });
+    expect((await findLease(db, missionId))?.status).toBe('pending');
+    await loadMissionTerrain(
+      db,
+      sources(async () => []),
+      missionId,
+      { pauseMs: 0 },
+    );
+    expect((await findLease(db, missionId))?.status).toBe('ready');
+  });
+
+  it('deletes what a load wrote for a mission that ended while it ran', async () => {
+    const missionId = await newMission();
+    await requestMissionTerrain(db, missionId, NEED);
+    const osm = async () => {
+      await releaseMissionTerrain(db, missionId);
+      return [road(1)];
+    };
+    await loadMissionTerrain(db, sources(osm), missionId, { pauseMs: 0 });
+    expect(await count('terrain_tiles')).toBe(0);
+    expect(await count('terrain.roads')).toBe(0);
+    expect(await count('terrain_osm_chunks')).toBe(0);
+  });
+
+  it('finishes a block whose slope tile is missing, and shows pending again while retrying', async () => {
+    const missionId = await newMission();
+    await requestMissionTerrain(db, missionId, NEED);
+    await loadMissionTerrain(
+      db,
+      sources(async () => []),
+      missionId,
+      { pauseMs: 0 },
+    );
+    const tiles = await count('terrain_tiles');
+    await db.execute(
+      sql`delete from terrain_tiles where layer = 'slope' and id = (select min(id) from terrain_tiles where layer = 'slope')`,
+    );
+    await loadMissionTerrain(
+      db,
+      sources(async () => []),
+      missionId,
+      { pauseMs: 0 },
+    );
+    expect(await count('terrain_tiles')).toBe(tiles);
+    expect(boxOf((await findLease(db, missionId)) ?? { west: 0, south: 0, east: 0, north: 0 }).west).toBeLessThan(35);
   });
 });

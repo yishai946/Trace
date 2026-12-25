@@ -1,10 +1,9 @@
 import { terrainAreaFor, type GeoBbox, type LngLat } from '@trace/geo';
-import { sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { terrainOsmChunks, terrainTiles } from '../../db/schema';
 import { osmChunksOf } from './terrain.chunks';
 import { importTerrain, type ImportSources } from './terrain.import';
-import { growLease, setLeaseStatus } from './terrain.lease';
+import { boxOf, findLease, growLease, pruneTerrain, setLeaseStatus } from './terrain.lease';
 import type { OsmFeature } from './terrain.osm';
 import { writeOsmFeatures } from './terrain.osmWrite';
 
@@ -27,7 +26,12 @@ async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) {
   await importTerrain(db, sources.raster, {
     bbox: box,
     onDemand: true,
-    skip: (layer, key) => stored.has(`${layer}:${key}`),
+    // A block counts as stored only when both its elevation and slope tiles are, so a load cut off between the
+    // two (they are written in batches) is finished by the next one.
+    skip: (layer, key) =>
+      layer === 'elevation'
+        ? stored.has(`elevation:${key}`) && stored.has(`slope:${key}`)
+        : stored.has(`${layer}:${key}`),
   });
 }
 
@@ -52,18 +56,24 @@ export async function loadMissionTerrain(
   missionId: string,
   options: { pauseMs?: number } = {},
 ): Promise<void> {
-  const [lease] = await db.execute<{ west: number; south: number; east: number; north: number }>(
-    sql`select west, south, east, north from terrain_leases where mission_id = ${missionId}`,
-  );
+  const lease = await findLease(db, missionId);
   if (!lease) return;
-  const box = { west: lease.west, south: lease.south, east: lease.east, north: lease.north };
+  const box = boxOf(lease);
   try {
+    // A retry shows `pending` again, not the old failure.
+    await setLeaseStatus(db, missionId, box, { status: 'pending' });
     await loadRaster(db, sources, box);
     await loadOsm(db, sources, box, options.pauseMs ?? OSM_PAUSE_MS);
-    await setLeaseStatus(db, missionId, 'ready');
+    await setLeaseStatus(db, missionId, box, { status: 'ready' });
   } catch (error) {
-    await setLeaseStatus(db, missionId, 'failed', error instanceof Error ? error.message : String(error));
+    await setLeaseStatus(db, missionId, box, {
+      status: 'failed',
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
+  } finally {
+    // The mission may have ended while this ran: what was written for it is not needed by anyone.
+    if (!(await findLease(db, missionId))) await pruneTerrain(db);
   }
 }
 

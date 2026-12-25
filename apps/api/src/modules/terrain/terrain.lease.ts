@@ -1,19 +1,22 @@
 import { bboxContains, unionBbox, type GeoBbox } from '@trace/geo';
-import { eq, sql } from 'drizzle-orm';
-import type { Db } from '../../db';
+import { and, eq, sql } from 'drizzle-orm';
+import type { Db, Tx } from '../../db';
 import { OSM_CHUNK_DEGREES } from './terrain.chunks';
 import { terrainLeases } from '../../db/schema';
 
 export type TerrainLease = typeof terrainLeases.$inferSelect;
 
-const boxOf = (lease: TerrainLease): GeoBbox => ({
+/** One key for every change of leases and every prune: they must not overlap, or a prune deletes ground a new lease just counted on. */
+const TERRAIN_LOCK = 855_001;
+
+export const boxOf = (lease: Pick<TerrainLease, 'west' | 'south' | 'east' | 'north'>): GeoBbox => ({
   west: lease.west,
   south: lease.south,
   east: lease.east,
   north: lease.north,
 });
 
-export async function findLease(db: Db, missionId: string): Promise<TerrainLease | null> {
+export async function findLease(db: Db | Tx, missionId: string): Promise<TerrainLease | null> {
   const [lease] = await db.select().from(terrainLeases).where(eq(terrainLeases.missionId, missionId));
   return lease ?? null;
 }
@@ -28,33 +31,48 @@ export async function growLease(
   missionId: string,
   needed: GeoBbox,
 ): Promise<{ lease: TerrainLease; loadNeeded: boolean }> {
-  const current = await findLease(db, missionId);
-  if (current && bboxContains(boxOf(current), needed) && current.status === 'ready') {
-    return { lease: current, loadNeeded: false };
-  }
-  const box = current ? unionBbox(boxOf(current), needed) : needed;
-  const [lease] = await db
-    .insert(terrainLeases)
-    .values({ missionId, ...box, status: 'pending' })
-    .onConflictDoUpdate({
-      target: terrainLeases.missionId,
-      set: { ...box, status: 'pending', error: null, updatedAt: new Date() },
-    })
-    .returning();
-  if (!lease) throw new Error('The terrain lease was not saved');
-  return { lease, loadNeeded: true };
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${TERRAIN_LOCK})`);
+    const current = await findLease(tx, missionId);
+    if (current && bboxContains(boxOf(current), needed) && current.status === 'ready') {
+      return { lease: current, loadNeeded: false };
+    }
+    const box = current ? unionBbox(boxOf(current), needed) : needed;
+    const [lease] = await tx
+      .insert(terrainLeases)
+      .values({ missionId, ...box, status: 'pending' })
+      .onConflictDoUpdate({
+        target: terrainLeases.missionId,
+        set: { ...box, status: 'pending', error: null, updatedAt: new Date() },
+      })
+      .returning();
+    if (!lease) throw new Error('The terrain lease was not saved');
+    return { lease, loadNeeded: true };
+  });
 }
 
+/**
+ * Sets the status of a load, but only while the lease still has the box that load was for: when the box grew in the
+ * meantime a newer load is queued, and this one must not say `ready` (or `failed`) for the older, smaller area.
+ */
 export async function setLeaseStatus(
   db: Db,
   missionId: string,
-  status: 'ready' | 'failed',
-  error: string | null = null,
+  box: GeoBbox,
+  outcome: { status: 'pending' | 'ready' | 'failed'; error?: string },
 ): Promise<void> {
   await db
     .update(terrainLeases)
-    .set({ status, error, updatedAt: new Date() })
-    .where(eq(terrainLeases.missionId, missionId));
+    .set({ status: outcome.status, error: outcome.error ?? null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(terrainLeases.missionId, missionId),
+        eq(terrainLeases.west, box.west),
+        eq(terrainLeases.south, box.south),
+        eq(terrainLeases.east, box.east),
+        eq(terrainLeases.north, box.north),
+      ),
+    );
 }
 
 const LEASE_BOXES = sql`select ST_MakeEnvelope(west, south, east, north, 4326) as box from terrain_leases`;
@@ -68,7 +86,14 @@ const LEASE_CHUNK_BOXES = sql`
  * Deletes the terrain that was loaded for missions and that no remaining lease covers: raster tiles, OpenStreetMap
  * features and the block records. Terrain loaded by the `terrain:import` commands (`on_demand` false) stays.
  */
-export async function pruneTerrain(db: Db): Promise<void> {
+export async function pruneTerrain(database: Db): Promise<void> {
+  await database.transaction(async (db) => {
+    await db.execute(sql`select pg_advisory_xact_lock(${TERRAIN_LOCK})`);
+    await pruneLocked(db);
+  });
+}
+
+async function pruneLocked(db: Tx): Promise<void> {
   await db.execute(sql`
     delete from terrain_tiles t where t.on_demand and not exists (
       select 1 from (${LEASE_BOXES}) l where ST_Intersects(l.box, ST_Envelope(t.rast::geometry)))`);

@@ -62,7 +62,10 @@ describe('the terrain of a mission', () => {
     };
     const response = await inject({ method: 'POST', url: '/api/missions', payload: { name: 'מסע', rallyPoint, lkp } });
     expect(response.statusCode).toBe(201);
-    expect(await status(Mission.parse(response.json()).id)).toMatchObject({ status: 'pending' });
+    expect(await status(Mission.parse(response.json()).id)).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('queue down'),
+    });
     ctx.deps.terrainScheduler = { schedule: async (id) => void queued.push(id) };
   });
 

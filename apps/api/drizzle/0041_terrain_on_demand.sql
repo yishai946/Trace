@@ -27,3 +27,15 @@ ALTER TABLE "terrain"."water" ADD COLUMN IF NOT EXISTS "on_demand" boolean DEFAU
 ALTER TABLE "terrain"."coastline" ADD COLUMN IF NOT EXISTS "on_demand" boolean DEFAULT false NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "terrain"."buildings" ADD COLUMN IF NOT EXISTS "on_demand" boolean DEFAULT false NOT NULL;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "roads_on_demand_osm_idx" ON "terrain"."roads" USING btree ("osm_id") WHERE "on_demand";
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "trails_on_demand_osm_idx" ON "terrain"."trails" USING btree ("osm_id") WHERE "on_demand";
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "waterways_on_demand_osm_idx" ON "terrain"."waterways" USING btree ("osm_id") WHERE "on_demand";
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "water_on_demand_osm_idx" ON "terrain"."water" USING btree ("osm_id") WHERE "on_demand";
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "coastline_on_demand_osm_idx" ON "terrain"."coastline" USING btree ("osm_id") WHERE "on_demand";
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "buildings_on_demand_osm_idx" ON "terrain"."buildings" USING btree ("osm_id") WHERE "on_demand";

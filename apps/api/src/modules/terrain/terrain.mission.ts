@@ -6,13 +6,13 @@ import { missionEnded } from '../../errors';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
-import { findLease, releaseMissionTerrain } from './terrain.lease';
+import { boxOf, findLease, releaseMissionTerrain, setLeaseStatus } from './terrain.lease';
 import { requestMissionTerrain } from './terrain.onDemand';
 
 /**
  * The 95% distance used until the missing person's category sets it (the LPB tables, #583). It is the widest the book
- * gives for the hiker categories, so it errs towards loading more rather than leaving a gap; it costs about 70 MB of
- * raster for a mission.
+ * gives for the hiker categories, so it errs towards loading more rather than leaving a gap; it costs about 25 MB of
+ * raster for a mission (a box of about 75 by 75 km).
  */
 export const DEFAULT_RADIUS95_METERS = 25_000;
 
@@ -49,6 +49,13 @@ async function missionNeed(db: Db, missionId: string) {
   };
 }
 
+async function markNotQueued(db: Db, missionId: string, error: unknown): Promise<void> {
+  const lease = await findLease(db, missionId).catch(() => null);
+  if (!lease) return;
+  const reason = `Loading could not be queued: ${error instanceof Error ? error.message : String(error)}`;
+  await setLeaseStatus(db, missionId, boxOf(lease), { status: 'failed', error: reason }).catch(() => undefined);
+}
+
 /**
  * Makes sure the terrain of a mission's area gets loaded: after the mission is created, the LKP changes, or a search
  * area is drawn or edited. Loading runs in the background (`terrainScheduler`); this only records the need and queues
@@ -62,6 +69,8 @@ export async function requestTerrainForMission(deps: ServiceDeps, missionId: str
     if (loadNeeded) await deps.terrainScheduler?.schedule(missionId);
   } catch (error) {
     deps.log.warn({ err: error, missionId }, 'The terrain of the mission could not be requested');
+    // Nothing is queued, so say so instead of staying `pending` for ever; the commander can retry.
+    await markNotQueued(deps.db, missionId, error);
   }
 }
 
