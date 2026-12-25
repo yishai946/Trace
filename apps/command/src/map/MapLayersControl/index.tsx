@@ -4,6 +4,7 @@ import { Button, Label, Radio, RadioGroup } from 'react-aria-components';
 import { choose } from '../../choose';
 import styles from './MapLayersControl.module.css';
 import { MapStyleThumb, type MapStyle } from './MapStyleThumb';
+import { ProbabilityToggles, type ProbabilityControl } from './ProbabilityToggles';
 import { TerrainToggles } from './TerrainToggles';
 import { useHoverOpen } from './useHoverOpen';
 import { usePanelPlace } from './usePanelPlace';
@@ -16,6 +17,8 @@ interface MapLayersControlProps {
   satelliteTile: string | undefined;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
+  /** The probability map's layers; absent where the map has none (UC-C23). */
+  probability?: ProbabilityControl;
 }
 
 const STYLES = ['colorful', 'bw', 'satellite'] as const;
@@ -50,6 +53,7 @@ export function MapLayersControl({
   satelliteTile,
   terrain,
   onTerrainChange,
+  probability,
 }: MapLayersControlProps) {
   const current = styleOf(view);
   const next = alternativeOf(view, !!satelliteTile);
@@ -97,6 +101,7 @@ export function MapLayersControl({
             </div>
           </RadioGroup>
           <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
+          {probability && <ProbabilityToggles {...probability} />}
         </div>
       )}
     </div>

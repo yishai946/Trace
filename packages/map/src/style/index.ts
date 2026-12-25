@@ -11,6 +11,7 @@ import { defaultMapView, type BuildMapStyleOptions } from './types';
 
 export { colorfulPalette, type ColorfulPalette } from './colorfulPalette';
 export { defaultMapView } from './types';
+export { PROBABILITY_LAYER, defaultProbabilityView, heatOpacity, type ProbabilityView } from './probabilityLayers';
 export { SATELLITE as SATELLITE_SOURCE } from './sources';
 export type { BuildMapStyleOptions, MapBase, MapColor, MapView, TerrainOptions } from './types';
 
@@ -46,7 +47,7 @@ export function buildMapStyle(options: BuildMapStyleOptions): StyleSpecification
       }),
       ...featureLayers(c, palette),
       ...labelLayers(c, fonts),
-      ...missionLayers(themeId, fonts.bold, fonts.regular, options.lkpLabel ?? true),
+      ...missionLayers(themeId, fonts, { lkpLabel: options.lkpLabel, probability: options.probability }),
     ],
     // Seen above the horizon when the map is tilted.
     sky: {

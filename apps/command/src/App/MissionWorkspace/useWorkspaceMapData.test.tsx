@@ -8,6 +8,8 @@ import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
 const cells = vi.hoisted(() => ({ query: { data: [] as unknown[] | undefined, isError: false, refetch: vi.fn() } }));
 vi.mock('../../mission/missionQueries', () => ({
   useCoverageCells: () => cells.query,
+  useProbability: () => ({ data: undefined }),
+  useProbabilityBasis: () => ({ data: undefined }),
 }));
 
 const input = {

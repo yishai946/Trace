@@ -2,6 +2,7 @@ import { formatItm, formatLatLng, toItm, type LngLat } from '@trace/geo';
 import type { ThemeId } from '@trace/design';
 import type { MapView, TerrainOptions } from '@trace/map';
 import { MapLayersControl } from '../MapLayersControl';
+import type { ProbabilityControl } from '../MapLayersControl/ProbabilityToggles';
 import { AddMenu } from '../AddMenu';
 import { MapToolbar, type MapTool } from '../MapToolbar';
 import { NavControls, type NavControlsProps } from './NavControls';
@@ -20,6 +21,8 @@ interface MapControlsProps {
   add: AddActions;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
+  /** The probability map's layers, when the map has one. */
+  probability?: ProbabilityControl;
   view: MapView;
   onViewChange: (view: MapView) => void;
   themeId: ThemeId;
@@ -39,6 +42,7 @@ export function MapControls({
   add,
   terrain,
   onTerrainChange,
+  probability,
   view,
   onViewChange,
   themeId,
@@ -78,6 +82,7 @@ export function MapControls({
           satelliteTile={satelliteTile}
           terrain={terrain}
           onTerrainChange={onTerrainChange}
+          probability={probability}
         />
       </div>
 

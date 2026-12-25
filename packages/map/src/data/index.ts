@@ -2,6 +2,10 @@ import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { polygonFeatures, polygonLabelFeatures } from './polygons';
+import { coarseCoverageFeatures, coverageFeatures, focusFeatures, gridFeatures } from './coverage';
+import { containmentFeatures, probabilityCellFeatures, type MapProbability } from './probability';
+
+export type { MapContainment, MapProbability, MapProbabilityCell } from './probability';
 import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
 
 export type { MapScanRoute } from './scanRoutes';
@@ -108,6 +112,8 @@ export interface MissionMapData {
   scanRoutes?: MapScanRoute[];
   /** A point chosen in a list, ringed so it stands out among the symbols. */
   highlight?: LngLat | null;
+  /** The probability map and its Containment lines (UC-C23). */
+  probability?: MapProbability | null;
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -139,6 +145,8 @@ export const SOURCE = {
   sos: 'trace-sos',
   sosTracks: 'trace-sos-tracks',
   scanRoutes: 'trace-scan-routes',
+  probability: 'trace-probability',
+  probabilityContainment: 'trace-probability-containment',
   highlight: 'trace-highlight',
 } as const;
 
@@ -159,46 +167,10 @@ const point = (position: LngLat, properties: Record<string, unknown>): Feature =
 const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
   [SOURCE.polygons]: (data) => polygonFeatures(data.polygons),
   [SOURCE.polygonLabels]: (data) => polygonLabelFeatures(data.polygons),
-  [SOURCE.coverage]: (data) =>
-    collection(
-      data.coverage.flatMap((c) =>
-        c.cells.map((cell): Feature => ({
-          type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [cell.ring] },
-          properties: { polygonId: c.polygonId, status: c.status, visitors: cell.visitors },
-        })),
-      ),
-    ),
-  [SOURCE.coverageCoarse]: (data) =>
-    collection(
-      data.coverage.flatMap((c) =>
-        (c.coarse ?? []).map((cell): Feature => ({
-          type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [cell.ring] },
-          properties: { polygonId: c.polygonId, status: c.status, visitors: cell.visitors, share: cell.share ?? 1 },
-        })),
-      ),
-    ),
-  [SOURCE.coverageFocus]: ({ focus = [] }) =>
-    collection(
-      focus.length === 0
-        ? []
-        : [
-            {
-              type: 'Feature',
-              geometry: { type: 'MultiPolygon', coordinates: focus.map((ring) => [ring]) },
-              properties: {},
-            },
-          ],
-    ),
-  [SOURCE.grid]: (data) =>
-    collection(
-      data.grid.map((g): Feature => ({
-        type: 'Feature',
-        geometry: { type: 'MultiPolygon', coordinates: g.rings.map((ring) => [ring]) },
-        properties: { polygonId: g.polygonId },
-      })),
-    ),
+  [SOURCE.coverage]: ({ coverage }) => coverageFeatures(coverage),
+  [SOURCE.coverageCoarse]: ({ coverage }) => coarseCoverageFeatures(coverage),
+  [SOURCE.coverageFocus]: ({ focus }) => focusFeatures(focus),
+  [SOURCE.grid]: ({ grid }) => gridFeatures(grid),
   [SOURCE.units]: (data) =>
     collection(
       data.units.map((u) => point(u.position, { id: u.id, state: u.state, callsign: formatCallsign(u.callsign) })),
@@ -237,6 +209,8 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
       }),
     ),
   [SOURCE.scanRoutes]: (data) => scanRouteFeatures(data.scanRoutes),
+  [SOURCE.probability]: ({ probability }) => probabilityCellFeatures(probability),
+  [SOURCE.probabilityContainment]: ({ probability }) => containmentFeatures(probability),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
@@ -258,6 +232,8 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.sosTracks]: 'sos',
   [SOURCE.sos]: 'sos',
   [SOURCE.scanRoutes]: 'scanRoutes',
+  [SOURCE.probability]: 'probability',
+  [SOURCE.probabilityContainment]: 'probability',
   [SOURCE.highlight]: 'highlight',
 };
 
@@ -281,6 +257,8 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.sosTracks]: BUILDERS[SOURCE.sosTracks](data),
     [SOURCE.sos]: BUILDERS[SOURCE.sos](data),
     [SOURCE.scanRoutes]: BUILDERS[SOURCE.scanRoutes](data),
+    [SOURCE.probability]: BUILDERS[SOURCE.probability](data),
+    [SOURCE.probabilityContainment]: BUILDERS[SOURCE.probabilityContainment](data),
     [SOURCE.highlight]: BUILDERS[SOURCE.highlight](data),
   };
 }

@@ -128,6 +128,10 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       // An assignment change marks the scan routes of both polygons as not current.
       void queryClient.invalidateQueries({ queryKey: ['missions', missionId, 'scan-routes'] });
       return;
+    case 'probability.updated':
+      // The map holds thousands of cells: the event only says there is a new version, which is read again.
+      void queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) });
+      return;
     case 'participant.joined':
       // Refetched, not patched: a fetch in flight may have read the list before the searcher joined.
       void queryClient.invalidateQueries({ queryKey: missionKeys.participants(missionId) });
