@@ -30,8 +30,10 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
     missing.push('distance_table');
   }
   const terrain = inputs.terrainStatus;
-  if (missing.length > 0) return { status: 'missing_input', missing, terrain, map: null };
+  // An ended mission keeps the last map it had even if an input was cleared after it was made (decision 53).
+  if (missing.length > 0 && !inputs.ended) return { status: 'missing_input', missing, terrain, map: null };
   const [ready, failed] = await Promise.all([latestMap(db, missionId, 'ready'), latestMap(db, missionId, 'failed')]);
+  if (!ready && missing.length > 0) return { status: 'missing_input', missing, terrain, map: null };
   if (!ready) return { status: failed ? 'not_updated' : 'pending', missing, terrain, map: null };
   const cells = await db
     .select({

@@ -145,6 +145,19 @@ describe('the probability map on the timeline and at the end of the mission (#59
       expect((await read()).located?.insideMap).toBe(false);
     });
 
+    it('still serves the last map and the find when the category was cleared before the end', async () => {
+      await inject({
+        method: 'PUT',
+        url: `/api/missions/${missionId}/details`,
+        payload: { name: 'מסע', missingPerson: { name: 'נועם', profile: { lpbCategory: null, terrainType: null } } },
+      });
+      const [lng = 0, lat = 0] = lkp.position.coordinates;
+      await end([lng + 0.003, lat + 0.003]);
+      const after = await read();
+      expect(after.map?.version).toBe(1);
+      expect(after.located?.insideMap).toBe(true);
+    });
+
     it('has no find for a mission that was stopped', async () => {
       await inject({ method: 'POST', url: `/api/missions/${missionId}/stop`, payload: { reason: 'weather' } });
       expect((await read()).located).toBeUndefined();
