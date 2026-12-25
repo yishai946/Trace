@@ -4,6 +4,8 @@ import { loadEnv } from './env';
 import { createJobs } from './jobs';
 import { escalateGpsLoss } from './modules/gpsLoss';
 import { updatePolygonCoverage } from './modules/polygons/polygons.coverage';
+import { loadMissionTerrain } from './modules/terrain/terrain.onDemand';
+import { productionTerrainSources } from './modules/terrain/terrain.sources.production';
 import { alertLostContact } from './modules/lostContact';
 import { flushMonitoring, reportError } from './monitoring';
 
@@ -16,6 +18,7 @@ const { app, deps } = await buildApp({
   connectivityCheckMs: 30_000,
   gpsLossScheduler: env.GPS_LOST_ESCALATION_SECONDS ? jobs.scheduler : undefined,
   coverageScheduler: jobs.coverageScheduler,
+  terrainScheduler: jobs.terrainScheduler,
 });
 
 const shutdown = async () => {
@@ -32,6 +35,7 @@ try {
   await jobs.start(
     {
       refreshCoverage: (polygonId) => updatePolygonCoverage(deps, polygonId),
+      loadTerrain: (missionId) => loadMissionTerrain(database.db, productionTerrainSources(), missionId),
       escalate: env.GPS_LOST_ESCALATION_SECONDS ? (job) => escalateGpsLoss(deps, job) : undefined,
       alertLostContact: env.LOST_CONTACT_AFTER_SECONDS ? () => alertLostContact(deps) : undefined,
     },

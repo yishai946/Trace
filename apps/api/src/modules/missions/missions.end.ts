@@ -7,6 +7,7 @@ import { missionEnded, searchersInField, sosActive } from '../../errors';
 import { lockMission } from '../lockMission';
 import { findParticipant } from '../participants/participants.read';
 import type { ServiceDeps } from '../serviceDeps';
+import { releaseTerrainOfMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
 
@@ -80,5 +81,7 @@ export async function endMission(deps: ServiceDeps, spec: EndSpec): Promise<Miss
     if (participant) realtime.publish({ type: 'participant.updated', missionId, participant });
   }
   realtime.publish({ type: 'timeline.recorded', missionId, event: result.event });
+  // The terrain loaded for this mission goes unless another active mission needs it (#855).
+  await releaseTerrainOfMission(deps, missionId);
   return mission;
 }

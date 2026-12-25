@@ -1,0 +1,48 @@
+import { sql } from 'drizzle-orm';
+import type { Db } from '../../db';
+import type { OsmFeature } from './terrain.osm';
+import { TERRAIN_FEATURES, TERRAIN_TABLES, type TerrainFeature } from './terrain.tables';
+
+const BATCH_SIZE = 2000;
+
+/**
+ * Stores features loaded for a mission, marked `on_demand`. A feature that is already there (a long road crosses
+ * several blocks) is replaced, not repeated. Areas are built from their outline in PostGIS; an outline that does not
+ * close gives no area and is left out.
+ */
+export async function writeOsmFeatures(db: Db, features: readonly OsmFeature[]): Promise<number> {
+  let written = 0;
+  for (const feature of TERRAIN_FEATURES) {
+    const mine = features.filter((f) => f.feature === feature);
+    for (let from = 0; from < mine.length; from += BATCH_SIZE) {
+      written += await writeBatch(db, feature, mine.slice(from, from + BATCH_SIZE));
+    }
+  }
+  return written;
+}
+
+async function writeBatch(db: Db, feature: TerrainFeature, batch: readonly OsmFeature[]): Promise<number> {
+  const table = sql.raw(`terrain.${TERRAIN_TABLES[feature]}`);
+  const rows = JSON.stringify(
+    batch.map((f) => ({ osm_id: f.osmId, kind: f.kind ?? '', name: f.name, wkt: f.wkt, area: f.area })),
+  );
+  const isArea = feature === 'water' || feature === 'building';
+  const geometry = isArea
+    ? sql`ST_Multi(ST_BuildArea(ST_LineMerge(ST_GeomFromText(x.wkt, 4326))))`
+    : sql`ST_GeomFromText(x.wkt, 4326)`;
+  const columns = feature === 'coastline' ? sql`osm_id, name` : sql`osm_id, kind, name`;
+  const values = feature === 'coastline' ? sql`x.osm_id, x.name` : sql`x.osm_id, x.kind, x.name`;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`
+      delete from ${table} where on_demand and osm_id in (
+        select osm_id from jsonb_to_recordset(${rows}::jsonb) as x(osm_id bigint))`);
+    const inserted = await tx.execute(sql`
+      insert into ${table} (${columns}, geom, on_demand)
+      select ${values}, ST_Transform(g.geom, 2039), true
+      from jsonb_to_recordset(${rows}::jsonb) as x(osm_id bigint, kind text, name text, wkt text, area boolean)
+      cross join lateral (select ${geometry} as geom) g
+      where g.geom is not null and not ST_IsEmpty(g.geom)
+      returning osm_id`);
+    return inserted.length;
+  });
+}

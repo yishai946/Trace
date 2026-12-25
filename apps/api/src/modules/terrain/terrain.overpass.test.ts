@@ -1,0 +1,57 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fetchOsmFeatures, overpassQuery } from './terrain.overpass';
+import { osmChunksOf } from './terrain.chunks';
+
+const box = { west: 35, south: 31, east: 35.1, north: 31.1 };
+const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+describe('overpassQuery', () => {
+  it('asks for every layer inside the box in the south, west, north, east order Overpass expects', () => {
+    const query = overpassQuery(box);
+    expect(query).toContain('way["highway"](31,35,31.1,35.1);');
+    expect(query).toContain('way["building"](31,35,31.1,35.1);');
+    expect(query).toContain('relation["type"="multipolygon"]["building"](31,35,31.1,35.1);');
+    expect(query).toContain('out geom;');
+  });
+});
+
+describe('fetchOsmFeatures', () => {
+  const line = {
+    type: 'way',
+    id: 1,
+    tags: { highway: 'service' },
+    geometry: [
+      { lon: 35, lat: 31 },
+      { lon: 35.1, lat: 31.1 },
+    ],
+  };
+
+  it('tries the next server when one is down or answers with a remark that it ran out of time', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(answer({}, 504))
+      .mockResolvedValueOnce(answer({ elements: [], remark: 'runtime error: Query timed out' }))
+      .mockResolvedValueOnce(answer({ elements: [line] }));
+    const found = await fetchOsmFeatures(box, {
+      fetch: fetcher,
+      endpoints: ['https://a.test/i', 'https://b.test/i', 'https://c.test/i'],
+    });
+    expect(found).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('throws, naming every server, when all fail, so the job is tried again', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('connect ETIMEDOUT'));
+    await expect(
+      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i', 'https://b.test/i'] }),
+    ).rejects.toThrow(/a\.test: connect ETIMEDOUT; b\.test/);
+  });
+});
+
+describe('osmChunksOf', () => {
+  it('gives each 0.1 degree block the box touches, once', () => {
+    const chunks = osmChunksOf({ west: 35.05, south: 31.0, east: 35.25, north: 31.05 });
+    expect(chunks.map((c) => c.key)).toEqual(['350_310', '351_310', '352_310']);
+    expect(chunks[0]?.box).toMatchObject({ west: 35, east: 35.1 });
+  });
+});

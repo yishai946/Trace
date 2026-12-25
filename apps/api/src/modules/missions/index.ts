@@ -23,7 +23,7 @@ import { endMissionLocated } from './missions.endLocated';
 import { stopMission } from './missions.stop';
 import { updateMissionDetails } from './missions.details';
 import { pauseMission, resumeMission } from './missions.pause';
-import { createMission, setMissionPhoto, updateRallyPoint } from './missions.service';
+import { openMission, setMissionPhoto, updateRallyPoint } from './missions.service';
 
 export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -56,7 +56,7 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
     },
     // Nothing is published: nobody can have joined a mission that did not exist, so no one is listening for its events.
     async (request, reply) =>
-      reply.status(201).send(await createMission(db, { ...request.body, commanderId: actorOf(request).userId })),
+      reply.status(201).send(await openMission(deps, { ...request.body, commanderId: actorOf(request).userId })),
   );
 
   app.get(

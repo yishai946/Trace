@@ -10,6 +10,9 @@ export interface BuiltTile {
   tile: RasterTile;
 }
 
+/** Says whether a tile of a layer, by its key, is already stored and need not be read again. */
+export type SkipTile = (layer: BuiltTile['layer'], tileKey: string) => boolean;
+
 /** Pixels per side of a tile: a tile is a few tens of KB, small enough to read one point fast. */
 export const DEFAULT_BLOCK_SIZE = 128;
 const ELEVATION_NODATA = -32768;
@@ -41,9 +44,11 @@ export async function* elevationTiles(
   dem: GridSource,
   bbox: Bbox,
   blockSize = DEFAULT_BLOCK_SIZE,
+  skip?: SkipTile,
 ): AsyncGenerator<BuiltTile> {
   const pixel = dem.pixel;
   for (const { column, row } of blocksOf(bbox, pixel, blockSize)) {
+    if (skip?.('elevation', `${column}_${row}`)) continue;
     const x = column * blockSize;
     const y = row * blockSize;
     const padded = await dem.readWindow(x - 1, y - 1, blockSize + 2, blockSize + 2);
@@ -85,6 +90,8 @@ export async function* elevationTiles(
 export interface LandCoverOptions {
   /** Pixels per side of a tile of the coarser grid. */
   blockSize?: number;
+  /** Tiles to leave out because they are already stored. */
+  skip?: SkipTile;
   /** How many source pixels become one: the 10 m WorldCover grid is kept at 30 m with 3, which keeps the tables small. */
   step?: number;
 }
@@ -119,10 +126,11 @@ export async function* landCoverTiles(
   bbox: Bbox,
   options: LandCoverOptions = {},
 ): AsyncGenerator<BuiltTile> {
-  const { blockSize = DEFAULT_BLOCK_SIZE, step = 3 } = options;
+  const { blockSize = DEFAULT_BLOCK_SIZE, step = 3, skip } = options;
   const pixel = landCover.pixel * step;
   const side = blockSize * step;
   for (const { column, row } of blocksOf(bbox, pixel, blockSize)) {
+    if (skip?.('land_cover', `${column}_${row}`)) continue;
     const source = await landCover.readWindow(column * side, row * side, side, side);
     const values = new Uint8Array(blockSize * blockSize);
     for (let r = 0; r < blockSize; r += 1)

@@ -2,6 +2,7 @@ import { PgBoss } from 'pg-boss';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GpsLossJob, GpsLossOutcome, GpsLossScheduler } from '../modules/gpsLoss';
 import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
+import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
 
 /** The queue of delayed GPS-loss checks (UC-S04, decision 42). */
 const GPS_LOSS_QUEUE = 'gps-loss-escalation';
@@ -21,6 +22,15 @@ const COVERAGE_DELAY_SECONDS = 2;
 /** Polygons recalculated at once, so one large first count does not hold back the others. */
 const COVERAGE_CONCURRENCY = 3;
 
+/** Loading the terrain of a mission's area from the public services (#855). */
+const TERRAIN_QUEUE = 'terrain-load';
+
+/** The public services can be slow or down: try again many times, further apart each time. */
+const TERRAIN_RETRY = { retryLimit: 8, retryDelay: 30, retryBackoff: true } as const;
+
+/** Missions loaded at once; each load already makes many requests of its own. */
+const TERRAIN_CONCURRENCY = 2;
+
 /** A check that ran before its time passed is tried again, a few times, a few seconds apart. */
 const RETRY = { retryLimit: 5, retryDelay: 5 } as const;
 
@@ -28,11 +38,13 @@ export interface JobHandlers {
   escalate?: (job: GpsLossJob) => Promise<GpsLossOutcome>;
   alertLostContact?: () => Promise<unknown>;
   refreshCoverage?: (polygonId: string) => Promise<void>;
+  loadTerrain?: (missionId: string) => Promise<void>;
 }
 
 export interface Jobs {
   scheduler: GpsLossScheduler;
   coverageScheduler: CoverageScheduler;
+  terrainScheduler: TerrainScheduler;
   /**
    * Starts pg-boss on the database and begins running the jobs it is given: GPS-loss checks with `escalate`, and the
    * recurring scan with `alertLostContact`. A job that is not given is not queued.
@@ -68,7 +80,13 @@ export function createJobs(connectionString: string): Jobs {
         );
       },
     },
-    async start({ escalate, alertLostContact, refreshCoverage }, log) {
+    terrainScheduler: {
+      async schedule(missionId) {
+        // One queued and one running job per mission: a change that arrives while one is queued is loaded by it.
+        await boss.send(TERRAIN_QUEUE, { missionId }, { singletonKey: missionId, ...TERRAIN_RETRY });
+      },
+    },
+    async start({ escalate, alertLostContact, refreshCoverage, loadTerrain }, log) {
       boss.on('error', (err) => log.error({ err }, 'job queue error'));
       await boss.start();
       started = true;
@@ -88,6 +106,16 @@ export function createJobs(connectionString: string): Jobs {
           { localConcurrency: COVERAGE_CONCURRENCY },
           async (jobs) => {
             for (const { data } of jobs) await refreshCoverage(data.polygonId);
+          },
+        );
+      }
+      if (loadTerrain) {
+        await boss.createQueue(TERRAIN_QUEUE, { policy: 'stately' });
+        await boss.work<{ missionId: string }>(
+          TERRAIN_QUEUE,
+          { localConcurrency: TERRAIN_CONCURRENCY },
+          async (jobs) => {
+            for (const { data } of jobs) await loadTerrain(data.missionId);
           },
         );
       }

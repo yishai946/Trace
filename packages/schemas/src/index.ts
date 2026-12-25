@@ -17,5 +17,6 @@ export * from './searchers';
 export * from './seen';
 export * from './sos';
 export * from './timeline';
+export * from './terrain';
 export * from './tracking';
 export * from './research/israeliCases';
