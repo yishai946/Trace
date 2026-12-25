@@ -1,5 +1,7 @@
 import type { Mission, Report, Sos } from '@trace/schemas';
 import type { ReactNode, Ref } from 'react';
+import { Button } from '../../components/Button';
+import { CloseIcon } from '../../components/icons';
 import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
 import { NotificationToast } from '../NotificationToast';
@@ -29,6 +31,7 @@ interface OverlaysProps {
   onCloseJoin: () => void;
   /** The open place search; null when it is closed. */
   search: ReactNode;
+  onCloseSearch: () => void;
   onOpenReport: (id: string) => void;
   onOpenSos: () => void;
   /** The safety and Coverage warnings that hold now (UC-S04), most urgent first. */
@@ -76,6 +79,7 @@ export function Overlays({
   joinOpen,
   onCloseJoin,
   search,
+  onCloseSearch,
   onOpenReport,
   onOpenSos,
   warnings,
@@ -106,7 +110,14 @@ export function Overlays({
         </p>
       )}
       {joinOpen && <JoinCodePanel mission={mission} onClose={onCloseJoin} />}
-      {search && <div className={styles.search}>{search}</div>}
+      {search && (
+        <div className={styles.search}>
+          {search}
+          <Button variant="icon" aria-label="סגור חיפוש" onPress={onCloseSearch}>
+            <CloseIcon />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,9 +5,6 @@
 }
 
 .stage {
-  /* The top bar takes two rows: everything placed under it follows. */
-  --header-h: calc(var(--touch-target) * 2 + var(--space-5));
-
   position: relative;
   flex: 1;
   min-height: 0;
@@ -34,20 +31,15 @@
   bottom: var(--touch-target);
 }
 
-/*
- * The compact top bar: the brand mark, mission selector and connection, then a row of icon actions. One row has no room
- * for them all on a phone.
- */
+/* The compact top bar: brand mark, mission selector, connection, then the icon actions. */
 .bar {
   position: absolute;
   top: var(--space-6);
   inset-inline: var(--space-6);
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
-  align-content: center;
   align-items: center;
-  column-gap: var(--space-5);
+  gap: var(--space-5);
   height: var(--header-h);
   padding-inline: var(--space-4);
   border: 1px solid var(--border);
@@ -65,6 +57,13 @@
   padding-inline: var(--space-2);
 }
 
+/* The narrowest phones give the mark's room to the mission name. */
+@media (width < 360px) {
+  .brand {
+    display: none;
+  }
+}
+
 .bar > .mission {
   display: flex;
   flex: 1 1 0;
@@ -73,8 +72,7 @@
 
 .actions {
   display: flex;
-  flex-basis: 100%;
-  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 /* What opens under the bar: a notice, the join code, the place search. */
@@ -103,6 +101,25 @@
 .search,
 .notice {
   align-self: stretch;
+}
+
+/* The field takes the row, with the button that closes it beside it. */
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.search > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The close button floats over the map beside the field. */
+.search > button {
+  border-color: var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
 }
 
 .notice {
