@@ -13,7 +13,17 @@ export const TERRAIN_PARAMETERS = {
   drawnToWaterShare: 0.25,
   /** Weight of a cell inside water for a category drawn to water. */
   waterMarginWeight: 0.1,
+  /** Up to this mean slope (degrees) the ground does not slow anyone. */
+  gentleSlopeDeg: 20,
+  /** From this mean slope the ground is a barrier: nobody is on it. The weight falls straight from 1 at the gentle slope. */
+  barrierSlopeDeg: 45,
+  /** A cell with a point this steep holds a cliff face: its weight is cut by the factor below. */
+  cliffDeg: 60,
+  cliffFactor: 0.5,
 } as const;
+
+/** Categories for whom steepness is no obstacle, so the slope never weighs on them. */
+export const SLOPE_IGNORED_BY: readonly string[] = ['climber'];
 
 export const PARAMETER_REASONS = {
   nearMeters: 'Probability cells are tens of metres wide; a feature within 30 m of the middle marks the cell.',

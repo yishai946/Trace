@@ -1,28 +1,33 @@
 import { TERRAIN_PARAMETERS } from './parameters';
-import type { CellFeatures, CellGround, PlaceClass } from './types';
+import type { CellFeatures, CellGround, FeatureDistances, LandCoverClass, LandGround } from './types';
 
-const LINEAR_FEATURES: readonly { layer: 'building' | 'road' | 'trail' | 'waterway'; ground: PlaceClass }[] = [
+const LINEAR_FEATURES: readonly { layer: 'building' | 'road' | 'trail' | 'waterway'; ground: LandGround }[] = [
   { layer: 'building', ground: 'structure' },
   { layer: 'road', ground: 'road' },
   { layer: 'trail', ground: 'linear' },
   { layer: 'waterway', ground: 'drainage' },
 ];
 
-/**
- * The place class of a cell from the mapped features around its middle. A cell in the sea or inside a water body is
- * `blocked`; one within `nearMeters` of a shore is `water`; otherwise the nearest of building, road, trail and stream
- * within that distance; otherwise `ground`. A cell with no terrain data at all is `unknown`.
- */
-export function groundOfCell({ distances, inSea }: CellFeatures): CellGround {
-  if (inSea === true) return 'blocked';
-  if (!distances || Object.values(distances).every((meters) => meters === null)) return 'unknown';
-  if (distances.water === 0) return 'blocked';
-  const candidates: { ground: CellGround; meters: number | null }[] = [
+const GROUND_OF_COVER: Partial<Record<LandCoverClass, LandGround>> = {
+  tree: 'woods',
+  shrub: 'shrub',
+  grass: 'field',
+  crop: 'field',
+  built: 'structure',
+  bare: 'rock',
+};
+
+const groundOfLandCover = (landCover: LandCoverClass | null): LandGround | null =>
+  landCover === null ? null : (GROUND_OF_COVER[landCover] ?? 'ground');
+
+/** The nearest mapped feature within `nearMeters` of the middle of the cell, as a ground; null when none is near. */
+function nearFeatureGround(distances: FeatureDistances): LandGround | null {
+  const candidates: { ground: LandGround; meters: number | null }[] = [
     ...LINEAR_FEATURES.map(({ layer, ground }) => ({ ground, meters: distances[layer] })),
     { ground: 'water', meters: distances.water },
     { ground: 'water', meters: distances.coastline },
   ];
-  let nearest: CellGround = 'ground';
+  let nearest: LandGround | null = null;
   let nearestMeters: number = TERRAIN_PARAMETERS.nearMeters;
   for (const { ground, meters } of candidates) {
     if (meters !== null && meters <= nearestMeters) {
@@ -31,4 +36,18 @@ export function groundOfCell({ distances, inSea }: CellFeatures): CellGround {
     }
   }
   return nearest;
+}
+
+/**
+ * The ground of a cell. A cell in the sea or inside a water body (OpenStreetMap, or water in the land cover) is
+ * `blocked`. Otherwise the nearest of shore, building, road, trail and stream within `nearMeters` of its middle names
+ * it; otherwise its land cover does (trees are woods, shrubs, grass and crops are field, bare land is rock); otherwise
+ * it is plain `ground`. A cell with no terrain data at all is `unknown`.
+ */
+export function groundOfCell({ distances, inSea, landCover }: CellFeatures): CellGround {
+  if (inSea === true || landCover === 'water' || distances?.water === 0) return 'blocked';
+  const mapped = distances !== null && Object.values(distances).some((meters) => meters !== null);
+  const fromCover = groundOfLandCover(landCover);
+  if (!distances || !mapped) return fromCover ?? 'unknown';
+  return nearFeatureGround(distances) ?? fromCover ?? 'ground';
 }
