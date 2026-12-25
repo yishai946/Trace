@@ -300,6 +300,9 @@
   text-align: start;
   cursor: pointer;
   outline: none;
+
+  /* A name with no spaces breaks inside the card instead of running out of it. */
+  overflow-wrap: anywhere;
 }
 
 .card[data-hovered] {
