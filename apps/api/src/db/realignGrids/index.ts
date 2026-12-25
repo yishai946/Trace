@@ -46,11 +46,10 @@ function moveCells(cells: readonly StoredCell[], from: LngLat, to: LngLat): Stor
 async function realignPolygon(db: Db, polygonId: string, from: LngLat, to: LngLat): Promise<void> {
   await db.transaction(async (tx) => {
     const cells = await tx.select().from(polygonCells).where(eq(polygonCells.polygonId, polygonId));
-    for (const cell of cells) {
-      await tx.execute(sql`
-        insert into polygon_cells_realigned (polygon_id, old_lng, old_lat, q, r, participation_id, first_at, last_at)
-        values (${polygonId}, ${from[0]}, ${from[1]}, ${cell.q}, ${cell.r}, ${cell.participationId}, ${cell.firstAt.toISOString()}::timestamptz, ${cell.lastAt.toISOString()}::timestamptz)`);
-    }
+    await tx.execute(sql`
+      insert into polygon_cells_realigned (polygon_id, old_lng, old_lat, q, r, participation_id, first_at, last_at)
+      select polygon_id, ${from[0]}, ${from[1]}, q, r, participation_id, first_at, last_at
+      from polygon_cells where polygon_id = ${polygonId}`);
     await tx.delete(polygonCells).where(eq(polygonCells.polygonId, polygonId));
     const moved = moveCells(cells, from, to);
     for (let i = 0; i < moved.length; i += 1000) {
@@ -74,7 +73,7 @@ async function realignPolygon(db: Db, polygonId: string, from: LngLat, to: LngLa
  */
 export async function realignGrids(db: Db): Promise<number> {
   const rows = await db
-    .select({ id: polygons.id, origin: asGeoJson(polygons.gridOrigin), deletedAt: polygons.deletedAt })
+    .select({ id: polygons.id, origin: asGeoJson(polygons.gridOrigin) })
     .from(polygons)
     .where(sql`${polygons.gridOrigin} is not null`)
     .orderBy(asc(polygons.createdAt), asc(polygons.id));
@@ -87,7 +86,7 @@ export async function realignGrids(db: Db): Promise<number> {
       .filter(({ distance }) => distance <= SHARED_GRID_RADIUS_METERS)
       .sort((a, b) => a.distance - b.distance)[0];
     if (!nearest) shared.push(origin);
-    else if (nearest.distance > 0 && !row.deletedAt) moves.push({ id: row.id, from: origin, to: nearest.candidate });
+    else if (nearest.distance > 0) moves.push({ id: row.id, from: origin, to: nearest.candidate });
   }
   if (moves.length === 0) return 0;
   await ensureBackupTable(db);
