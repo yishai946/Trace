@@ -11,11 +11,25 @@ const MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   INVALID_STATUS_CHANGE: 'אפשר להחזיר לפעיל רק פוליגון שהושלם.',
 };
 
-/** Names the Offline searchers a blocked boundary change would leave outside (decision 86). */
-function offlineBlockMessage(details: unknown): string {
+/** The Offline searchers a SEARCHER_OFFLINE refusal names (decision 86). */
+function offlineNames(details: unknown): string {
   const parsed = SearcherOfflineDetails.safeParse(details);
   const names = parsed.success ? parsed.data.searchers.map((s) => `${s.name} (${s.callsign})`).join(', ') : '';
-  return `אי אפשר לשנות את הגבול: ${names || 'מחפש'} לא מקוון ויישאר מחוץ לו. נסו שוב כשהחיבור יחזור.`;
+  return names || 'מחפש';
+}
+
+/** Names the Offline searchers a blocked boundary change would leave outside. */
+const offlineBlockMessage = (details: unknown) =>
+  `אי אפשר לשנות את הגבול: ${offlineNames(details)} לא מקוון ויישאר מחוץ לו. נסו שוב כשהחיבור יחזור.`;
+
+/** A Hebrew message for a failed Completed or back to Active (UC-C07). */
+export function statusErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError && error.code === 'SEARCHER_OFFLINE') {
+    const names = offlineNames(error.details);
+    const offline = names.includes(', ') ? 'לא מקוונים' : 'לא מקוון';
+    return `אי אפשר להשלים את הפוליגון: ${names} ${offline} באמצע חיפוש. נסו שוב כשהחיבור יחזור.`;
+  }
+  return errorMessage(error);
 }
 
 /** A Hebrew message for a failed polygon change. */

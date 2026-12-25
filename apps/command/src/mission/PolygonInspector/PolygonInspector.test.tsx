@@ -42,6 +42,14 @@ describe('PolygonInspector', () => {
     expect(button).toHaveAccessibleDescription(/מחיקה חסומה כל עוד יש מחפש פעיל/);
   });
 
+  it('scrolls an error into view, since the panel can be taller than the window', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error="שגיאה" {...handlers()} />);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
   it('moves focus into the panel when it opens', () => {
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     expect(document.activeElement).toBe(screen.getByRole('region', { name: polygonB.name }));

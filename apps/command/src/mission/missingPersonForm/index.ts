@@ -21,6 +21,11 @@ export function ageError(age: string): string | undefined {
   return text && !(/^\d+$/.test(text) && Number(text) <= MAX_AGE) ? AGE_MESSAGE : undefined;
 }
 
+export const DISAPPEARED_AT_HALF_MESSAGE = 'חסרים תאריך או שעה. מלאו את שניהם, או מחקו את שניהם.';
+
+/** Whether only the date or only the time of a `keepHalf` DateTimeField is filled. */
+export const isHalfFilled = (value: string) => value.startsWith('T') || value.endsWith('T');
+
 /** The API's missing person for a valid form. Blank text becomes null. */
 export function toMissingPerson(form: MissingPersonFields): UpdateMissionDetailsBody['missingPerson'] {
   const text = (value: string) => value.trim() || null;

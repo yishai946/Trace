@@ -28,6 +28,9 @@ describe('validate', () => {
     });
     expect(validate({ ...form, disappearedAt: '2026-12-23T16:00' }, now)).toEqual({});
     expect(validate(form, now)).toEqual({});
+    for (const half of ['2026-12-23T', 'T16:00']) {
+      expect(validate({ ...form, disappearedAt: half }, now)).toEqual({ disappearedAt: MESSAGES.disappearedAtHalf });
+    }
   });
 });
 

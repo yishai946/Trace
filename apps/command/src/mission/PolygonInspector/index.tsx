@@ -10,6 +10,9 @@ import styles from './PolygonInspector.module.css';
 import { NameField } from './NameField';
 import { PolygonActions } from './PolygonActions';
 
+/** The panel scrolls, so an error under the actions can fall below its edge. */
+const showError = (element: HTMLParagraphElement | null) => element?.scrollIntoView?.({ block: 'nearest' });
+
 interface PolygonInspectorProps {
   polygon: MissionPolygon;
   /** Searchers assigned to this polygon. */
@@ -108,7 +111,7 @@ export function PolygonInspector({
             onSetStatus={onSetStatus}
           />
           {error && (
-            <p role="alert" className={styles.error}>
+            <p key={error} ref={showError} role="alert" className={styles.error}>
               {error}
             </p>
           )}
