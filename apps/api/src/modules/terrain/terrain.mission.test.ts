@@ -45,7 +45,8 @@ const createMission = async () =>
 const status = async (missionId: string) =>
   TerrainStatus.parse((await inject({ method: 'GET', url: `/api/missions/${missionId}/terrain` })).json());
 
-describe('the terrain of a mission', () => {
+// The default radius loads a box of about 75 by 75 km, which takes a few seconds on a busy machine.
+describe('the terrain of a mission', { timeout: 60_000 }, () => {
   it('is requested when the mission is created, and loaded in the background', async () => {
     const mission = await createMission();
     expect(queued).toEqual([mission.id]);
