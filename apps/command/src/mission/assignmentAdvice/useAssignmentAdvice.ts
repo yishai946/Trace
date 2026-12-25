@@ -1,6 +1,6 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { useMemo } from 'react';
-import { usePolygonTerrain } from '../missionQueries';
+import { usePolygonTerrain, useProbability } from '../missionQueries';
 import { usePolygonPriorities } from '../polygonPriority';
 import { assignmentAdvice, type AssignmentAdvice } from '.';
 
@@ -14,7 +14,8 @@ export function useAssignmentAdvice(
   participants: readonly Participant[] | undefined,
   enabled = true,
 ): AssignmentAdvice {
-  const terrain = usePolygonTerrain(missionId, polygons, enabled).data;
+  const mapVersion = useProbability(missionId).data?.map?.version;
+  const terrain = usePolygonTerrain(missionId, polygons, enabled, mapVersion).data;
   const priorities = usePolygonPriorities(missionId, polygons);
   return useMemo(
     () => assignmentAdvice({ polygons: polygons ?? [], participants: participants ?? [], terrain, priorities }),

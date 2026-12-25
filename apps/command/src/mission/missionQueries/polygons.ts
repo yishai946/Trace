@@ -27,14 +27,16 @@ export function usePolygonTerrain(
   missionId: string | undefined,
   polygons: readonly Pick<MissionPolygon, 'id' | 'updatedAt'>[] | undefined,
   enabled = true,
+  /** The terrain loads in the background and then the probability map is made again: a new version reads this again. */
+  mapVersion?: number,
 ) {
   const signature = (polygons ?? []).map((p) => `${p.id}:${p.updatedAt}`).join(',');
   return useQuery({
-    queryKey: missionKeys.polygonTerrain(missionId ?? '', signature),
+    queryKey: missionKeys.polygonTerrain(missionId ?? '', `${signature}@${mapVersion ?? ''}`),
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/polygon-terrain`, { schema: PolygonTerrainList, signal }),
     enabled: !!missionId && !!polygons && polygons.length > 0 && enabled,
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
   });
 }
 

@@ -1,4 +1,4 @@
-import { boundsOf, isInsidePolygon, type LngLat, type Polygon } from '@trace/geo';
+import { boundsOf, isInsidePolygon, labelPoint, type LngLat, type Polygon } from '@trace/geo';
 import type { PolygonTerrain } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db';
@@ -10,7 +10,7 @@ import { selectPolygons, toPolygon } from './polygons.read';
 const MAX_SAMPLES = 400;
 const SAMPLES_PER_SIDE = Math.floor(Math.sqrt(MAX_SAMPLES));
 
-/** A regular grid over the bounding box of the polygon, the points inside it kept; the middle of the box for a sliver no point fell in. */
+/** A regular grid over the bounding box of the polygon, the points inside it kept; a point inside it (its label point) when no grid point fell in. */
 export function samplePointsOf(polygon: Polygon): LngLat[] {
   const [west, south, east, north] = boundsOf(polygon);
   const points: LngLat[] = [];
@@ -23,7 +23,7 @@ export function samplePointsOf(polygon: Polygon): LngLat[] {
       if (isInsidePolygon(point, polygon)) points.push(point);
     }
   }
-  return points.length > 0 ? points : [[(west + east) / 2, (south + north) / 2]];
+  return points.length > 0 ? points : [labelPoint(polygon)];
 }
 
 /** The terrain of one polygon from the terrain at its sample points; each part is null where no sample had data. */

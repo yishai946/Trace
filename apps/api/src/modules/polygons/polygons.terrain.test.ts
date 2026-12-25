@@ -1,3 +1,4 @@
+import { isInsidePolygon } from '@trace/geo';
 import { Mission, MissionPolygon, PolygonTerrainList } from '@trace/schemas';
 import { sql } from 'drizzle-orm';
 import type { Polygon } from 'geojson';
@@ -100,7 +101,7 @@ describe('the terrain of the polygons (UC-C26)', { timeout: 60_000 }, () => {
 });
 
 describe('samplePointsOf and summarizeTerrain', () => {
-  it('samples inside the polygon, and falls back to the middle of the box for a thin shape', () => {
+  it('samples inside the polygon, and falls back to a point inside a thin shape', () => {
     const points = samplePointsOf(WEST);
     expect(points.length).toBeGreaterThan(100);
     expect(points.length).toBeLessThanOrEqual(400);
@@ -119,7 +120,9 @@ describe('samplePointsOf and summarizeTerrain', () => {
         ],
       ],
     };
-    expect(samplePointsOf(thin)).toEqual([[35.05, 32.05]]);
+    const [only, ...rest] = samplePointsOf(thin);
+    expect(rest).toEqual([]);
+    expect(only && isInsidePolygon(only, thin)).toBe(true);
   });
 
   it('takes the mean and the steepest slope and the most common cover, ignoring missing data', () => {
