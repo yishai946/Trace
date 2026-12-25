@@ -22,6 +22,7 @@ const result = (id: string, rings: ModelResult, map: ModelResult): CaseResult =>
   radius95Meters: 5000,
   cellSizeMeters: 100,
   layers: { slope: true, landCover: true },
+  foundCellWeight: 1,
   rings,
   map,
 });

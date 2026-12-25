@@ -1,4 +1,4 @@
-import { distanceMeters, probabilityCellArea, type LngLat } from '@trace/geo';
+import { cellKey, distanceMeters, hexOfPointAtSize, probabilityCellArea, type LngLat } from '@trace/geo';
 import type { IsraeliCase } from '@trace/schemas';
 import type { Db } from '../../db';
 import { computeProbability } from '../../modules/probability/probability.compute';
@@ -24,6 +24,8 @@ export interface CaseResult {
   cellSizeMeters: number;
   /** Whether the slope and land cover layers were loaded where the map is; without them the terrain weighs 1. */
   layers: { slope: boolean; landCover: boolean };
+  /** The terrain weight of the cell the found point lies in (1 is neutral, above 1 raises it). */
+  foundCellWeight: number | null;
   rings: ModelResult;
   map: ModelResult;
 }
@@ -45,6 +47,11 @@ function resultOf(computed: Computed, found: LngLat, origin: LngLat): ModelResul
     exact: locate(cells, geometry, found),
     tolerant: locate(cells, geometry, found, TOLERANCE_METERS),
   };
+}
+
+function weightAt(computed: Computed, found: LngLat, origin: LngLat): number | null {
+  const wanted = cellKey(hexOfPointAtSize(origin, found, computed.cellSizeMeters));
+  return computed.cells.find((entry) => cellKey(entry.cell) === wanted)?.weight ?? null;
 }
 
 /** Runs the engine twice on a case: the rings alone (no terrain) and the whole map with the terrain weights. */
@@ -70,6 +77,7 @@ export async function evaluateCase(db: Db, item: IsraeliCase): Promise<CaseOutco
     radius95Meters: rings.radius95Meters,
     cellSizeMeters: rings.cellSizeMeters,
     layers: map.terrain?.layers ?? { slope: false, landCover: false },
+    foundCellWeight: weightAt(map, found, origin),
     rings: resultOf(rings, found, origin),
     map: resultOf(map, found, origin),
   };

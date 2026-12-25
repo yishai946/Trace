@@ -34,7 +34,7 @@ try {
     results
       .map(
         (r) =>
-          `${r.id}: layers slope=${r.layers.slope} landCover=${r.layers.landCover}, cell ${Math.round(r.cellSizeMeters)} m`,
+          `${r.id}: layers slope=${r.layers.slope} landCover=${r.layers.landCover}, cell ${Math.round(r.cellSizeMeters)} m, terrain weight of the found cell ${r.foundCellWeight?.toFixed(2) ?? '-'}`,
       )
       .join('\n'),
   );
