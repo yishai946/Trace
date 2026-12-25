@@ -269,6 +269,24 @@ describe('flushOutbox while items keep arriving', () => {
     expect(vi.mocked(track.send).mock.calls.length).toBeLessThanOrEqual(3);
     await vi.waitFor(async () => expect(await pendingCount()).toBe(0));
   });
+
+  it('tries a mission that failed again in the pass a later caller waits for, in order', async () => {
+    await enqueue({ kind: 'track-point', missionId: A, payloads: [1] });
+    let later: Promise<void> | undefined;
+    const track: OutboxSender = sender(async () => {
+      if (!later) {
+        await enqueue({ kind: 'track-point', missionId: A, payloads: [2] });
+        later = flushOutbox({ 'track-point': track });
+        throw new Error('timeout');
+      }
+      return 'sent';
+    });
+
+    await flushOutbox({ 'track-point': track });
+    await later;
+
+    expect(vi.mocked(track.send).mock.calls.map(payloadsOf)).toEqual([[1], [1, 2]]);
+  });
 });
 
 describe('flushOutbox with writes in between', () => {

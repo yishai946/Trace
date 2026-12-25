@@ -124,9 +124,10 @@ async function dropMission(db: SQLiteDatabase, { kind, mission_id }: Row): Promi
 }
 
 /**
- * Sends batches until everything that waited when it started is sent. Items added meanwhile are for the next pass:
- * the GPS adds a point every few seconds, so on a weak connection a pass that took them too would never end. A failed send leaves that kind and mission as it was and is not tried again
- * in this flush, so one stalled mission does not hold up the others; order within a mission is kept.
+ * Sends batches until everything that waited when it started is sent. Items added meanwhile are for the next pass: the
+ * GPS adds a point every few seconds, so on a weak connection a pass that took them too would never end. A failed send
+ * leaves that kind and mission as it was and is not tried again in this pass, so one stalled mission does not hold up
+ * the others; order within a mission is kept.
  */
 async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Promise<void> {
   const db = await database();
@@ -138,7 +139,8 @@ async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Pr
     const kinds = Object.keys(senders);
     const skipFailed = failed.map(() => ' AND NOT (kind = ? AND mission_id = ?)').join('');
     const head = await db.getFirstAsync<Row>(
-      `SELECT * FROM outbox WHERE seq <= ? AND kind IN (${kinds.map(() => '?').join(', ')})${skipFailed} ORDER BY seq LIMIT 1`,
+      `SELECT * FROM outbox WHERE seq <= ? AND kind IN (${kinds.map(() => '?').join(', ')})${skipFailed}
+       ORDER BY seq LIMIT 1`,
       last,
       ...kinds,
       ...failed.flatMap((stream) => [stream.kind, stream.missionId]),
