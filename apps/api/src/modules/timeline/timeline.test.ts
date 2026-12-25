@@ -357,6 +357,13 @@ describe('timeline', () => {
           subject: subject('sighting', null),
           details: { source: 'witness' },
         },
+        'probability.version_created': {
+          missionId,
+          actor: 'system',
+          type: 'probability.version_created',
+          subject: subject('mission'),
+          details: { version: 2, reasons: ['lkp_changed'] },
+        },
         'sighting.heatmap_changed': {
           missionId,
           actor: byCommander,

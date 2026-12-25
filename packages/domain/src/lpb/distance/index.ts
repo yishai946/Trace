@@ -7,7 +7,15 @@ export const MAP_REACH_BEYOND_P95 = 1.2;
 /** The mass beyond the 95% radius. The tail takes what fits up to the map edge; the rest is ROW (rest of world). */
 const BEYOND_P95 = 0.05;
 /** Lowest exponent of the power law below the 25% radius. */
-const MIN_POWER = 0.5;
+export const DISTANCE_MIN_POWER = 0.5;
+
+/** The values of the distance layer that are ours, not the book's; a sensitivity run moves them (#601). */
+export interface DistanceTuning {
+  /** How far past the 95% radius the map reaches, as a share of that radius. Default `MAP_REACH_BEYOND_P95 - 1`. */
+  reachMargin?: number;
+  /** Lowest exponent of the power law below the 25% radius. Default `DISTANCE_MIN_POWER`. */
+  minPower?: number;
+}
 
 export class LpbNoDataError extends Error {
   constructor(message: string) {
@@ -71,19 +79,19 @@ function percentilesOf(table: LpbDistanceTable, label: string): [number, number,
  * curve with the same slope; beyond 95% an exponential tail continues the density and would hold the book's last 5%,
  * cut at the map edge (95% radius plus 20%). What the tail leaves is ROW.
  */
-export function distanceModel(category: string, where: LpbTerrainSelector): DistanceModel {
+export function distanceModel(category: string, where: LpbTerrainSelector, tuning: DistanceTuning = {}): DistanceModel {
   const table = select(category, where);
   const [r25, r50, r75, r95] = percentilesOf(table, `${category} ${JSON.stringify(where)}`);
   // Hold the end slopes off zero: a flat end would pile the mass at the center (power) or stretch the tail (decay).
   const curve = monotoneCurve([Math.log(r25), Math.log(r50), Math.log(r75), Math.log(r95)], [0.25, 0.5, 0.75, 0.95], {
-    minFirstSlope: MIN_POWER * 0.25,
+    minFirstSlope: (tuning.minPower ?? DISTANCE_MIN_POWER) * 0.25,
     minLastSlope: 0.05,
   });
   const { firstSlope, lastSlope } = curve;
   const power = firstSlope / 0.25;
   const densityAtP95 = lastSlope / r95;
   const decay = densityAtP95 / BEYOND_P95;
-  const maxMeters = r95 * MAP_REACH_BEYOND_P95;
+  const maxMeters = r95 * (1 + (tuning.reachMargin ?? MAP_REACH_BEYOND_P95 - 1));
 
   function cdfInside(meters: number): number {
     if (meters <= 0) return 0;

@@ -14,7 +14,7 @@ export interface CellSampling {
 }
 
 /** The middle of the cell, then (when a radius is given) six points at 0.7 of the radius, one every 60 degrees. */
-function samplesOf(point: TerrainPoint, radiusMeters: number | undefined): TerrainPoint[] {
+export function samplesOf(point: TerrainPoint, radiusMeters: number | undefined): TerrainPoint[] {
   if (radiusMeters === undefined) return [point];
   const metersPerDegreeLon = METERS_PER_DEGREE_LAT * Math.cos((point.lat * Math.PI) / 180);
   const ring = Array.from({ length: SAMPLE_COUNT }, (_, index) => {
@@ -27,14 +27,14 @@ function samplesOf(point: TerrainPoint, radiusMeters: number | undefined): Terra
   return [point, ...ring];
 }
 
-function slopeOf(samples: readonly Terrain[]): CellSlope | null {
+export function slopeOf(samples: readonly Terrain[]): CellSlope | null {
   const slopes = samples.flatMap((sample) => sample.slopeDeg ?? []);
   if (slopes.length === 0) return null;
   return { meanDeg: slopes.reduce((sum, deg) => sum + deg, 0) / slopes.length, maxDeg: Math.max(...slopes) };
 }
 
 /** The land cover most of the samples have; the middle one decides a tie, since it comes first. */
-function coverOf(samples: readonly Terrain[]): LandCoverClass | null {
+export function coverOf(samples: readonly Terrain[]): LandCoverClass | null {
   const counts = new Map<LandCoverClass, number>();
   for (const { landCover } of samples) if (landCover) counts.set(landCover, (counts.get(landCover) ?? 0) + 1);
   let best: LandCoverClass | null = null;

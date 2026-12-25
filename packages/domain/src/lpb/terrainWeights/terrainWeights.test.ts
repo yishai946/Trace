@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CellFeatures, CellGround, FeatureDistances, LandCoverClass } from './types';
-import { featureWeight, groundOfCell, softenedMultiplier, terrainWeights } from './index';
+import { TERRAIN_PARAMETERS, featureWeight, groundOfCell, softenedMultiplier, terrainWeights } from './index';
 
 const FAR: FeatureDistances = { road: 900, trail: 900, waterway: 900, water: 900, coastline: 9000, building: 900 };
 const cell = (distances: Partial<FeatureDistances> = {}, inSea: boolean | null = false): CellFeatures => ({
@@ -190,5 +190,25 @@ describe('terrainWeights with land cover', () => {
     const weights = terrainWeights('child-1-3', repeat('ground', 10), { climate: 'temperate' });
     // 13 + 1 + 2 + 6 + 1 = 23% of the finds are at places this data cannot name.
     expect(weights.classes.ground?.bookShare).toBeCloseTo(0.23);
+  });
+});
+
+describe('terrain parameters passed in', () => {
+  it('softens and caps by the values it is given', () => {
+    expect(softenedMultiplier(4, 20)).toBeCloseTo(2.5, 9);
+    expect(softenedMultiplier(4, 20, { ...TERRAIN_PARAMETERS, halfWeightCases: 60 })).toBeCloseTo(1 + 3 * 0.25, 9);
+    expect(softenedMultiplier(4, 20, { ...TERRAIN_PARAMETERS, maxMultiplier: 2 })).toBe(2);
+    expect(softenedMultiplier(1 / 10, 1000, { ...TERRAIN_PARAMETERS, maxMultiplier: 2 })).toBe(0.5);
+  });
+
+  it('names a cell by a feature within the near distance it is given', () => {
+    const features: CellFeatures = {
+      distances: { road: 50, trail: null, waterway: null, water: null, coastline: null, building: null },
+      inSea: false,
+      landCover: null,
+      slope: null,
+    };
+    expect(groundOfCell(features)).toBe('ground');
+    expect(groundOfCell(features, { nearMeters: 60 })).toBe('road');
   });
 });

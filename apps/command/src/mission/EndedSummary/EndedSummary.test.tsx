@@ -57,6 +57,23 @@ describe('EndedSummary', () => {
     expect(outcome.queryByText('מיקום איתור')).not.toBeInTheDocument();
   });
 
+  it('says where the find stood on the last probability map', () => {
+    renderSummary({ foundOnMap: { version: 3, insideMap: true, probability: 0.018, containment: 0.62 } });
+    const outcome = within(screen.getByRole('region', { name: 'תוצאה' }));
+    expect(outcome.getByText('אחוזון Containment').nextElementSibling).toHaveTextContent('62%');
+    expect(outcome.getByText('הסתברות התא').nextElementSibling).toHaveTextContent('1.8%');
+  });
+
+  it('says when the find was beyond the map, and says nothing without a map', () => {
+    renderSummary({ foundOnMap: { version: 3, insideMap: false, probability: null, containment: null } });
+    expect(screen.getByText('מחוץ לגבולות המפה')).toBeInTheDocument();
+  });
+
+  it('shows no probability line when the mission has no map', () => {
+    renderSummary();
+    expect(screen.queryByText('אחוזון Containment')).not.toBeInTheDocument();
+  });
+
   it('counts searchers, polygons, reports and SOS', () => {
     renderSummary();
     const counts = within(screen.getByRole('region', { name: 'מספרים סופיים' }));

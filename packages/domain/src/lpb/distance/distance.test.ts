@@ -139,3 +139,15 @@ describe('selectDistanceTable', () => {
     expect(selectDistanceTable('nobody', null)).toBeNull();
   });
 });
+
+describe('distance model tuning', () => {
+  const where = { climate: 'temperate', terrain: 'mountain' };
+
+  it('reaches as far past the 95% radius as the margin says, and keeps the book points', () => {
+    const base = distanceModel('hiker', where);
+    const wide = distanceModel('hiker', where, { reachMargin: 0.4 });
+    expect(wide.maxMeters / base.maxMeters).toBeCloseTo(1.4 / 1.2, 9);
+    expect(wide.cdf(18_300)).toBeCloseTo(0.95, 9);
+    expect(distanceModel('hiker', where, {}).maxMeters).toBe(base.maxMeters);
+  });
+});

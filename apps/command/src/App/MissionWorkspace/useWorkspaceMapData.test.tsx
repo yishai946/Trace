@@ -51,6 +51,21 @@ describe('useWorkspaceMapData draft marker', () => {
     expect(result.current.data.sightings).toEqual([{ id: 'draft', position: [35, 31], label: 'מקום האיתור' }]);
   });
 
+  it('keeps the place of the find on the map of a mission that ended with "located"', () => {
+    const ended = {
+      ...mission,
+      status: 'ended_located' as const,
+      located: {
+        position: { type: 'Point' as const, coordinates: [35.1, 31.7] as [number, number] },
+        locatedAt: '2026-11-08T11:34:00Z',
+        note: null,
+        endedAt: '2026-11-08T11:52:00Z',
+      },
+    };
+    const { result } = renderHook(() => useWorkspaceMapData({ ...input, mission: ended, draft: null }), { wrapper });
+    expect(result.current.data.sightings).toEqual([{ id: 'draft', position: [35.1, 31.7], label: 'מקום האיתור' }]);
+  });
+
   it('draws nothing without a draft', () => {
     const { result } = renderHook(() => useWorkspaceMapData({ ...input, draft: null }), { wrapper });
     expect(result.current.data.sightings).toEqual([]);

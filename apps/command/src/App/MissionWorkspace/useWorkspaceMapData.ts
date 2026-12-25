@@ -105,6 +105,9 @@ export function useWorkspaceMapData({
     () => shownPoint(shownPointId, sightings, mission.lkp),
     [shownPointId, sightings, mission.lkp],
   );
+  // The place where the missing person was found stays on the map of the ended mission, over its last probability map.
+  const foundAt = mission.located?.position.coordinates;
+  const spot = draft ?? (foundAt ? draftSpot(null, [foundAt[0] ?? 0, foundAt[1] ?? 0]) : null);
   const data = useMemo(
     () => ({
       ...saved,
@@ -113,14 +116,14 @@ export function useWorkspaceMapData({
       highlight,
       probability,
       draftArea,
-      sightings: draft
+      sightings: spot
         ? [
             ...saved.sightings,
-            { id: 'draft', position: draft.position, label: draft.kind === 'located' ? 'מקום האיתור' : 'תצפית חדשה' },
+            { id: 'draft', position: spot.position, label: spot.kind === 'located' ? 'מקום האיתור' : 'תצפית חדשה' },
           ]
         : saved.sightings,
     }),
-    [saved, draft, highlight, focus, scanRoutes, probability, draftArea],
+    [saved, spot, highlight, focus, scanRoutes, probability, draftArea],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.

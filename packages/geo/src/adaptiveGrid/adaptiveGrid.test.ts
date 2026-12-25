@@ -159,3 +159,11 @@ describe('adaptiveGrid', () => {
     });
   });
 });
+
+describe('adaptiveGrid with another margin', () => {
+  it('reaches as far past the book radius as the margin says', () => {
+    expect(rangeRadius(1000, 0.5)).toBe(1500);
+    expect(rangeRadius(1000)).toBe(rangeRadius(1000, ADAPTIVE_RANGE_MARGIN));
+    expect(buildProbabilityGrid([34.8, 32], 1000, 0.5).rangeRadiusMeters).toBe(1500);
+  });
+});

@@ -1,5 +1,5 @@
 import { bookTableOf, type BookShares } from './bookShares';
-import { PARAMETER_REASONS, TERRAIN_PARAMETERS } from './parameters';
+import { PARAMETER_REASONS, TERRAIN_PARAMETERS, type TerrainParameters } from './parameters';
 import {
   LAND_GROUNDS,
   PLACE_CLASSES,
@@ -31,6 +31,8 @@ export interface TerrainWeightOptions {
   climate?: string;
   /** Whether the land cover layer is loaded for the area: then woods, shrub, field and rock are told apart from `ground`. */
   landCover?: boolean;
+  /** The parameters that are ours. Default `TERRAIN_PARAMETERS`; a sensitivity run passes changed values (#601). */
+  parameters?: TerrainParameters;
 }
 
 const BLANK_SHARES: BookShares = {
@@ -47,8 +49,12 @@ const BLANK_SHARES: BookShares = {
 };
 
 /** Moves `raw` toward 1 by how few cases there are, then caps it (decision in #582). */
-export function softenedMultiplier(raw: number, cases: number | null): number {
-  const { halfWeightCases, maxMultiplier } = TERRAIN_PARAMETERS;
+export function softenedMultiplier(
+  raw: number,
+  cases: number | null,
+  parameters: TerrainParameters = TERRAIN_PARAMETERS,
+): number {
+  const { halfWeightCases, maxMultiplier } = parameters;
   const trust = cases === null ? 0 : cases / (cases + halfWeightCases);
   return Math.min(maxMultiplier, Math.max(1 / maxMultiplier, 1 + (raw - 1) * trust));
 }
@@ -66,7 +72,7 @@ function countGrounds(grounds: readonly CellGround[]): Partial<Record<CellGround
 
 function landMultipliers(
   shares: BookShares,
-  cases: number | null,
+  soften: (raw: number) => number,
   counts: Partial<Record<CellGround, number>>,
   detectable: readonly LandGround[],
 ): Partial<Record<CellGround, ClassWeight>> {
@@ -81,7 +87,7 @@ function landMultipliers(
     const share = bookShare(ground);
     const localShare = (counts[ground] ?? 0) / landTotal;
     const raw = share === null || covered === 0 ? 1 : share / covered / localShare;
-    classes[ground] = { multiplier: softenedMultiplier(raw, cases), bookShare: share, localShare };
+    classes[ground] = { multiplier: soften(raw), bookShare: share, localShare };
   }
   return classes;
 }
@@ -98,6 +104,7 @@ export function terrainWeights(
   grounds: readonly CellGround[],
   options: TerrainWeightOptions = {},
 ): TerrainWeights {
+  const parameters = options.parameters ?? TERRAIN_PARAMETERS;
   const book = bookTableOf(categoryId, options.climate ?? 'temperate');
   // Without a table every multiplier is 1, but the sea is still a barrier.
   const shares = book?.shares ?? BLANK_SHARES;
@@ -105,16 +112,16 @@ export function terrainWeights(
   const counts = countGrounds(grounds);
   const classes = landMultipliers(
     shares,
-    cases,
+    (raw) => softenedMultiplier(raw, cases, parameters),
     counts,
     options.landCover ? [...OSM_GROUNDS, ...COVER_GROUNDS] : OSM_GROUNDS,
   );
   const blocked = counts.blocked ?? 0;
   if (blocked > 0) {
     const landCells = LAND_GROUNDS.reduce((sum, ground) => sum + (counts[ground] ?? 0), 0);
-    const drawn = (shares.water ?? 0) >= TERRAIN_PARAMETERS.drawnToWaterShare;
+    const drawn = (shares.water ?? 0) >= parameters.drawnToWaterShare;
     classes.blocked = {
-      multiplier: drawn ? TERRAIN_PARAMETERS.waterMarginWeight : 0,
+      multiplier: drawn ? parameters.waterMarginWeight : 0,
       bookShare: shares.water,
       localShare: blocked / (blocked + landCells),
     };
