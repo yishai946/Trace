@@ -15,35 +15,17 @@ function grid(weight: (x: number, y: number) => number, extent = model.maxMeters
   return cells;
 }
 
-function ringMasses(
-  cells: readonly CombineCell[],
-  probabilities: readonly number[],
-  width: number,
-): Map<number, number> {
-  const sums = new Map<number, number>();
-  cells.forEach((cell, index) => {
-    if (cell.distanceMeters > model.maxMeters) return;
-    const ring = Math.min(Math.floor(cell.distanceMeters / width), Math.round(model.maxMeters / width) - 1);
-    sums.set(ring, (sums.get(ring) ?? 0) + (probabilities[index] ?? 0));
-  });
-  return sums;
-}
-
 describe('combineLayers', () => {
   const cells = grid(() => 1);
 
-  it('gives every ring exactly the mass of the distance model', () => {
+  it('puts the mass of the distance model inside each radius, to within the cells at its edge', () => {
     const result = combineLayers(cells, model);
-    for (const ring of result.rings) {
-      if (ring.cells === 0) continue;
-      const sum = cells.reduce(
-        (total, cell, i) =>
-          cell.distanceMeters >= ring.fromMeters && cell.distanceMeters < ring.toMeters
-            ? total + (result.probabilities[i] ?? 0)
-            : total,
+    for (const meters of [1_000, 3_000, 6_000, 10_000, 18_000]) {
+      const inside = cells.reduce(
+        (total, cell, i) => (cell.distanceMeters <= meters ? total + (result.probabilities[i] ?? 0) : total),
         0,
       );
-      expect(Math.abs(sum - ring.mass)).toBeLessThan(1e-9);
+      expect(Math.abs(inside - model.cdf(meters))).toBeLessThan(0.01);
     }
   });
 
@@ -56,23 +38,23 @@ describe('combineLayers', () => {
 
   it('does not change the distribution by distance when the weights change', () => {
     const flat = combineLayers(cells, model);
-    const skewed = combineLayers(
-      grid((x, y) => (x > 0 ? 3 : 0.5) * (y > 1000 ? 0 : 1) + 0.1),
-      model,
-    );
-    const width = flat.rings[0] ? flat.rings[0].toMeters - flat.rings[0].fromMeters : 1;
-    const a = ringMasses(cells, flat.probabilities, width);
     const skewedCells = grid((x, y) => (x > 0 ? 3 : 0.5) * (y > 1000 ? 0 : 1) + 0.1);
-    const b = ringMasses(skewedCells, skewed.probabilities, width);
-    for (const [ring, mass] of a) expect(Math.abs((b.get(ring) ?? 0) - mass)).toBeLessThan(1e-9);
+    const skewed = combineLayers(skewedCells, model);
+    const within = (list: readonly CombineCell[], p: readonly number[], meters: number) =>
+      list.reduce((total, cell, i) => (cell.distanceMeters <= meters ? total + (p[i] ?? 0) : total), 0);
+    for (const meters of [1_000, 3_000, 6_000, 10_000, 18_000]) {
+      const a = within(cells, flat.probabilities, meters);
+      const b = within(skewedCells, skewed.probabilities, meters);
+      expect(Math.abs(a - b)).toBeLessThan(0.01);
+    }
   });
 
   it('shares a ring by weight and area, and gives zero to a weight of zero', () => {
     const ring = [
-      { distanceMeters: 2000, areaSquareMeters: 100, weight: 1 },
-      { distanceMeters: 2001, areaSquareMeters: 100, weight: 3 },
-      { distanceMeters: 2002, areaSquareMeters: 200, weight: 1 },
-      { distanceMeters: 2003, areaSquareMeters: 100, weight: 0 },
+      { distanceMeters: 2500, areaSquareMeters: 100, weight: 1 },
+      { distanceMeters: 2501, areaSquareMeters: 100, weight: 3 },
+      { distanceMeters: 2502, areaSquareMeters: 200, weight: 1 },
+      { distanceMeters: 2503, areaSquareMeters: 100, weight: 0 },
     ];
     const { probabilities } = combineLayers(ring, model, { ringWidthMeters: 1_000 });
     const [a = 0, b = 0, c = 0, d = 0] = probabilities;
@@ -112,6 +94,26 @@ describe('combineLayers', () => {
     expect(total).toBeCloseTo(1, 9);
     expect(result.rings[0]?.fromMeters).toBe(0);
     expect(result.rings.at(-1)?.toMeters).toBe(model.maxMeters);
+  });
+
+  it('moves little when a ring edge moves a little, even for cells wider than a ring (#878)', () => {
+    // Cells 500 m wide on a square lattice, rings 150 m wide: each cell reaches several rings.
+    const wide: CombineCell[] = [];
+    for (let x = -20_000; x <= 20_000; x += 500) {
+      for (let y = -20_000; y <= 20_000; y += 500) {
+        wide.push({
+          distanceMeters: Math.hypot(x, y),
+          areaSquareMeters: 500 * 500,
+          weight: 1 + ((x + y) % 3 === 0 ? 1 : 0),
+        });
+      }
+    }
+    const before = combineLayers(wide, model, { ringWidthMeters: 150 });
+    const after = combineLayers(wide, model, { ringWidthMeters: 150.15 });
+    const largest = Math.max(...before.probabilities.map((p, i) => Math.abs(p - (after.probabilities[i] ?? 0))));
+    const biggest = Math.max(...before.probabilities);
+    expect(largest).toBeLessThan(biggest * 0.02);
+    expect(before.rowProbability).toBeCloseTo(model.rowProbability, 6);
   });
 
   it('rejects a negative or missing weight and a non-positive area', () => {
