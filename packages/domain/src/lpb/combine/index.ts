@@ -53,10 +53,34 @@ function validate(cell: CombineCell): void {
 }
 
 /**
+ * Joins every ring that holds no cell to the next ring that does, so that the mass of a ring never falls on ground
+ * where the grid has no cell. A ring is empty when it is narrower than the gap between the middles of the cells, which
+ * happens near the center when the cells are wide. The empty rings at the far end join the last ring that has cells.
+ * Returns, for each of the ring slots, the group (a merged ring) it belongs to. With no cell in any ring, every ring
+ * stays alone.
+ */
+function groupsOf(counts: readonly number[]): number[] {
+  let last = -1;
+  counts.forEach((count, index) => {
+    if (count > 0) last = index;
+  });
+  if (last < 0) return counts.map((_, index) => index);
+  const groups: number[] = [];
+  let group = 0;
+  counts.forEach((count, index) => {
+    groups.push(group);
+    if (count > 0 && index < last) group += 1;
+  });
+  return groups;
+}
+
+/**
  * Puts the layers together. The mass of each distance ring comes only from the distance layer, m = F(r2) - F(r1)
  * (decision 3, #582): the terrain weights only share it out inside the ring, p(x) = m * w(x) A(x) / sum(w A) over the
  * ring's cells. So no weight, however large, changes the distribution by distance, and the distance is not counted twice.
- * A ring whose cells all weigh zero (a ring that is all sea) hands its mass to the rest of the world.
+ * A ring whose cells all weigh zero (a ring that is all sea) hands its mass to the rest of the world. A ring that holds
+ * no cell at all because the cells are wider than it is joined to its neighbor (`groupsOf`), so mass is lost to the
+ * rest of the world only where the ground is blocked or past the map (#876).
  */
 export function combineLayers(
   cells: readonly CombineCell[],
@@ -66,9 +90,18 @@ export function combineLayers(
   cells.forEach(validate);
   const width = options.ringWidthMeters ?? model.maxMeters / DEFAULT_RING_COUNT;
   if (!(width > 0) || !Number.isFinite(width)) throw new RangeError('The ring width must be a number above 0');
-  const ringCount = Math.max(1, Math.ceil(model.maxMeters / width - 1e-9));
-  const edge = (index: number) => Math.min(model.maxMeters, index * width);
-  const ringOf = (meters: number) => Math.min(ringCount - 1, Math.floor(meters / width));
+  const slotCount = Math.max(1, Math.ceil(model.maxMeters / width - 1e-9));
+  const slotOf = (meters: number) => Math.min(slotCount - 1, Math.floor(meters / width));
+  const slotCounts = new Array<number>(slotCount).fill(0);
+  cells.forEach((cell) => {
+    if (cell.distanceMeters < model.maxMeters)
+      slotCounts[slotOf(cell.distanceMeters)] = (slotCounts[slotOf(cell.distanceMeters)] ?? 0) + 1;
+  });
+  const groups = groupsOf(slotCounts);
+  const ringCount = (groups.at(-1) ?? 0) + 1;
+  const firstSlot = Array.from({ length: ringCount }, (_, ring) => groups.indexOf(ring));
+  const edge = (slot: number) => Math.min(model.maxMeters, slot * width);
+  const ringOf = (meters: number) => groups[slotOf(meters)] ?? 0;
   const weightSum = new Array<number>(ringCount).fill(0);
   const counts = new Array<number>(ringCount).fill(0);
   cells.forEach((cell) => {
@@ -78,8 +111,8 @@ export function combineLayers(
     counts[ring] = (counts[ring] ?? 0) + 1;
   });
   const rings: CombinedRing[] = Array.from({ length: ringCount }, (_, index) => {
-    const fromMeters = edge(index);
-    const toMeters = edge(index + 1);
+    const fromMeters = edge(firstSlot[index] ?? 0);
+    const toMeters = index + 1 < ringCount ? edge(firstSlot[index + 1] ?? slotCount) : model.maxMeters;
     return {
       fromMeters,
       toMeters,
