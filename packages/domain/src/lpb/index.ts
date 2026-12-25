@@ -89,3 +89,4 @@ export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
   return scenarioTables.filter((table) => table.category === categoryId);
 }
 export * from './distance';
+export * from './combine';
