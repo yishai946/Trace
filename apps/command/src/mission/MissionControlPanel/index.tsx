@@ -7,6 +7,7 @@ import type { Place } from '../../map/geocoding';
 import type { PlaceMode } from '../../map/PlacePicker';
 import { MissionStatusBadge } from '../MissionStatusBadge';
 import { EndActions } from './EndActions';
+import { EndBlocked } from './EndBlocked';
 import { EndChooser } from './EndChooser';
 import { EndedFacts } from './EndedFacts';
 import { PauseCard } from './PauseCard';
@@ -32,6 +33,8 @@ interface MissionControlPanelProps {
   offline: boolean;
   /** Names of the searchers who have not ended their activity: the end ends it first (decision 102). */
   inField?: string[];
+  /** Whose SOS is still active: the mission cannot end until it is closed (#800). */
+  sosActive?: string[];
   /** Called with a valid form once the commander confirmed. */
   onEnd: (body: EndMissionLocatedBody) => void;
   /** Called with a reason once the commander confirmed stopping the search. */
@@ -66,6 +69,7 @@ export function MissionControlPanel({
   onResume,
   onWayChange,
   focusPause,
+  sosActive = [],
   ...form
 }: MissionControlPanelProps) {
   const { located, stopped } = mission;
@@ -109,6 +113,8 @@ export function MissionControlPanel({
           <EndedFacts located={located} stopped={stopped} />
         ) : !canEndMissionLocated(mission.status) ? (
           <p className={styles.hint}>המסע הסתיים ונשמר לקריאה בלבד.</p>
+        ) : sosActive.length > 0 ? (
+          <EndBlocked names={sosActive} />
         ) : inDetails ? (
           <EndActions {...form} onStop={onStop} />
         ) : (
