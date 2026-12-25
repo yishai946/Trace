@@ -101,7 +101,7 @@ function warningNotification(event: TimelineEvent): AppNotification | null {
         ...base,
         severity: 'critical',
         title: 'מחפש מחוץ לפוליגון',
-        detail: `${who}: ${event.details.polygonName}, ${event.details.meters} מ׳ מהגבול`,
+        detail: `${who}: ביציאה ${event.details.meters} מ׳ מחוץ ל${event.details.polygonName}`,
       };
     case 'battery.low':
       return { ...base, severity: 'info', title: 'סוללה חלשה', detail: `${who}: ${event.details.level}%` };
