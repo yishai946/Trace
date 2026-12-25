@@ -79,5 +79,6 @@ function adviceText(fit: SearcherFit): string {
   const level = LEVEL_TEXT[fit.level];
   const reason = fit.reasons.slice(0, 2).join(' · ');
   const text = [level, reason].filter(Boolean).join(': ');
-  return text || missingDataText(fit.missing);
+  const missing = missingDataText(fit.missing);
+  return [text, missing].filter(Boolean).join(' · ');
 }
