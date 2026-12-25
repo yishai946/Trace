@@ -18,6 +18,16 @@ export const missions = pgTable('missions', {
   disappearedAt: timestamp('disappeared_at', { withTimezone: true }),
   description: text(),
   additionalInfo: text('additional_info'),
+  /**
+   * The behavioural profile (UC-C21). The values are checked at the API boundary against the lists in
+   * `@trace/domain`; null is "not set" and, for the category, "unknown".
+   */
+  lpbCategory: text('lpb_category'),
+  terrainType: text('terrain_type'),
+  experience: text(),
+  mobility: text(),
+  destination: text(),
+  travelDirection: text('travel_direction'),
   rallyPoint: pointColumn('rally_point').notNull(),
   /** Where, when and (optionally) with what note the missing person was located; set with `ended_located` (UC-C16). */
   locatedPosition: pointColumn('located_position'),

@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
 import type { Mission, OwnParticipation } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
@@ -28,6 +29,7 @@ const mission: Mission = {
     disappearedAt: '2026-10-03T11:20:00+03:00',
     description: 'מעיל חום, כובע צמר אפור, מקל הליכה',
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

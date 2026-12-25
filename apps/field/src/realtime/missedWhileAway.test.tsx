@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { JoinMissionAck, Mission, MissionPolygon, OwnParticipation, Sos } from '@trace/schemas';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -64,6 +65,7 @@ const before: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

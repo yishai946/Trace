@@ -1,4 +1,9 @@
-import { MISSION_DETAIL_FIELDS, MISSION_STOP_REASONS, TIMELINE_EVENT_TYPES } from '@trace/domain';
+import {
+  MISSION_DETAIL_FIELDS,
+  MISSION_PROFILE_FIELDS,
+  MISSION_STOP_REASONS,
+  TIMELINE_EVENT_TYPES,
+} from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
 import { SightingSource } from '../sightings';
@@ -6,6 +11,7 @@ import { SightingSource } from '../sightings';
 const callsign = z.number().int().min(0).max(99);
 
 export const MissionDetailField = z.enum(MISSION_DETAIL_FIELDS).meta({ id: 'MissionDetailField' });
+export const MissionProfileField = z.enum(MISSION_PROFILE_FIELDS).meta({ id: 'MissionProfileField' });
 
 export const TimelineEventType = z.enum(TIMELINE_EVENT_TYPES).meta({ id: 'TimelineEventType' });
 
@@ -65,6 +71,12 @@ export const TimelineEvent = z
       ...base,
       type: z.literal('mission.details_changed'),
       details: z.object({ fields: z.array(MissionDetailField) }),
+    }),
+    /** Subject: the mission (label = its name). Actor: the commander. Starts the probability map's calculation. */
+    z.object({
+      ...base,
+      type: z.literal('mission.profile_changed'),
+      details: z.object({ fields: z.array(MissionProfileField).min(1) }),
     }),
     /** Subject: the LKP (label null). Actor: the commander or a searcher. */
     z.object({

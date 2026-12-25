@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
 import { baselineAfterEvent, missedMissionNotifications, missionBaseline } from '.';
@@ -16,6 +17,7 @@ const mission = (change: Partial<Mission> = {}): Mission => ({
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

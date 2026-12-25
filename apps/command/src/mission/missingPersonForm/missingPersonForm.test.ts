@@ -1,5 +1,15 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { describe, expect, it } from 'vitest';
-import { AGE_MESSAGE, MAX_AGE, ageError, toMissingPerson } from './index';
+import {
+  AGE_MESSAGE,
+  MAX_AGE,
+  ageError,
+  emptyProfileFields,
+  hasCategory,
+  profileFields,
+  toMissingPerson,
+  toProfile,
+} from './index';
 
 describe('ageError', () => {
   it('accepts an empty age and whole numbers up to the maximum', () => {
@@ -24,6 +34,7 @@ describe('toMissingPerson', () => {
         disappearedAt,
         description: ' ',
         additionalInfo: 'x ',
+        ...emptyProfileFields,
       }),
     ).toEqual({
       name: 'Dana',
@@ -31,11 +42,66 @@ describe('toMissingPerson', () => {
       disappearedAt: '2026-03-04T03:06:00.000Z',
       description: null,
       additionalInfo: 'x',
+      profile: toProfile(emptyProfileFields),
     });
   });
 
   it('gives null for an empty age and an empty time', () => {
-    const body = toMissingPerson({ personName: '', age: '', disappearedAt: '', description: '', additionalInfo: '' });
-    expect(body).toEqual({ name: null, age: null, disappearedAt: null, description: null, additionalInfo: null });
+    const body = toMissingPerson({
+      personName: '',
+      age: '',
+      disappearedAt: '',
+      description: '',
+      additionalInfo: '',
+      ...emptyProfileFields,
+    });
+    expect(body).toMatchObject({ name: null, age: null, disappearedAt: null, description: null, additionalInfo: null });
+  });
+});
+
+describe('the behavioural profile (UC-C21)', () => {
+  const filled = {
+    lpbCategory: 'hiker',
+    terrainType: 'dry-mountain',
+    experience: 'some',
+    mobility: 'limited',
+    destination: ' המעיין ',
+    travelDirection: 'ne',
+  };
+
+  it('sends the chosen values and trims the destination', () => {
+    expect(toProfile(filled)).toEqual({ ...filled, destination: 'המעיין' });
+  });
+
+  it('sends null for what is not set, a category the book lacks and a value outside its list', () => {
+    expect(toProfile(emptyProfileFields)).toEqual({
+      lpbCategory: null,
+      terrainType: null,
+      experience: null,
+      mobility: null,
+      destination: null,
+      travelDirection: null,
+    });
+    expect(toProfile({ ...filled, lpbCategory: 'astronaut', terrainType: 'swamp' })).toMatchObject({
+      lpbCategory: null,
+      terrainType: null,
+    });
+  });
+
+  it('fills the inputs from a saved profile and empties what is null', () => {
+    const profile = {
+      ...EMPTY_MISSION_PROFILE,
+      lpbCategory: 'hiker',
+      destination: 'המעיין',
+      terrainType: 'dry-mountain' as const,
+      experience: 'some' as const,
+      travelDirection: 'ne' as const,
+    };
+    expect(profileFields(profile)).toEqual({ ...filled, destination: 'המעיין', mobility: '' });
+  });
+
+  it('knows whether a category is chosen', () => {
+    expect(hasCategory({ lpbCategory: '' })).toBe(false);
+    expect(hasCategory({ lpbCategory: 'hiker' })).toBe(true);
   });
 });

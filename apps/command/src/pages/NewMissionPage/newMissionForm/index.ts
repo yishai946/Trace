@@ -6,12 +6,14 @@ import {
   ageError,
   DISAPPEARED_AT_FUTURE_MESSAGE,
   DISAPPEARED_AT_HALF_MESSAGE,
+  emptyProfileFields,
   isHalfFilled,
   toMissingPerson,
+  type ProfileFormFields,
 } from '../../../mission/missingPersonForm';
 
 /** What the commander typed on the new-mission screen, as the inputs hold it. */
-export interface NewMissionForm {
+export interface NewMissionForm extends ProfileFormFields {
   /** The mission's name when typed by hand; empty while it follows the missing person's name. */
   name: string;
   personName: string;
@@ -33,6 +35,7 @@ export const emptyForm: NewMissionForm = {
   disappearedAt: '',
   description: '',
   additionalInfo: '',
+  ...emptyProfileFields,
   lkp: null,
   lkpObservedAt: '',
   rally: null,

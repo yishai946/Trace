@@ -1,5 +1,5 @@
 import type { Mission } from '@trace/schemas';
-import { MissionStopReason, PointGeometry } from '@trace/schemas';
+import { MissionProfile, MissionStopReason, PointGeometry } from '@trace/schemas';
 import { desc, eq, inArray } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Db } from '../../db';
@@ -22,6 +22,12 @@ const missionColumns = {
   disappearedAt: missions.disappearedAt,
   description: missions.description,
   additionalInfo: missions.additionalInfo,
+  lpbCategory: missions.lpbCategory,
+  terrainType: missions.terrainType,
+  experience: missions.experience,
+  mobility: missions.mobility,
+  destination: missions.destination,
+  travelDirection: missions.travelDirection,
   rallyPoint: asGeoJson(missions.rallyPoint),
   locatedPosition: asGeoJson(missions.locatedPosition),
   locatedAt: missions.locatedAt,
@@ -63,6 +69,7 @@ function toMission(row: MissionRow, lkp: LkpRow | undefined): Mission {
       disappearedAt: isoOrNull(row.disappearedAt),
       description: row.description,
       additionalInfo: row.additionalInfo,
+      profile: toProfile(row),
       photoUrl: row.photoUpdatedAt ? photoUrl(row.id, row.photoUpdatedAt) : null,
     },
     rallyPoint: PointGeometry.parse(JSON.parse(row.rallyPoint)),
@@ -74,6 +81,18 @@ function toMission(row: MissionRow, lkp: LkpRow | undefined): Mission {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+/** The behavioural profile as stored. The columns are checked against the lists when written, and again here. */
+function toProfile(row: MissionRow): Mission['missingPerson']['profile'] {
+  return MissionProfile.parse({
+    lpbCategory: row.lpbCategory,
+    terrainType: row.terrainType,
+    experience: row.experience,
+    mobility: row.mobility,
+    destination: row.destination,
+    travelDirection: row.travelDirection,
+  });
 }
 
 /** Where and when the missing person was located, for a mission that ended as located (UC-C16). */

@@ -7,6 +7,7 @@ import { DetailsSide } from './DetailsSide';
 import { MissionFacts } from './MissionFacts';
 import { NotifyRow } from './NotifyRow';
 import { PersonCard } from './PersonCard';
+import { ProfileCard } from './ProfileCard';
 import type { RecentChangesProps } from './RecentChanges';
 import { useMissionDetailsForm } from './useMissionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
@@ -80,6 +81,7 @@ export function MissionDetailsPage({
             autoFocus={!readOnly && focusName}
             photo={{ photo, onChange: choosePhoto, currentUrl: mission.missingPerson.photoUrl, readOnly }}
           />
+          <ProfileCard mission={mission} form={form} readOnly={readOnly} update={update} />
           {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
       </Form>

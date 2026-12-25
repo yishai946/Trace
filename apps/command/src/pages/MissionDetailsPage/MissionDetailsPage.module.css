@@ -119,6 +119,7 @@
 /* Every block of the page is a Trace Console panel: surface, border, radius-xl, shadow-panel. */
 .facts,
 .person,
+.profile,
 .notify {
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -193,6 +194,20 @@
 .cardTitle {
   margin: 0;
   font: var(--text-title);
+}
+
+/* "פרופיל התנהגותי": the saved profile in a line, then its fields. */
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-7);
+}
+
+.profileSummary {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-body);
 }
 
 /* "פרטי הנעדר": the fields and, beside them, the photo column. */

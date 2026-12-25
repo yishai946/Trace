@@ -217,6 +217,13 @@ describe('timeline', () => {
           subject: subject('mission'),
           details: { fields: ['description'] },
         },
+        'mission.profile_changed': {
+          missionId,
+          actor: byCommander,
+          type: 'mission.profile_changed',
+          subject: subject('mission'),
+          details: { fields: ['lpbCategory'] },
+        },
         'mission.created': {
           missionId,
           actor: byCommander,

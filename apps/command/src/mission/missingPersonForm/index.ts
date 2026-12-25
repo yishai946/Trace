@@ -1,8 +1,62 @@
-import { israelDateTimeToIso } from '@trace/domain';
-import type { UpdateMissionDetailsBody } from '@trace/schemas';
+import {
+  EXPERIENCE_LEVELS,
+  MOBILITY_LEVELS,
+  TERRAIN_TYPES,
+  TRAVEL_DIRECTIONS,
+  hasLpbCategory,
+  israelDateTimeToIso,
+} from '@trace/domain';
+import type { MissionProfile, UpdateMissionDetailsBody } from '@trace/schemas';
+import { choose } from '../../choose';
+
+/** The behavioural profile as the inputs hold it (UC-C21): the chosen id, or empty for "not set". */
+export interface ProfileFormFields {
+  lpbCategory: string;
+  terrainType: string;
+  experience: string;
+  mobility: string;
+  destination: string;
+  travelDirection: string;
+}
+
+export const emptyProfileFields: ProfileFormFields = {
+  lpbCategory: '',
+  terrainType: '',
+  experience: '',
+  mobility: '',
+  destination: '',
+  travelDirection: '',
+};
+
+/** The profile fields filled with a mission's profile. */
+export function profileFields(profile: MissionProfile): ProfileFormFields {
+  return {
+    lpbCategory: profile.lpbCategory ?? '',
+    terrainType: profile.terrainType ?? '',
+    experience: profile.experience ?? '',
+    mobility: profile.mobility ?? '',
+    destination: profile.destination ?? '',
+    travelDirection: profile.travelDirection ?? '',
+  };
+}
+
+/** Whether the profile names a category: without one the system cannot recommend where to search (UC-C21). */
+export const hasCategory = (form: Pick<ProfileFormFields, 'lpbCategory'>) => hasLpbCategory(form.lpbCategory || null);
+
+/** The API's profile for the inputs. Blank text and a choice that is not in its list become null. */
+export function toProfile(form: ProfileFormFields): UpdateMissionDetailsBody['missingPerson']['profile'] {
+  return {
+    lpbCategory: hasCategory(form) ? form.lpbCategory : null,
+    terrainType: choose(TERRAIN_TYPES, form.terrainType, null),
+    experience: choose(EXPERIENCE_LEVELS, form.experience, null),
+    mobility: choose(MOBILITY_LEVELS, form.mobility, null),
+    destination: form.destination.trim() || null,
+    travelDirection: choose(TRAVEL_DIRECTIONS, form.travelDirection, null),
+  };
+}
 
 /** The missing-person fields both mission forms hold, as the inputs hold them. */
-export interface MissingPersonFields {
+export interface MissingPersonFields extends ProfileFormFields {
   personName: string;
   age: string;
   /** `YYYY-MM-DDTHH:mm` from a datetime-local input, in the commander's time zone. Empty when unknown. */
@@ -35,5 +89,6 @@ export function toMissingPerson(form: MissingPersonFields): UpdateMissionDetails
     disappearedAt: form.disappearedAt ? israelDateTimeToIso(form.disappearedAt) : null,
     description: text(form.description),
     additionalInfo: text(form.additionalInfo),
+    profile: toProfile(form),
   };
 }
