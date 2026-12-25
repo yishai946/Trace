@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, injectAs, resetDb, signInCommander, signInSearcher, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
+import { DEFAULT_RADIUS95_METERS, radiusOfCategory } from './terrain.mission';
 import { findLease } from './terrain.lease';
 import { loadMissionTerrain, type TerrainSources } from './terrain.onDemand';
 
@@ -84,6 +85,50 @@ describe('the terrain of a mission', { timeout: 60_000 }, () => {
     expect(lease).toMatchObject({ status: 'pending' });
     expect(lease?.south).toBeLessThan(31.0);
     expect(lease?.west).toBeLessThan(35.0);
+  });
+
+  it('reaches as far as the missing person category needs, and grows when the category changes', async () => {
+    const withCategory = async (category: string | null) =>
+      Mission.parse(
+        (
+          await inject({
+            method: 'POST',
+            url: '/api/missions',
+            payload: { name: 'מסע', rallyPoint, lkp, missingPerson: { profile: { lpbCategory: category } } },
+          })
+        ).json(),
+      );
+    const widthOf = async (missionId: string) => {
+      const lease = await findLease(ctx.db, missionId);
+      return lease ? lease.east - lease.west : 0;
+    };
+    expect(radiusOfCategory(null)).toBe(DEFAULT_RADIUS95_METERS);
+    expect(radiusOfCategory('not-a-category')).toBe(DEFAULT_RADIUS95_METERS);
+    expect(radiusOfCategory('child-1-3')).toBe(9_000);
+
+    const child = await withCategory('child-1-3');
+    const unknown = await withCategory(null);
+    expect(await widthOf(child.id)).toBeLessThan(await widthOf(unknown.id));
+
+    await loadMissionTerrain(ctx.db, SOURCES, child.id, { pauseMs: 0 });
+    queued = [];
+    const before = await widthOf(child.id);
+    const res = await inject({
+      method: 'PUT',
+      url: `/api/missions/${child.id}/details`,
+      payload: { name: 'מסע', missingPerson: { profile: { lpbCategory: 'camper' } } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(queued).toEqual([child.id]);
+    expect(await widthOf(child.id)).toBeGreaterThan(before);
+
+    queued = [];
+    await inject({
+      method: 'PUT',
+      url: `/api/missions/${child.id}/details`,
+      payload: { name: 'מסע', missingPerson: { profile: { lpbCategory: 'camper', mobility: 'full' } } },
+    });
+    expect(queued).toEqual([]);
   });
 
   it('is not loaded again by a change that the loaded area already covers', async () => {
