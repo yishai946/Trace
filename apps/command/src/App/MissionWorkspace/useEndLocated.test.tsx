@@ -67,9 +67,17 @@ describe('useEndLocated: searchers in the field (decision 102)', () => {
   it('ends nobody while an SOS is active: the server would refuse the end (#800)', async () => {
     const { result, urls } = setup(true, true, [sosActive]);
     act(() => result.current.end(located));
-    await waitFor(() => expect(result.current.error).toContain('SOS פעיל'));
+    await waitFor(() => expect(result.current.sosActive).toEqual([sosActive.sender.name]));
     expect(urls).toEqual([]);
-    expect(result.current.sosActive).toEqual([sosActive.sender.name]);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('forgets the chosen way while an SOS is active, so a map click sets no found spot afterwards', async () => {
+    const sos = [{ ...sosActive }];
+    const { result } = setup(false, true, sos);
+    act(() => result.current.setWay('located'));
+    await waitFor(() => expect(result.current.sosActive).toHaveLength(1));
+    await waitFor(() => expect(result.current.placesOnMap).toBe(false));
   });
 
   it('ends the mission at once when nobody is in the field', async () => {

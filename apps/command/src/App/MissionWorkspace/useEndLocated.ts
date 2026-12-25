@@ -3,7 +3,7 @@ import type { LngLat } from '@trace/geo';
 import type { EndMissionLocatedBody, Mission, Sos, StopMissionBody } from '@trace/schemas';
 import { useCallback, useState } from 'react';
 import type { PlaceMode } from '../../map/PlacePicker';
-import { endLocatedErrorMessage, sosBlockMessage } from '../../mission/endLocatedErrorMessage';
+import { endLocatedErrorMessage } from '../../mission/endLocatedErrorMessage';
 import { pauseErrorMessage } from '../../mission/pauseErrorMessage';
 import { endErrorMessage } from '../../mission/errorMessage';
 import {
@@ -38,13 +38,23 @@ export function useEndLocated(mission: Mission, online: boolean) {
   const [error, setError] = useState<string | null>(null);
   const setWay = useCallback((way: 'located' | 'stopped') => setLocating(way === 'located'), []);
   const open = canEndMissionLocated(mission.status);
+  // While an SOS is active the ways to end are greyed and explain it themselves (#800): the chosen way and an earlier
+  // failure are forgotten, so neither is back once the SOS is closed.
+  if (sosActive.length > 0 && (locating || error !== null)) {
+    setLocating(false);
+    setError(null);
+  }
   /** Ends the activity of everyone still in the field, then runs `finish`; a failure shows its message and stops. */
   const clearFieldThen = async (finish: () => void) => {
     setError(null);
     try {
       // Asked again now: nobody's activity is ended for an end the server would refuse.
-      const open = activeSenders((await sos.refetch({ throwOnError: true })).data);
-      if (open.length > 0) return setError(sosBlockMessage(open));
+      if (activeSenders((await sos.refetch({ throwOnError: true })).data).length > 0) return;
+    } catch (e) {
+      setError(endLocatedErrorMessage(e));
+      return;
+    }
+    try {
       // Without the list in hand (still loading) the searchers in the field are not known: fetch it, never assume nobody is.
       const current = participants.data ?? (await participants.refetch()).data ?? [];
       for (const participant of current.filter((p) => p.status !== 'ended')) {
@@ -71,7 +81,7 @@ export function useEndLocated(mission: Mission, online: boolean) {
     offline: !online,
     busy: endParticipation.isPending || end.isPending || stop.isPending || pause.isPending || resume.isPending,
     /** A click on the map sets the place while the form asks for one. */
-    placesOnMap: open && sosActive.length === 0 && locating && mode === 'map' && !end.isPending && !stop.isPending,
+    placesOnMap: open && locating && mode === 'map' && !end.isPending && !stop.isPending,
     end: (body: EndMissionLocatedBody) =>
       void clearFieldThen(() => end.mutate(body, { onError: (e) => setError(endLocatedErrorMessage(e)) })),
     pause: () => {
