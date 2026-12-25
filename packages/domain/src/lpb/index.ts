@@ -1,0 +1,90 @@
+import data from './koester.json';
+import { LPB_CATEGORY_INFO } from './categories';
+import type { LpbCategory, LpbDistanceTable, LpbFindLocationTable, LpbScenarioTable, LpbTableScope } from './types';
+
+export { LPB_CATEGORY_INFO } from './categories';
+export type { LpbGroup } from './categories';
+export type * from './types';
+
+interface RawTable {
+  category: string;
+  subgroup: string | null;
+  climate: string | null;
+  terrain: string | null;
+  printedPage: number;
+  pdfPage: number;
+  values: Record<string, number | null | undefined>;
+  raw: Record<string, string | undefined>;
+}
+
+const tables: { distanceKm: RawTable[]; findLocation: RawTable[]; scenario: RawTable[] } = data;
+
+function scopeOf(table: RawTable): LpbTableScope {
+  const { category, subgroup, climate, terrain, printedPage, pdfPage } = table;
+  return { category, subgroup, climate, terrain, source: { printedPage, pdfPage } };
+}
+
+/** Every table row but `n` is a label; `n` is the cases behind the column. */
+function labels(table: RawTable): Record<string, number | null> {
+  return Object.fromEntries(
+    Object.entries(table.values)
+      .filter(([label]) => label !== 'n')
+      .map(([label, value]) => [label, value ?? null]),
+  );
+}
+
+export const LPB_CATEGORIES: readonly LpbCategory[] = data.categories.flatMap((book) => {
+  const info = LPB_CATEGORY_INFO.find((candidate) => candidate.id === book.id);
+  if (!info) return [];
+  return [
+    {
+      ...info,
+      nameEn: book.nameEn,
+      casesInBook: book.casesInBook,
+      firstPrintedPage: book.firstPrintedPage,
+      printedPages: book.printedPages,
+      note: book.note,
+    },
+  ];
+});
+
+export function lpbCategory(id: string): LpbCategory | undefined {
+  return LPB_CATEGORIES.find((category) => category.id === id);
+}
+
+const distanceTables: readonly LpbDistanceTable[] = tables.distanceKm.map((table) => ({
+  ...scopeOf(table),
+  n: table.values['n'] ?? null,
+  p25: table.values['25%'] ?? null,
+  p50: table.values['50%'] ?? null,
+  p75: table.values['75%'] ?? null,
+  p95: table.values['95%'] ?? null,
+  raw: Object.fromEntries(
+    Object.entries(table.raw).flatMap(([label, text]) => (text === undefined ? [] : [[label, text]])),
+  ),
+}));
+
+const findLocationTables: readonly LpbFindLocationTable[] = tables.findLocation.map((table) => ({
+  ...scopeOf(table),
+  n: table.values['n'] ?? null,
+  places: labels(table),
+}));
+
+const scenarioTables: readonly LpbScenarioTable[] = tables.scenario.map((table) => ({
+  ...scopeOf(table),
+  n: table.values['n'] ?? null,
+  scenarios: labels(table),
+}));
+
+/** The distance tables of a category, one per ground the book separates; empty when the book has none. */
+export function lpbDistanceTables(categoryId: string): LpbDistanceTable[] {
+  return distanceTables.filter((table) => table.category === categoryId);
+}
+
+export function lpbFindLocationTables(categoryId: string): LpbFindLocationTable[] {
+  return findLocationTables.filter((table) => table.category === categoryId);
+}
+
+export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
+  return scenarioTables.filter((table) => table.category === categoryId);
+}
