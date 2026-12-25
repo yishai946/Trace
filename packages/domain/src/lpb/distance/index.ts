@@ -1,0 +1,127 @@
+import { lpbDistanceTables } from '../index';
+import type { LpbDistanceTable } from '../types';
+import { monotoneCurve } from './pchip';
+
+/** The map reaches this much past the 95% radius (plan decision 2: 95% plus 20%). */
+export const MAP_REACH_BEYOND_P95 = 1.2;
+/** The mass beyond the 95% radius. The tail takes what fits up to the map edge; the rest is ROW (rest of world). */
+const BEYOND_P95 = 0.05;
+/** Lowest exponent of the power law below the 25% radius. */
+const MIN_POWER = 0.5;
+
+export class LpbNoDataError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LpbNoDataError';
+  }
+}
+
+/** Which of a category's tables to use. A field left out is not constrained; `null` must match a blank one. */
+export interface LpbTerrainSelector {
+  subgroup?: string | null;
+  climate?: string | null;
+  terrain?: string | null;
+}
+
+export interface DistanceModel {
+  /** The farthest distance the map holds, meters: the 95% radius plus 20%. */
+  maxMeters: number;
+  /** Probability beyond `maxMeters`, which is the rest of the world (ROW). */
+  rowProbability: number;
+  /** Chance that the subject is within `meters` of the last known point. */
+  cdf(meters: number): number;
+  /** Probability density by distance, per meter. */
+  density(meters: number): number;
+  /** Probability that the distance falls between two radii, in either order. */
+  ringProbability(fromMeters: number, toMeters: number): number;
+  /** Probability per square meter at a distance: the density over the circumference, so a far cell is not inflated. */
+  areaDensity(meters: number): number;
+}
+
+function select(category: string, where: LpbTerrainSelector): LpbDistanceTable {
+  const tables = lpbDistanceTables(category);
+  const matching = tables.filter(
+    (table) =>
+      (where.subgroup === undefined || table.subgroup === where.subgroup) &&
+      (where.climate === undefined || table.climate === where.climate) &&
+      (where.terrain === undefined || table.terrain === where.terrain),
+  );
+  const label = `${category} ${JSON.stringify(where)}`;
+  if (matching.length === 0) throw new LpbNoDataError(`No distance table for ${label}`);
+  if (matching.length > 1) throw new LpbNoDataError(`The selector matches more than one distance table for ${label}`);
+  const [table] = matching;
+  if (!table) throw new LpbNoDataError(`No distance table for ${label}`);
+  return table;
+}
+
+function percentilesOf(table: LpbDistanceTable, label: string): [number, number, number, number] {
+  const { p25, p50, p75, p95 } = table;
+  if (p25 === null || p50 === null || p75 === null || p95 === null) {
+    throw new LpbNoDataError(`The book leaves a percentile blank for ${label}`);
+  }
+  if (!(p25 > 0 && p25 < p50 && p50 < p75 && p75 < p95)) {
+    throw new LpbNoDataError(`The percentiles do not rise for ${label}`);
+  }
+  return [p25 * 1000, p50 * 1000, p75 * 1000, p95 * 1000];
+}
+
+/**
+ * The distance model of a category on a ground: the CDF is a monotone cubic through the book's 25/50/75/95% points on
+ * the log of the distance, so it returns them exactly. Below 25% it is a power law that starts at zero and meets the
+ * curve with the same slope; beyond 95% an exponential tail continues the density and would hold the book's last 5%,
+ * cut at the map edge (95% radius plus 20%). What the tail leaves is ROW.
+ */
+export function distanceModel(category: string, where: LpbTerrainSelector): DistanceModel {
+  const table = select(category, where);
+  const [r25, r50, r75, r95] = percentilesOf(table, `${category} ${JSON.stringify(where)}`);
+  // Hold the end slopes off zero: a flat end would pile the mass at the center (power) or stretch the tail (decay).
+  const curve = monotoneCurve([Math.log(r25), Math.log(r50), Math.log(r75), Math.log(r95)], [0.25, 0.5, 0.75, 0.95], {
+    minFirstSlope: MIN_POWER * 0.25,
+    minLastSlope: 0.05,
+  });
+  const { firstSlope, lastSlope } = curve;
+  const power = firstSlope / 0.25;
+  const densityAtP95 = lastSlope / r95;
+  const decay = densityAtP95 / BEYOND_P95;
+  const maxMeters = r95 * MAP_REACH_BEYOND_P95;
+
+  function cdfInside(meters: number): number {
+    if (meters <= 0) return 0;
+    if (meters < r25) return 0.25 * (meters / r25) ** power;
+    if (meters <= r95) return curve.value(Math.log(meters));
+    return 0.95 + BEYOND_P95 * (1 - Math.exp(-decay * (meters - r95)));
+  }
+
+  function cdf(meters: number): number {
+    return cdfInside(Math.min(meters, maxMeters));
+  }
+
+  function density(meters: number): number {
+    if (meters <= 0 || meters > maxMeters) return 0;
+    if (meters < r25) return (0.25 * power * (meters / r25) ** power) / meters;
+    if (meters <= r95) return (meters === r95 ? lastSlope : curve.slope(Math.log(meters))) / meters;
+    return BEYOND_P95 * decay * Math.exp(-decay * (meters - r95));
+  }
+
+  return {
+    maxMeters,
+    rowProbability: 1 - cdf(maxMeters),
+    cdf,
+    density,
+    ringProbability: (from, to) => Math.abs(cdf(to) - cdf(from)),
+    areaDensity: (meters) => (meters > 0 ? density(meters) / (2 * Math.PI * meters) : 0),
+  };
+}
+
+export function distanceDensity(category: string, where: LpbTerrainSelector, meters: number): number {
+  return distanceModel(category, where).density(meters);
+}
+
+export function ringProbability(
+  category: string,
+  where: LpbTerrainSelector,
+  fromMeters: number,
+  toMeters: number,
+): number {
+  return distanceModel(category, where).ringProbability(fromMeters, toMeters);
+}
