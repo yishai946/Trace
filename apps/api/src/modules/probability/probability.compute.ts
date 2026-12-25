@@ -4,6 +4,7 @@ import {
   combineLayers,
   distanceModel,
   selectDistanceTable,
+  type TableSelection,
   type ClueStrength,
   type DistanceTuning,
   type LpbDistanceTable,
@@ -62,6 +63,9 @@ export interface ComputedProbability {
   rangeRadiusMeters: number;
   containment: ProbabilityContainment[];
   table: LpbDistanceTable;
+  /** How the table relates to the ground the commander named (UC-C24). */
+  selection: TableSelection;
+  requested: { climate: string; terrain: string | null } | null;
   terrain: CellTerrain | null;
 }
 
@@ -133,6 +137,8 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     rangeRadiusMeters: grid.rangeRadiusMeters,
     containment: containmentOf(cells),
     table: picked.table,
+    selection: picked.selection,
+    requested: picked.requested,
     terrain,
   };
 }

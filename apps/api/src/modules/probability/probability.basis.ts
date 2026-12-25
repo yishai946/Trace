@@ -1,3 +1,4 @@
+import { ISRAEL_FIT_OF } from '@trace/domain';
 import type { ProbabilityBasis } from '@trace/schemas';
 import type { ComputedProbability } from './probability.compute';
 import type { ProbabilityInputs } from './probability.inputs';
@@ -26,7 +27,8 @@ function terrainBasisOf(terrain: ComputedProbability['terrain']): TerrainBasis {
   };
 }
 
-function distanceBasisOf(table: ComputedProbability['table']): ProbabilityBasis['distance'] {
+function distanceBasisOf(computed: ComputedProbability): ProbabilityBasis['distance'] {
+  const { table, selection, requested } = computed;
   return {
     climate: table.climate,
     terrain: table.terrain,
@@ -34,6 +36,9 @@ function distanceBasisOf(table: ComputedProbability['table']): ProbabilityBasis[
     cases: table.n,
     percentilesKm: [table.p25 ?? 0, table.p50 ?? 0, table.p75 ?? 0, table.p95 ?? 0],
     source: table.source,
+    selection,
+    requested,
+    israelFit: ISRAEL_FIT_OF[selection],
   };
 }
 
@@ -44,7 +49,7 @@ export function basisOf(inputs: ProbabilityInputs, computed: ComputedProbability
     category: inputs.categoryId ?? '',
     terrainType: inputs.terrainType,
     lkp: { position: [lng, lat], observedAt: (inputs.lkp?.observedAt ?? new Date(0)).toISOString() },
-    distance: distanceBasisOf(computed.table),
+    distance: distanceBasisOf(computed),
     terrain: terrainBasisOf(computed.terrain),
     clues: computed.clues.map((clue) => ({
       sightingId: clue.id,

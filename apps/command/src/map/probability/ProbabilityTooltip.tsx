@@ -1,5 +1,6 @@
 import { countOf } from '../../plural';
 import { tierOf, TIER_NAMES, type ProbabilityInfo } from './info';
+import { israelFitText } from './fit';
 import { percentOf } from './percent';
 import type { HoveredCell } from './useProbabilityTooltip';
 import styles from './probability.module.css';
@@ -23,6 +24,7 @@ export function ProbabilityTooltip({ cell, info }: ProbabilityTooltipProps) {
           {info.terrainCases !== null && ` (לפי ${countOf(info.terrainCases, 'מקרה אחד', 'מקרים')} בספר)`}
         </span>
       )}
+      {israelFitText(info.basis?.basis.distance) && <span>{israelFitText(info.basis?.basis.distance)}</span>}
       {cell.estimate && <span className={styles.estimate}>הערכה שלנו: מעבר לטווח של הספר</span>}
     </div>
   );
