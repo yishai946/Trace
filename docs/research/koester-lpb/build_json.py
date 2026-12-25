@@ -70,6 +70,8 @@ def main():
         label = row["row"]
         missing = row["missing_in_book"] == "yes"
         value = None if missing else number(row["value"])
+        if label == "n" and value is not None and value != int(value):
+            value = None  # a case count is whole: the book's 0.3 is a probable misprint, kept as raw text
         entry["values"][label] = value
         if not missing and value is None and row["value"] is not None:
             entry["raw"][label] = str(row["value"])

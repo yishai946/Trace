@@ -60,12 +60,19 @@ describe('lpb distance tables', () => {
     expect(table).toMatchObject({ n: 568, p25: 1.1, p50: 3.1, p75: 5.8, p95: 18.3, source: { printedPage: 184 } });
   });
 
+  it('does not expose a misprinted fractional case count as n', () => {
+    const study = lpbDistanceTables('abduction').find((table) => table.climate === 'US_study');
+    expect(study?.n).toBeNull();
+    expect(study?.raw['n']).toBe('0.3');
+    for (const table of all) expect(table.n === null || Number.isInteger(table.n)).toBe(true);
+  });
+
   it('keeps a printed non-number as text', () => {
     const withRaw = all.filter((table) => Object.keys(table.raw).length > 0);
     expect(withRaw.length).toBeGreaterThan(0);
     for (const table of withRaw) {
       for (const label of Object.keys(table.raw)) {
-        expect(['25%', '50%', '75%', '95%']).toContain(label);
+        expect(['n', '25%', '50%', '75%', '95%']).toContain(label);
       }
     }
   });

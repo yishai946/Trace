@@ -326,8 +326,8 @@
       "terrain": null,
       "printedPage": 95,
       "pdfPage": 115,
-      "values": { "n": 0.3, "25%": null, "50%": null, "75%": null, "95%": null },
-      "raw": { "25%": "2.4(46%)", "50%": "19.3(76%)", "75%": "NA", "95%": "NA" }
+      "values": { "n": null, "25%": null, "50%": null, "75%": null, "95%": null },
+      "raw": { "n": "0.3", "25%": "2.4(46%)", "50%": "19.3(76%)", "75%": "NA", "95%": "NA" }
     },
     {
       "category": "angler",
