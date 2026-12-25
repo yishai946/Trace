@@ -39,7 +39,12 @@ export async function terrainFeatureWeights(
 ): Promise<TerrainFeatureWeights> {
   const features = await cellFeaturesAtPoints(db, points, options);
   const landCover = features.some((cell) => cell.landCover !== null);
-  const grounds = features.map(groundOfCell);
+  // Where the cover layer is loaded for some points but not others (the area crosses the edge of what was imported), a
+  // cell without cover cannot be told from open ground: it weighs 1 and stays out of the local shares.
+  const grounds = features.map((cell) => {
+    const ground = groundOfCell(cell);
+    return landCover && cell.landCover === null && ground === 'ground' ? 'unknown' : ground;
+  });
   const weights = terrainWeights(categoryId, grounds, { ...options, landCover });
   const slopeWeights = features.map((cell) => slopeWeight(categoryId, cell.slope));
   return {

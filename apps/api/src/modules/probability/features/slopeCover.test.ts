@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb } from '../../../db';
 import { terrainTiles } from '../../../db/schema';
 import { TEST_DATABASE_URL } from '../../../testing/testing.config';
+import { ASHKELON_DUNES, clearTerrain, insertTerrainFixture } from '../../terrain/fixtures';
 import { bbox, pixelCenter, sources } from '../../terrain/rasterFixtures';
 import { importTerrain } from '../../terrain/terrain.import';
 import { cellFeaturesAtPoints, terrainFeatureWeights } from './index';
@@ -55,6 +56,16 @@ describe('slope and land cover of cells', () => {
       (steep.weights.classes[ground]?.multiplier ?? 1) * (steep.slopeWeights[0] ?? 1),
       6,
     );
+  });
+
+  it('leaves a cell outside the imported rasters out of the shares of those inside, where the area crosses the edge', async () => {
+    await insertTerrainFixture(db, ASHKELON_DUNES);
+    const open = { lon: 34.548, lat: 31.652 };
+    const edge = await terrainFeatureWeights(db, 'child-1-3', [TREES, TREES, BUILT, open], { climate: 'temperate' });
+    await clearTerrain(db);
+    expect(edge.grounds).toEqual(['woods', 'woods', 'structure', 'unknown']);
+    expect(edge.cellWeights[3]).toBe(1);
+    expect(edge.weights.classes.woods?.localShare).toBeCloseTo(2 / 3, 6);
   });
 
   it('weighs 1 and says the layers are missing where the rasters are not loaded', async () => {
