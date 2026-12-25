@@ -1,5 +1,5 @@
 {
-  "id": "4fdf044a-a986-420b-a604-b4c0a220f1b2",
+  "id": "90e58390-84b6-48ce-a859-934bc83326e0",
   "prevId": "ec5a22f6-6243-42fb-8f0e-4e214e684421",
   "version": "7",
   "dialect": "postgresql",
@@ -651,6 +651,42 @@
         },
         "additional_info": {
           "name": "additional_info",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lpb_category": {
+          "name": "lpb_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terrain_type": {
+          "name": "terrain_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "experience": {
+          "name": "experience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mobility": {
+          "name": "mobility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destination": {
+          "name": "destination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "travel_direction": {
+          "name": "travel_direction",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2339,105 +2375,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.terrain_leases": {
-      "name": "terrain_leases",
-      "schema": "",
-      "columns": {
-        "mission_id": {
-          "name": "mission_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "west": {
-          "name": "west",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "south": {
-          "name": "south",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "east": {
-          "name": "east",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "north": {
-          "name": "north",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "terrain_leases_mission_id_missions_id_fk": {
-          "name": "terrain_leases_mission_id_missions_id_fk",
-          "tableFrom": "terrain_leases",
-          "tableTo": "missions",
-          "columnsFrom": ["mission_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.terrain_osm_chunks": {
-      "name": "terrain_osm_chunks",
-      "schema": "",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "loaded_at": {
-          "name": "loaded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.terrain_tiles": {
       "name": "terrain_tiles",
       "schema": "",
@@ -2476,13 +2413,6 @@
           "type": "raster",
           "primaryKey": false,
           "notNull": true
-        },
-        "on_demand": {
-          "name": "on_demand",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -2860,7 +2790,8 @@
         "contact.no_updates",
         "sos.activated",
         "sos.closed",
-        "mission.details_changed"
+        "mission.details_changed",
+        "mission.profile_changed"
       ]
     },
     "public.track_context": {

@@ -1,4 +1,5 @@
 import type { Polygon } from 'geojson';
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { createAuth, createCommander } from '../auth';
 import { createDb } from '../db';
 import { missions, participations, polygons, searchers, users } from '../db/schema';
@@ -46,6 +47,7 @@ try {
       disappearedAt: '2026-10-03T11:20:00+03:00',
       description: 'מעיל חום, כובע צמר אפור, מקל הליכה',
       additionalInfo: null,
+      profile: EMPTY_MISSION_PROFILE,
     },
     rallyPoint: { type: 'Point', coordinates: [35.1335, 31.7835] },
     lkp: { position: { type: 'Point', coordinates: [35.137, 31.769] }, observedAt: '2026-10-03T13:05:00+03:00' },

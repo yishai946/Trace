@@ -103,7 +103,9 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
           'it ended. Every member of the mission gets the new details at once; the others with the mission when they ' +
           'reconnect. With notifySearchers true the change is significant (decision 34): the active ' +
           'searchers of the mission get a push notification and the Timeline records mission.details_changed with the changed ' +
-          'fields. Without it nothing is recorded or sent (decision 54).',
+          'fields. Without it nothing is recorded or sent (decision 54). The behavioural profile (UC-C21) is part of ' +
+          'the missing person: a changed profile is always recorded as mission.profile_changed, which starts the ' +
+          'probability map calculation, and never pushed to the searchers.',
         params: MissionParams,
         body: UpdateMissionDetailsBody,
         response: { 200: Mission, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },

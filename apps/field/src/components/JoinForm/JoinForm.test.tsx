@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,7 @@ const joined = {
       disappearedAt: null,
       description: null,
       additionalInfo: null,
+      profile: EMPTY_MISSION_PROFILE,
       photoUrl: null,
     },
     rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

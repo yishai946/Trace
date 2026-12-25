@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type {
   LkpPoint,
   Message,
@@ -26,6 +27,7 @@ export const mission: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.1335, 31.7835] },
@@ -468,6 +470,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     actor: commanderActor,
     subject: subjectOf('mission', 'מסע 0412', mission.id),
     details: { fields: ['description', 'additionalInfo'] },
+  },
+  'mission.profile_changed': {
+    id: '00000000-0000-4000-8000-000000000310',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T14:12:00.000Z',
+    type: 'mission.profile_changed',
+    actor: commanderActor,
+    subject: subjectOf('mission', 'מסע 0412', mission.id),
+    details: { fields: ['lpbCategory', 'mobility'] },
   },
 };
 

@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { QueryClient } from '@tanstack/react-query';
 import type { Mission, MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,6 +23,7 @@ const mission = (status: Mission['status'] = 'active'): Mission => ({
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

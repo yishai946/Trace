@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
 import type { Mission, MissionPolygon } from '@trace/schemas';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -42,6 +43,7 @@ const mission: Mission = {
     disappearedAt: '2026-10-03T11:20:00+03:00',
     description: 'מעיל חום',
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

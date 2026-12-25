@@ -1,0 +1,52 @@
+import { changedProfileFields, type MissionProfileValues } from '@trace/domain';
+import { MissionProfile, type TimelineEvent, type UpdateMissionDetailsBody } from '@trace/schemas';
+import { eq } from 'drizzle-orm';
+import type { Actor } from '../../auth/auth.plugin';
+import type { Tx } from '../../db';
+import { missions } from '../../db/schema';
+import { notFound } from '../../errors';
+import { recordEvent } from '../timeline/timeline.service';
+
+const profileColumns = {
+  lpbCategory: missions.lpbCategory,
+  terrainType: missions.terrainType,
+  experience: missions.experience,
+  mobility: missions.mobility,
+  destination: missions.destination,
+  travelDirection: missions.travelDirection,
+};
+
+/** The stored profile of the (locked) mission. */
+async function storedProfile(tx: Tx, missionId: string): Promise<MissionProfileValues> {
+  const [row] = await tx.select(profileColumns).from(missions).where(eq(missions.id, missionId));
+  if (!row) throw notFound('Mission');
+  return MissionProfile.parse(row);
+}
+
+/**
+ * Stores the behavioural profile (UC-C21) inside the caller's transaction, with the mission locked. A change is
+ * recorded on the Timeline as `mission.profile_changed`, which starts the probability map's calculation (UC-S05);
+ * nothing is recorded when no value differs. Returns the recorded event, or null.
+ */
+export async function saveProfile(
+  tx: Tx,
+  input: {
+    missionId: string;
+    actor: Actor;
+    name: string;
+    profile: UpdateMissionDetailsBody['missingPerson']['profile'];
+  },
+): Promise<TimelineEvent | null> {
+  const { missionId, actor, name } = input;
+  const profile = MissionProfile.parse(input.profile);
+  const fields = changedProfileFields(await storedProfile(tx, missionId), profile);
+  if (fields.length === 0) return null;
+  await tx.update(missions).set(profile).where(eq(missions.id, missionId));
+  return recordEvent(tx, {
+    missionId,
+    actor,
+    type: 'mission.profile_changed',
+    subject: { kind: 'mission', id: missionId, label: name },
+    details: { fields },
+  });
+}

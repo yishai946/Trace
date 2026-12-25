@@ -13,6 +13,7 @@ export * from './lostContact';
 export * from './lowBattery';
 export * from './message';
 export * from './missionDetails';
+export * from './missionProfile';
 export * from './mission';
 export * from './offlinePackage';
 export * from './participation';

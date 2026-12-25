@@ -52,6 +52,13 @@ describe('describeEvent', () => {
     expect(CATEGORY_OF['mission.details_changed']).toBe('mission');
   });
 
+  it('words a change of the behavioural profile by what changed, with no destination', () => {
+    const view = describeEvent(eventSamples['mission.profile_changed']);
+    expect(view).toMatchObject({ badge: 'פרופיל נעדר', danger: false, destination: null });
+    expect(text(eventSamples['mission.profile_changed'])).toBe('הפרופיל ההתנהגותי עודכן: קטגוריה, ניידות');
+    expect(CATEGORY_OF['mission.profile_changed']).toBe('mission');
+  });
+
   it('says whether the LKP was set or updated', () => {
     expect(text(eventSamples['lkp.changed'])).toBe('נראה לאחרונה נקבע ראשונית');
     const updated = withDetails(eventSamples['lkp.changed'], {

@@ -150,9 +150,56 @@ describe('MissionDetailsPage', () => {
         disappearedAt: null,
         description: 'מעיל חום, כובע צמר',
         additionalInfo: null,
+        profile: {
+          lpbCategory: null,
+          terrainType: null,
+          experience: null,
+          mobility: null,
+          destination: null,
+          travelDirection: null,
+        },
       },
       notifySearchers: true,
     });
+  });
+
+  it('shows the saved profile in a line and saves a changed one (UC-C21)', async () => {
+    const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker', mobility: 'limited' as const };
+    const withProfile = { ...mission, missingPerson: { ...mission.missingPerson, profile } };
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(withProfile));
+    renderPage({ mission: withProfile });
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByText('מטייל · ניידות מוגבלת')).toBeInTheDocument();
+    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
+    expect(card.queryByRole('note')).not.toBeInTheDocument();
+
+    fireEvent.click(card.getByRole('button', { name: /סוג שטח/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'עירוני' }));
+    expect(saveButton()).toBeEnabled();
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
+    const body: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({
+      missingPerson: { profile: { lpbCategory: 'hiker', terrainType: 'urban', mobility: 'limited' } },
+    });
+  });
+
+  it('tells the commander there is no recommendation while the category is unknown', () => {
+    renderPage();
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByText('הקטגוריה לא ידועה')).toBeInTheDocument();
+    expect(card.getByRole('note')).toHaveTextContent('בלי קטגוריה אין המלצה');
+  });
+
+  it('shows the profile of an ended mission and does not let it change', () => {
+    const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker' };
+    renderPage({
+      mission: { ...mission, status: 'ended_stopped', missingPerson: { ...mission.missingPerson, profile } },
+    });
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
+    expect(card.getByRole('button', { name: /סוג שטח/ })).toBeDisabled();
   });
 
   it('says there are unsaved changes only while there are', () => {

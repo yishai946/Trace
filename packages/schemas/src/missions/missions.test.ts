@@ -31,7 +31,27 @@ describe('CreateMissionBody', () => {
       disappearedAt: null,
       description: null,
       additionalInfo: null,
+      profile: {
+        lpbCategory: null,
+        terrainType: null,
+        experience: null,
+        mobility: null,
+        destination: null,
+        travelDirection: null,
+      },
     });
+  });
+
+  it('accepts a behavioural profile and refuses a category the book does not have (UC-C21)', () => {
+    const create = (profile: object) =>
+      CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp, missingPerson: { profile } });
+    const ok = create({ lpbCategory: 'hiker', terrainType: 'dry-mountain', experience: 'some', travelDirection: 'ne' });
+    expect(ok.success).toBe(true);
+    expect(create({ lpbCategory: 'not-a-category' }).success).toBe(false);
+    expect(create({ terrainType: 'swamp' }).success).toBe(false);
+    expect(create({ travelDirection: 'up' }).success).toBe(false);
+    expect(create({ destination: 'x'.repeat(201) }).success).toBe(false);
+    expect(create({ lpbCategory: null }).success).toBe(true);
   });
 
   it('refuses a disappearance time in the future, when creating and when editing', () => {
@@ -101,7 +121,14 @@ describe('UpdateMissionDetailsBody', () => {
       UpdateMissionDetailsBody.parse({ name: ' מסע 0412 ', missingPerson: { name: ' ', description: 'מעיל חום' } }),
     ).toEqual({
       name: 'מסע 0412',
-      missingPerson: { name: null, age: null, disappearedAt: null, description: 'מעיל חום', additionalInfo: null },
+      missingPerson: {
+        name: null,
+        age: null,
+        disappearedAt: null,
+        description: 'מעיל חום',
+        additionalInfo: null,
+        profile: expect.objectContaining({ lpbCategory: null, destination: null }),
+      },
       notifySearchers: false,
     });
   });

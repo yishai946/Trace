@@ -1,4 +1,6 @@
 import {
+  EMPTY_MISSION_PROFILE,
+  changedProfileFields,
   canChangeRallyPoint,
   canEditMissionDetails,
   detectPhotoType,
@@ -66,6 +68,7 @@ export async function createMission(
             disappearedAt: input.missingPerson.disappearedAt ? new Date(input.missingPerson.disappearedAt) : null,
             description: input.missingPerson.description,
             additionalInfo: input.missingPerson.additionalInfo,
+            ...input.missingPerson.profile,
             rallyPoint: input.rallyPoint,
           })
           .returning({ id: missions.id });
@@ -78,6 +81,16 @@ export async function createMission(
           subject: { kind: 'mission', id: created.id, label: input.name },
           details: {},
         });
+        const profileFields = changedProfileFields(EMPTY_MISSION_PROFILE, input.missingPerson.profile);
+        if (profileFields.length > 0) {
+          await recordEvent(tx, {
+            missionId: created.id,
+            actor,
+            type: 'mission.profile_changed',
+            subject: { kind: 'mission', id: created.id, label: input.name },
+            details: { fields: profileFields },
+          });
+        }
         if (input.lkp) {
           const [lkp] = await tx
             .insert(lkpPoints)

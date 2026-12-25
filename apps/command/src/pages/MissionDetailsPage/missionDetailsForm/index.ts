@@ -7,11 +7,13 @@ import {
   DISAPPEARED_AT_FUTURE_MESSAGE,
   DISAPPEARED_AT_HALF_MESSAGE,
   isHalfFilled,
+  profileFields,
   toMissingPerson,
+  type ProfileFormFields,
 } from '../../../mission/missingPersonForm';
 
 /** What the commander edits on the mission details screen, as the inputs hold it. */
-export interface MissionDetailsForm {
+export interface MissionDetailsForm extends ProfileFormFields {
   name: string;
   personName: string;
   age: string;
@@ -47,6 +49,7 @@ export function fromMission(mission: Mission): MissionDetailsForm {
     disappearedAt: toLocalInput(missingPerson.disappearedAt),
     description: missingPerson.description ?? '',
     additionalInfo: missingPerson.additionalInfo ?? '',
+    ...profileFields(missingPerson.profile),
   };
 }
 
@@ -73,6 +76,12 @@ const normalise = (form: MissionDetailsForm): MissionDetailsForm => ({
   disappearedAt: form.disappearedAt,
   description: form.description.trim(),
   additionalInfo: form.additionalInfo.trim(),
+  lpbCategory: form.lpbCategory,
+  terrainType: form.terrainType,
+  experience: form.experience,
+  mobility: form.mobility,
+  destination: form.destination.trim(),
+  travelDirection: form.travelDirection,
 });
 
 /** Whether the form differs from the mission as saved (trimmed text compared). */

@@ -110,6 +110,7 @@ describe('mission details (UC-C03)', () => {
       disappearedAt: null,
       description: null,
       additionalInfo: null,
+      profile: expect.objectContaining({ lpbCategory: null }),
       photoUrl: null,
     });
   });

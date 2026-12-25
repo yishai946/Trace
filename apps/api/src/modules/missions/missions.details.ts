@@ -16,6 +16,7 @@ import { lockMission } from '../lockMission';
 import type { PushMessage } from '../notifications/pushSender';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
+import { saveProfile } from './missions.profile';
 import { getMission } from './missions.read';
 
 export type MissionDetailsInput = z.output<typeof UpdateMissionDetailsBody>;
@@ -67,13 +68,19 @@ export async function updateMissionDetails(
   { db, realtime, push }: ServiceDeps,
   { missionId, actor, details }: { missionId: string; actor: Actor; details: MissionDetailsInput },
 ): Promise<Mission> {
-  const significant = await db.transaction(async (tx) => {
+  const { significant, profileEvent } = await db.transaction(async (tx) => {
     await lockMission(tx, missionId, {
       allowed: canEditMissionDetails,
       refusal: () => missionEnded('The details of an ended mission cannot be changed'),
     });
     const before = await storedDetails(tx, missionId);
     const { missingPerson } = details;
+    const profileEvent = await saveProfile(tx, {
+      missionId,
+      actor,
+      name: details.name,
+      profile: missingPerson.profile,
+    });
     await tx
       .update(missions)
       .set({
@@ -86,8 +93,10 @@ export async function updateMissionDetails(
         updatedAt: new Date(),
       })
       .where(eq(missions.id, missionId));
-    if (!details.notifySearchers) return null;
+    if (!details.notifySearchers) return { significant: null, profileEvent };
     const fields = changedMissionDetails(before, valuesOf(details));
+    // A profile-only change has no detail to announce: the searchers are not told about it.
+    if (fields.length === 0 && profileEvent) return { significant: null, profileEvent };
     const event = await recordEvent(tx, {
       missionId,
       actor,
@@ -95,7 +104,7 @@ export async function updateMissionDetails(
       subject: { kind: 'mission', id: missionId, label: details.name },
       details: { fields },
     });
-    return { event, fields };
+    return { significant: { event, fields }, profileEvent };
   });
   const mission = await getMission(db, missionId);
   realtime.publish({
@@ -104,6 +113,8 @@ export async function updateMissionDetails(
     mission,
     ...(significant ? { changedFields: significant.fields } : {}),
   });
+  // The profile event starts the probability map's calculation (UC-S05); searchers are not pushed for it.
+  if (profileEvent) realtime.publish({ type: 'timeline.recorded', missionId, event: profileEvent });
   if (significant) {
     realtime.publish({ type: 'timeline.recorded', missionId, event: significant.event });
     void push.notifySearchers({ missionId, message: detailsPushMessage(missionId, significant.fields) });
