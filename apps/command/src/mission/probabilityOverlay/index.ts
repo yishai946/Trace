@@ -19,11 +19,14 @@ export function probabilityOverlay(map: ProbabilityMap): MapProbability {
     heat: hottest > 0 ? Math.sqrt(p / hottest) : 0,
     estimate: distanceMeters(origin, hexCenter(origin, { q, r }, size)) > map.radius95Meters,
   }));
-  const containment = map.containment.flatMap((line): MapContainment[] => {
-    const { minProbability } = line;
-    if (minProbability === null) return [];
-    const inside = map.cells.filter((cell) => cell.p >= minProbability);
-    return [{ level: line.level, rings: hexRegionRings(origin, inside, size) }];
-  });
+  const containment = map.containment.flatMap((line): MapContainment[] =>
+    line.minProbability === null ? [] : [{ level: line.level, rings: containmentRings(map, line.minProbability) }],
+  );
   return { cells, containment };
+}
+
+/** The outline of the cells with at least `minProbability`, as closed rings: every piece and every hole. */
+export function containmentRings(map: ProbabilityMap, minProbability: number) {
+  const inside = map.cells.filter((cell) => cell.p >= minProbability);
+  return hexRegionRings(map.origin, inside, map.cellSizeMeters);
 }

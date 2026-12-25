@@ -13,6 +13,7 @@ import { useEndLocated } from './useEndLocated';
 import { useWorkspaceRequests, type WorkspaceRequests } from './useWorkspaceRequests';
 import { useMapClick } from './useMapClick';
 import { useScanRoutePlan } from './useScanRoutePlan';
+import { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
 import { useSearcherPanel } from './useSearcherPanel';
 import { useSightingPanel } from './useSightingPanel';
 import { useWorkspaceAccess } from './useWorkspaceAccess';
@@ -98,6 +99,8 @@ export function MissionWorkspace({
     polygons,
     missionEnded: isMissionEnded(mission.status),
   });
+  const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
+  const recommended = useRecommendedAreaFlow(mission.id, polygon);
   const map = useWorkspaceMapData({
     mission,
     polygons,
@@ -112,6 +115,7 @@ export function MissionWorkspace({
     scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
     shownPointId: sighting.shownId,
+    draftArea: recommended.draftRing,
   });
 
   const slot = useSlotSelection({
@@ -124,8 +128,7 @@ export function MissionWorkspace({
     onPlaceFound,
   });
   const onMapClick = useMapClick({ control, sighting, controlOpen });
-  const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
-  const add = addActions({ access, startAddSighting: slot.startAddSighting });
+  const add = addActions({ access, startAddSighting: slot.startAddSighting, recommended });
   useWorkspaceRequests(requests, { add, slot, polygon, access });
 
   return (
@@ -165,6 +168,7 @@ export function MissionWorkspace({
         mission={mission}
         participants={participants}
         polygon={polygon}
+        recommended={recommended}
         scanRoutes={scanRoutes}
         sighting={sighting}
         sightings={sightings}

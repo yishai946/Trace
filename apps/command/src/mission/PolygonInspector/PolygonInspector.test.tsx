@@ -29,6 +29,29 @@ describe('PolygonInspector', () => {
     expect(screen.getByText('טרם חושב')).toBeTruthy();
   });
 
+  it('shows the first and current probability and the density when there is a probability map (UC-C25)', () => {
+    const priority = { initial: 0.12, current: 0.08, density: 0.04 };
+    render(
+      <PolygonInspector
+        polygon={polygonA}
+        assigned={[]}
+        canEdit
+        busy={false}
+        error={null}
+        priority={priority}
+        {...handlers()}
+      />,
+    );
+    expect(screen.getByText('הסתברות התחלתית (POA)').nextSibling).toHaveTextContent('12%');
+    expect(screen.getByText('הסתברות עכשיו (POA)').nextSibling).toHaveTextContent('8%');
+    expect(screen.getByText('צפיפות').nextSibling).toHaveTextContent('4% לקמ״ר');
+  });
+
+  it('shows no probability rows without a probability map', () => {
+    render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    expect(screen.queryByText('הסתברות עכשיו (POA)')).toBeNull();
+  });
+
   it('blocks deleting while a searcher is assigned (UC-C06)', () => {
     render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     expect(screen.getByRole('button', { name: 'מחק' }).hasAttribute('disabled')).toBe(true);
