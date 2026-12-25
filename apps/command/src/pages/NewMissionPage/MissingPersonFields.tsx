@@ -42,6 +42,9 @@ export function MissingPersonFields({ form, errors, photo, onPhoto, onChange }: 
         label="זמן היעלמות"
         value={form.disappearedAt}
         onChange={(disappearedAt) => onChange({ disappearedAt })}
+        keepHalf
+        isInvalid={!!errors.disappearedAt}
+        errorMessage={errors.disappearedAt}
       />
       <div className={styles.photoRow}>
         <PhotoPicker photo={photo} onChange={onPhoto} />

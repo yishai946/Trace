@@ -41,7 +41,7 @@ describe('MissionSheet', () => {
         },
       ],
     });
-    expect(screen.getByText('מחוץ לגבול, 80 מ׳')).toBeInTheDocument();
+    expect(screen.getByText('בחוץ, ביציאה 80 מ׳')).toBeInTheDocument();
   });
 
   it('shows the three tabs with their counts, on alerts, saying there are no unread notifications', () => {
@@ -224,5 +224,10 @@ describe('MissionSheet', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הרחבת הגיליון', expanded: false }));
     expect(onExpandedChange).toHaveBeenCalledWith(true);
+  });
+
+  it('counts a single unread notification in the singular', () => {
+    renderSheet({ notifications: { unreadCount: 1, onOpenPage: vi.fn() } });
+    expect(screen.getByText('התראה אחת שלא נקראה.')).toBeInTheDocument();
   });
 });

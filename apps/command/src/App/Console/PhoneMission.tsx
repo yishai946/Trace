@@ -12,7 +12,7 @@ import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
 import { safetyWarnings } from '../../mission/safetyWarnings';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { phoneScreenOf } from '../../mission/phoneScreen';
-import { phoneScreens } from './phoneScreens';
+import { phoneMore, phoneScreens } from './phoneScreens';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
@@ -89,6 +89,23 @@ export function PhoneMission({
   account,
 }: PhoneMissionProps) {
   const polygons = data.polygons.data ?? [];
+  const screensInput = {
+    mission,
+    user,
+    operational,
+    data,
+    nav,
+    connection,
+    provider,
+    themeId,
+    notifications,
+    reportActions,
+    sosActions,
+    sightingActions,
+    messageSending,
+    onOpenPolygon,
+    account,
+  };
   return (
     <PhoneMissionScreen
       key={mission.id}
@@ -129,23 +146,8 @@ export function PhoneMission({
         canEnd: canEndMissionLocated(mission.status),
       }}
       notifications={phoneNotifications(notifications)}
-      screens={phoneScreens({
-        mission,
-        user,
-        operational,
-        data,
-        nav,
-        connection,
-        provider,
-        themeId,
-        notifications,
-        reportActions,
-        sosActions,
-        sightingActions,
-        messageSending,
-        onOpenPolygon,
-        account,
-      })}
+      screens={phoneScreens(screensInput)}
+      renderMore={phoneMore(screensInput)}
       renderSearch={phoneSearch(provider, onPlaceFound)}
     />
   );

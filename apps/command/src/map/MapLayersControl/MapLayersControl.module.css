@@ -52,15 +52,33 @@
   height: 14px;
 }
 
-.popover {
+/*
+ * In the top layer (usePanelPlace): beside the tile, to its right, bottoms aligned, moved down when it would leave the
+ * screen at the top.
+ */
+.panel {
   composes: glassThick from '../../theme/glass.module.css';
+  position: fixed;
+  inset: auto;
+  top: max(var(--space-6), calc(var(--tile-bottom) - var(--panel-h)));
+  left: calc(var(--tile-right) + var(--space-6));
+  width: max-content;
+  max-height: calc(100dvh - var(--space-6) * 2);
+  margin: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
+  color: var(--ink);
 }
 
-.dialog {
-  padding: var(--space-5);
-  outline: none;
+/* On a phone the tile sits at the right edge: the panel opens to its left, within what is left. */
+@media (width <= 768px) {
+  .panel {
+    right: calc(100vw - var(--tile-left) + var(--space-6));
+    left: auto;
+    max-width: calc(var(--tile-left) - var(--space-6) * 2);
+  }
 }
 
 .group {
@@ -76,6 +94,7 @@
 
 .tiles {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
@@ -125,7 +144,7 @@
   font: var(--text-meta);
 }
 
-.dialog .group + .group {
+.group + .group {
   margin-top: var(--space-5);
 }
 

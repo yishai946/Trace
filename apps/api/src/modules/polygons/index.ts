@@ -114,7 +114,8 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
         summary: 'Mark a polygon Completed, or return it to Active (UC-C07)',
         description:
           'Completed works at any Coverage. Returns 409 POLYGON_SEARCHERS_ACTIVE with the searchers whose tasks ' +
-          'would end; send again with confirmActiveSearchers: true after the commander confirms. Active is only a ' +
+          'would end; send again with confirmActiveSearchers: true after the commander confirms. 409 SEARCHER_OFFLINE ' +
+          'while one of them is Offline in the middle of a search (decision 86). Active is only a ' +
           'way back from Completed (409 INVALID_STATUS_CHANGE otherwise). Coverage cannot be set.',
         params: PolygonParams,
         body: SetPolygonStatusBody,

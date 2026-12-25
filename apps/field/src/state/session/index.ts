@@ -40,6 +40,8 @@ interface SessionState {
   setSelfFinishing: (finishing: boolean) => void;
   /** The code of a join link opened before the join screen could show it, e.g. while signed out (UC-F02). */
   pendingJoinCode: string | null;
+  /** Grows with every join link opened, so the same link opened again still counts. */
+  joinLinkCount: number;
   /** True once the token saved on the device was read at launch; the start screen waits for it. */
   restored: boolean;
   /** Reads the token and the mission saved on the device (UC-F16). A token or a mission set meanwhile wins. */
@@ -77,6 +79,7 @@ export const useSession = create<SessionState>()((set, get) => ({
   assignmentNotice: null,
   selfFinishing: false,
   pendingJoinCode: null,
+  joinLinkCount: 0,
   restored: false,
   restore: async () => {
     const [stored, saved] = await Promise.all([loadToken(), loadSavedMission()]);
@@ -153,7 +156,7 @@ export const useSession = create<SessionState>()((set, get) => ({
       pendingJoinCode: null,
     });
   },
-  setPendingJoinCode: (pendingJoinCode) => set({ pendingJoinCode }),
+  setPendingJoinCode: (pendingJoinCode) => set((s) => ({ pendingJoinCode, joinLinkCount: s.joinLinkCount + 1 })),
   updateParticipation: (participation, changedAt) => {
     const { missionId } = get();
     if (missionId) void saveMission(missionId, participation);

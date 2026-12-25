@@ -29,7 +29,7 @@ describe('SearchersPage', () => {
     expect(within(first).getByText(timeLabel(dana.positionAt ?? ''))).toBeTruthy();
     expect(within(second).getByText('זמין')).toBeTruthy();
     expect(within(second).getByText('לא בחיפוש')).toBeTruthy();
-    expect(screen.getByText('2 במסע, 1 ממתינים לשיבוץ')).toBeTruthy();
+    expect(screen.getByText('2 במסע, אחד ממתין לשיבוץ')).toBeTruthy();
   });
 
   it('marks a searcher who is outside their polygon (UC-S04)', () => {
@@ -216,6 +216,30 @@ describe('assigning from the pool (UC-C09)', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['פוליגון B']);
   });
 
+  it('does not move an assigned searcher who is offline, and says why (decision 86)', () => {
+    const offline = { ...dana, offline: true };
+    render(
+      <SearchersPage {...props({ participants: [offline], polygons: [polygonA, polygonB], onAssign: vi.fn() })} />,
+    );
+
+    const move = screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` });
+    expect(move).toBeDisabled();
+    expect(screen.getByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeTruthy();
+  });
+
+  it('promises no move when there is no other polygon', () => {
+    render(<SearchersPage {...props({ participants: [{ ...dana, offline: true }], onAssign: vi.fn() })} />);
+    expect(screen.queryByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeNull();
+  });
+
+  it('still gives a waiting searcher who is offline a first polygon', () => {
+    const offline = { ...michal, offline: true };
+    render(<SearchersPage {...props({ participants: [offline], onAssign: vi.fn() })} />);
+
+    expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).not.toBeDisabled();
+    expect(screen.queryByText('לא מקוון, אפשר להעביר כשיתחבר')).toBeNull();
+  });
+
   it('waits while an assignment is being saved', () => {
     render(<SearchersPage {...props({ participants: [michal], onAssign: vi.fn(), assigning: true })} />);
     expect(screen.getByRole('button', { name: 'שבץ לפוליגון: מיכל פרץ' })).toBeDisabled();
@@ -363,5 +387,15 @@ describe('opening a searcher from the row (UC-C10)', () => {
   it('disables moving a searcher when their polygon is the only one', () => {
     render(<SearchersPage {...props({ participants: [dana], onAssign: vi.fn() })} />);
     expect(screen.getByRole('button', { name: `${polygonA.name}, העבר את דנה כהן` })).toBeDisabled();
+  });
+
+  it('counts one waiting searcher, and one who took part, in the singular', () => {
+    const [first] = participants as [Participant];
+    const one = [{ ...first, status: 'available' as const, polygonId: null }];
+    const props = { polygons: [polygonA], loadFailed: false, onRetry: vi.fn(), onOpen: vi.fn(), onShowOnMap: vi.fn() };
+    const view = render(<SearchersPage {...props} participants={one} />);
+    expect(screen.getByText('מחפש אחד במסע, אחד ממתין לשיבוץ')).toBeInTheDocument();
+    view.rerender(<SearchersPage {...props} participants={one} missionEnded />);
+    expect(screen.getByText('מחפש אחד השתתף')).toBeInTheDocument();
   });
 });

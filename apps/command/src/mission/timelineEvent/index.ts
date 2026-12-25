@@ -1,6 +1,6 @@
 import { detailChangesText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
-import { dateTimeLabel } from '../timeLabel';
+import { dateTimeLabel, timeLabelWithDate } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
@@ -84,9 +84,11 @@ function endedText({ details }: EventOf<'mission.ended'>): string {
   return `המסע הסתיים, החיפוש הופסק${details.reason ? `: ${STOP_REASON_LABELS[details.reason]}` : ''}`;
 }
 
-function lkpText({ details: { observedAt, previousObservedAt } }: EventOf<'lkp.changed'>): string {
+function lkpText({ occurredAt, details: { observedAt, previousObservedAt } }: EventOf<'lkp.changed'>): string {
   if (previousObservedAt === null) return 'נראה לאחרונה נקבע ראשונית';
-  return `נראה לאחרונה עודכן ל-${formatEventTime(observedAt, false)}, קודם ${formatEventTime(previousObservedAt, false)}`;
+  // With its day whenever that is not the day of the event, so a last-seen time is never unclear.
+  const seen = (iso: string) => timeLabelWithDate(iso, new Date(occurredAt));
+  return `נראה לאחרונה עודכן ל-${seen(observedAt)}, קודם ${seen(previousObservedAt)}`;
 }
 
 function reportSegments(event: EventOf<'report.submitted'>, label: string): Segment[] {
@@ -183,7 +185,7 @@ function describeAlert(
 ): EventView {
   switch (event.type) {
     case 'coverage.threshold_reached':
-      return plain('Coverage', `${label} הגיע ל-${event.details.threshold}% Coverage`);
+      return plain('כיסוי', `${label} הגיע ל-${event.details.threshold}% כיסוי`);
     case 'battery.low':
       return segmented('סוללה', batterySegments(event, label));
     default:

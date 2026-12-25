@@ -1,4 +1,4 @@
-import { validateStyleMin, type SymbolLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { featureFilter, validateStyleMin, type SymbolLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { themeIds, themes } from '@trace/design';
 import { describe, expect, it } from 'vitest';
 import { buildMapStyle } from '.';
@@ -77,6 +77,12 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
   });
 
+  it('keeps a past last-seen label on one line, so its date is not split', () => {
+    const label = style.layers.find((l) => l.id === 'mission-lkp-history-label') as
+      SymbolLayerSpecification | undefined;
+    expect(label?.layout?.['text-max-width']).toBeGreaterThanOrEqual(30);
+  });
+
   it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);
@@ -121,19 +127,59 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(layer('mission-coverage')).toMatchObject({ type: 'fill', minzoom: 16 });
   });
 
-  it('shifts a polygon label only where the data says so', () => {
-    const label = style.layers.find((l) => l.id === 'mission-polygon-label');
-    expect(label?.layout).toMatchObject({
-      'text-offset': [
-        'match',
-        ['get', 'labelShift'],
-        'down',
-        ['literal', [0, 3]],
-        'up',
-        ['literal', [0, -3]],
-        ['literal', [0, 0]],
-      ],
+  it('lets a polygon name move to a free side instead of hiding, keeping the side the data asks for', () => {
+    const layout = (id: string) => style.layers.find((l) => l.id === id)?.layout;
+    expect(layout('mission-polygon-label')).toMatchObject({
+      'text-variable-anchor': ['center', 'bottom', 'top', 'left', 'right'],
+      'text-radial-offset': 2,
     });
+    expect(layout('mission-polygon-label-down')).toMatchObject({
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-radial-offset': 3.5,
+    });
+    expect(layout('mission-polygon-label-up')).toMatchObject({
+      'text-variable-anchor': ['bottom', 'top', 'left', 'right'],
+      'text-radial-offset': 3.5,
+    });
+    expect(layout('mission-polygon-label')).not.toHaveProperty('text-offset');
+  });
+
+  it('hides a crowded name of a polygon too small on screen to hold it moved, until zoomed in', () => {
+    const drawn = (zoom: number, labelShift: string, nameRoomZoom?: number) =>
+      style.layers
+        .filter((l): l is SymbolLayerSpecification => l.id.startsWith('mission-polygon-label'))
+        .filter((l) =>
+          featureFilter(l.filter, `layers.${l.id}.filter`).filter(
+            { zoom },
+            { type: 'Point', properties: { labelShift, nameRoomZoom } },
+          ),
+        )
+        .map((l) => l.id);
+    expect(drawn(13, 'none', 14)).toEqual(['mission-polygon-label-tight']);
+    // Something covers its middle, and the searcher's own dot takes no part in label collision: no name at all.
+    expect(drawn(13, 'down', 14)).toEqual([]);
+    expect(drawn(14, 'down', 14)).toEqual(['mission-polygon-label-down']);
+    // Command asks for no hiding: its names move aside at every zoom.
+    expect(drawn(5, 'none')).toEqual(['mission-polygon-label']);
+    const tight = style.layers.find((l) => l.id === 'mission-polygon-label-tight') as SymbolLayerSpecification;
+    expect(tight.layout?.['text-variable-anchor']).toEqual(['center']);
+    // Placed after the names with room, so it is the one that gives way to them.
+    expect(style.layers.findIndex((l) => l.id === tight.id)).toBeLessThan(
+      style.layers.findIndex((l) => l.id === 'mission-polygon-label'),
+    );
+  });
+
+  it('keeps polygon names off the searcher dots and the SOS ring, which circles alone would not', () => {
+    const obstacles = style.layers.slice(-2) as SymbolLayerSpecification[];
+    expect(obstacles.map((l) => [l.id, l.source, l.layout?.['text-size']])).toEqual([
+      ['mission-units-obstacle', SOURCE.units, 14],
+      ['mission-sos-obstacle', SOURCE.sos, 36],
+    ]);
+    for (const layer of obstacles) {
+      // Unseen, always placed, and placed before every label under it, so those move away.
+      expect(layer.paint).toEqual({ 'text-opacity': 0 });
+      expect(layer.layout).toMatchObject({ 'text-allow-overlap': true });
+    }
   });
 
   it('draws reports with the located, hazard or plain symbol and a flag for a located one', () => {

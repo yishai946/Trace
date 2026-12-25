@@ -37,6 +37,7 @@ export async function searchersOutside(
       callsign: participations.callsign,
       name: searchers.name,
       status: participations.status,
+      taskStatus: participations.taskStatus,
       polygonId: participations.polygonId,
       position: asGeoJson(participations.lastPosition),
       positionAt: participations.lastPositionAt,
@@ -66,7 +67,12 @@ export async function searchersOutside(
         callsign: row.callsign,
         name: row.name,
         meters: Math.round(meters),
-        offline: isSearcherOffline({ connected: connected.has(row.searcherId), lastUpdateAt, now }),
+        offline: isSearcherOffline({
+          connected: connected.has(row.searcherId),
+          lastUpdateAt,
+          now,
+          taskStatus: row.taskStatus,
+        }),
       },
     ];
   });

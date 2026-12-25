@@ -4,7 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { assignments, participations, polygons } from '../../db/schema';
-import { coveredCells, gridOf, saveCells } from './polygons.coverageCells';
+import { chooseOrigin, coveredCells, gridOf, saveCells } from './polygons.coverageCells';
 
 type Window = Pick<typeof assignments.$inferSelect, 'assignedAt' | 'endedAt'>;
 
@@ -28,7 +28,8 @@ async function countPolygon(
     .from(polygons)
     .where(and(eq(polygons.id, polygonId), isNull(polygons.deletedAt)));
   if (!polygon) return false;
-  const grid = gridOf(PolygonGeometry.parse(JSON.parse(polygon.geometry)), polygon.gridOrigin);
+  const geometry = PolygonGeometry.parse(JSON.parse(polygon.geometry));
+  const grid = polygon.gridOrigin ? gridOf(geometry, polygon.gridOrigin) : { origin: await chooseOrigin(tx, geometry) };
   const update = {
     ...(polygon.gridOrigin ? {} : { gridOrigin: { type: 'Point' as const, coordinates: grid.origin } }),
     ...(polygon.coverage === null && points.some((p) => p.context === 'search') ? { coverage: 0 } : {}),

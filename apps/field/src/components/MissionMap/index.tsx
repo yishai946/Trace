@@ -11,6 +11,8 @@ import { MapUnavailable } from './MapUnavailable';
 import { PointMarker } from './PointMarker';
 import { ReportMarker } from './ReportMarker';
 import { framePadding } from './framePadding';
+import { MarkerLabels } from './MarkerLabels';
+import { missionMarkers } from './missionMarkers';
 import { withoutMarkerLayers } from './nativeStyle';
 import { useCameraControls } from './useCameraControls';
 import { useCenterOnMe } from './useCenterOnMe';
@@ -50,9 +52,10 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId } = useTheme();
-  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area));
+  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area), area.ownBounds);
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
+  const markers = missionMarkers(area.data, marker);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
     [themeId, area.data],
@@ -80,23 +83,21 @@ export function MissionMap({
         onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
       >
         <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
-        {area.data.rally ? <PointMarker name="rally" label="כינוס" lngLat={area.data.rally} /> : null}
-        {area.data.lkp ? (
-          <PointMarker
-            name="lkp"
-            label={`נראה לאחרונה ${area.data.lkp.time ?? ''}`.trim()}
-            lngLat={area.data.lkp.position}
-          />
-        ) : null}
+        {markers
+          .filter(({ icon }) => icon === 'rally' || icon === 'lkp' || icon === 'sighting')
+          .map((point) => (
+            <PointMarker key={point.id} name={point.icon} label={point.text} lngLat={point.position} />
+          ))}
         {area.data.reports.map((report) => (
           <ReportMarker
             key={report.id}
             report={report}
+            reports={area.data.reports}
             selected={report.id === selectedReportId}
             onPress={onPressReport}
           />
         ))}
-        {marker ? <PointMarker name="sighting" label={marker.label} lngLat={marker.position} /> : null}
+        <MarkerLabels markers={markers} />
         {showsUser ? <UserDot /> : null}
       </Map>
       {controls ? (
@@ -113,5 +114,6 @@ export function MissionMap({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // The markers are views on the map that draw past its edges: clipped here, they stay out of the status bar.
+  fill: { flex: 1, overflow: 'hidden' },
 });

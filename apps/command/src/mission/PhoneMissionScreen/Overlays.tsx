@@ -1,5 +1,7 @@
 import type { Mission, Report, Sos } from '@trace/schemas';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import { Button } from '../../components/Button';
+import { CloseIcon } from '../../components/icons';
 import { CriticalReportAlert } from '../CriticalReportAlert';
 import { JoinCodePanel } from '../JoinCodePanel';
 import { NotificationToast } from '../NotificationToast';
@@ -11,6 +13,8 @@ import { SosAlert } from '../SosAlert';
 import styles from './PhoneMissionScreen.module.css';
 
 interface OverlaysProps {
+  /** Goes on the alerts' box, to measure how far they reach down the map. */
+  alertsRef: Ref<HTMLDivElement>;
   mission: Mission;
   /** A critical report is waiting: its alert shows. */
   critical: boolean;
@@ -27,6 +31,7 @@ interface OverlaysProps {
   onCloseJoin: () => void;
   /** The open place search; null when it is closed. */
   search: ReactNode;
+  onCloseSearch: () => void;
   onOpenReport: (id: string) => void;
   onOpenSos: () => void;
   /** The safety and Coverage warnings that hold now (UC-S04), most urgent first. */
@@ -63,6 +68,7 @@ function hasAlerts({ mission, critical, sos, sosFailed, warnings, arrivals, popu
 
 /** What stacks under the top bar when there is something to say: the critical alert, the safety warning, a notice, the join code, the search. */
 export function Overlays({
+  alertsRef,
   mission,
   critical,
   sos,
@@ -73,6 +79,7 @@ export function Overlays({
   joinOpen,
   onCloseJoin,
   search,
+  onCloseSearch,
   onOpenReport,
   onOpenSos,
   warnings,
@@ -87,7 +94,7 @@ export function Overlays({
   return (
     <div className={styles.below}>
       {alerts && (
-        <div className={styles.alerts}>
+        <div ref={alertsRef} className={styles.alerts}>
           <SosAlert compact sos={sos} failed={sosFailed} onRetry={onRetrySos} onOpen={onOpenSos} />
           {critical && (
             <CriticalReportAlert compact reports={reports ?? []} onOpen={onOpenReport} onFinish={onFinish} />
@@ -103,7 +110,14 @@ export function Overlays({
         </p>
       )}
       {joinOpen && <JoinCodePanel mission={mission} onClose={onCloseJoin} />}
-      {search && <div className={styles.search}>{search}</div>}
+      {search && (
+        <div className={styles.search}>
+          {search}
+          <Button variant="icon" aria-label="סגור חיפוש" onPress={onCloseSearch}>
+            <CloseIcon />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

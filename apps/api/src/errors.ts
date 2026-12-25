@@ -26,6 +26,9 @@ export const participationEnded = (message = 'The activity in this mission has e
 /** The mission cannot end while these searchers have not ended their activity. */
 export const searchersInField = (searchers: Array<{ callsign: number; name: string }>) =>
   new AppError(409, 'SEARCHERS_IN_FIELD', 'Searchers are still in the field', { searchers });
+/** The mission cannot end while these searchers' SOS is still active. */
+export const sosActive = (searchers: Array<{ callsign: number; name: string }>) =>
+  new AppError(409, 'SOS_ACTIVE', 'An SOS is still active', { searchers });
 export const unsupportedPhoto = (message = 'The photo must be a JPEG, PNG or WebP image') =>
   new AppError(415, 'UNSUPPORTED_PHOTO', message);
 

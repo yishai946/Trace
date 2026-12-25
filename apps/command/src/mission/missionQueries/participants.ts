@@ -29,6 +29,8 @@ export function useAssign(missionId: string) {
         schema: Participant,
       }),
     onSuccess: saveParticipant(queryClient, missionId),
+    // A refusal means the cached pool is behind, such as a searcher who went offline: read it again.
+    onError: () => queryClient.invalidateQueries({ queryKey: missionKeys.participants(missionId) }),
   });
 }
 

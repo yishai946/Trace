@@ -56,6 +56,22 @@ describe('validate', () => {
   });
 });
 
+describe('validate disappearance time', () => {
+  it('refuses a date without a time and a time without a date', () => {
+    for (const disappearedAt of ['2026-12-23T', 'T16:00']) {
+      expect(validate(form({ disappearedAt }))).toEqual({ disappearedAt: DETAILS_MESSAGES.disappearedAtHalf });
+    }
+  });
+
+  it('refuses a time in the future', () => {
+    const now = new Date('2026-12-23T18:00:00+02:00');
+    expect(validate(form({ disappearedAt: '2026-12-23T23:59' }), now)).toEqual({
+      disappearedAt: DETAILS_MESSAGES.disappearedAt,
+    });
+    expect(validate(form({ disappearedAt: '2026-12-23T16:00' }), now)).toEqual({});
+  });
+});
+
 describe('toUpdateBody', () => {
   it('trims text, turns blanks into null and converts the age and the time', () => {
     expect(

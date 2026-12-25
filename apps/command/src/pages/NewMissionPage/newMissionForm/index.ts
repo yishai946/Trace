@@ -1,7 +1,14 @@
 import type { LngLat } from '@trace/geo';
 import { isIsraelDateTimeInFuture, israelDateTimeToIso } from '@trace/domain';
 import type { CreateMissionBody } from '@trace/schemas';
-import { AGE_MESSAGE, ageError, toMissingPerson } from '../../../mission/missingPersonForm';
+import {
+  AGE_MESSAGE,
+  ageError,
+  DISAPPEARED_AT_FUTURE_MESSAGE,
+  DISAPPEARED_AT_HALF_MESSAGE,
+  isHalfFilled,
+  toMissingPerson,
+} from '../../../mission/missingPersonForm';
 
 /** What the commander typed on the new-mission screen, as the inputs hold it. */
 export interface NewMissionForm {
@@ -31,11 +38,15 @@ export const emptyForm: NewMissionForm = {
   rally: null,
 };
 
-export type FormErrors = Partial<Record<'personName' | 'age' | 'lkp' | 'lkpObservedAt' | 'rally', string>>;
+export type FormErrors = Partial<
+  Record<'personName' | 'age' | 'disappearedAt' | 'lkp' | 'lkpObservedAt' | 'rally', string>
+>;
 
 export const MESSAGES = {
   personName: 'חסר שם הנעדר. הוא גם שם המסע, ואפשר לשנות אותו בכותרת.',
   age: AGE_MESSAGE,
+  disappearedAtFuture: DISAPPEARED_AT_FUTURE_MESSAGE,
+  disappearedAtHalf: DISAPPEARED_AT_HALF_MESSAGE,
   lkp: 'חסר נראה לאחרונה — חובה לפני יצירת המסע.',
   lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה לאחרונה.',
   lkpObservedAtFuture: 'זמן הנראה לאחרונה לא יכול להיות בעתיד.',
@@ -45,6 +56,7 @@ export const MESSAGES = {
 const FIELD_LABELS: [keyof FormErrors, string][] = [
   ['personName', 'שם הנעדר'],
   ['age', 'גיל'],
+  ['disappearedAt', 'זמן היעלמות'],
   ['lkp', 'LKP'],
   ['lkpObservedAt', 'תאריך ושעה שבהם נראה'],
   ['rally', 'נקודת כינוס'],
@@ -66,6 +78,8 @@ export function validate(form: NewMissionForm, now = new Date()): FormErrors {
   if (!missionName(form)) errors.personName = MESSAGES.personName;
   const age = ageError(form.age);
   if (age) errors.age = age;
+  if (isHalfFilled(form.disappearedAt)) errors.disappearedAt = MESSAGES.disappearedAtHalf;
+  else if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = MESSAGES.disappearedAtFuture;
   if (!form.lkp) errors.lkp = MESSAGES.lkp;
   else if (!form.lkpObservedAt) errors.lkpObservedAt = MESSAGES.lkpObservedAt;
   else if (isIsraelDateTimeInFuture(form.lkpObservedAt, now)) errors.lkpObservedAt = MESSAGES.lkpObservedAtFuture;

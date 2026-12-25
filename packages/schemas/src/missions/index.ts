@@ -20,7 +20,9 @@ const optionalText = (max: number) =>
 export const MissingPersonInput = z.object({
   name: optionalText(120),
   age: z.number().int().min(0).max(130).nullable().default(null),
-  disappearedAt: IsoDateTime.nullable().default(null),
+  disappearedAt: IsoDateTime.refine(NotInTheFuture, { error: 'disappearedAt cannot be in the future' })
+    .nullable()
+    .default(null),
   description: optionalText(2000),
   additionalInfo: optionalText(2000),
 });

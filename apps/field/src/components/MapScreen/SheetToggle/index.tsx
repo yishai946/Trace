@@ -5,11 +5,14 @@ import { useTheme } from '../../../theme';
 interface SheetToggleProps {
   collapsed: boolean;
   onToggle: () => void;
+  /** Beside the map there is nothing to shrink. */
+  hidden?: boolean;
 }
 
 /** The handle at the top of the map sheet: shrinks it to its two main actions, so the map is not hidden (Fm06). */
-export function SheetToggle({ collapsed, onToggle }: SheetToggleProps) {
+export function SheetToggle({ collapsed, onToggle, hidden = false }: SheetToggleProps) {
   const { color } = useTheme().theme;
+  if (hidden) return null;
   const label = collapsed ? 'הרחב את החלונית' : 'הקטן את החלונית';
   return (
     <Pressable

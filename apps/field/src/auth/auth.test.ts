@@ -93,6 +93,15 @@ describe('useStartRoute', () => {
       taskStatus: null,
     };
 
+    it('opens the join screen for a join link once the activity ended', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, profile)));
+      const ended = { ...inMission, status: 'ended' as const };
+      useSession.setState({ restored: true, token: 't1', missionId: 'm1', participation: ended });
+      useSession.setState({ pendingJoinCode: 'K7-4Q2' });
+      const { result } = renderHook(() => useStartRoute(), { wrapper });
+      await waitFor(() => expect(result.current).toBe(routes.join));
+    });
+
     it('returns to the mission instead of the join screen', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(200, profile)));
       useSession.setState({ restored: true, token: 't1', missionId: 'm1', participation: inMission });

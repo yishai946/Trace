@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MapView } from '@trace/map';
 import { MapLayersControl } from '.';
@@ -92,5 +92,70 @@ describe('MapLayersControl terrain layers', () => {
     expect(screen.getByRole('checkbox', { name: 'קווי גובה' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('checkbox', { name: 'קווי גובה' }));
     expect(onTerrainChange).toHaveBeenCalledWith({ ...terrain, contours: true });
+  });
+});
+
+describe('MapLayersControl keyboard', () => {
+  const tileButton = () => screen.getByRole('button', { name: /שכבות/ });
+  const panel = () => screen.queryByRole('group', { name: 'שכבות מפה' });
+
+  it('shows the panel in the top layer, where no map edge or dialog cuts it', () => {
+    const shown: Element[] = [];
+    Object.assign(HTMLElement.prototype, {
+      showPopover(this: Element) {
+        shown.push(this);
+      },
+    });
+    renderControl();
+
+    act(() => tileButton().focus());
+
+    expect(shown).toEqual([panel()]);
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+  });
+
+  it('opens beside the focused tile without taking the focus from it', () => {
+    renderControl();
+    act(() => tileButton().focus());
+    expect(panel()).toBeInTheDocument();
+    expect(tileButton()).toHaveFocus();
+  });
+
+  it('puts the panel right after the tile, so Tab goes on into it and past it', () => {
+    renderControl();
+    act(() => tileButton().focus());
+    expect(tileButton().parentElement).toContainElement(panel());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stays open when a press on its own text leaves the focus on the container around it', () => {
+    renderControl();
+    document.body.firstElementChild?.setAttribute('tabindex', '-1');
+    const container = document.body.firstElementChild;
+    act(() => tileButton().focus());
+    act(() => {
+      if (container instanceof HTMLElement) container.focus();
+    });
+    expect(container).toHaveFocus();
+    expect(panel()).toBeInTheDocument();
+  });
+
+  it('closes when the focus moves on to the rest of the screen', () => {
+    renderControl();
+    const elsewhere = document.body.appendChild(document.createElement('button'));
+    act(() => tileButton().focus());
+    act(() => elsewhere.focus());
+    expect(panel()).not.toBeInTheDocument();
+    elsewhere.remove();
+  });
+
+  it('closes on Escape from inside the panel and stays closed, with the focus on the tile', () => {
+    renderControl();
+    act(() => tileButton().focus());
+    const choice = screen.getByRole('radio', { name: 'שחור־לבן' });
+    act(() => choice.focus());
+    fireEvent.keyDown(choice, { key: 'Escape' });
+    expect(panel()).not.toBeInTheDocument();
+    expect(tileButton()).toHaveFocus();
   });
 });

@@ -4,7 +4,7 @@ import { PolygonGeometry, SearchersOutsideDetails, type MissionPolygon, type Par
 import { useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import type { OutsideSearcher } from '../../mission/BoundaryEditBar';
-import { errorMessage } from '../../mission/errorMessage';
+import { errorMessage, statusErrorMessage } from '../../mission/errorMessage';
 import { usePolygonMutations } from '../../mission/missionQueries';
 
 interface BoundaryEdit {
@@ -112,7 +112,7 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
       if (!selected) return;
       mutations.setStatus.mutate(
         { polygonId: selected.id, status, confirmActiveSearchers, restartSearchers },
-        { onSuccess: () => setError(null), onError: fail },
+        { onSuccess: () => setError(null), onError: (e) => setError(statusErrorMessage(e)) },
       );
     },
     remove: () => {

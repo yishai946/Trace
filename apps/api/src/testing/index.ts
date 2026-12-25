@@ -1,6 +1,7 @@
 import type { ParticipationStatus, TaskStatus } from '@trace/domain';
 import { SearcherProfile } from '@trace/schemas';
 import type { InjectOptions } from 'fastify';
+import { eq } from 'drizzle-orm';
 import { buildApp } from '../app';
 import { createCommander } from '../auth';
 import { createDb, type Db } from '../db';
@@ -193,6 +194,11 @@ async function createSearcher(db: Db, name: string) {
     .returning({ id: searchers.id });
   if (!searcher) throw new Error('Searcher insert returned no row');
   return searcher.id;
+}
+
+/** A searcher who has just reported is online: only such a searcher can be moved to another polygon (decision 86). */
+export async function markOnline(db: Db, participationId: string) {
+  await db.update(participations).set({ lastPositionAt: new Date() }).where(eq(participations.id, participationId));
 }
 
 /** Adds a searcher to a mission, optionally assigned to a polygon at a position. Returns the participation id. */

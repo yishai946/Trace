@@ -1,6 +1,6 @@
 import type { LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources } from '.';
+import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources, type MapPolygon } from '.';
 import { sampleData } from '../fixtures';
 
 describe('mission sources', () => {
@@ -11,9 +11,48 @@ describe('mission sources', () => {
     expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('נראה לאחרונה 13:05');
   });
 
+  it('gives each polygon one point for its name, so a polygon across map tiles is named once', () => {
+    const sources = toMissionSources(sampleData);
+    expect(sources[SOURCE.polygonLabels].features.map((f) => f.geometry.type)).toEqual(
+      sampleData.polygons.map(() => 'Point'),
+    );
+    expect(sources[SOURCE.polygonLabels].features[0]?.properties).toEqual(
+      sources[SOURCE.polygons].features[0]?.properties,
+    );
+  });
+
   it('gives each polygon its area in square kilometers', () => {
     const area = toMissionSources(sampleData)[SOURCE.polygons].features[0]?.properties?.area;
     expect(area).toMatch(/^\d+(\.\d+)? קמ״ר$/);
+  });
+
+  it('says from which zoom a polygon has room for a moved name, when crowded names are to be hidden', () => {
+    const [polygon] = sampleData.polygons;
+    if (!polygon) throw new Error('fixture has a polygon');
+    // 0.01 by 0.01 degrees near latitude 31.8: about 233 px wide at zoom 14, under 120 px at zoom 13.
+    const square = (side: number): MapPolygon => ({
+      ...polygon,
+      hideCrowdedName: true,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [35, 31.8],
+            [35 + side, 31.8],
+            [35 + side, 31.8 + side],
+            [35, 31.8 + side],
+            [35, 31.8],
+          ],
+        ],
+      },
+    });
+    const zoom = (p: MapPolygon) =>
+      toMissionSources({ ...sampleData, polygons: [p] })[SOURCE.polygonLabels].features[0]?.properties?.nameRoomZoom;
+    expect(zoom(square(0.01))).toBe(14);
+    expect(zoom(square(0.04))).toBe(12);
+    // Framed on a phone at about zoom 13.8 (257 px wide, seen on the emulator): its name must show there.
+    expect(zoom(square(0.0127))).toBe(13);
+    expect(zoom({ ...square(0.01), hideCrowdedName: undefined })).toBeUndefined();
   });
 
   it('labels sightings with their number and time, and past LKPs with theirs', () => {

@@ -13,8 +13,8 @@ import { TestProviders } from '../../test/providers';
 
 const network = vi.hoisted(() => ({ state: { isConnected: true, isInternetReachable: true } }));
 vi.mock('expo-network', () => ({ getNetworkStateAsync: vi.fn(async () => network.state) }));
-vi.mock('../../location/useCurrentFix', () => ({
-  useCurrentFix: () => ({ state: 'ready', fix: { position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 } }),
+vi.mock('../../location/useLiveFix', () => ({
+  useLiveFix: () => ({ position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 }),
 }));
 
 const json = (body: unknown, status = 200) =>
@@ -84,6 +84,18 @@ describe('SosScreen activation', () => {
     });
     expect(await screen.findByLabelText('SOS פעיל')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סגור SOS…' })).toBeInTheDocument();
+  });
+
+  // The server may attach the last position it knows: without its time an old one reads as current (#772).
+  it.each([
+    ['today', '2026-10-03T16:41:00.000Z', { hour: '2-digit', minute: '2-digit' }],
+    ['on an earlier day', '2026-10-01T16:41:00.000Z', { day: 'numeric', month: 'numeric' }],
+  ] as const)('says when a location taken %s was taken', async (_day, recordedAt, format) => {
+    const sos = makeSos();
+    existing = [makeSos({ location: sos.location && { ...sos.location, recordedAt } })];
+    view();
+    const taken = new Date(recordedAt).toLocaleString('he-IL', format);
+    expect(await screen.findByText(new RegExp(`נקלט ב-.*${taken.replace('.', '\\.')}`))).toBeInTheDocument();
   });
 
   // Android drops the release of a view removed under the finger, and the next tap anywhere is then lost (#644).

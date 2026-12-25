@@ -56,7 +56,15 @@ export async function joinMission(
     if (existing) {
       const [rejoined] = await tx
         .update(participations)
-        .set({ status: 'available', polygonId: null, taskStatus: null })
+        .set({
+          status: 'available',
+          polygonId: null,
+          taskStatus: null,
+          // What the phone reported belongs to the activity that ended: this one starts without it.
+          gpsUnavailableSince: null,
+          batteryLevel: null,
+          batteryMeasuredAt: null,
+        })
         .where(eq(participations.id, existing.id))
         .returning(ownColumns);
       if (!rejoined) throw new Error('Participation update returned no row');
@@ -153,6 +161,7 @@ export async function endParticipation(
 /**
  * Records whether the searcher's phone has GPS (UC-S01, decision 42). Losing it keeps the first moment it was lost, so
  * the commander sees for how long; getting it back clears it. The mission hears of it only when the state changed.
+ * 409 once the searcher's activity ended.
  */
 export async function setGpsStatus(
   deps: ServiceDeps,
@@ -160,10 +169,11 @@ export async function setGpsStatus(
 ): Promise<void> {
   const { db, realtime } = deps;
   const [participation] = await db
-    .select({ id: participations.id, since: participations.gpsUnavailableSince })
+    .select({ id: participations.id, status: participations.status, since: participations.gpsUnavailableSince })
     .from(participations)
     .where(and(eq(participations.missionId, input.missionId), eq(participations.searcherId, input.searcherId)));
   if (!participation) throw notFound('Mission');
+  if (!acceptsTrackPoints(participation.status)) throw participationEnded();
   if (input.available === (participation.since === null)) return;
   const since = input.available ? null : new Date();
   await db.update(participations).set({ gpsUnavailableSince: since }).where(eq(participations.id, participation.id));

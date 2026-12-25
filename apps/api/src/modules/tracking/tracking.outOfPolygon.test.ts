@@ -10,7 +10,7 @@ import {
 import type { Polygon } from 'geojson';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { participations } from '../../db/schema';
+import { missions, participations } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -186,6 +186,25 @@ describe('Out-of-polygon alert (UC-S04, decision 14)', () => {
 
     expect(await types(s)).toEqual(['searcher.left_polygon', 'searcher.returned_to_polygon', 'searcher.left_polygon']);
     expect(await sentMessages(s)).toHaveLength(2);
+  });
+
+  it('alerts again in a new assignment, although the searcher was last seen outside', async () => {
+    await upload(s, fix(FAR_OUTSIDE));
+    const searcher = injectAs(s.ctx, s.searcher);
+    const base = `/api/missions/${s.missionId}`;
+    const [mission] = await s.ctx.db.select({ code: missions.joinCode }).from(missions);
+    await searcher({ method: 'POST', url: `${base}/participation/finish-activity` });
+    await searcher({ method: 'POST', url: `/api/join/${mission?.code}` });
+    await s.commander({
+      method: 'PUT',
+      url: `${base}/participants/${s.participantId}/assignment`,
+      payload: { polygonId: s.polygonId },
+    });
+    await searcher({ method: 'POST', url: `${base}/participation/search/start` });
+
+    await upload(s, fix(FAR_OUTSIDE));
+
+    expect(await types(s)).toEqual(['searcher.left_polygon', 'searcher.left_polygon']);
   });
 
   it('judges a batch by its newest point', async () => {

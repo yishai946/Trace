@@ -1,7 +1,7 @@
 import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import { polygonFeatures } from './polygons';
+import { polygonFeatures, polygonLabelFeatures } from './polygons';
 import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
 
 export type { MapScanRoute } from './scanRoutes';
@@ -23,6 +23,11 @@ export interface MapPolygon {
   mine?: boolean;
   /** Moves its label off a point drawn over the middle of the polygon. */
   labelShift?: 'up' | 'down';
+  /**
+   * Hides a name whose middle is taken while the polygon is too small on screen to hold it moved aside, until zoomed in
+   * (Field). Without it the name moves to a free side at every zoom.
+   */
+  hideCrowdedName?: boolean;
 }
 
 export interface MapUnit {
@@ -120,6 +125,7 @@ export const emptyMissionMapData: MissionMapData = {
 
 export const SOURCE = {
   polygons: 'trace-polygons',
+  polygonLabels: 'trace-polygon-labels',
   coverage: 'trace-coverage',
   coverageCoarse: 'trace-coverage-coarse',
   coverageFocus: 'trace-coverage-focus',
@@ -152,6 +158,7 @@ const point = (position: LngLat, properties: Record<string, unknown>): Feature =
 /** How each overlay source is built from the mission data. */
 const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
   [SOURCE.polygons]: (data) => polygonFeatures(data.polygons),
+  [SOURCE.polygonLabels]: (data) => polygonLabelFeatures(data.polygons),
   [SOURCE.coverage]: (data) =>
     collection(
       data.coverage.flatMap((c) =>
@@ -237,6 +244,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
 /** The field of the mission data each overlay source is built from. */
 const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.polygons]: 'polygons',
+  [SOURCE.polygonLabels]: 'polygons',
   [SOURCE.coverage]: 'coverage',
   [SOURCE.coverageCoarse]: 'coverage',
   [SOURCE.coverageFocus]: 'focus',
@@ -259,6 +267,7 @@ const SOURCE_IDS = Object.values(SOURCE);
 export function toMissionSources(data: MissionMapData): Record<SourceId, FeatureCollection> {
   return {
     [SOURCE.polygons]: BUILDERS[SOURCE.polygons](data),
+    [SOURCE.polygonLabels]: BUILDERS[SOURCE.polygonLabels](data),
     [SOURCE.coverage]: BUILDERS[SOURCE.coverage](data),
     [SOURCE.coverageCoarse]: BUILDERS[SOURCE.coverageCoarse](data),
     [SOURCE.coverageFocus]: BUILDERS[SOURCE.coverageFocus](data),

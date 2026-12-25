@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Overlays } from './Overlays';
 import { PhoneBar } from './PhoneBar';
 import { barNotifications, type PhoneNotifications } from './phoneNotifications';
-import { usePhoneAlerts } from './usePhoneAlerts';
+import { phoneAlerts } from './phoneAlerts';
 import styles from './PhoneMissionScreen.module.css';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MissionSheet } from '../MissionSheet';
@@ -12,7 +12,8 @@ import type { OutsideSearcher } from '../outsideSearchers';
 import type { SafetyWarning } from '../safetyWarnings';
 import { OtherScreen } from './OtherScreen';
 import { tabCounts } from './tabCounts';
-import { useBarToggles, type PhoneControl } from './useBarToggles';
+import { useBarToggles, type MoreRow, type PhoneControl } from './useBarToggles';
+import { useOverlayHeight } from './useOverlayHeight';
 import { useSheetTabs } from './useSheetTabs';
 import { MissionTabBar } from '../MissionTabBar';
 import type { ArrivalFeed } from '../SecondaryAlerts';
@@ -39,7 +40,9 @@ interface PhoneMissionScreenProps {
   screen: PhoneScreen;
   onScreenChange: (screen: PhoneScreen) => void;
   /** The screens that take the place of the map. */
-  screens: Record<Exclude<PhoneScreen, 'map'>, ReactNode>;
+  screens: Record<Exclude<PhoneScreen, 'map' | 'more'>, ReactNode>;
+  /** "עוד", given the rows for what the bar has no room for. */
+  renderMore: (rows: MoreRow[]) => ReactNode;
   /** The bell and the popups; missing, neither shows. */
   notifications?: PhoneNotifications;
   /** The mission's SOS, newest first. Undefined while they load. */
@@ -88,6 +91,7 @@ export function PhoneMissionScreen({
   screen,
   onScreenChange,
   screens,
+  renderMore,
   notifications,
   sos,
   sosFailed,
@@ -108,18 +112,15 @@ export function PhoneMissionScreen({
     onScreenChange,
     searchersRequested,
   );
-  const bar = useBarToggles(joinOpen, onJoinOpenChange, control);
-  const alert = usePhoneAlerts({ mission, reports, sos, sosFailed, warnings, arrivals, notifications });
+  const bar = useBarToggles({ onJoinOpenChange, onScreenChange, control });
+  const alert = phoneAlerts({ mission, reports, sos });
+  const overlay = useOverlayHeight();
   const resume = control ? () => control.onOpenChange(true) : undefined;
 
   return (
     <div className={styles.phone}>
       {screen === 'map' ? (
-        <div
-          className={styles.stage}
-          data-sheet={expanded ? 'expanded' : 'collapsed'}
-          data-alerts={alert.count || undefined}
-        >
+        <div className={styles.stage} data-sheet={expanded ? 'expanded' : 'collapsed'} style={overlay.style}>
           {workspace}
 
           <MissionSheet
@@ -140,6 +141,7 @@ export function PhoneMissionScreen({
           />
 
           <Overlays
+            alertsRef={overlay.measure}
             mission={mission}
             critical={alert.critical}
             sos={sos}
@@ -150,6 +152,7 @@ export function PhoneMissionScreen({
             joinOpen={joinOpen}
             onCloseJoin={() => onJoinOpenChange(false)}
             search={bar.searchOpen ? renderSearch(bar.closeSearch) : null}
+            onCloseSearch={bar.closeSearch}
             onOpenReport={onOpenReport}
             onOpenSos={onOpenSos}
             warnings={warnings}
@@ -166,11 +169,6 @@ export function PhoneMissionScreen({
             connection={connection}
             onSelectMission={onSelectMission}
             onShowAll={onShowAll}
-            joinOpen={joinOpen}
-            searchOpen={bar.searchOpen}
-            onToggleJoin={bar.toggleJoin}
-            onToggleSearch={bar.toggleSearch}
-            onOpenDetails={() => onScreenChange('details')}
             onOpenMore={() => onScreenChange('more')}
             control={bar.control}
             notifications={barNotifications(notifications)}
@@ -179,7 +177,7 @@ export function PhoneMissionScreen({
       ) : (
         <OtherScreen
           screen={screen}
-          content={screens[screen]}
+          content={screen === 'more' ? renderMore(bar.moreRows) : screens[screen]}
           sos={sos}
           sosFailed={sosFailed}
           onRetrySos={onRetrySos}

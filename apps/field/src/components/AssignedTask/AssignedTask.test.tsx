@@ -8,6 +8,7 @@ import type { FieldPermissions } from '../../permissions/devicePermissions';
 import { useOfflineState } from '../../offline/state';
 import { useSession } from '../../state/session';
 import { usePreferences } from '../../state/preferences';
+import { effectsFlushed } from '../../test/effectsFlushed';
 import { TestProviders } from '../../test/providers';
 
 const polygon = (id: string, name: string, activeSearchers: number): MissionPolygon => ({
@@ -105,6 +106,7 @@ describe('AssignedTask', () => {
     const onStartSearch = vi.fn();
     renderTask({ onStartSearch });
     expect(await screen.findByText(/מעקב המיקום והמסלול מתחילים/)).toBeInTheDocument();
+    await effectsFlushed();
     fireEvent.click(screen.getByRole('button', { name: 'התחל חיפוש' }));
     expect(onStartSearch).toHaveBeenCalled();
   });

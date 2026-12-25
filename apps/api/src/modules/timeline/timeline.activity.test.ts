@@ -15,6 +15,7 @@ import {
   signInCommander,
   signInSearcher,
   type TestContext,
+  markOnline,
 } from '../../testing';
 
 const LKP_TIME = '2026-10-03T13:05:00+03:00';
@@ -150,6 +151,7 @@ describe('timeline: what the commander and the searchers do (UC-C19)', () => {
       const [a, b] = [await polygon('A'), await polygon('B')];
       const { id } = await searcherIn();
       await assign(id, a!.id);
+      await markOnline(ctx.db, id);
       await assign(id, b!.id);
       const events = await eventsOf('participant.assigned');
       expect(events.map((e) => e.details)).toEqual([

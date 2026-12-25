@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import type { Connection } from '../../components/ConnectionStatus';
 import { Button } from '../../components/Button';
 import { CloseIcon } from '../../components/icons';
@@ -40,7 +41,7 @@ export function NotificationsPage({ notifications, onOpen, onMarkAllRead, onClos
       )}
       <div className={styles.toolbar}>
         <span className={styles.meta} role="status">
-          {unread > 0 ? `${unread} שלא נקראו` : 'הכל נקרא'}
+          {countOf(unread, 'אחת שלא נקראה', 'שלא נקראו', 'הכל נקרא')}
         </span>
         <Button size="sm" isDisabled={unread === 0} onPress={onMarkAllRead}>
           סמן הכל כנקרא

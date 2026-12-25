@@ -8,6 +8,8 @@ export class FakeSocket {
   joins: { missionId: string; ack: (result: JoinMissionAck) => void }[] = [];
   disconnected = false;
   connects = 0;
+  /** False once the server turned the connection down: Socket.IO then does not retry by itself. */
+  active = false;
 
   on(name: string, handler: Handler) {
     this.handlers.set(name, [...(this.handlers.get(name) ?? []), handler]);

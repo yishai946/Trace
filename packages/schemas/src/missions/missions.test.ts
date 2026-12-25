@@ -34,6 +34,18 @@ describe('CreateMissionBody', () => {
     });
   });
 
+  it('refuses a disappearance time in the future, when creating and when editing', () => {
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    const past = new Date(Date.now() - 3_600_000).toISOString();
+    const create = (disappearedAt: string) =>
+      CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp, missingPerson: { disappearedAt } }).success;
+    const edit = (disappearedAt: string) =>
+      UpdateMissionDetailsBody.safeParse({ name: 'מסע', missingPerson: { disappearedAt } }).success;
+
+    expect([create(future), edit(future)]).toEqual([false, false]);
+    expect([create(past), edit(past)]).toEqual([true, true]);
+  });
+
   it('refuses a last-seen time in the future', () => {
     const future = new Date(Date.now() + 3_600_000).toISOString();
     expect(CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp: { ...lkp, observedAt: future } }).success).toBe(

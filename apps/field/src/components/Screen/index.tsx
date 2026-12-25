@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { NotificationBell } from '../NotificationBell';
+import { PhoneColumn } from '../PhoneColumn';
 
 export interface ScreenProps {
   /** Shown in the top bar and announced as the screen's heading. */
@@ -32,43 +33,45 @@ export function Screen({ title, leading, action, children, footer, tabbed = fals
   const bottom = tabbed ? 0 : insets.bottom;
 
   return (
-    <SafeAreaView testID="screen" edges={['top']} style={[styles.screen, { backgroundColor: color.surface }]}>
-      <View style={[styles.bar, { borderBottomColor: color.border }]}>
-        {leading}
-        <Text
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={[typography.title, styles.title, { color: color.ink }]}
-        >
-          {title}
-        </Text>
-        {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
-        {action ? <View>{action}</View> : null}
-        {tabbed ? <NotificationBell /> : null}
-      </View>
-      {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
-      {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        {/* Without a footer the content ends above the home indicator, so nothing scrolls under the gesture bar. */}
-        <View testID="screen-body" style={[styles.fill, !footer && { paddingBottom: bottom }]}>
-          {scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-              {children}
-            </ScrollView>
-          ) : (
-            <View style={styles.fill}>{children}</View>
-          )}
-        </View>
-        {footer ? (
-          <View
-            testID="screen-footer"
-            style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
+    <PhoneColumn>
+      <SafeAreaView testID="screen" edges={['top']} style={[styles.screen, { backgroundColor: color.surface }]}>
+        <View style={[styles.bar, { borderBottomColor: color.border }]}>
+          {leading}
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[typography.title, styles.title, { color: color.ink }]}
           >
-            {footer}
+            {title}
+          </Text>
+          {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
+          {action ? <View>{action}</View> : null}
+          {tabbed ? <NotificationBell /> : null}
+        </View>
+        {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
+        {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          {/* Without a footer the content ends above the home indicator, so nothing scrolls under the gesture bar. */}
+          <View testID="screen-body" style={[styles.fill, !footer && { paddingBottom: bottom }]}>
+            {scroll ? (
+              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+                {children}
+              </ScrollView>
+            ) : (
+              <View style={styles.fill}>{children}</View>
+            )}
           </View>
-        ) : null}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          {footer ? (
+            <View
+              testID="screen-footer"
+              style={[styles.footer, { borderTopColor: color.border, paddingBottom: spacing.space6 + bottom }]}
+            >
+              {footer}
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </PhoneColumn>
   );
 }
 

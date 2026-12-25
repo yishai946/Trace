@@ -138,7 +138,6 @@ describe('the map sheet height', () => {
     fireEvent.click(toggle);
     const expand = screen.getByRole('button', { name: 'הרחב את החלונית' });
     expect(expand).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: 'פרטי נעדר מלאים' })).toBeNull();
     expect(screen.getByRole('button', { name: 'תצפית' })).toBeInTheDocument();
     fireEvent.click(expand);
     expect(screen.getByRole('button', { name: 'הקטן את החלונית' })).toBeInTheDocument();

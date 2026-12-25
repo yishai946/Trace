@@ -1,7 +1,7 @@
 import { spacing } from '@trace/design';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useCurrentFix } from '../../location/useCurrentFix';
+import { useLiveFix } from '../../location/useLiveFix';
 import { endedSentence, ownActiveSos, ownClosedSos, sosLocationOf } from '../../sos/sosList';
 import { sosSendFailure } from '../../sos/sendFailure';
 import { useActivateSos } from '../../sos/useActivateSos';
@@ -21,7 +21,7 @@ export function SosScreen() {
   const participation = useSession((s) => s.participation);
   const list = useMissionSos();
   const polygons = useMissionPolygons();
-  const { fix } = useCurrentFix({ prompt: false });
+  const fix = useLiveFix();
   const activate = useActivateSos();
   const close = useCloseSos();
 

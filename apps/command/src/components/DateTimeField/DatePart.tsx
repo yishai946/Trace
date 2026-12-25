@@ -14,6 +14,7 @@ import {
   Popover,
 } from 'react-aria-components';
 import styles from './DateTimeField.module.css';
+import { PartialReport } from './PartialReport';
 
 interface DatePartProps {
   /** The accessible name; shown above the field when `visibleLabel` is set. */
@@ -22,14 +23,29 @@ interface DatePartProps {
   className?: string;
   value: CalendarDate | null;
   onChange: (value: CalendarDate | null) => void;
+  /** Whether the date shown is only partly filled. */
+  onPartial: (partial: boolean) => void;
   isInvalid?: boolean;
   isReadOnly?: boolean;
+  /** The id of the field's error message, so a screen reader reads it with the input. */
+  describedBy?: string;
 }
 
 /** The date of a DateTimeField: React Aria DatePicker with a calendar, read left to right as day/month/year. */
-export function DatePart({ label, visibleLabel, className, value, onChange, isInvalid, isReadOnly }: DatePartProps) {
+export function DatePart({
+  label,
+  visibleLabel,
+  className,
+  value,
+  onChange,
+  onPartial,
+  isInvalid,
+  isReadOnly,
+  describedBy,
+}: DatePartProps) {
   return (
     <DatePicker
+      aria-describedby={describedBy}
       className={[styles.field, className].filter(Boolean).join(' ')}
       aria-label={visibleLabel ? undefined : label}
       granularity="day"
@@ -46,7 +62,10 @@ export function DatePart({ label, visibleLabel, className, value, onChange, isIn
             segment.type === 'literal' ? (
               <span aria-hidden="true">/</span>
             ) : (
-              <DateSegment className={styles.segment} segment={segment} />
+              <>
+                {segment.type === 'day' && <PartialReport onPartial={onPartial} />}
+                <DateSegment className={styles.segment} segment={segment} />
+              </>
             )
           }
         </DateInput>

@@ -32,6 +32,7 @@ vi.mock('expo-router', async () => {
   const { useEffect } = await import('react');
   return {
     useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {} }),
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });

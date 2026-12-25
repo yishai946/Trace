@@ -5,7 +5,8 @@ import styles from './EndedSummary.module.css';
 const sosText = (sos: Sos[]) => {
   const active = sos.filter((s) => s.status === 'active').length;
   if (sos.length === 0) return '0';
-  return active > 0 ? `${ltr(sos.length)}, ${ltr(active)} פעילים` : `${ltr(sos.length)}, טופל`;
+  if (active === 0) return `${ltr(sos.length)}, טופל`;
+  return `${ltr(sos.length)}, ${active === 1 ? 'אחד פעיל' : `${ltr(active)} פעילים`}`;
 };
 
 interface CountsProps {

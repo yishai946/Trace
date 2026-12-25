@@ -128,8 +128,8 @@ ESLint enforces these in `apps/**` and `packages/**` (tests and fixtures are exe
 - The API logs only through the Fastify logger (`app.log`, `request.log`), never `console`. CLI scripts in `apps/api/src/scripts/` may print their result with `console.info` / `console.error`.
 - Client apps (`apps/command`, `apps/field`) ship no `console` calls (ESLint `no-console`). Show the user an error state instead; error tracking comes with monitoring.
 - Levels: `error` for a failure someone must look at (unexpected exception, a failed background job); `warn` for a recoverable problem (some push tokens failed); `info` for key events (start-up, one line per request, sign-in, SOS, mission state changes); `debug` for detail useful while developing.
-- `LOG_LEVEL` defaults to `info` in production, `debug` in development and `silent` in tests.
-- Every request writes one `request completed` line. Routes called very often (health checks, GPS uploads) set `config: { requestLogLevel: 'debug' }`.
+- `LOG_LEVEL` defaults to `info` in production and development, and `silent` in tests. `debug` adds the lines of every read request.
+- Every request writes one short `request completed` line (method, path without query, status, ms; no pid, hostname or client address). Its level: `warn` for a failed (4xx, 5xx) or slow (over 1 s) request; otherwise `debug` for GET and HEAD and `info` for the requests that change something. Routes that change something and are called very often (GPS uploads) set `config: { requestLogLevel: 'debug' }`. Do not add `info` lines for routine work; log what a person would look for later (an alert, a failed push, a closed mission).
 - Never log credentials or personal data: passwords, tokens, cookies, OTP codes outside development, phone numbers, searchers' exact locations. The logger censors the common field names (`apps/api/src/logging`); do not rely on it, log ids instead.
 
 ---

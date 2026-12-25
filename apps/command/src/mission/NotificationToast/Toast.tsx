@@ -14,7 +14,7 @@ interface ToastProps {
   onDismiss: (id: string) => void;
 }
 
-/** One popup: an urgent one is an alert and stays; an info one is a status and goes after a few seconds unless the pointer or focus is on it. */
+/** One popup: a critical one is an alert and stays; an info one is a status and goes after a few seconds unless the pointer or focus is on it. */
 export function Toast({ notification: n, compact, onOpen, onDismiss }: ToastProps) {
   const critical = n.severity === 'critical';
   const hold = useAutoDismiss(critical ? null : INFO_TOAST_MS, () => onDismiss(n.id));
@@ -24,7 +24,7 @@ export function Toast({ notification: n, compact, onOpen, onDismiss }: ToastProp
       data-severity={n.severity}
       data-compact={compact || undefined}
       role={critical ? 'alert' : 'status'}
-      aria-label={critical ? 'התראה דחופה' : 'התראה חדשה'}
+      aria-label={critical ? 'התראה קריטית' : 'התראה חדשה'}
       {...hold}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;

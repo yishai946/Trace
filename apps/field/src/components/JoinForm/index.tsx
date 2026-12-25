@@ -1,8 +1,8 @@
 import { radius, size, spacing, stroke, typography } from '@trace/design';
 import { isJoinCode, isMissionEnded, joinCodeFromLink } from '@trace/domain';
 import type { JoinPreview } from '@trace/schemas';
-import { useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Keyboard, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiRequestError } from '../../api';
 import { ltr } from '../../i18n/rtl';
 import { useJoinMission, useJoinPreview } from '../../mission/queries';
@@ -42,11 +42,13 @@ export function toTypedCode(text: string): string {
 const CODE_KEYBOARD = Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password';
 const NETWORK = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
 const UNKNOWN_CODE = 'לא נמצא מסע עם הקוד הזה. יש לבדוק את הקוד ולנסות שוב.';
+const TOO_MANY = 'יותר מדי קודים שגויים. יש להמתין דקה ולנסות שוב.';
 
 function previewErrorMessage(error: unknown): string {
   const code = error instanceof ApiRequestError ? error.code : null;
   if (code === 'NETWORK_ERROR') return NETWORK;
   if (code === 'NOT_FOUND') return UNKNOWN_CODE;
+  if (code === 'TOO_MANY_JOIN_ATTEMPTS') return TOO_MANY;
   return 'לא ניתן לבדוק את הקוד. אפשר לנסות שוב.';
 }
 
@@ -54,6 +56,7 @@ function joinErrorMessage(error: unknown): string {
   const code = error instanceof ApiRequestError ? error.code : null;
   if (code === 'NETWORK_ERROR') return NETWORK;
   if (code === 'NOT_FOUND') return UNKNOWN_CODE;
+  if (code === 'TOO_MANY_JOIN_ATTEMPTS') return TOO_MANY;
   if (code === 'MISSION_NOT_ACTIVE') return 'המסע אינו פעיל כרגע, ואי אפשר להצטרף אליו.';
   if (code === 'MISSION_FULL') return 'המסע מלא. יש לפנות למנהל המסע.';
   return 'ההצטרפות נכשלה. אפשר לנסות שוב.';
@@ -73,6 +76,19 @@ export interface JoinFormProps {
   scanning?: boolean;
 }
 
+/** The code on the screen. A join link opened while the screen is already open fills it too (UC-F02). */
+function useJoinCode() {
+  const linked = useSession((s) => s.pendingJoinCode);
+  const opened = useSession((s) => s.joinLinkCount);
+  const [code, setCode] = useState(linked ?? '');
+  const [seen, setSeen] = useState(opened);
+  if (opened !== seen) {
+    setSeen(opened);
+    if (linked) setCode(linked);
+  }
+  return [code, setCode, opened] as const;
+}
+
 /** What is wrong, in words: the join that failed, else the preview of the code that was entered in full. */
 function shownError(
   join: ReturnType<typeof useJoinMission>,
@@ -89,15 +105,21 @@ function shownError(
  */
 export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFormProps) {
   const { color } = useTheme().theme;
-  const [code, setCode] = useState(() => useSession.getState().pendingJoinCode ?? '');
+  const [code, setCode, linkCount] = useJoinCode();
   const formatted = toJoinCode(code);
   const complete = isJoinCode(formatted) ? formatted : null;
   const preview = useJoinPreview(complete);
   const join = useJoinMission();
+  // What the last try said is not about the code a new link brings.
+  const resetJoin = join.reset;
+  useEffect(() => resetJoin(), [linkCount, resetJoin]);
 
   const change = (text: string) => {
     join.reset();
-    setCode(toTypedCode(text));
+    const next = toTypedCode(text);
+    setCode(next);
+    // A full code shows the mission to confirm, which the keyboard would cover.
+    if (isJoinCode(toJoinCode(next))) Keyboard.dismiss();
   };
   const scanned = (text: string) => {
     const found = joinCodeFromLink(text);

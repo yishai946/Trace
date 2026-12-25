@@ -65,7 +65,7 @@ export type StartRoute = typeof routes.login | typeof routes.join | typeof route
  * server that cannot be reached; only a refusal ends it.
  */
 export function useStartRoute(): StartRoute | null {
-  const { token, restored, signOut, missionId } = useSession();
+  const { token, restored, signOut, missionId, participation, pendingJoinCode } = useSession();
   const profile = useSearcherProfile();
   const status = profile.error instanceof ApiRequestError ? profile.error.status : null;
   const unauthenticated = !!token && status === 401;
@@ -77,7 +77,9 @@ export function useStartRoute(): StartRoute | null {
   if (!restored) return null;
   if (!token || unauthenticated) return routes.login;
   // A searcher who was in a mission goes back to it, also without a connection (UC-F16, decision 68).
-  const home = missionId ? routes.map : routes.join;
+  // A join link after the activity ended is a wish to join again, not to see how the last one ended.
+  const joiningAgain = !!pendingJoinCode && participation?.status === 'ended';
+  const home = missionId && !joiningAgain ? routes.map : routes.join;
   if (profile.isSuccess) return home;
   if (profile.isError) return status === 404 ? routes.name : home;
   return null;

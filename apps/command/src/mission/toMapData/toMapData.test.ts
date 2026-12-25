@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sos } from '@trace/schemas';
 import { toMapData } from '.';
 import {
@@ -18,6 +18,14 @@ import {
 } from '../fixtures';
 
 describe('toMapData', () => {
+  // The fixtures are from 3 October 2026: on that day a time reads without its date.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-03T15:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const base = {
     mission,
     polygons: [polygonA, polygonB],
@@ -34,6 +42,11 @@ describe('toMapData', () => {
     const data = toMapData(base);
     expect(data.rally).toEqual([35.1335, 31.7835]);
     expect(data.lkp).toMatchObject({ position: [35.137, 31.769], time: '13:05' });
+  });
+
+  it('gives the last-seen time its date on any other day', () => {
+    vi.setSystemTime(new Date('2026-10-04T15:00:00Z'));
+    expect(toMapData(base).lkp?.time).toContain('03/10/2026, 13:05');
   });
 
   it('shows only searchers with a known position', () => {

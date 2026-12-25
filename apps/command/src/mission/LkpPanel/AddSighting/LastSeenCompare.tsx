@@ -14,8 +14,8 @@ interface LastSeenCompareProps {
   error: string | null;
   /** Save and make the sighting the last-seen point. */
   onAccept: () => void;
-  /** Save it as a sighting only. */
-  onKeep: () => void;
+  /** Save it as a sighting only; missing for a sighting that is already saved. */
+  onKeep?: () => void;
   onBack: () => void;
 }
 
@@ -49,9 +49,11 @@ export function LastSeenCompare({ current, next, busy, error, onAccept, onKeep, 
             <Button variant="primary" isDisabled={busy} onPress={onAccept}>
               הפוך לנראה לאחרונה
             </Button>
-            <Button isDisabled={busy} onPress={onKeep}>
-              שמור כתצפית בלבד
-            </Button>
+            {onKeep && (
+              <Button isDisabled={busy} onPress={onKeep}>
+                שמור כתצפית בלבד
+              </Button>
+            )}
             <Button isDisabled={busy} onPress={onBack}>
               חזרה
             </Button>

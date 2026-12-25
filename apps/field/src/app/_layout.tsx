@@ -9,6 +9,7 @@ import { useOutboxSync } from '../tracking';
 import { applyDocumentDirection } from '../i18n/rtl';
 import { useLeaveWhenRemoved } from '../navigation/useLeaveWhenRemoved';
 import { useNotifications } from '../notifications';
+import { usePhonePortrait } from '../orientation/usePhonePortrait';
 import { initMonitoring } from '../monitoring';
 import { createQueryClient } from '../queryClient';
 import { useSession } from '../state/session';
@@ -20,6 +21,8 @@ initMonitoring();
 const queryClient = createQueryClient();
 
 function RootLayout() {
+  // Phones stay upright; a tablet turns (#727).
+  usePhonePortrait();
   // Sends the track points, sightings and reports kept on the device when the connection or the session allows (UC-S01).
   useOutboxSync();
   // Registers the push token after sign-in and opens the screen a tapped notification names (UC-C14).

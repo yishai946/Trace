@@ -8,6 +8,8 @@ export interface MissionArea {
   data: MissionMapData;
   /** Frames every polygon, the LKP, the rally point and the reports; null while the mission shows none of them. */
   bounds: Bounds | null;
+  /** Frames the searcher's own polygon only; null without one. */
+  ownBounds: Bounds | null;
 }
 
 /** The id of the searcher's own polygon on the area, or null: what makes the map frame the area again when it changes. */
@@ -64,6 +66,7 @@ export function toMissionArea(
     ...reports.map((r): Point => ({ type: 'Point', coordinates: r.position })),
   ].map((geometry) => ({ type: 'Feature', geometry, properties: {} }));
 
+  const own = polygons.find((p) => p.id === assignedPolygonId);
   return {
     data: {
       ...emptyMissionMapData,
@@ -75,6 +78,7 @@ export function toMissionArea(
         geometry: p.geometry,
         selected: p.id === assignedPolygonId,
         mine: p.id === assignedPolygonId,
+        hideCrowdedName: true,
         labelShift:
           p.id === assignedPolygonId
             ? labelShift(p.geometry, mission?.rallyPoint.coordinates ?? null, ownPosition)
@@ -85,5 +89,6 @@ export function toMissionArea(
       rally: mission ? mission.rallyPoint.coordinates : null,
     },
     bounds: features.length ? frame(features) : null,
+    ownBounds: own ? frame([{ type: 'Feature', geometry: own.geometry, properties: {} }]) : null,
   };
 }

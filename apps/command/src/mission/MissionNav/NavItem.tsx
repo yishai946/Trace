@@ -1,3 +1,4 @@
+import { navCount } from '../../plural';
 import { Link } from 'react-aria-components';
 import { Tip } from '../../components/Tip';
 import styles from './MissionNav.module.css';
@@ -10,20 +11,18 @@ interface NavItemProps {
   current: boolean;
   /** A number after the label; null is "not known" and shows "?". Shown only above zero. */
   count: number | null | undefined;
-  /** What the number counts, for screen readers. */
-  noun: string;
   collapsed: boolean;
   onOpen: () => void;
 }
 
 /** One link of the mission navigation: icon, label and the number of what needs attention. */
-export function NavItem({ view, label, current, count: raw, noun, collapsed, onOpen }: NavItemProps) {
+export function NavItem({ view, label, current, count: raw, collapsed, onOpen }: NavItemProps) {
   const unknown = raw === null;
   const count = raw ?? 0;
   const name = unknown
     ? `${label}, המצב לא ידוע`
     : count > 0
-      ? `${label}, ${count} ${noun}`
+      ? `${label}, ${navCount(view, count)}`
       : collapsed
         ? label
         : undefined;

@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import { REPORT_STATUS_LABELS, REPORT_TYPE_LABELS, REPORT_TYPES } from '@trace/domain';
 import type { MissionPolygon, Report } from '@trace/schemas';
 import { Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
@@ -76,7 +77,7 @@ export function ReportList({
     <section ref={sectionRef} tabIndex={-1} className={`${styles.panel} ${styles.list}`} aria-label="רשימת דיווחים">
       <div className={styles.section}>
         <h2 className={`${styles.title} ${styles.grow}`}>דיווחים</h2>
-        <span className={styles.meta}>{`${byStatus.all} דיווחים`}</span>
+        <span className={styles.meta}>{countOf(byStatus.all, 'דיווח אחד', 'דיווחים')}</span>
       </div>
       <Tabs
         selectedKey={status}

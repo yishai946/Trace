@@ -19,7 +19,7 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
     onEdit: vi.fn(),
     onClose: vi.fn(),
   };
-  const view = render(
+  const panel = (overrides: Partial<Parameters<typeof MissionControlPanel>[0]>) => (
     <MissionControlPanel
       mission={mission}
       provider={{} as MapProvider}
@@ -30,9 +30,15 @@ function setup(props: Partial<Parameters<typeof MissionControlPanel>[0]> = {}) {
       offline={false}
       {...handlers}
       {...props}
-    />,
+      {...overrides}
+    />
   );
-  return { ...handlers, unmount: view.unmount };
+  const view = render(panel({}));
+  return {
+    ...handlers,
+    unmount: view.unmount,
+    rerender: (next: Partial<Parameters<typeof MissionControlPanel>[0]>) => view.rerender(panel(next)),
+  };
 }
 
 const chooseLocated = () => fireEvent.click(screen.getByRole('radio', { name: 'הנעדר אותר' }));
@@ -63,6 +69,12 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     expect(screen.getByRole('textbox', { name: /הערה/ })).toBeInTheDocument();
   });
 
+  it('names the place picker after the found spot', () => {
+    setup();
+    chooseLocated();
+    expect(screen.getByRole('tablist', { name: 'אופן הגדרת נקודת האיתור' })).toBeInTheDocument();
+  });
+
   it('refuses to end without a place and says what is missing, without asking for confirmation', () => {
     const { onEnd } = setup();
     chooseLocated();
@@ -70,6 +82,16 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('בחרו את המקום שבו הנעדר אותר.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same button once the form is ready, so the first press is never lost', () => {
+    const view = setup();
+    chooseLocated();
+    const button = screen.getByRole('button', { name: 'הנעדר אותר…' });
+    view.rerender({ point: [35.14, 31.77] });
+    expect(screen.getByRole('button', { name: 'הנעדר אותר…' })).toBe(button);
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: 'אישור סיום המסע' })).toBeInTheDocument();
   });
 
   it('asks for confirmation and ends the mission with the place, the time and the note', () => {
@@ -400,5 +422,23 @@ describe('MissionControlPanel: inside the mission details (no map)', () => {
     });
     expect(screen.getByText('סיבות בטיחות')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'סיום המסע' })).not.toBeInTheDocument();
+  });
+});
+
+describe('MissionControlPanel: an SOS is still active (#800)', () => {
+  it.each([
+    ['over the map', {}],
+    ['in the mission details', { onClose: undefined }],
+  ])('greys both ways to end %s and says why on a press', async (_where, props) => {
+    const { onEnd, onStop } = setup({ ...props, sosActive: ['דנה'] });
+    expect(screen.queryByRole('radio', { name: 'הנעדר אותר' })).not.toBeInTheDocument();
+    for (const name of ['הנעדר אותר…', 'הפסק חיפוש…']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'הפסק חיפוש…' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('כל עוד יש SOS פעיל: דנה');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
   });
 });

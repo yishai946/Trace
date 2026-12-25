@@ -1,3 +1,4 @@
+import { countOf } from '../../plural';
 import type { Participant, Sos } from '@trace/schemas';
 import { ListState } from '../../components/ListState';
 import { SosCard } from './SosCard';
@@ -32,7 +33,7 @@ export function SosPage({ sos, loadFailed, onRetry, participants, onClose, closi
         <h1 className={styles.title}>SOS</h1>
         {sos && (
           <span className={styles.meta}>
-            {active.length} פעילות, {closed.length} סגורות
+            {countOf(active.length, 'אחת פעילה', 'פעילות')}, {countOf(closed.length, 'אחת סגורה', 'סגורות')}
           </span>
         )}
       </header>

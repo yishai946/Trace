@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhoneMissionScreen } from '.';
 import { arrivalsOf } from '../arrivals';
 import {
@@ -24,8 +24,24 @@ const SCREENS = {
   notifications: <div>מסך ההתראות</div>,
   details: <div>מסך פרטי המסע</div>,
   timeline: <div>מסך ציר הזמן</div>,
-  more: <div>מסך עוד</div>,
 };
+
+const renderMore: Parameters<typeof PhoneMissionScreen>[0]['renderMore'] = (rows) => (
+  <div>
+    מסך עוד
+    {rows.map(({ label, onOpen }) => (
+      <button key={label} onClick={onOpen}>
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
+/** Opens a row of "עוד", which holds what has no room in the bar. */
+function openFromMore(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'עוד' }));
+  fireEvent.click(screen.getByRole('button', { name: label }));
+}
 
 type Props = Parameters<typeof PhoneMissionScreen>[0];
 
@@ -64,6 +80,7 @@ function renderScreen(props: Partial<Props> = {}) {
       onRetrySos={vi.fn()}
       onOpenSos={onOpenSos}
       screens={SCREENS}
+      renderMore={renderMore}
       arrivals={{ banner: [], unseenReports: 2, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() }}
       {...props}
     />,
@@ -74,6 +91,29 @@ function renderScreen(props: Partial<Props> = {}) {
 const newReport = arrivalsOf({ reports: [reportFinding], sightings: [], seen: new Set() });
 
 describe('PhoneMissionScreen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves the map controls down by the height the alerts really take', () => {
+    let resize = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private report: ResizeObserverCallback) {}
+        observe(target: Element) {
+          resize = () => {
+            const entry = { target, borderBoxSize: [{ blockSize: 180, inlineSize: 300 }] };
+            act(() => this.report([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver));
+          };
+        }
+        disconnect() {}
+      },
+    );
+    renderScreen({ sos: [sosActive] });
+    resize();
+    const stage = screen.getByText('המפה').parentElement;
+    expect(stage?.style.getPropertyValue('--map-overlay-top')).toBe('calc(180px + var(--space-4))');
+  });
+
   it('opens a searcher from the searchers tab of the sheet', () => {
     const onOpenSearcher = vi.fn();
     renderScreen({ onOpenSearcher });
@@ -113,9 +153,9 @@ describe('PhoneMissionScreen', () => {
     expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
   });
 
-  it('opens the mission details from the bar, with no tab marked, and the board brings the map back', () => {
+  it('opens the mission details from "עוד", with no tab marked, and the board brings the map back', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי מסע' }));
+    openFromMore('פרטי מסע');
     expect(screen.getByText('מסך פרטי המסע')).toBeInTheDocument();
     expect(screen.queryByText('המפה')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
@@ -128,8 +168,9 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByText('המפה')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /מסע: נועם אברהם, פעיל/ })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'זמין. מחובר לשרת. המפה מתעדכנת בזמן אמת.' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2', expanded: false })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'חיפוש מקום', expanded: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'עוד' })).toBeInTheDocument();
+    // The bar has no room for these on a phone (#805): they are rows of "עוד".
+    expect(screen.queryByRole('button', { name: /קוד הצטרפות|חיפוש מקום|פרטי מסע/ })).not.toBeInTheDocument();
     expect(screen.getByRole('tablist', { name: 'תצוגה' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
   });
@@ -159,27 +200,28 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByRole('tab', { name: 'התראות', selected: true })).toBeInTheDocument();
   });
 
-  it('opens the place search and the join code one at a time', () => {
-    const { onJoinOpenChange } = renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+  it('opens the place search over the map from "עוד", and closes it without choosing a place', () => {
+    const { onJoinOpenChange } = renderScreen({ joinOpen: true });
+    openFromMore('חיפוש מקום');
+    expect(screen.getByText('המפה')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'בחר מקום' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'חיפוש מקום' })).toHaveAttribute('aria-expanded', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2' }));
-    expect(onJoinOpenChange).toHaveBeenCalledWith(true);
+    expect(onJoinOpenChange).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: 'סגור חיפוש' }));
     expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
   });
 
-  it('closes the join code when the search opens', () => {
-    const { onJoinOpenChange } = renderScreen({ joinOpen: true });
-    expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
-    expect(onJoinOpenChange).toHaveBeenCalledWith(false);
+  it('opens the join code over the map from "עוד", in place of the search', () => {
+    const { onJoinOpenChange } = renderScreen();
+    openFromMore('חיפוש מקום');
+    openFromMore('קוד הצטרפות');
+    expect(screen.getByText('המפה')).toBeInTheDocument();
+    expect(onJoinOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
   });
 
   it('closes the search once a place is chosen', () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+    openFromMore('חיפוש מקום');
     fireEvent.click(screen.getByRole('button', { name: 'בחר מקום' }));
     expect(screen.queryByRole('button', { name: 'בחר מקום' })).not.toBeInTheDocument();
   });
@@ -294,6 +336,7 @@ describe('PhoneMissionScreen', () => {
         onRetrySos={vi.fn()}
         onOpenSos={vi.fn()}
         screens={SCREENS}
+        renderMore={renderMore}
       />,
     );
     expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
@@ -328,11 +371,11 @@ describe('PhoneMissionScreen', () => {
 
   it('PM9: the SOS item shows the SOS screen in place of the map, with the active count, and has no alert', () => {
     renderScreen({ sos: [sosActive] });
-    fireEvent.click(screen.getByRole('link', { name: 'SOS, 1 פעילות' }));
+    fireEvent.click(screen.getByRole('link', { name: 'SOS, אחת פעילה' }));
     expect(screen.getByText('מסך ה-SOS')).toBeInTheDocument();
     expect(screen.queryByText('המפה')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'התראת SOS' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SOS, 1 פעילות' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'SOS, אחת פעילה' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
     expect(screen.getByText('המפה')).toBeInTheDocument();
   });
@@ -404,7 +447,7 @@ describe('PhoneMissionScreen', () => {
     it('PM-C1: opens the mission control from the bar and closes the join code and the search', () => {
       const ctl = control();
       const { onJoinOpenChange } = renderScreen({ control: ctl });
-      fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+      openFromMore('חיפוש מקום');
       expect(screen.getByRole('button', { name: 'בחר מקום' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'בקרת מסע', expanded: false }));
       expect(ctl.onOpenChange).toHaveBeenCalledWith(true);
@@ -422,10 +465,10 @@ describe('PhoneMissionScreen', () => {
     it('PM-C3: opening the join code or the search closes the mission control', () => {
       const ctl = control({ open: true });
       renderScreen({ control: ctl });
-      fireEvent.click(screen.getByRole('button', { name: 'קוד הצטרפות K7-4Q2' }));
+      openFromMore('קוד הצטרפות');
       expect(ctl.onOpenChange).toHaveBeenLastCalledWith(false);
       ctl.onOpenChange.mockClear();
-      fireEvent.click(screen.getByRole('button', { name: 'חיפוש מקום' }));
+      openFromMore('חיפוש מקום');
       expect(ctl.onOpenChange).toHaveBeenLastCalledWith(false);
     });
 

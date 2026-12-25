@@ -53,6 +53,7 @@ async function openMission() {
 }
 
 const send = (event: MissionEvent) => act(() => live.onEvent?.(event));
+const located: MissionEvent = { type: 'report.saved', missionId: mission.id, report: reportLocated };
 
 describe('Console notifications', () => {
   beforeEach(() => {
@@ -71,10 +72,10 @@ describe('Console notifications', () => {
   it('shows a popup for a critical action that does not replace anything on screen, and the count on the bell', async () => {
     await openMission();
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toBeInTheDocument();
-    send(sos);
-    const popup = screen.getByRole('alert', { name: 'התראה דחופה' });
-    expect(popup).toHaveTextContent('SOS מ-04 דנה כהן');
-    expect(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' })).toBeInTheDocument();
+    send(located);
+    const popup = screen.getByRole('alert', { name: 'התראה קריטית' });
+    expect(popup).toHaveTextContent('דווח שהנעדר אותר');
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'ניווט מסע' })).toBeInTheDocument();
   });
 
@@ -95,7 +96,7 @@ describe('Console notifications', () => {
     fireEvent.click(bell);
     const page = await screen.findByRole('region', { name: 'התראות' });
     expect(within(page).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.queryByRole('alert', { name: 'התראה דחופה' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
     fireEvent.click(within(page).getByRole('button', { name: 'סמן הכל כנקרא' }));
     expect(screen.getByRole('button', { name: 'התראות' })).toBeInTheDocument();
     expect(within(page).getByRole('button', { name: 'סמן הכל כנקרא' })).toBeDisabled();
@@ -103,36 +104,36 @@ describe('Console notifications', () => {
 
   it('leads from a notification to what it is about and reads it', async () => {
     await openMission();
-    send(sos);
-    fireEvent.click(within(screen.getByRole('alert', { name: 'התראה דחופה' })).getByRole('button', { name: 'פתח' }));
-    expect(await screen.findByRole('region', { name: 'SOS' })).toBeInTheDocument();
+    send(located);
+    fireEvent.click(within(screen.getByRole('alert', { name: 'התראה קריטית' })).getByRole('button', { name: 'פתח' }));
+    expect(await screen.findByRole('region', { name: 'רשימת דיווחים' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'התראות' })).toBeInTheDocument();
   });
 
   it('keeps a critical popup until it is closed', async () => {
     await openMission();
-    send(sos);
+    send(located);
     fireEvent.click(screen.getByRole('button', { name: 'סגור התראה' }));
-    expect(screen.queryByRole('alert', { name: 'התראה דחופה' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
   });
 
   it('has the bell and the notifications screen on the phone', async () => {
     layout.phone = true;
     await openMission();
-    send(sos);
-    expect(screen.getByRole('alert', { name: 'התראה דחופה' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'התראות, 1 שלא נקראו' }));
+    send(located);
+    expect(screen.getByRole('alert', { name: 'התראה קריטית' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' }));
     expect(await screen.findByRole('heading', { name: 'התראות' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'סמן הכל כנקרא' })).toBeEnabled();
   });
 
-  it('removes the popup of an SOS that was closed and lists it as handled', async () => {
+  it('raises no popup for an SOS, which has its own window and alert, and lists it as handled once closed', async () => {
     const bell = await openMission();
     send(sos);
-    expect(screen.getByRole('alert', { name: 'התראה דחופה' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'התראות, אחת שלא נקראה' })).toBeInTheDocument();
     send({ type: 'sos.saved', missionId: mission.id, sos: { ...sosActive, status: 'closed' } });
-    expect(screen.queryByRole('alert', { name: 'התראה דחופה' })).not.toBeInTheDocument();
     expect(bell).toHaveAccessibleName('התראות');
     fireEvent.click(bell);
     expect(await screen.findByRole('listitem')).toHaveTextContent('טופל');
@@ -140,10 +141,10 @@ describe('Console notifications', () => {
 
   it('shows one popup and counts the rest', async () => {
     await openMission();
-    send(sos);
-    send({ type: 'report.saved', missionId: mission.id, report: reportLocated });
-    expect(screen.getAllByRole('alert', { name: 'התראה דחופה' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: '+1 נוספות' })).toBeInTheDocument();
+    send(located);
+    send({ type: 'sighting.saved', missionId: mission.id, sighting: sightingC });
+    expect(screen.getAllByRole('alert', { name: 'התראה קריטית' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '+1 נוספת' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'דלג להתראות' })).toBeInTheDocument();
   });
 

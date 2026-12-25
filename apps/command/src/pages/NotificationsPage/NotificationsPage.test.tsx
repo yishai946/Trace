@@ -69,7 +69,7 @@ describe('NotificationsPage', () => {
     const [first, second] = screen.getAllByRole('listitem');
     expect(first).toHaveTextContent('חדש');
     expect(second).not.toHaveTextContent('חדש');
-    expect(first).toHaveTextContent('דחוף');
+    expect(first).toHaveTextContent('קריטי');
     expect(second).toHaveTextContent('מידע');
   });
 
@@ -79,6 +79,20 @@ describe('NotificationsPage', () => {
     expect(first).toHaveTextContent('טופל');
     expect(first).not.toHaveTextContent('חדש');
     expect(second).not.toHaveTextContent('טופל');
+  });
+
+  it('shows only "טופל" on a handled SOS, and keeps "קריטי" on other handled notifications', () => {
+    const located: NotificationItem = { ...sos, id: 'report:1', kind: 'located', title: 'דווח שהנעדר אותר' };
+    renderPage({
+      notifications: [
+        { ...sos, read: true, resolved: true },
+        { ...located, read: true, resolved: true },
+      ],
+    });
+    const [handledSos, handledReport] = screen.getAllByRole('listitem');
+    expect(handledSos).not.toHaveTextContent('קריטי');
+    expect(handledSos).toHaveTextContent('טופל');
+    expect(handledReport).toHaveTextContent('קריטי');
   });
 
   it('opens the notification a row belongs to, by click or keyboard', () => {
@@ -92,7 +106,7 @@ describe('NotificationsPage', () => {
 
   it('marks everything read with the button, which is disabled when nothing is unread', () => {
     const { onMarkAllRead } = renderPage();
-    expect(screen.getByRole('status')).toHaveTextContent('1 שלא נקראו');
+    expect(screen.getByRole('status')).toHaveTextContent('אחת שלא נקראה');
     fireEvent.click(screen.getByRole('button', { name: 'סמן הכל כנקרא' }));
     expect(onMarkAllRead).toHaveBeenCalledOnce();
   });

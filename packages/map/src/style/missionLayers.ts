@@ -3,6 +3,7 @@ import type { ExpressionSpecification, LayerSpecification } from '@maplibre/mapl
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
 import { lkpLayer } from './lkpLayer';
+import { pointObstacleLayers } from './pointObstacleLayers';
 import { areaLayers } from './areaLayers';
 import { scanRouteLayers } from './scanRouteLayers';
 import { sosLayers, sosTrackLayers } from './sosLayers';
@@ -157,5 +158,6 @@ export function missionLayers(
     ...unitLayers(c, boldFont),
     ...sosLayers(c, boldFont),
     ...pointLayers(themeId, c, boldFont, lkpLabel),
+    ...pointObstacleLayers(boldFont),
   ];
 }

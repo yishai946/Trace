@@ -88,3 +88,27 @@ describe('applyEvent: scan routes', () => {
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
   });
 });
+
+describe('applyEvent: a searcher list still being fetched', () => {
+  it('does not let an answer from before the change undo a live update', async () => {
+    const queryClient = new QueryClient();
+    const key = missionKeys.participants(missionId);
+    const searcher = dana as Participant;
+    const ready: Participant = { ...searcher, taskStatus: 'ready' };
+    const searching: Participant = { ...searcher, taskStatus: 'searching' };
+    queryClient.setQueryData(key, [ready]);
+    let answer: (list: Participant[]) => void = () => {};
+    const late = queryClient.fetchQuery({
+      queryKey: key,
+      queryFn: () => new Promise<Participant[]>((resolve) => (answer = resolve)),
+      staleTime: 0,
+    });
+    late.catch(() => {});
+
+    applyEvent(queryClient, { type: 'participant.updated', missionId, participant: searching });
+    answer([ready]);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(queryClient.getQueryData<Participant[]>(key)).toEqual([searching]);
+  });
+});

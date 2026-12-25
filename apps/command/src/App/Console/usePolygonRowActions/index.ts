@@ -1,6 +1,6 @@
 import { canChangePolygons } from '@trace/domain';
 import type { Mission, MissionPolygon } from '@trace/schemas';
-import { errorMessage } from '../../../mission/errorMessage';
+import { statusErrorMessage } from '../../../mission/errorMessage';
 import { usePolygonMutations } from '../../../mission/missionQueries';
 import type { PolygonRowActions } from '../../../pages/PolygonsPage/RowActions';
 
@@ -41,5 +41,5 @@ export function usePolygonRowActions(
       }
     : undefined;
 
-  return { actions, error: failed ? errorMessage(failed.error) : null };
+  return { actions, error: failed ? statusErrorMessage(failed.error) : null };
 }

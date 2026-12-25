@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { DatePart } from './DatePart';
 import styles from './DateTimeField.module.css';
 import { TimePart } from './TimePart';
@@ -13,6 +14,11 @@ export interface DateTimeFieldProps {
   /** `YYYY-MM-DDTHH:mm` in the commander's time zone, or empty. */
   value: string;
   onChange: (value: string) => void;
+  /**
+   * Reports a field with only one of the two as `YYYY-MM-DDT` or `THH:mm` instead of empty, so an optional time can be
+   * refused rather than dropped.
+   */
+  keepHalf?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
   /** The value is shown and cannot be changed (an ended mission). */
@@ -28,17 +34,24 @@ export function DateTimeField({
   timeLabel,
   value,
   onChange,
+  keepHalf,
   isInvalid,
   errorMessage,
   isReadOnly,
 }: DateTimeFieldProps) {
-  const { date, time, setDate, setTime } = useDateTimeParts(value, onChange);
-  const error = isInvalid && errorMessage && (
-    <p className={styles.error} role="alert">
+  const { date, time, timePartial, setDate, setTime, setDatePartial, setTimePartial } = useDateTimeParts(
+    value,
+    onChange,
+    keepHalf,
+  );
+  const errorId = useId();
+  const hasError = Boolean(isInvalid && errorMessage);
+  const error = hasError && (
+    <p id={errorId} className={styles.error} role="alert">
       {errorMessage}
     </p>
   );
-  const common = { isInvalid, isReadOnly };
+  const common = { isInvalid, isReadOnly, describedBy: hasError ? errorId : undefined };
   if (timeLabel) {
     return (
       <div className={styles.split}>
@@ -49,6 +62,7 @@ export function DateTimeField({
             className={styles.splitDate}
             value={date}
             onChange={setDate}
+            onPartial={setDatePartial}
             {...common}
           />
           <TimePart
@@ -57,6 +71,8 @@ export function DateTimeField({
             className={styles.splitTime}
             value={time}
             onChange={setTime}
+            onPartial={setTimePartial}
+            isPartial={timePartial}
             {...common}
           />
         </div>
@@ -70,8 +86,22 @@ export function DateTimeField({
         {label}
       </span>
       <div className={styles.row}>
-        <DatePart label={`תאריך, ${label}`} className={styles.date} value={date} onChange={setDate} {...common} />
-        <TimePart label={`שעה, ${label}`} value={time} onChange={setTime} {...common} />
+        <DatePart
+          label={`תאריך, ${label}`}
+          className={styles.date}
+          value={date}
+          onChange={setDate}
+          onPartial={setDatePartial}
+          {...common}
+        />
+        <TimePart
+          label={`שעה, ${label}`}
+          value={time}
+          onChange={setTime}
+          onPartial={setTimePartial}
+          isPartial={timePartial}
+          {...common}
+        />
       </div>
       {error}
     </div>

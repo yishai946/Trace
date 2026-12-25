@@ -8,9 +8,12 @@ export const ERROR_CODES = [
   'MISSION_NOT_ACTIVE',
   'MISSION_ENDED',
   'MISSION_FULL',
+  /** A searcher tried too many wrong join codes; Retry-After says how long to wait (#789). */
+  'TOO_MANY_JOIN_ATTEMPTS',
   'PARTICIPATION_ENDED',
   /** A mission cannot end while a searcher has not ended their activity; details.searchers lists them (#391). */
   'SEARCHERS_IN_FIELD',
+  'SOS_ACTIVE',
   'POLYGON_NOT_FOUND',
   /** Start Search needs an assignment (UC-F06). */
   'NOT_ASSIGNED',
