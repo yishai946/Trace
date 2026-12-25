@@ -49,6 +49,8 @@ export const Sighting = z
     lkpDecision: LkpDecision.nullable(),
     /** TRACE suggests making it the new LKP: undecided and later than the current LKP (decisions 59, 63). */
     lkpCandidate: z.boolean(),
+    /** The commander included it in the heat map as a clue (UC-C29); false for the sighting that became the LKP. */
+    inHeatmap: z.boolean(),
     createdAt: IsoDateTime,
   })
   .meta({ id: 'Sighting' });
@@ -56,6 +58,8 @@ export const Sighting = z
 export const SightingList = z.array(Sighting).meta({ id: 'SightingList' });
 
 export const SightingParams = z.object({ missionId: z.uuid(), sightingId: z.uuid() });
+
+export const HeatmapInclusionBody = z.object({ included: z.boolean() }).meta({ id: 'HeatmapInclusionBody' });
 
 export const LkpDecisionBody = z.object({ decision: LkpDecision }).meta({ id: 'LkpDecisionBody' });
 

@@ -5,6 +5,7 @@ import { probabilityOverlay } from './index';
 const map: ProbabilityMap = {
   version: 1,
   createdAt: '2026-12-25T10:00:00.000Z',
+  updatedAt: '2026-12-25T10:00:00.000Z',
   origin: [34.78, 32.08],
   cellSizeMeters: 30,
   radius95Meters: 100,

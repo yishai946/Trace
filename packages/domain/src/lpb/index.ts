@@ -100,3 +100,4 @@ export function lpbRadius95Km(categoryId: string): number | null {
   return distances.length > 0 ? Math.max(...distances) : null;
 }
 export * from './combine';
+export * from './clues';

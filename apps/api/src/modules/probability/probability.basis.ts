@@ -46,6 +46,15 @@ export function basisOf(inputs: ProbabilityInputs, computed: ComputedProbability
     lkp: { position: [lng, lat], observedAt: (inputs.lkp?.observedAt ?? new Date(0)).toISOString() },
     distance: distanceBasisOf(computed.table),
     terrain: terrainBasisOf(computed.terrain),
+    clues: computed.clues.map((clue) => ({
+      sightingId: clue.id,
+      source: clue.source,
+      position: clue.position,
+      mass: clue.mass,
+      spreadMeters: clue.spreadMeters,
+      applied: clue.applied,
+      origin: 'estimate' as const,
+    })),
     parametersVersion: PARAMETERS_VERSION,
   };
 }

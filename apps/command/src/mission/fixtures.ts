@@ -142,6 +142,7 @@ export const sightingA: Sighting = {
   reportedBy: commander,
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T11:30:00.000Z',
 };
 
@@ -171,6 +172,7 @@ export const sightingC: Sighting = {
   reportedBy: { role: 'searcher', name: 'אלון שגיא', callsign: 7 },
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T14:00:00.000Z',
 };
 

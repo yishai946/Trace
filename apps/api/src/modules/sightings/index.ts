@@ -1,6 +1,7 @@
 import {
   ApiError,
   CreateSightingBody,
+  HeatmapInclusionBody,
   LkpDecisionBody,
   LkpDecisionResult,
   LkpPointList,
@@ -14,6 +15,7 @@ import { missionAccess } from '../../auth/auth.access';
 import { actorOf } from '../../auth/auth.plugin';
 import { forbidden } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
+import { setHeatmapInclusion } from './sightings.heatmap';
 import { listLkps } from './sightings.lkps';
 import { createSighting, decideLkp, listSightings } from './sightings.service';
 
@@ -97,6 +99,30 @@ export const sightingRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, de
         userId: actorOf(request).userId,
       });
     },
+  );
+
+  app.put(
+    '/missions/:missionId/sightings/:sightingId/heatmap',
+    {
+      schema: {
+        tags: ['sightings'],
+        summary: 'Include a sighting in the heat map as a clue, or take it out (UC-C29)',
+        description:
+          'The commander only. The strength is set by the kind of report, not by the commander (decision 114), and the ' +
+          'probability map is calculated again as a new version. Returns 409 SIGHTING_IS_LKP for the sighting that ' +
+          'became the LKP and 409 MISSION_ENDED for an ended mission.',
+        params: SightingParams,
+        body: HeatmapInclusionBody,
+        response: { 200: Sighting, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    (request) =>
+      setHeatmapInclusion(deps, {
+        missionId: request.params.missionId,
+        sightingId: request.params.sightingId,
+        included: request.body.included,
+      }),
   );
 
   app.get(

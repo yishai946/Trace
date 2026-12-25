@@ -55,6 +55,7 @@ const sightingColumns = {
   reporterName: users.name,
   callsign: participations.callsign,
   lkpDecision: sightings.lkpDecision,
+  heatmapIncluded: sightings.heatmapIncluded,
   createdAt: sightings.createdAt,
 };
 
@@ -72,7 +73,7 @@ const selectSightings = (db: Db | Tx) =>
     .$dynamic();
 type SightingRow = Awaited<ReturnType<typeof selectSightings>>[number];
 
-function toSighting(row: SightingRow, current: CurrentLkp | undefined): Sighting {
+export function toSighting(row: SightingRow, current: CurrentLkp | undefined): Sighting {
   return {
     id: row.id,
     missionId: row.missionId,
@@ -84,11 +85,12 @@ function toSighting(row: SightingRow, current: CurrentLkp | undefined): Sighting
     reportedBy: { role: row.reporterRole, name: row.reporterName, callsign: row.callsign },
     lkpDecision: row.lkpDecision,
     lkpCandidate: isLkpCandidate(row, current?.observedAt ?? null),
+    inHeatmap: row.heatmapIncluded,
     createdAt: row.createdAt.toISOString(),
   };
 }
 
-async function currentLkp(db: Db | Tx, missionId: string): Promise<CurrentLkp | undefined> {
+export async function currentLkp(db: Db | Tx, missionId: string): Promise<CurrentLkp | undefined> {
   const [row] = await db
     .select({ position: asGeoJson(lkpPoints.position), observedAt: lkpPoints.observedAt })
     .from(lkpPoints)
@@ -106,7 +108,7 @@ async function currentLkp(db: Db | Tx, missionId: string): Promise<CurrentLkp | 
 const lockedAt = sql<Date>`clock_timestamp()`;
 
 /** Locks the mission row so concurrent LKP changes in one mission run one after another. */
-const lockLkp = (tx: Tx, missionId: string) =>
+export const lockLkp = (tx: Tx, missionId: string) =>
   lockMission(tx, missionId, {
     allowed: canChangeLkp,
     refusal: () => missionEnded('LKP and sightings of an ended mission cannot be changed'),
@@ -137,7 +139,7 @@ export async function listOwnSightings(
   return rows.filter((row) => row.reporterId === userId).map((row) => toSighting(row, current));
 }
 
-async function findSighting(tx: Tx, missionId: string, sightingId: string): Promise<SightingRow> {
+export async function findSighting(tx: Tx, missionId: string, sightingId: string): Promise<SightingRow> {
   // Numbers come from a window over the mission, so select its rows and pick one.
   const rows = await selectSightings(tx).where(eq(sightings.missionId, missionId));
   const row = rows.find((candidate) => candidate.id === sightingId);
@@ -247,7 +249,12 @@ export async function decideLkp(
     }
     await tx
       .update(sightings)
-      .set({ lkpDecision: input.decision, decidedAt: new Date() })
+      // The sighting that becomes the LKP is no clue any more: the new LKP carries the whole map.
+      .set({
+        lkpDecision: input.decision,
+        decidedAt: new Date(),
+        ...(input.decision === 'accepted' ? { heatmapIncluded: false } : {}),
+      })
       .where(eq(sightings.id, found.id));
     let lkpPointId: string | null = null;
     if (input.decision === 'accepted') {

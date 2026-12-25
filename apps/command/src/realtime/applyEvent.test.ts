@@ -122,6 +122,7 @@ describe('applyEvent: probability map', () => {
       missionId,
       version: 3,
       createdAt: '2026-12-25T10:00:00.000Z',
+      updatedAt: '2026-12-25T10:00:00.000Z',
     };
     applyEvent(queryClient, event);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.probability(missionId) });
