@@ -330,6 +330,13 @@
       "when": 1798207848415,
       "tag": "0046_sighting_heatmap_timeline",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798209026909,
+      "tag": "0047_probability_timeline",
+      "breakpoints": true
     }
   ]
 }

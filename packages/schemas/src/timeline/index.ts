@@ -6,6 +6,7 @@ import {
 } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
+import { PROBABILITY_CHANGE_REASONS, ProbabilityLocated } from '../probability';
 import { SightingSource } from '../sightings';
 
 const callsign = z.number().int().min(0).max(99);
@@ -61,6 +62,8 @@ export const TimelineEvent = z
         outcome: z.enum(['located', 'stopped']),
         /** Why the search was stopped (UC-C17); absent for `located`. */
         reason: z.enum(MISSION_STOP_REASONS).optional(),
+        /** For `located`: where the missing person was found, against the last probability map (#599). */
+        located: ProbabilityLocated.optional(),
       }),
     }),
     /**
@@ -77,6 +80,15 @@ export const TimelineEvent = z
       ...base,
       type: z.literal('mission.profile_changed'),
       details: z.object({ fields: z.array(MissionProfileField).min(1) }),
+    }),
+    /**
+     * Subject: the mission. Actor: the system. A new version of the probability map was calculated, with what changed
+     * since the one before (#599). The first version and the coverage updates (UC-S06) are not recorded.
+     */
+    z.object({
+      ...base,
+      type: z.literal('probability.version_created'),
+      details: z.object({ version: z.number().int(), reasons: z.array(z.enum(PROBABILITY_CHANGE_REASONS)).min(1) }),
     }),
     /** Subject: the LKP (label null). Actor: the commander or a searcher. */
     z.object({

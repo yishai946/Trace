@@ -2,7 +2,7 @@ import { isMissionEnded } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import styles from '../App.module.css';
 import { EndedSummary } from '../../mission/EndedSummary';
-import { useAssignments } from '../../mission/missionQueries';
+import { useAssignments, useProbability } from '../../mission/missionQueries';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
 
@@ -16,6 +16,7 @@ interface MissionSummaryProps {
 export function MissionSummary({ mission, data, nav }: MissionSummaryProps) {
   const ended = isMissionEnded(mission.status);
   const assignments = useAssignments(mission.id, ended);
+  const probability = useProbability(mission.id);
   if (!ended) return null;
   return (
     <div className={`${styles.inspector} ${styles.scrolling} ${styles.summary}`}>
@@ -27,6 +28,7 @@ export function MissionSummary({ mission, data, nav }: MissionSummaryProps) {
         sos={data.sos.data}
         events={data.timeline.data}
         assignments={assignments.data}
+        foundOnMap={probability.data?.located}
         onOpenSearcher={nav.openSearcher}
         onOpenTimeline={() => nav.setView('timeline')}
       />

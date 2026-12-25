@@ -365,6 +365,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('sighting', null),
     details: { source: 'witness' },
   },
+  'probability.version_created': {
+    id: '00000000-0000-4000-8000-000000000349',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:26:00.000Z',
+    type: 'probability.version_created',
+    actor: { kind: 'system' },
+    subject: subjectOf('mission', mission.name, mission.id),
+    details: { version: 2, reasons: ['lkp_changed'] },
+  },
   'sighting.heatmap_changed': {
     id: '00000000-0000-4000-8000-000000000348',
     missionId: mission.id,

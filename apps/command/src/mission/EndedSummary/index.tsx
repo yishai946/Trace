@@ -3,6 +3,7 @@ import type {
   Mission,
   MissionPolygon,
   Participant,
+  ProbabilityLocated,
   Report,
   Sos,
   TimelineEvent,
@@ -27,6 +28,8 @@ interface EndedSummaryProps {
   events: TimelineEvent[] | undefined;
   /** The assignment history, oldest first. Undefined while it loads or when it failed. */
   assignments?: AssignmentRecord[];
+  /** Where the missing person was found against the last probability map (#599); undefined until it loads or when none. */
+  foundOnMap?: ProbabilityLocated;
   onOpenSearcher?: (participantId: string) => void;
   onOpenTimeline: () => void;
 }
@@ -45,6 +48,7 @@ export function EndedSummary({
   sos,
   events,
   assignments,
+  foundOnMap,
   onOpenSearcher,
   onOpenTimeline,
 }: EndedSummaryProps) {
@@ -64,7 +68,7 @@ export function EndedSummary({
         <div className={styles.sub}>נתונים סופיים, לא ניתנים לעריכה</div>
       </div>
       <div className={styles.body}>
-        <Outcome mission={mission} />
+        <Outcome mission={mission} foundOnMap={foundOnMap} />
         <Counts
           searchers={participants?.length}
           polygons={polygons?.length}

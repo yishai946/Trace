@@ -26,6 +26,7 @@ export const DESTINATION_OF: Record<TimelineEventType, EventDestination | null> 
   'mission.details_changed': null,
   'mission.profile_changed': null,
   'lkp.changed': 'map',
+  'probability.version_created': 'map',
   'polygon.created': 'map',
   'polygon.boundary_changed': 'map',
   'polygon.deleted': null,

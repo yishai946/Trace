@@ -7,6 +7,7 @@ import { missionEnded, searchersInField, sosActive } from '../../errors';
 import { lockMission } from '../lockMission';
 import { findParticipant } from '../participants/participants.read';
 import type { ServiceDeps } from '../serviceDeps';
+import { locatedOn } from '../probability/probability.located';
 import { releaseTerrainOfMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
@@ -63,12 +64,14 @@ export async function endMission(deps: ServiceDeps, spec: EndSpec): Promise<Miss
       .where(and(eq(participations.missionId, missionId), inArray(participations.taskStatus, [...OPEN_TASKS])))
       .returning({ id: participations.id });
     const [row] = await tx.select({ name: missions.name }).from(missions).where(eq(missions.id, missionId));
+    // Where the missing person stood on the last map, to compare the forecast with the find later (#599, #602).
+    const located = set.locatedPosition ? await locatedOn(tx, missionId, set.locatedPosition) : null;
     const event = await recordEvent(tx, {
       missionId,
       actor: commander,
       type: 'mission.ended',
       subject: { kind: 'mission', id: missionId, label: row?.name ?? null },
-      details: reason ? { outcome, reason } : { outcome },
+      details: { outcome, ...(reason ? { reason } : {}), ...(located ? { located } : {}) },
       occurredAt: endedAt,
     });
     return { finishedIds: finished.map((participation) => participation.id), event };
