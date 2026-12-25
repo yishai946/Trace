@@ -97,6 +97,19 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
     ]);
   });
 
+  it('does not push or record a details change for a profile-only save, even when asked to notify', async () => {
+    const saved = await inject({
+      method: 'PUT',
+      url: `/api/missions/${missionId}/details`,
+      payload: { name: 'מסע', missingPerson: { name: 'נועם', profile }, notifySearchers: true },
+    });
+    expect(saved.statusCode).toBe(200);
+    const timeline = await inject({ method: 'GET', url: `/api/missions/${missionId}/timeline` });
+    const types = TimelineEventList.parse(timeline.json()).map((event) => event.type);
+    expect(types).toContain('mission.profile_changed');
+    expect(types).not.toContain('mission.details_changed');
+  });
+
   it('records only what changed, and nothing when nothing changed', async () => {
     await edit(profile);
     await edit({ ...profile, mobility: 'limited' });

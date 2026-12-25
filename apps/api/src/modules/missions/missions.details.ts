@@ -95,6 +95,8 @@ export async function updateMissionDetails(
       .where(eq(missions.id, missionId));
     if (!details.notifySearchers) return { significant: null, profileEvent };
     const fields = changedMissionDetails(before, valuesOf(details));
+    // A profile-only change has no detail to announce: the searchers are not told about it.
+    if (fields.length === 0 && profileEvent) return { significant: null, profileEvent };
     const event = await recordEvent(tx, {
       missionId,
       actor,
