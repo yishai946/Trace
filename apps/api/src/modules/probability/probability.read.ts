@@ -1,4 +1,9 @@
-import { PointGeometry, type ProbabilityBasisResponse, type ProbabilityResponse } from '@trace/schemas';
+import {
+  PointGeometry,
+  ProbabilityBasis,
+  type ProbabilityBasisResponse,
+  type ProbabilityResponse,
+} from '@trace/schemas';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { asGeoJson } from '../../db/geometry';
@@ -93,5 +98,5 @@ export async function readBasis(db: Db, missionId: string): Promise<ProbabilityB
   if (!inputs) throw notFound('Mission');
   const map = await latestMap(db, missionId, 'ready');
   if (!map?.basis) throw notFound('Probability map');
-  return { version: map.version, createdAt: map.createdAt.toISOString(), basis: map.basis };
+  return { version: map.version, createdAt: map.createdAt.toISOString(), basis: ProbabilityBasis.parse(map.basis) };
 }

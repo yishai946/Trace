@@ -1,5 +1,7 @@
 import { ApiError, Mission, ProbabilityBasisResponse, ProbabilityResponse } from '@trace/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
+import { probabilityMaps } from '../../db/schema';
 import { createTestApp, injectAs, resetDb, signInCommander, signInSearcher, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
 
@@ -124,6 +126,17 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
       (await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` })).json(),
     );
     expect(basis.basis?.category).toBe('dementia');
+  });
+
+  it('reads the basis of a map made before clues were kept as having none', async () => {
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
+    await ctx.db
+      .update(probabilityMaps)
+      .set({ basis: sql`${probabilityMaps.basis} - 'clues'` })
+      .where(eq(probabilityMaps.missionId, missionId));
+    const response = await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` });
+    expect(response.statusCode).toBe(200);
+    expect(ProbabilityBasisResponse.parse(response.json()).basis.clues).toEqual([]);
   });
 
   it('hides the mission from a commander of another mission and from a searcher', async () => {

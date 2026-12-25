@@ -31,6 +31,13 @@ export interface ProbabilityInfo {
   tierMinimums: { veryHigh: number | null; high: number | null; medium: number | null };
   /** How many cases the terrain weights are based on, when the map has them. */
   terrainCases: number | null;
+  /** What the map was calculated from, for "what is this based on" (UC-C24). */
+  basis: ProbabilityBasisResponse | null;
+  /** When the map was calculated and when its probabilities last changed. */
+  calculatedAt: string | null;
+  updatedAt: string | null;
+  /** The share of the cells' probability the search has taken off since the calculation (0-1); null without a map. */
+  searchedShare: number | null;
 }
 
 const NO_INFO: ProbabilityInfo = {
@@ -41,6 +48,10 @@ const NO_INFO: ProbabilityInfo = {
   rowProbability: null,
   tierMinimums: { veryHigh: null, high: null, medium: null },
   terrainCases: null,
+  basis: null,
+  calculatedAt: null,
+  updatedAt: null,
+  searchedShare: null,
 };
 
 const MISSING_TEXT = {
@@ -51,6 +62,22 @@ const MISSING_TEXT = {
 
 const minimumAt = (response: ProbabilityResponse, level: number) =>
   response.map?.containment.find((line) => line.level === level)?.minProbability ?? null;
+
+/** How much of the first probability the cells have lost to the coverage searched since. */
+function searchedShareOf(map: NonNullable<ProbabilityResponse['map']>): number {
+  const first = map.cells.reduce((sum, cell) => sum + cell.pInitial, 0);
+  const now = map.cells.reduce((sum, cell) => sum + cell.p, 0);
+  return first > 0 ? Math.min(1, Math.max(0, 1 - now / first)) : 0;
+}
+
+/** When the map was calculated and last changed, and how much of it the search has taken. */
+function timingOf(map: ProbabilityResponse['map']) {
+  return {
+    calculatedAt: map?.createdAt ?? null,
+    updatedAt: map?.updatedAt ?? null,
+    searchedShare: map ? searchedShareOf(map) : null,
+  };
+}
 
 /** The tier of a cell by its probability, against the minimums of the Containment lines. */
 export function tierOf(p: number, minimums: ProbabilityInfo['tierMinimums']): PriorityTier {
@@ -101,5 +128,7 @@ export function probabilityInfoOf(
       medium: minimumAt(response, 0.95),
     },
     terrainCases: basis?.basis.terrain.cases ?? null,
+    basis: basis ?? null,
+    ...timingOf(map),
   };
 }

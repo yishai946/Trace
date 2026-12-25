@@ -12,6 +12,10 @@ const info: ProbabilityInfo = {
   rowProbability: 0.03,
   tierMinimums: { veryHigh: 0.005, high: 0.002, medium: 0.0005 },
   terrainCases: 120,
+  basis: null,
+  calculatedAt: null,
+  updatedAt: null,
+  searchedShare: null,
 };
 
 describe('ProbabilityLegend', () => {
@@ -29,6 +33,11 @@ describe('ProbabilityLegend', () => {
     );
     expect(screen.getByText('המפה לא עדכנית')).toBeInTheDocument();
     expect(screen.queryByText('עדיפות חיפוש יחסית')).toBeNull();
+  });
+
+  it('offers "what is this based on" when it can open it', () => {
+    render(<ProbabilityLegend info={info} heat onBasis={() => undefined} />);
+    expect(screen.getByRole('button', { name: 'על מה זה מבוסס' })).toBeInTheDocument();
   });
 
   it('shows nothing without a map or a notice', () => {

@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button';
 import { TIER_NAMES, type ProbabilityInfo } from './info';
 import { percentOf } from './percent';
 import styles from './probability.module.css';
@@ -6,6 +7,8 @@ interface ProbabilityLegendProps {
   info: ProbabilityInfo;
   /** The heat is drawn, so its key is shown. */
   heat: boolean;
+  /** Opens "what is this based on" (UC-C24). */
+  onBasis?: () => void;
 }
 
 /**
@@ -13,7 +16,7 @@ interface ProbabilityLegendProps {
  * priority tiers, where the book's data ends, and the chance that the person is outside the map. It reads as a
  * relative priority and a recommendation, never as where the person is.
  */
-export function ProbabilityLegend({ info, heat }: ProbabilityLegendProps) {
+export function ProbabilityLegend({ info, heat, onBasis }: ProbabilityLegendProps) {
   if (!info.hasMap && info.notices.length === 0) return null;
   return (
     <section className={styles.legend} aria-label="מקרא מפת ההסתברות">
@@ -32,6 +35,11 @@ export function ProbabilityLegend({ info, heat }: ProbabilityLegendProps) {
             {info.rowProbability !== null && ` מחוץ למפה (ROW): ${percentOf(info.rowProbability)}.`}
           </p>
           <p className={styles.explain}>אזורים מעבר לרדיוס 95% של הספר (עד 20% נוספים) הם הערכה שלנו.</p>
+          {onBasis && (
+            <Button variant="secondary" size="sm" onPress={onBasis}>
+              על מה זה מבוסס
+            </Button>
+          )}
         </>
       )}
       {info.notices.map((notice) => (
