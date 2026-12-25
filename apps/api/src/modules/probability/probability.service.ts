@@ -68,11 +68,19 @@ async function save(db: Db, calculation: Calculation): Promise<{ version: number
   });
 }
 
-async function recordFailure(db: Db, missionId: string, inputs: ProbabilityInputs, error: unknown): Promise<void> {
+/** Records a failed attempt, unless the inputs changed meanwhile: a stale failure must not hide a newer map. */
+export async function recordFailure(
+  db: Db,
+  missionId: string,
+  inputs: ProbabilityInputs,
+  error: unknown,
+): Promise<void> {
   const lkp = inputs.lkp;
   if (!lkp) return;
   await db.transaction(async (tx) => {
     await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, missionId)).for('update');
+    const now = await readInputs(tx, missionId);
+    if (!now || now.ended || inputsKeyOf(now) !== inputsKeyOf(inputs)) return;
     const [latest] = await tx
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)

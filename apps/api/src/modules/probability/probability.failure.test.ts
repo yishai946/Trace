@@ -57,4 +57,34 @@ describe('a probability calculation that fails (UC-S05)', { timeout: 30_000 }, (
     expect(response.status).toBe('ready');
     expect(response.map?.version).toBeGreaterThan(1);
   });
+
+  it('says the map was not updated when the calculation cannot even be queued', async () => {
+    await setCategory('hiker');
+    ctx.deps.probabilityScheduler = {
+      schedule: async () => {
+        throw new Error('queue down');
+      },
+    };
+    try {
+      await setCategory('dementia');
+    } finally {
+      ctx.deps.probabilityScheduler = undefined;
+    }
+    const response = await read();
+    expect(response.status).toBe('not_updated');
+    expect(response.map?.version).toBe(1);
+  });
+
+  it('ignores a failure of inputs that are no longer the current ones', async () => {
+    await setCategory('hiker');
+    const spy = vi.spyOn(compute, 'computeProbability').mockImplementationOnce(async () => {
+      await setCategory('dementia'); // the inputs change while this calculation runs
+      throw new Error('boom');
+    });
+    await setCategory('child-1-3');
+    spy.mockRestore();
+    const response = await read();
+    expect(response.status).toBe('ready');
+    expect(response.map?.version).toBeGreaterThan(1);
+  });
 });

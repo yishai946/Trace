@@ -1,5 +1,6 @@
 import type { ServiceDeps } from '../serviceDeps';
-import { refreshProbability } from './probability.service';
+import { missingOf, readInputs } from './probability.inputs';
+import { recordFailure, refreshProbability } from './probability.service';
 
 /**
  * Asks for a new version of the mission's probability map after its LKP, its profile or its terrain changed (UC-S05).
@@ -12,5 +13,10 @@ export async function requestProbability(deps: ServiceDeps, missionId: string): 
     else await refreshProbability(deps, missionId);
   } catch (error) {
     deps.log.warn({ err: error, missionId }, 'The probability map could not be requested');
+    // Nothing is queued, so say so on the map instead of leaving it pending until the next change.
+    const inputs = await readInputs(deps.db, missionId).catch(() => null);
+    if (inputs && !inputs.ended && missingOf(inputs).length === 0) {
+      await recordFailure(deps.db, missionId, inputs, error).catch(() => undefined);
+    }
   }
 }
