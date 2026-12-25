@@ -357,6 +357,13 @@ describe('timeline', () => {
           subject: subject('sighting', null),
           details: { source: 'witness' },
         },
+        'sighting.heatmap_changed': {
+          missionId,
+          actor: byCommander,
+          type: 'sighting.heatmap_changed',
+          subject: subject('sighting', null),
+          details: { included: true, source: 'witness' },
+        },
         'coverage.threshold_reached': {
           missionId,
           actor: 'system',

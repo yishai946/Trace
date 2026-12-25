@@ -157,6 +157,7 @@ export function WorkspacePanels({
             onEdit={sighting.clearError}
             onSubmit={sighting.submit}
             onDecide={sighting.decide}
+            onIncludeInHeatmap={sighting.includeInHeatmap}
             onShowPoint={onShowPoint}
             onClose={sighting.close}
           />

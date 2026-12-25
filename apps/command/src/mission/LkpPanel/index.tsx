@@ -28,6 +28,7 @@ interface LkpPanelProps {
   onCancelAdd: () => void;
   onSubmit: (body: CreateSightingBody, asLkp: boolean) => void;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  onIncludeInHeatmap: (sightingId: string, included: boolean) => void;
   /** Shows a sighting, or the current LKP (`lkp`), on the map. */
   onShowPoint: (id: string) => void;
   /** A field of the add form was edited. */
@@ -54,6 +55,7 @@ export function LkpPanel({
   onCancelAdd,
   onSubmit,
   onDecide,
+  onIncludeInHeatmap,
   onShowPoint,
   onEdit,
   onClose,
@@ -109,6 +111,7 @@ export function LkpPanel({
             current={currentLkp}
             disabled={disabled}
             onDecide={onDecide}
+            onIncludeInHeatmap={onIncludeInHeatmap}
             onShowPoint={onShowPoint}
           />
         </div>

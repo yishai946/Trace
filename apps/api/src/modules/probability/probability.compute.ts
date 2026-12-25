@@ -1,13 +1,16 @@
 import {
+  CLUE_STRENGTHS,
+  MAX_CLUES_MASS,
   combineLayers,
   distanceModel,
   selectDistanceTable,
   type LpbDistanceTable,
   type TerrainWeights,
 } from '@trace/domain';
-import { buildProbabilityGrid, distanceMeters, hexCenter, type HexCell, type LngLat } from '@trace/geo';
+import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell, type LngLat } from '@trace/geo';
 import { PROBABILITY_LEVELS, type ProbabilityContainment } from '@trace/schemas';
 import type { TerrainPoint } from '../terrain';
+import type { ClueInput } from './probability.inputs';
 
 /** What the terrain layers say about the middle of each cell, in the order given; null when the terrain is not loaded. */
 export interface CellTerrain {
@@ -20,6 +23,8 @@ export interface ProbabilityInput {
   origin: LngLat;
   categoryId: string;
   terrainType: string | null;
+  /** The sightings the commander included in the heat map; they raise the probability around them (UC-C29). */
+  clues?: readonly ClueInput[];
   /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
   terrainOf?: (points: TerrainPoint[], cellRadiusMeters: number) => Promise<CellTerrain>;
 }
@@ -30,7 +35,15 @@ export interface ComputedCell {
   weight: number;
 }
 
+/** What a clue did: its strength (ours), and whether the map reached it. */
+export interface AppliedClue extends ClueInput {
+  mass: number;
+  spreadMeters: number;
+  applied: boolean;
+}
+
 export interface ComputedProbability {
+  clues: AppliedClue[];
   cells: ComputedCell[];
   rowProbability: number;
   cellSizeMeters: number;
@@ -82,14 +95,27 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     })),
     model,
   );
+  const strengths = (input.clues ?? []).map((clue) => ({ clue, ...CLUE_STRENGTHS[clue.source] }));
+  const withClues = addClues(
+    centers.map((center, index) => ({ center, p: combined.probabilities[index] ?? 0 })),
+    combined.rowProbability,
+    strengths.map(({ clue, mass, spreadMeters }) => ({ position: clue.position, mass, spreadMeters })),
+    { cellRadiusMeters: grid.size, maxTotalMass: MAX_CLUES_MASS },
+  );
   const cells = grid.cells.map((cell, index) => ({
     cell,
-    p: combined.probabilities[index] ?? 0,
+    p: withClues.probabilities[index] ?? 0,
     weight: terrain?.cellWeights[index] ?? 1,
   }));
   return {
+    clues: strengths.map(({ clue, mass, spreadMeters }, index) => ({
+      ...clue,
+      mass,
+      spreadMeters,
+      applied: withClues.applied[index] ?? false,
+    })),
     cells,
-    rowProbability: combined.rowProbability,
+    rowProbability: withClues.rowProbability,
     cellSizeMeters: grid.size,
     radius95Meters,
     rangeRadiusMeters: grid.rangeRadiusMeters,

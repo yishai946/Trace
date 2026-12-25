@@ -1,16 +1,25 @@
 import { PointGeometry } from '@trace/schemas';
 import type { LngLat } from '@trace/geo';
-import { desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
-import { lkpPoints, missions } from '../../db/schema';
+import { lkpPoints, missions, sightings } from '../../db/schema';
+import type { SightingSource } from '@trace/domain';
 import { terrainStatusOf } from '../terrain/terrain.mission';
 
 export type MissingInput = 'lkp' | 'category' | 'distance_table';
 
 /** What the map is calculated from. */
+/** A sighting the commander included in the heat map (UC-C29). */
+export interface ClueInput {
+  id: string;
+  source: SightingSource;
+  position: LngLat;
+}
+
 export interface ProbabilityInputs {
   ended: boolean;
+  clues: ClueInput[];
   lkp: { id: string; position: LngLat; observedAt: Date } | null;
   categoryId: string | null;
   terrainType: string | null;
@@ -29,8 +38,18 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
     .where(eq(lkpPoints.missionId, missionId))
     .orderBy(desc(lkpPoints.createdAt))
     .limit(1);
+  const clues = await db
+    .select({ id: sightings.id, source: sightings.source, position: asGeoJson(sightings.position) })
+    .from(sightings)
+    .where(and(eq(sightings.missionId, missionId), eq(sightings.heatmapIncluded, true)))
+    .orderBy(asc(sightings.createdAt), asc(sightings.id));
   return {
     ended: mission.status.startsWith('ended'),
+    clues: clues.map((clue) => ({
+      id: clue.id,
+      source: clue.source,
+      position: PointGeometry.parse(JSON.parse(clue.position)).coordinates,
+    })),
     lkp: lkp
       ? { id: lkp.id, position: PointGeometry.parse(JSON.parse(lkp.position)).coordinates, observedAt: lkp.observedAt }
       : null,
@@ -48,5 +67,8 @@ export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
 /** A change of any of these makes the stored map out of date. Experience and mobility are not among them. */
 export function inputsKeyOf(inputs: ProbabilityInputs): string {
   const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
-  return [inputs.lkp?.id, inputs.lkp?.position.join(','), inputs.categoryId, inputs.terrainType, terrain].join('|');
+  const clues = inputs.clues.map((clue) => `${clue.id}@${clue.position.join(',')}`).join(';');
+  return [inputs.lkp?.id, inputs.lkp?.position.join(','), inputs.categoryId, inputs.terrainType, terrain, clues].join(
+    '|',
+  );
 }

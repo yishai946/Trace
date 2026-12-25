@@ -47,6 +47,7 @@ export const DESTINATION_OF: Record<TimelineEventType, EventDestination | null> 
   'battery.low': 'searchers',
   'report.submitted': 'reports',
   'sighting.added': 'sightings',
+  'sighting.heatmap_changed': 'sightings',
   'message.sent': 'messages',
   'sos.activated': 'sos',
   'sos.closed': 'sos',

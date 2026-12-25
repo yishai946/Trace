@@ -15,6 +15,7 @@ interface SightingListProps {
   /** Where the last-seen point is now. */
   current: LkpSide | null;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  onIncludeInHeatmap: (sightingId: string, included: boolean) => void;
   onShowPoint: (id: string) => void;
 }
 

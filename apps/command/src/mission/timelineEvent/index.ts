@@ -4,7 +4,7 @@ import { timeLabelWithDate } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
-import { sightingSegments } from './sighting';
+import { heatmapSegments, sightingSegments } from './sighting';
 import { formatEventTime } from './time';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
@@ -181,7 +181,8 @@ const describeRest = (
     | EventOf<'contact.no_updates'>
     | EventOf<'search.started'>
     | EventOf<'report.submitted'>
-    | EventOf<'sighting.added'>,
+    | EventOf<'sighting.added'>
+    | EventOf<'sighting.heatmap_changed'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -191,6 +192,8 @@ const describeRest = (
       return segmented('דיווח', reportSegments(event, label));
     case 'sighting.added':
       return segmented('תצפית', sightingSegments(event));
+    case 'sighting.heatmap_changed':
+      return segmented('תצפית', heatmapSegments(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);

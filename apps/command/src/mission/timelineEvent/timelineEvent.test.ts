@@ -126,6 +126,18 @@ describe('describeEvent', () => {
         actor: { kind: 'commander', userId: eventSamples['mission.created'].id, name: 'מנהל' },
       }),
     ).toBe('מנהל הוסיף תצפית (עד ראייה)');
+    expect(text(eventSamples['sighting.heatmap_changed'])).toBe('מנהל הכליל תצפית (עד ראייה) במפת החום');
+    expect(
+      text({
+        type: 'sighting.heatmap_changed',
+        id: eventSamples['sighting.heatmap_changed'].id,
+        missionId: eventSamples['sighting.heatmap_changed'].missionId,
+        occurredAt: eventSamples['sighting.heatmap_changed'].occurredAt,
+        actor: eventSamples['sighting.heatmap_changed'].actor,
+        subject: eventSamples['sighting.heatmap_changed'].subject,
+        details: { included: false, source: 'self' },
+      }),
+    ).toBe('מנהל הסיר תצפית (ראה בעצמו) ממפת החום');
     expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% כיסוי');
     expect(text(eventSamples['contact.lost'])).toBe('אבד קשר עם [7] אלון שגיא');
     expect(text(eventSamples['contact.restored'])).toBe('הקשר עם [7] אלון שגיא חזר');
@@ -158,7 +170,7 @@ describe('describeEvent', () => {
       TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === destination);
     expect(to('map')).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
     expect(to('reports')).toEqual(['report.submitted']);
-    expect(to('sightings')).toEqual(['sighting.added']);
+    expect(to('sightings')).toEqual(['sighting.added', 'sighting.heatmap_changed']);
     expect(to('messages')).toEqual(['message.sent']);
     expect(to('sos')).toEqual(['sos.activated', 'sos.closed']);
     expect(to('polygons')).toContain('polygon.renamed');

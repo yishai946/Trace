@@ -316,6 +316,20 @@
       "when": 1798203328047,
       "tag": "0044_probability_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798205230473,
+      "tag": "0045_sighting_heatmap",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798207848415,
+      "tag": "0046_sighting_heatmap_timeline",
+      "breakpoints": true
     }
   ]
 }

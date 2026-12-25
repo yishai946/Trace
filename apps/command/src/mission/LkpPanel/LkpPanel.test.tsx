@@ -9,6 +9,7 @@ const handlers = () => ({
   onCancelAdd: vi.fn(),
   onSubmit: vi.fn(),
   onDecide: vi.fn(),
+  onIncludeInHeatmap: vi.fn(),
   onClose: vi.fn(),
   onEdit: vi.fn(),
   onShowPoint: vi.fn(),
@@ -118,6 +119,35 @@ describe('LkpPanel', () => {
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'accepted');
     fireEvent.click(within(first).getByRole('button', { name: 'דחה' }));
     expect(h.onDecide).toHaveBeenCalledWith(sightingA.id, 'rejected');
+  });
+
+  describe('the heat-map clue (UC-C29)', () => {
+    it('includes a sighting that is not the LKP in the heat map with one button, and says the strength is an estimate once it is', () => {
+      const h = renderPanel({ sightings: [sightingB] });
+      const row = timelineRows()[0]!;
+      fireEvent.click(within(row).getByRole('button', { name: /הכלל במפת החום/ }));
+      expect(h.onIncludeInHeatmap).toHaveBeenCalledWith(sightingB.id, true);
+      expect(within(row).queryByText('במפת החום')).toBeNull();
+    });
+
+    it('shows a clue that is in the heat map, lets it be removed, and calls the strength our own estimate', () => {
+      const h = renderPanel({ sightings: [{ ...sightingB, inHeatmap: true }] });
+      const row = timelineRows()[0]!;
+      expect(within(row).getByText('במפת החום')).toBeTruthy();
+      expect(within(row).getByText(/הערכה שלנו/)).toBeTruthy();
+      fireEvent.click(within(row).getByRole('button', { name: /הסר ממפת החום/ }));
+      expect(h.onIncludeInHeatmap).toHaveBeenCalledWith(sightingB.id, false);
+    });
+
+    it('has no button for the sighting that became the LKP, or when the mission cannot change', () => {
+      renderPanel({ sightings: [{ ...sightingB, lkpDecision: 'accepted', lkpCandidate: false }] });
+      expect(screen.queryByRole('button', { name: /מפת החום/ })).toBeNull();
+    });
+
+    it('is disabled while another request runs', () => {
+      renderPanel({ sightings: [sightingB], busy: true });
+      expect((screen.getByRole('button', { name: /הכלל במפת החום/ }) as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 
   it('lists the sightings newest first', () => {

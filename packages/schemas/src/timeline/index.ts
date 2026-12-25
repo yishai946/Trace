@@ -146,6 +146,15 @@ export const TimelineEvent = z
      * themselves or a witness did. The sighting itself shows on the map, in the sightings list and in the details.
      */
     z.object({ ...base, type: z.literal('sighting.added'), details: z.object({ source: SightingSource }) }),
+    /**
+     * Subject: the sighting. Actor: the commander. The commander included the sighting in the heat map as a clue
+     * (`included: true`) or took it out (UC-C29). `source` is the kind of report, which sets the clue's strength.
+     */
+    z.object({
+      ...base,
+      type: z.literal('sighting.heatmap_changed'),
+      details: z.object({ included: z.boolean(), source: SightingSource }),
+    }),
     /** Subject: the polygon. Actor: the system. The thresholds are fixed in the MVP (decision 55). */
     z.object({
       ...base,

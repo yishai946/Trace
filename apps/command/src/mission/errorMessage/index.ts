@@ -43,6 +43,7 @@ const SIGHTING_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   NOT_FOUND: 'התצפית כבר לא קיימת. רעננו את המפה.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר לשנות נראה לאחרונה ותצפיות.',
   SIGHTING_NOT_LKP_CANDIDATE: 'כבר הוחלט על התצפית, או שהיא אינה מאוחרת מנקודת נראה לאחרונה הנוכחית.',
+  SIGHTING_IS_LKP: 'התצפית הפכה לנקודת נראה לאחרונה, ולכן היא אינה רמז.',
 };
 
 const ASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {

@@ -142,6 +142,7 @@ export const sightingA: Sighting = {
   reportedBy: commander,
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T11:30:00.000Z',
 };
 
@@ -171,6 +172,7 @@ export const sightingC: Sighting = {
   reportedBy: { role: 'searcher', name: 'אלון שגיא', callsign: 7 },
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T14:00:00.000Z',
 };
 
@@ -362,6 +364,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     actor: { kind: 'searcher', participantId: searcher07.participantId, callsign: 7, name: 'אלון שגיא' },
     subject: subjectOf('sighting', null),
     details: { source: 'witness' },
+  },
+  'sighting.heatmap_changed': {
+    id: '00000000-0000-4000-8000-000000000348',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:25:00.000Z',
+    type: 'sighting.heatmap_changed',
+    actor: commanderActor,
+    subject: subjectOf('sighting', null),
+    details: { included: true, source: 'witness' },
   },
   'report.submitted': {
     id: '00000000-0000-4000-8000-00000000030a',

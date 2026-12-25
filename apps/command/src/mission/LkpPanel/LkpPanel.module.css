@@ -367,3 +367,11 @@
 .pinned[aria-current='true'] {
   border-color: var(--accent);
 }
+
+/* A sighting's heat-map clue: its state, and the button that includes or removes it. */
+.clue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
