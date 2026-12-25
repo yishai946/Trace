@@ -3,6 +3,7 @@ import {
   hasEnoughText,
   hasLpbCategory,
   MOBILITY_LEVELS,
+  redactContacts,
   redactName,
   TERRAIN_TYPES,
   type SuggestionOption,
@@ -65,7 +66,7 @@ export async function suggestProfile(
 ): Promise<ProfileSuggestion> {
   const mission = await getMission(deps.db, input.missionId);
   if (!canEditMissionDetails(mission.status)) throw missionEnded('An ended mission gets no suggestion');
-  const text = redactName(textOf(mission, input.text), mission.missingPerson.name);
+  const text = redactContacts(redactName(textOf(mission, input.text), mission.missingPerson.name));
   if (!hasEnoughText(text)) return NOT_ENOUGH;
   if (!deps.profileSuggestions) throw unavailable('The suggestion service is not set up');
   try {

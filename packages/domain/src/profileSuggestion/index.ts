@@ -29,12 +29,30 @@ export function optionsToShow<T>(options: readonly SuggestionOption<T>[]): Sugge
 
 const escape = (text: string) => text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
 
+/** Hebrew one-letter prefixes (and, the, in, like, to, from, that) a name can carry: "לנועם". */
+const PREFIXES = '[והבכלמש]{0,2}';
+
 /**
- * The text without the missing person's name: every part of it (two letters or more) is replaced, wherever it stands,
- * so a Hebrew word that carries a prefix ("לנועם") is cleaned too. The name never leaves the system (decision in #587).
+ * The text without the missing person's name: every whole word equal to a part of it (with a Hebrew prefix) is
+ * replaced; words that merely contain a short part ("בנים" for "בן") stay. The name never leaves the system (#587).
  */
 export function redactName(text: string, name: string | null): string {
-  const parts = (name ?? '').split(/[\s\-־'"]+/).filter((part) => part.length >= 2);
+  const parts = (name ?? '')
+    .split(/[\s\-־'"]+/)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   if (parts.length === 0) return text;
-  return text.replaceAll(new RegExp(parts.map(escape).join('|'), 'gi'), 'הנעדר');
+  const word = new RegExp(`(?<![\\p{L}\\p{M}])${PREFIXES}(?:${parts.map(escape).join('|')})(?![\\p{L}\\p{M}])`, 'giu');
+  return text.replaceAll(word, 'הנעדר');
+}
+
+const MIN_PHONE_DIGITS = 7;
+
+/** Removes phone and ID numbers (seven digits or more, with separators) and e-mail addresses from the text. */
+export function redactContacts(text: string): string {
+  return text
+    .replaceAll(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[הוסר]')
+    .replaceAll(/\+?\d[\d\s\-().]{4,}\d/g, (match) =>
+      match.replaceAll(/\D/g, '').length >= MIN_PHONE_DIGITS ? '[הוסר]' : match,
+    );
 }

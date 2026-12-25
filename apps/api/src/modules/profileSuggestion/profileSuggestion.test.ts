@@ -95,6 +95,13 @@ describe('suggesting a profile (UC-C22)', () => {
     expect(request?.text).not.toContain('אברהם');
   });
 
+  it('removes phone numbers and e-mails from the text it sends', async () => {
+    await suggest({ text: 'נעלם בנהר, התקשרו לאחיו 052-1234567 או kobi@example.com ואמרו שהוא מטייל מנוסה' });
+    const [request] = ctx.suggestions.requests;
+    expect(request?.text).toContain('מטייל מנוסה');
+    expect(request?.text).not.toMatch(/1234567|kobi@/);
+  });
+
   it('says there is not enough information, without calling the service, for a short or empty text', async () => {
     for (const text of ['', '   ', 'מטייל']) {
       const res = await suggest({ text });

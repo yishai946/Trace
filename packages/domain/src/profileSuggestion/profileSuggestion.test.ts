@@ -5,6 +5,7 @@ import {
   hasEnoughText,
   isLowConfidence,
   optionsToShow,
+  redactContacts,
   redactName,
 } from './index';
 
@@ -22,8 +23,8 @@ describe('redactName', () => {
     expect(redactName('מטייל בן 70', '  ')).toBe('מטייל בן 70');
   });
 
-  it('does not treat one-letter parts as names', () => {
-    expect(redactName('א ב ג', 'א')).toBe('א ב ג');
+  it('removes a one-letter part only as a whole word', () => {
+    expect(redactName('א ואבא ג', 'א')).toBe('הנעדר ואבא ג');
   });
 });
 
@@ -49,5 +50,23 @@ describe('hasEnoughText', () => {
     expect(hasEnoughText('   ')).toBe(false);
     expect(hasEnoughText('א'.repeat(MIN_SUGGESTION_TEXT_LENGTH - 1))).toBe(false);
     expect(hasEnoughText(` ${'א'.repeat(MIN_SUGGESTION_TEXT_LENGTH)} `)).toBe(true);
+  });
+});
+
+describe('redaction edge cases', () => {
+  it('keeps words that only contain a short name part', () => {
+    expect(redactName('בנים ובן דודו נעלמו', 'בן')).toBe('בנים הנעדר דודו נעלמו');
+  });
+
+  it('removes a one-letter part and the longest part first', () => {
+    expect(redactName('נועם אברהם ו נעלמו', 'נועם א ברהם')).not.toMatch(/נועם/);
+    expect(redactName('Dan-El left', 'Dan El')).not.toMatch(/Dan|El\b/);
+  });
+
+  it('removes phone numbers, ID numbers and e-mails but keeps ages and heights', () => {
+    const text = 'טלפון 052-1234567, ת.ז. 123456789, a@b.co, בן 7 וגובה 120';
+    const out = redactContacts(text);
+    expect(out).not.toMatch(/1234567|123456789|a@b\.co/);
+    expect(out).toContain('בן 7 וגובה 120');
   });
 });
