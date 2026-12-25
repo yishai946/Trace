@@ -6,6 +6,12 @@ import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Screen } from '../Screen';
 
+/** How the mission ended, said instead of a removal: Command ends every activity on the way to the end (#815). */
+const MISSION_END: Partial<Record<Mission['status'], string>> = {
+  ended_located: 'המנהל סיים את המסע כי הנעדר אותר.',
+  ended_stopped: 'המנהל הפסיק את החיפוש.',
+};
+
 export interface ActivityEndedProps {
   mission: Mission | undefined;
   /** The commander ended it (UC-C18), rather than the searcher. */
@@ -22,8 +28,13 @@ export function ActivityEnded({ mission, removed, onJoinAgain, onOpenMyMissions 
   const { color } = useTheme().theme;
   const person = mission?.missingPerson.name;
   const canJoinAgain = mission?.status === 'active';
+  const missionEnd = mission && MISSION_END[mission.status];
+  const removedFromMission = removed && !missionEnd;
+  const kept = `ההשתתפות נשמרה בהיסטוריה${canJoinAgain ? ', ואפשר להצטרף שוב' : ''}.`;
+  const lead = missionEnd ?? (removed ? 'המנהל הסיר אותך מהמסע.' : null);
+  const title = missionEnd ? 'המסע הסתיים' : removed ? 'ההשתתפות בפעילות הוסרה' : 'הפעילות הסתיימה';
   const lines = [
-    ...(removed ? [{ key: 'סיבה', value: 'הוסרת על ידי המנהל' }] : []),
+    ...(removedFromMission ? [{ key: 'סיבה', value: 'הוסרת על ידי המנהל' }] : []),
     { key: 'מעקב בטיחות', value: 'נפסק' },
     ...(mission ? [{ key: 'מסע', value: person ? `${mission.name}, ${person}` : mission.name }] : []),
   ];
@@ -41,15 +52,11 @@ export function ActivityEnded({ mission, removed, onJoinAgain, onOpenMyMissions 
       <View style={[styles.card, styles.strong, { backgroundColor: color.surface, borderColor: color.inkMuted }]}>
         <View style={styles.row}>
           <Text accessibilityRole="header" style={[typography.title, styles.grow, { color: color.ink }]}>
-            {removed ? 'ההשתתפות בפעילות הוסרה' : 'הפעילות הסתיימה'}
+            {title}
           </Text>
           <Badge label="הסתיימה" />
         </View>
-        <Text style={[typography.body, { color: color.inkSecondary }]}>
-          {removed
-            ? `המנהל הסיר אותך מהמסע. ההשתתפות נשמרה בהיסטוריה${canJoinAgain ? ', ואפשר להצטרף שוב' : ''}.`
-            : `ההשתתפות נשמרה בהיסטוריה${canJoinAgain ? ', ואפשר להצטרף שוב' : ''}.`}
-        </Text>
+        <Text style={[typography.body, { color: color.inkSecondary }]}>{lead ? `${lead} ${kept}` : kept}</Text>
       </View>
       <View style={[styles.card, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}>
         {lines.map((line, i) => (
