@@ -41,7 +41,8 @@ export const ASHKELON_DUNES: FixtureFeature[] = [
     name: 'נחל חולות',
     wkt: 'LINESTRING(34.556 31.636, 34.557 31.634, 34.558 31.632)',
   },
-  { feature: 'coastline', osmId: 105, kind: null, name: null, wkt: 'LINESTRING(34.54 31.63, 34.54 31.66)' },
+  // Drawn the way OSM draws a coast: land on the left of the direction, so heading south the sea is to the west.
+  { feature: 'coastline', osmId: 105, kind: null, name: null, wkt: 'LINESTRING(34.54 31.66, 34.54 31.63)' },
   {
     feature: 'water',
     osmId: 106,
