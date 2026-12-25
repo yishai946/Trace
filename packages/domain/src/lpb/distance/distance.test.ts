@@ -102,3 +102,11 @@ describe('distance model', () => {
     expect(() => distanceModel('hiker', {})).toThrow(/more than one/);
   });
 });
+
+describe('public entry', () => {
+  it('is reachable from the package index', async () => {
+    const domain = await import('../../index');
+    expect(typeof domain.distanceModel).toBe('function');
+    expect(typeof domain.lpbDistanceTables).toBe('function');
+  });
+});
