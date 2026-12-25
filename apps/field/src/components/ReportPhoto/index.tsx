@@ -1,7 +1,7 @@
 import { radius, size, spacing, typography } from '@trace/design';
 import { useCameraPermissions } from 'expo-image-picker';
-import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { isCameraAvailable, takeReportPhoto } from '../../reports/photo';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -29,10 +29,30 @@ export function ReportPhoto({
   disabled?: boolean;
 }) {
   const { color } = useTheme().theme;
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [taking, setTaking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const blocked = permission !== null && !permission.granted && !permission.canAskAgain;
+
+  // The searcher may have allowed the camera in the phone settings and come back.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      setMessage((current) => (current === NO_PERMISSION ? null : current));
+      getPermission().catch(() => {
+        // The phone did not answer: the button stays as it was.
+      });
+    });
+    return () => subscription.remove();
+  }, [getPermission]);
+
+  async function openSettings() {
+    try {
+      await Linking.openSettings();
+    } catch {
+      // No native module (web, Expo Go) or the phone refused to open: the message stays.
+    }
+  }
 
   async function take() {
     setMessage(null);
@@ -84,6 +104,9 @@ export function ReportPhoto({
       />
       {blocked || message ? (
         <Text style={[typography.meta, { color: color.inkSecondary }]}>{message ?? NO_PERMISSION}</Text>
+      ) : null}
+      {blocked ? (
+        <Button label="פתח הגדרות" accessibilityLabel="פתח הגדרות עבור המצלמה" onPress={() => void openSettings()} />
       ) : null}
     </View>
   );
