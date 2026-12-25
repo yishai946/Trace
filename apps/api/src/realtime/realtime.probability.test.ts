@@ -29,7 +29,13 @@ describe('realtime: the probability map', () => {
     expect(res.statusCode).toBe(200);
     await rt.settle();
     expect(seen.filter((event) => event.type === 'probability.updated')).toEqual([
-      { type: 'probability.updated', missionId: mission.id, version: 1, createdAt: expect.any(String) },
+      {
+        type: 'probability.updated',
+        missionId: mission.id,
+        version: 1,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+      },
     ]);
     expect(missed.filter((event) => event.type === 'probability.updated')).toEqual([]);
   });

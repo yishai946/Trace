@@ -188,6 +188,8 @@ const ProbabilityUpdated = z.object({
   missionId: z.uuid(),
   version: z.number().int(),
   createdAt: IsoDateTime,
+  /** When the probabilities last changed: the calculation itself, or the coverage that lowered some cells (UC-S06). */
+  updatedAt: IsoDateTime,
 });
 
 /** Every event the server sends about a mission, on the `mission:event` channel. */

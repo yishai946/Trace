@@ -3,24 +3,29 @@ import { and, desc, eq, max } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
-import { computeProbability, type ComputedProbability } from './probability.compute';
+import { computeProbability, containmentOf, type ComputedProbability } from './probability.compute';
+import {
+  CELLS_PER_INSERT,
+  currentProbabilities,
+  updateForSearch,
+  type CurrentProbabilities,
+} from './probability.update';
 import { basisOf } from './probability.basis';
 import { inputsKeyOf, missingOf, readInputs, type ProbabilityInputs } from './probability.inputs';
 
-/** Rows written in one statement, below the parameter limit of the driver. */
-const CELLS_PER_INSERT = 2000;
-
-export type RefreshOutcome = 'saved' | 'skipped' | 'stale' | 'failed';
+export type RefreshOutcome = 'saved' | 'updated' | 'skipped' | 'stale' | 'failed';
 
 interface Calculation {
   missionId: string;
   inputs: ProbabilityInputs;
   computed: ComputedProbability;
+  /** The cells after the coverage searched so far: what an old search does to a new map (UC-S06). */
+  current: CurrentProbabilities;
   computeMs: number;
 }
 
 async function save(db: Db, calculation: Calculation): Promise<{ version: number; createdAt: Date } | null> {
-  const { missionId, inputs, computed, computeMs } = calculation;
+  const { missionId, inputs, computed, current, computeMs } = calculation;
   const lkp = inputs.lkp;
   if (!lkp || !inputs.categoryId) return null;
   const key = inputsKeyOf(inputs);
@@ -46,19 +51,20 @@ async function save(db: Db, calculation: Calculation): Promise<{ version: number
         radius95Meters: computed.radius95Meters,
         rangeRadiusMeters: computed.rangeRadiusMeters,
         rowProbability: computed.rowProbability,
+        rowCurrent: current.rowCurrent,
         terrain: computed.terrain ? 'ready' : 'missing',
-        containment: computed.containment,
+        containment: containmentOf(computed.cells.map((cell, index) => ({ p: current.probabilities[index] ?? 0 }))),
         basis: basisOf(inputs, computed),
         computeMs,
       })
       .returning({ id: probabilityMaps.id, version: probabilityMaps.version, createdAt: probabilityMaps.createdAt });
     if (!map) throw new Error('The probability map insert returned no row');
-    const rows = computed.cells.map(({ cell, p, weight }) => ({
+    const rows = computed.cells.map(({ cell, p, weight }, index) => ({
       mapId: map.id,
       q: cell.q,
       r: cell.r,
       pInitial: p,
-      pCurrent: p,
+      pCurrent: current.probabilities[index] ?? p,
       weight,
     }));
     for (let at = 0; at < rows.length; at += CELLS_PER_INSERT) {
@@ -97,6 +103,20 @@ export async function recordFailure(
   });
 }
 
+/** The coverage searched since the map was made lowers the cells it went through, and the commander is told once (UC-S06). */
+async function publishCoverageUpdate(deps: ServiceDeps, missionId: string): Promise<RefreshOutcome> {
+  const updated = await updateForSearch(deps, missionId);
+  if (!updated) return 'skipped'; // nothing that matters changed (experience, for one)
+  deps.realtime.publish({
+    type: 'probability.updated',
+    missionId,
+    version: updated.version,
+    createdAt: updated.createdAt.toISOString(),
+    updatedAt: updated.updatedAt.toISOString(),
+  });
+  return 'updated';
+}
+
 /**
  * Calculates and stores a new version of the mission's probability map (UC-S05) and tells the commander. Does nothing
  * for an ended mission (its last map stays, read-only, decision 53) or while the LKP or the category is missing. When
@@ -114,7 +134,7 @@ export async function refreshProbability(deps: ServiceDeps, missionId: string): 
     .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
-  if (lastMap?.key === inputsKeyOf(inputs)) return 'skipped'; // nothing that matters changed (experience, for one)
+  if (lastMap?.key === inputsKeyOf(inputs)) return publishCoverageUpdate(deps, missionId); // only the search moved
   const started = Date.now();
   try {
     const terrainReady = inputs.terrainStatus === 'ready';
@@ -127,13 +147,19 @@ export async function refreshProbability(deps: ServiceDeps, missionId: string): 
         : undefined,
     });
     if (!computed) return 'skipped'; // no complete distance table: reported as missing input when read
-    const saved = await save(db, { missionId, inputs, computed, computeMs: Date.now() - started });
+    const current = await currentProbabilities(db, missionId, {
+      grid: { origin: inputs.lkp.position, size: computed.cellSizeMeters, terrainReady },
+      cells: computed.cells,
+      rowProbability: computed.rowProbability,
+    });
+    const saved = await save(db, { missionId, inputs, computed, current, computeMs: Date.now() - started });
     if (!saved) return 'stale';
     realtime.publish({
       type: 'probability.updated',
       missionId,
       version: saved.version,
       createdAt: saved.createdAt.toISOString(),
+      updatedAt: saved.createdAt.toISOString(),
     });
     return 'saved';
   } catch (error) {

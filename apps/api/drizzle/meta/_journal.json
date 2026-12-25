@@ -309,6 +309,13 @@
       "when": 1798195616536,
       "tag": "0043_probability_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798203328047,
+      "tag": "0044_probability_coverage",
+      "breakpoints": true
     }
   ]
 }

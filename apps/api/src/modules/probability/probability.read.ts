@@ -49,11 +49,12 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
     map: {
       version: ready.version,
       createdAt: ready.createdAt.toISOString(),
+      updatedAt: ready.updatedAt.toISOString(),
       origin: [ready.originLng, ready.originLat],
       cellSizeMeters: ready.cellSizeMeters,
       radius95Meters: ready.radius95Meters,
       rangeRadiusMeters: ready.rangeRadiusMeters,
-      rowProbability: ready.rowProbability,
+      rowProbability: ready.rowCurrent,
       terrain: ready.terrain,
       cells,
       containment: ready.containment,
