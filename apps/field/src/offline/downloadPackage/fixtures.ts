@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission, MissionPolygon } from '@trace/schemas';
 
 export const MISSION_ID = '00000000-0000-4000-8000-000000000001';
@@ -14,6 +15,7 @@ export const mission: Mission = {
     disappearedAt: '2026-10-03T10:00:00.000Z',
     description: 'חולצה כחולה',
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: `/api/missions/${MISSION_ID}/photo?v=1`,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

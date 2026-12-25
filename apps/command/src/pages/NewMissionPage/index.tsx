@@ -14,6 +14,7 @@ import { MissingPersonFields } from './MissingPersonFields';
 import { useNewMissionForm } from './useNewMissionForm';
 import { MissionNameTitle } from './MissionNameTitle';
 import { PointPicker } from './PointPicker';
+import { ProfileSection } from './ProfileSection';
 
 /** Where the map opens before a point is placed: Jerusalem. */
 const DEFAULT_CENTER: LngLat = [35.2137, 31.7683];
@@ -72,6 +73,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
 
         <div className={styles.scroll}>
           <MissingPersonFields form={form} errors={errors} photo={photo} onPhoto={setPhoto} onChange={update} />
+          <ProfileSection form={form} onChange={update} />
           <div className={styles.points} aria-label="נראה לאחרונה ונקודת כינוס" role="group">
             <PointPicker
               provider={provider}

@@ -51,6 +51,7 @@ export const CATEGORY_OF: Record<TimelineEventType, TimelineCategory> = {
   'mission.created': 'mission',
   'mission.ended': 'mission',
   'mission.details_changed': 'mission',
+  'mission.profile_changed': 'mission',
   'lkp.changed': 'mission',
   'polygon.created': 'mission',
   'polygon.boundary_changed': 'mission',

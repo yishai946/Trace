@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission, OwnMessage } from '@trace/schemas';
 
 let counter = 0;
@@ -41,6 +42,7 @@ export function makeMissionOf(phoneNumber: string | null): Mission {
       disappearedAt: null,
       description: null,
       additionalInfo: null,
+      profile: EMPTY_MISSION_PROFILE,
       photoUrl: null,
     },
     rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

@@ -58,6 +58,7 @@ export async function createMission(
             disappearedAt: input.missingPerson.disappearedAt ? new Date(input.missingPerson.disappearedAt) : null,
             description: input.missingPerson.description,
             additionalInfo: input.missingPerson.additionalInfo,
+            ...input.missingPerson.profile,
             rallyPoint: input.rallyPoint,
           })
           .returning({ id: missions.id });

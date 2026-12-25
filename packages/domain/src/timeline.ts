@@ -34,5 +34,6 @@ export const TIMELINE_EVENT_TYPES = [
   'sos.activated',
   'sos.closed',
   'mission.details_changed',
+  'mission.profile_changed',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];
