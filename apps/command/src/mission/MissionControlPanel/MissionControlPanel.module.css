@@ -242,6 +242,17 @@
   gap: var(--space-4);
 }
 
+/* Looks disabled but still takes the hover and the click that explain why. */
+.blocked {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.blockedReason {
+  max-width: calc(var(--control-h) * 8);
+  white-space: normal;
+}
+
 .endButton {
   flex: 1 1 0;
   min-width: 0;
