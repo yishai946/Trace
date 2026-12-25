@@ -57,6 +57,13 @@
   padding-inline: var(--space-2);
 }
 
+/* The narrowest phones give the mark's room to the mission name. */
+@media (width < 360px) {
+  .brand {
+    display: none;
+  }
+}
+
 .bar > .mission {
   display: flex;
   flex: 1 1 0;
@@ -94,6 +101,26 @@
 .search,
 .notice {
   align-self: stretch;
+}
+
+/* The field takes the row, with the button that closes it beside it. */
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.search > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The close button floats over the map beside the field. */
+.search > button {
+  flex-shrink: 0;
+  border-color: var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
 }
 
 .notice {
