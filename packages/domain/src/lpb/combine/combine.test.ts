@@ -102,5 +102,13 @@ describe('combineLayers', () => {
     expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: 1, weight: -1 }], model)).toThrow();
     expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: 0, weight: 1 }], model)).toThrow();
     expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: 1, weight: Number.NaN }], model)).toThrow();
+    expect(() => combineLayers([{ distanceMeters: 10, areaSquareMeters: Infinity, weight: 1 }], model)).toThrow();
+  });
+
+  it('rejects a ring width that is not a positive number', () => {
+    const cell = { distanceMeters: 10, areaSquareMeters: 1, weight: 1 };
+    for (const ringWidthMeters of [-5, 0, Number.NaN, Infinity]) {
+      expect(() => combineLayers([cell], model, { ringWidthMeters })).toThrow(RangeError);
+    }
   });
 });

@@ -41,8 +41,14 @@ const DEFAULT_RING_COUNT = 100;
 
 function validate(cell: CombineCell): void {
   const { distanceMeters, areaSquareMeters, weight } = cell;
-  if (!(distanceMeters >= 0) || !(areaSquareMeters > 0) || !(weight >= 0) || !Number.isFinite(weight)) {
-    throw new RangeError('A cell needs a distance of 0 or more, an area above 0 and a weight of 0 or more');
+  if (
+    !(distanceMeters >= 0) ||
+    !(areaSquareMeters > 0) ||
+    !Number.isFinite(areaSquareMeters) ||
+    !(weight >= 0) ||
+    !Number.isFinite(weight)
+  ) {
+    throw new RangeError('A cell needs a distance of 0 or more, a finite area above 0 and a weight of 0 or more');
   }
 }
 
@@ -59,6 +65,7 @@ export function combineLayers(
 ): CombinedProbabilities {
   cells.forEach(validate);
   const width = options.ringWidthMeters ?? model.maxMeters / DEFAULT_RING_COUNT;
+  if (!(width > 0) || !Number.isFinite(width)) throw new RangeError('The ring width must be a number above 0');
   const ringCount = Math.max(1, Math.ceil(model.maxMeters / width - 1e-9));
   const edge = (index: number) => Math.min(model.maxMeters, index * width);
   const ringOf = (meters: number) => Math.min(ringCount - 1, Math.floor(meters / width));
