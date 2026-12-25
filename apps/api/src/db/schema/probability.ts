@@ -37,6 +37,8 @@ export const probabilityMaps = pgTable(
     radius95Meters: doublePrecision('radius95_meters').notNull().default(0),
     rangeRadiusMeters: doublePrecision('range_radius_meters').notNull().default(0),
     rowProbability: doublePrecision('row_probability').notNull().default(1),
+    /** The rest of the world after the coverage searched so far (UC-S06); `row_probability` is as calculated. */
+    rowCurrent: doublePrecision('row_current').notNull().default(1),
     terrain: text({ enum: ['ready', 'missing'] })
       .notNull()
       .default('missing'),
@@ -46,6 +48,8 @@ export const probabilityMaps = pgTable(
     computeMs: integer('compute_ms').notNull().default(0),
     error: text(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the current probabilities last changed: the calculation, or the coverage that lowered some cells. */
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique('probability_maps_mission_version_unique').on(t.missionId, t.version)],
 );

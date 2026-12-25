@@ -5,6 +5,7 @@ import type { Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
+import { requestProbability } from '../probability';
 import { recordCoverageThresholds } from './polygons.coverageAlerts';
 import { countCoveredCells, gridOf } from './polygons.coverageCells';
 import { selectPolygons, toPolygon } from './polygons.read';
@@ -89,7 +90,11 @@ export async function updatePolygonCoverage(deps: ServiceDeps, polygonId: string
     // The map draws the covered cells too, and a batch may have added some without moving the whole percent.
     return { missionId: polygon.missionId, update: { polygonIds: [polygonId], events } };
   });
-  if (result) await publishCoverage(deps, result.missionId, result.update);
+  if (!result) return;
+  await publishCoverage(deps, result.missionId, result.update);
+  // The searched ground lowers the probability of the cells it went through (UC-S06); one job per mission, so a burst of
+  // batches from many searchers is one update and one event.
+  await requestProbability(deps, result.missionId);
 }
 
 /** What schedules a polygon's recalculation in the background, once per polygon however many batches arrived. */

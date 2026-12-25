@@ -14,7 +14,7 @@ const ParameterOrigin = z.discriminatedUnion('kind', [
 export const ProbabilityCell = z.object({
   q: z.number().int(),
   r: z.number().int(),
-  /** Probability that the missing person is in this cell. */
+  /** Probability that the missing person is in this cell now: as calculated, lowered by the coverage searched since. */
   p: z.number().min(0).max(1),
   /** The terrain weight the cell was shared out by; 1 where there was no terrain data. */
   weight: z.number().min(0),
@@ -60,11 +60,16 @@ export const ProbabilityMap = z
   .object({
     version: z.number().int(),
     createdAt: IsoDateTime,
+    /** When the probabilities last changed: this calculation, or the coverage searched since (UC-S06). */
+    updatedAt: IsoDateTime,
     origin: LngLat,
     cellSizeMeters: z.number(),
     radius95Meters: z.number(),
     rangeRadiusMeters: z.number(),
-    /** Whatever is outside the cells: beyond the map edge, and the mass of rings with nowhere to put it. */
+    /**
+     * Whatever is outside the cells: beyond the map edge, and the mass of rings with nowhere to put it. After a search it
+     * grows in proportion, since the cells lost probability and the total is 1 again (UC-S06).
+     */
     rowProbability: z.number().min(0).max(1),
     /** `ready` when the terrain layers were used; `missing` when the map was made without them (weights of 1). */
     terrain: z.enum(['ready', 'missing']),
