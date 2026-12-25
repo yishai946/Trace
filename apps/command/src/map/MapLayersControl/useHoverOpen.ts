@@ -43,8 +43,10 @@ export function useHoverOpen() {
       onFocus: (e: FocusEvent) => {
         if (!within(e)) open();
       },
+      // Not a focus that falls back to a container around the control: a press on the panel's own text does that.
       onBlur: (e: FocusEvent) => {
-        if (e.relatedTarget && !within(e)) closeNow();
+        const next = e.relatedTarget;
+        if (next && !within(e) && !next.contains(e.currentTarget)) closeNow();
       },
       onKeyDown: (e: KeyboardEvent) => {
         if (e.key !== 'Escape' || !isOpen) return;

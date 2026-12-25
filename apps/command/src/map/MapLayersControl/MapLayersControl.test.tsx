@@ -128,6 +128,18 @@ describe('MapLayersControl keyboard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('stays open when a press on its own text leaves the focus on the container around it', () => {
+    renderControl();
+    document.body.firstElementChild?.setAttribute('tabindex', '-1');
+    const container = document.body.firstElementChild;
+    act(() => tileButton().focus());
+    act(() => {
+      if (container instanceof HTMLElement) container.focus();
+    });
+    expect(container).toHaveFocus();
+    expect(panel()).toBeInTheDocument();
+  });
+
   it('closes when the focus moves on to the rest of the screen', () => {
     renderControl();
     const elsewhere = document.body.appendChild(document.createElement('button'));
