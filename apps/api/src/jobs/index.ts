@@ -2,6 +2,7 @@ import { PgBoss } from 'pg-boss';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GpsLossJob, GpsLossOutcome, GpsLossScheduler } from '../modules/gpsLoss';
 import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
+import type { ProbabilityScheduler } from '../modules/probability/probability.scheduler';
 import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
 
 /** The queue of delayed GPS-loss checks (UC-S04, decision 42). */
@@ -31,6 +32,15 @@ const TERRAIN_RETRY = { retryLimit: 8, retryDelay: 30, retryBackoff: true } as c
 /** Missions loaded at once; each load already makes many requests of its own. */
 const TERRAIN_CONCURRENCY = 2;
 
+/** Calculating a mission's probability map (#593). */
+const PROBABILITY_QUEUE = 'probability-refresh';
+
+/** Changes that arrive within this time of each other are calculated once. */
+const PROBABILITY_DELAY_SECONDS = 2;
+
+/** One map at a time: the production database and server are small. */
+const PROBABILITY_CONCURRENCY = 1;
+
 /** A check that ran before its time passed is tried again, a few times, a few seconds apart. */
 const RETRY = { retryLimit: 5, retryDelay: 5 } as const;
 
@@ -39,12 +49,14 @@ export interface JobHandlers {
   alertLostContact?: () => Promise<unknown>;
   refreshCoverage?: (polygonId: string) => Promise<void>;
   loadTerrain?: (missionId: string) => Promise<void>;
+  refreshProbability?: (missionId: string) => Promise<unknown>;
 }
 
 export interface Jobs {
   scheduler: GpsLossScheduler;
   coverageScheduler: CoverageScheduler;
   terrainScheduler: TerrainScheduler;
+  probabilityScheduler: ProbabilityScheduler;
   /**
    * Starts pg-boss on the database and begins running the jobs it is given: GPS-loss checks with `escalate`, and the
    * recurring scan with `alertLostContact`. A job that is not given is not queued.
@@ -86,7 +98,17 @@ export function createJobs(connectionString: string): Jobs {
         await boss.send(TERRAIN_QUEUE, { missionId }, { singletonKey: missionId, ...TERRAIN_RETRY });
       },
     },
-    async start({ escalate, alertLostContact, refreshCoverage, loadTerrain }, log) {
+    probabilityScheduler: {
+      async schedule(missionId) {
+        // One queued and one running job per mission: a change that arrives while one runs queues the next.
+        await boss.send(
+          PROBABILITY_QUEUE,
+          { missionId },
+          { startAfter: PROBABILITY_DELAY_SECONDS, singletonKey: missionId, ...RETRY },
+        );
+      },
+    },
+    async start({ escalate, alertLostContact, refreshCoverage, loadTerrain, refreshProbability }, log) {
       boss.on('error', (err) => log.error({ err }, 'job queue error'));
       await boss.start();
       started = true;
@@ -116,6 +138,16 @@ export function createJobs(connectionString: string): Jobs {
           { localConcurrency: TERRAIN_CONCURRENCY },
           async (jobs) => {
             for (const { data } of jobs) await loadTerrain(data.missionId);
+          },
+        );
+      }
+      if (refreshProbability) {
+        await boss.createQueue(PROBABILITY_QUEUE, { policy: 'stately' });
+        await boss.work<{ missionId: string }>(
+          PROBABILITY_QUEUE,
+          { localConcurrency: PROBABILITY_CONCURRENCY },
+          async (jobs) => {
+            for (const { data } of jobs) await refreshProbability(data.missionId);
           },
         );
       }

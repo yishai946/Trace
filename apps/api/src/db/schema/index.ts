@@ -10,3 +10,4 @@ export * from './seen';
 export * from './terrain';
 export * from './searcherProfiles';
 export * from './scanRoutes';
+export * from './probability';

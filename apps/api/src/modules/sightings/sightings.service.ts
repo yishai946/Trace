@@ -16,6 +16,7 @@ import { lkpPoints, participations, searchers, sightings, users } from '../../db
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import type { Actor } from '../../auth/auth.plugin';
 import { lockMission } from '../lockMission';
+import { requestProbability } from '../probability';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
@@ -286,6 +287,7 @@ export async function decideLkp(
     realtime.publish({ type: 'lkp.changed', missionId: input.missionId, lkp: result.lkp });
     // A new LKP moves the heat map: the terrain around it is loaded if it is not there yet (#855).
     await requestTerrainForMission(deps, input.missionId);
+    await requestProbability(deps, input.missionId);
   }
   if (result.event) realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event: result.event });
   return { sighting: result.sighting, lkp: result.lkp };

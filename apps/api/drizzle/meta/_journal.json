@@ -302,6 +302,13 @@
       "when": 1798194360776,
       "tag": "0042_terrain_on_demand",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798195616536,
+      "tag": "0043_probability_maps",
+      "breakpoints": true
     }
   ]
 }

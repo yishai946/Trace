@@ -38,6 +38,7 @@ import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
 import { sightingRoutes } from '../modules/sightings';
 import { sosRoutes } from '../modules/sos';
 import { scanRouteRoutes } from '../modules/scanRoutes';
+import { probabilityRoutes, type ProbabilityScheduler } from '../modules/probability';
 import { searcherRoutes } from '../modules/searchers';
 import { timelineRoutes } from '../modules/timeline';
 import { historyRoutes } from '../modules/history';
@@ -70,6 +71,8 @@ interface AppOptions {
   coverageScheduler?: CoverageScheduler;
   /** Loads the terrain of a mission's area in the background; without it nothing is loaded. */
   terrainScheduler?: TerrainScheduler;
+  /** Calculates probability maps in the background; without it the calculation runs right away. */
+  probabilityScheduler?: ProbabilityScheduler;
   /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
   profileSuggestions?: ProfileSuggestionProvider;
 }
@@ -87,6 +90,7 @@ export async function buildApp({
   gpsLossScheduler,
   coverageScheduler,
   terrainScheduler,
+  probabilityScheduler,
   profileSuggestions,
 }: AppOptions) {
   const app = Fastify({
@@ -146,6 +150,7 @@ export async function buildApp({
         : undefined,
     coverageScheduler,
     terrainScheduler,
+    probabilityScheduler,
     profileSuggestions:
       profileSuggestions ??
       (env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined),
@@ -185,6 +190,7 @@ export async function buildApp({
         await signedIn.register(sosRoutes, deps);
         await signedIn.register(participantRoutes, deps);
         await signedIn.register(scanRouteRoutes, deps);
+        await signedIn.register(probabilityRoutes, deps);
         await signedIn.register(trackingRoutes, deps);
         await signedIn.register(reportRoutes, deps);
         await signedIn.register(searcherRoutes, deps);

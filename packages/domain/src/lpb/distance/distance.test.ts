@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LPB_CATEGORIES, lpbDistanceTables } from '../index';
-import { LpbNoDataError, distanceDensity, distanceModel, ringProbability } from './index';
+import { LpbNoDataError, distanceDensity, distanceModel, ringProbability, selectDistanceTable } from './index';
 
 const PERCENTILES = [
   ['p25', 0.25],
@@ -111,5 +111,31 @@ describe('public entry', () => {
     const domain = await import('../../index');
     expect(typeof domain.distanceModel).toBe('function');
     expect(typeof domain.lpbDistanceTables).toBe('function');
+  });
+});
+
+describe('selectDistanceTable', () => {
+  it("prefers the table of the commander's terrain type", () => {
+    expect(selectDistanceTable('hiker', 'dry-flat')?.table).toMatchObject({
+      climate: 'dry',
+      terrain: 'flat',
+      p95: 13.1,
+    });
+    expect(selectDistanceTable('hiker', 'temperate-mountain')?.table).toMatchObject({
+      climate: 'temperate',
+      terrain: 'mountain',
+    });
+  });
+
+  it('falls back to the temperate table of the same terrain, then to the first complete one', () => {
+    expect(selectDistanceTable('hiker', 'urban')?.table.climate).toBe('temperate');
+    expect(selectDistanceTable('hiker', null)?.table.climate).toBe('temperate');
+  });
+
+  it('gives a selector that picks exactly that table, and null when the book has no complete table', () => {
+    const picked = selectDistanceTable('hiker', 'dry-mountain');
+    expect(picked && distanceModel('hiker', picked.selector).maxMeters).toBeCloseTo(19_300 * 1.2, 6);
+    expect(selectDistanceTable('abduction', null)).toBeNull();
+    expect(selectDistanceTable('nobody', null)).toBeNull();
   });
 });

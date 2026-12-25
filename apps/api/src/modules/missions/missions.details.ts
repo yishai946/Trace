@@ -16,6 +16,7 @@ import { lockMission } from '../lockMission';
 import type { PushMessage } from '../notifications/pushSender';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
+import { requestProbability } from '../probability';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { saveProfile } from './missions.profile';
 import { getMission } from './missions.read';
@@ -115,12 +116,13 @@ export async function updateMissionDetails(
     mission,
     ...(significant ? { changedFields: significant.fields } : {}),
   });
-  // The profile event starts the probability map's calculation (UC-S05); searchers are not pushed for it.
   if (profileEvent) realtime.publish({ type: 'timeline.recorded', missionId, event: profileEvent });
   // A new category sets how far the terrain must reach; only what is not loaded yet is loaded.
   if (profileEvent?.type === 'mission.profile_changed' && profileEvent.details.fields.includes('lpbCategory')) {
     await requestTerrainForMission(deps, missionId);
   }
+  // The profile change starts the probability map's calculation (UC-S05); searchers are not pushed for it.
+  if (profileEvent) await requestProbability(deps, missionId);
   if (significant) {
     realtime.publish({ type: 'timeline.recorded', missionId, event: significant.event });
     void push.notifySearchers({ missionId, message: detailsPushMessage(missionId, significant.fields) });
