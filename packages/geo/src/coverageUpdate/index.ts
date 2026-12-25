@@ -15,6 +15,8 @@ export interface CellSearch {
   sweepWidthMeters: number;
   /** The covered area in the cell of each searcher, square meters; a searcher appears once, however many passes. */
   coveredAreaPerSearcher: readonly number[];
+  /** Width of the strip a track covers, meters. Default `COVERAGE_STRIP_WIDTH_METERS`; a sensitivity run moves it (#601). */
+  stripWidthMeters?: number;
 }
 
 const positive = (value: number): number => (Number.isFinite(value) && value > 0 ? value : 0);
@@ -27,8 +29,10 @@ const positive = (value: number): number => (Number.isFinite(value) && value > 0
 export function cellPod(search: CellSearch): number {
   const area = positive(search.areaSquareMeters);
   if (area === 0) return 0;
+  const strip = positive(search.stripWidthMeters ?? COVERAGE_STRIP_WIDTH_METERS);
+  if (strip === 0) return 0;
   const coverages = search.coveredAreaPerSearcher.map(
-    (covered) => (positive(search.sweepWidthMeters) * (positive(covered) / COVERAGE_STRIP_WIDTH_METERS)) / area,
+    (covered) => (positive(search.sweepWidthMeters) * (positive(covered) / strip)) / area,
   );
   return cumulativeProbabilityOfDetection(coverages);
 }

@@ -17,7 +17,8 @@
     "terrain:import": "tsx src/scripts/terrain/index.ts",
     "terrain:import-raster": "tsx src/scripts/terrain/raster.ts",
     "simulate": "tsx src/scripts/simulate/index.ts",
-    "commander": "tsx src/scripts/commander/index.ts"
+    "commander": "tsx src/scripts/commander/index.ts",
+    "sensitivity": "tsx src/scripts/sensitivity/index.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1176.0",
