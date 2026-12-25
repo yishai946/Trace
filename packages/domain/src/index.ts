@@ -14,6 +14,7 @@ export * from './lowBattery';
 export * from './message';
 export * from './missionDetails';
 export * from './missionProfile';
+export * from './profileSuggestion';
 export * from './mission';
 export * from './offlinePackage';
 export * from './participation';

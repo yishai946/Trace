@@ -204,6 +204,13 @@
   padding: var(--space-7);
 }
 
+.profileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .profileSummary {
   margin: 0;
   color: var(--ink-secondary);
