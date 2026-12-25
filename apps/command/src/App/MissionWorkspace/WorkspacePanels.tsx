@@ -71,7 +71,6 @@ export function WorkspacePanels({
   const { selected, edit } = polygon;
   const priorities = usePolygonPriorities(mission.id, selected ? [selected] : undefined);
   const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
-
   if (edit && selected) {
     return (
       <div className={styles.editBar}>
