@@ -20,16 +20,17 @@ const NOT_ENOUGH: ProfileSuggestion = { enoughInformation: false, lpbCategory: [
 /** The commander is told, and the manual way carries on. */
 const unavailable = (message: string) => new AppError(503, 'SERVICE_UNAVAILABLE', message);
 
-/** Only values of the list, each once, most likely first, at most three, probabilities within 0 and 1. */
+/** Only values of the list, each once with its highest probability, most likely first, at most three, within 0 and 1. */
 function cleaned<T extends string>(options: readonly SuggestionOption[], isValid: (value: string) => value is T) {
-  const seen = new Set<string>();
-  const result: SuggestionOption<T>[] = [];
+  const best = new Map<T, number>();
   for (const { value, probability } of options) {
-    if (!Number.isFinite(probability) || !isValid(value) || seen.has(value)) continue;
-    seen.add(value);
-    result.push({ value, probability: Math.min(1, Math.max(0, probability)) });
+    if (!Number.isFinite(probability) || !isValid(value)) continue;
+    best.set(value, Math.max(best.get(value) ?? 0, Math.min(1, Math.max(0, probability))));
   }
-  return result.sort((a, b) => b.probability - a.probability).slice(0, 3);
+  return [...best]
+    .map(([value, probability]) => ({ value, probability }))
+    .sort((a, b) => b.probability - a.probability)
+    .slice(0, 3);
 }
 
 const isOneOf =

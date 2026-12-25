@@ -12,6 +12,7 @@ import {
   type TestUser,
 } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
+import { toSuggestion } from './profileSuggestion.service';
 
 const description = 'מטייל מנוסה בן שבעים, הלך לבד בשביל בהרים עם תרמיל קטן ולא חזר, קשה לו ללכת מהר';
 
@@ -30,10 +31,10 @@ describe('suggesting a profile (UC-C22)', () => {
     ctx.suggestions.requests.length = 0;
     ctx.suggestions.answer = {
       lpbCategory: [
-        { value: 'hiker', probability: 0.5 },
+        { value: 'aircraft', probability: 0.5 },
         { value: 'astronaut', probability: 0.9 },
-        { value: 'dementia', probability: 0.3 },
-        { value: 'hiker', probability: 0.1 },
+        { value: 'abduction', probability: 0.3 },
+        { value: 'aircraft', probability: 0.1 },
       ],
       terrainType: [{ value: 'dry-mountain', probability: 1.4 }],
       mobility: [{ value: 'limited', probability: 0.7 }],
@@ -70,8 +71,8 @@ describe('suggesting a profile (UC-C22)', () => {
     expect(ProfileSuggestion.parse(res.json())).toEqual({
       enoughInformation: true,
       lpbCategory: [
-        { value: 'hiker', probability: 0.5 },
-        { value: 'dementia', probability: 0.3 },
+        { value: 'aircraft', probability: 0.5 },
+        { value: 'abduction', probability: 0.3 },
       ],
       terrainType: [{ value: 'dry-mountain', probability: 1 }],
       mobility: [{ value: 'limited', probability: 0.7 }],
@@ -93,6 +94,22 @@ describe('suggesting a profile (UC-C22)', () => {
     const [request] = ctx.suggestions.requests;
     expect(request?.text).toContain('נעלם אחרי שיצא לדוג');
     expect(request?.text).not.toContain('אברהם');
+  });
+
+  it('keeps the highest probability of a value that comes twice', () => {
+    const raw = {
+      lpbCategory: [
+        { value: 'abduction', probability: 0.1 },
+        { value: 'aircraft', probability: 0.2 },
+        { value: 'abduction', probability: 0.9 },
+      ],
+      terrainType: [],
+      mobility: [],
+    };
+    expect(toSuggestion(raw).lpbCategory).toEqual([
+      { value: 'abduction', probability: 0.9 },
+      { value: 'aircraft', probability: 0.2 },
+    ]);
   });
 
   it('removes phone numbers and e-mails from the text it sends', async () => {
