@@ -39,15 +39,18 @@ describe('distance model', () => {
       const model = distanceModel(category, scope(table));
       expect(model.cdf(0)).toBe(0);
       let previous = 0;
+      let worstStep = 0;
+      let wentDown = false;
       const steps = 2000;
       const first = (table.p25 ?? 1) * 1000 * 1e-4;
       for (let i = 0; i <= steps; i++) {
-        const meters = first * (model.maxMeters / first) ** (i / steps);
-        const value = model.cdf(meters);
-        expect(value).toBeGreaterThanOrEqual(previous);
-        expect(value - previous).toBeLessThan(0.05);
+        const value = model.cdf(first * (model.maxMeters / first) ** (i / steps));
+        if (value < previous) wentDown = true;
+        worstStep = Math.max(worstStep, value - previous);
         previous = value;
       }
+      expect(wentDown).toBe(false);
+      expect(worstStep).toBeLessThan(0.05);
       expect(model.cdf(model.maxMeters)).toBeGreaterThan(0.95);
       expect(model.cdf(model.maxMeters)).toBeLessThanOrEqual(1);
       expect(model.rowProbability).toBeCloseTo(1 - model.cdf(model.maxMeters), 12);
