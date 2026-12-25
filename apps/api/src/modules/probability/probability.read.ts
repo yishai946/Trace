@@ -4,7 +4,7 @@ import type { Db } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import { notFound } from '../../errors';
-import { inputsKeyOf, missingOf, readInputs, type MissingInput } from './probability.inputs';
+import { inputsKeyOf, missingOf, readInputs, type MissingInput, type ProbabilityInputs } from './probability.inputs';
 import { selectDistanceTable } from '@trace/domain';
 import { locatedOn } from './probability.located';
 
@@ -18,6 +18,14 @@ async function latestMap(db: Db, missionId: string, status: 'ready' | 'failed') 
   return map ?? null;
 }
 
+function missingNow(inputs: ProbabilityInputs): MissingInput[] {
+  const missing: MissingInput[] = missingOf(inputs);
+  if (missing.length === 0 && inputs.categoryId && !selectDistanceTable(inputs.categoryId, inputs.terrainType)) {
+    missing.push('distance_table');
+  }
+  return missing;
+}
+
 /**
  * The latest probability map of a mission and how it stands (UC-S05). The latest `ready` version is always the one
  * shown; a newer failed attempt only changes the status to `not_updated`.
@@ -25,10 +33,7 @@ async function latestMap(db: Db, missionId: string, status: 'ready' | 'failed') 
 export async function readProbability(db: Db, missionId: string): Promise<ProbabilityResponse> {
   const inputs = await readInputs(db, missionId);
   if (!inputs) throw notFound('Mission');
-  const missing: MissingInput[] = missingOf(inputs);
-  if (missing.length === 0 && inputs.categoryId && !selectDistanceTable(inputs.categoryId, inputs.terrainType)) {
-    missing.push('distance_table');
-  }
+  const missing = missingNow(inputs);
   const terrain = inputs.terrainStatus;
   // An ended mission keeps the last map it had even if an input was cleared after it was made (decision 53).
   if (missing.length > 0 && !inputs.ended) return { status: 'missing_input', missing, terrain, map: null };
