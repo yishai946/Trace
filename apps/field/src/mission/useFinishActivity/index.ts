@@ -19,7 +19,9 @@ async function postFinishActivity() {
   const { token, missionId } = useSession.getState();
   // The live event that ends the participation may arrive before this answer: it is not the commander's doing.
   useSession.getState().setSelfFinishing(true);
-  // What the phone collected goes first: the server refuses points once the activity ended.
+  // What the phone collected goes first: the server refuses points once the activity ended. A second time for what
+  // the GPS added while the first was on its way, which on a weak connection takes long.
+  await syncOutbox();
   await syncOutbox();
   const participation = await apiRequest(`/missions/${missionId}/participation/finish-activity`, {
     baseUrl: apiBaseUrl,

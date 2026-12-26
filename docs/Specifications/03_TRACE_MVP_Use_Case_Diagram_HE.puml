@@ -3,6 +3,7 @@ right to left direction
 skinparam packageStyle rectangle
 actor "מנהל מסע חיפוש" as Commander
 actor "מחפש שטח" as Searcher
+actor "שירות סיווג חיצוני" as Classifier
 rectangle "TRACE" {
   usecase "יצירת וניהול מסע" as UC1
   usecase "ניהול LKP ותצפיות" as UC2
@@ -11,6 +12,12 @@ rectangle "TRACE" {
   usecase "דיווחים, הודעות ו-SOS" as UC5
   usecase "Pause / Resume / End" as UC6
   usecase "ניטור, Timeline והיסטוריה" as UC7
+  usecase "פרופיל התנהגותי לנעדר" as UC8
+  usecase "הצעת פרופיל מתוך תיאור" as UC9
+  usecase "מפת הסתברות והבסיס שלה" as UC10
+  usecase "הכללת רמז במפת החום" as UC11
+  usecase "תעדוף אזורי חיפוש" as UC12
+  usecase "חלוקת מסלולי סריקה" as UC13
   usecase "כניסה והצטרפות למסע" as UF1
   usecase "קבלת שיבוץ והתחלת חיפוש" as UF2
   usecase "מעקב GPS ו-Offline" as UF3
@@ -18,8 +25,12 @@ rectangle "TRACE" {
   usecase "דיווחים ותצפיות" as UF5
   usecase "הודעות ו-SOS" as UF6
   usecase "סיום פעילות והיסטוריה" as UF7
+  usecase "השלמת פרופיל מחפש" as UF8
+  usecase "הליכה במסלול שהוקצה" as UF9
   usecase "Coverage Estimate אוטומטי" as US1
   usecase "התראות בטיחות וקישוריות" as US2
+  usecase "חישוב מפת הסתברות" as US3
+  usecase "עדכון ההסתברות אחרי סריקה" as US4
 }
 Commander --> UC1
 Commander --> UC2
@@ -28,6 +39,11 @@ Commander --> UC4
 Commander --> UC5
 Commander --> UC6
 Commander --> UC7
+Commander --> UC8
+Commander --> UC10
+Commander --> UC11
+Commander --> UC12
+Commander --> UC13
 Searcher --> UF1
 Searcher --> UF2
 Searcher --> UF3
@@ -35,7 +51,16 @@ Searcher --> UF4
 Searcher --> UF5
 Searcher --> UF6
 Searcher --> UF7
+Searcher --> UF8
+Searcher --> UF9
+Classifier --> UC9
 UC3 ..> US1 : <<include>>
 UF2 ..> US1 : <<include>>
 UF3 ..> US2 : <<include>>
+UC9 ..> UC8 : <<extend>>
+UC2 ..> US3 : <<include>>
+UC8 ..> US3 : <<include>>
+UC11 ..> US3 : <<include>>
+US1 ..> US4 : <<include>>
+US4 ..> US3 : <<extend>>
 @enduml

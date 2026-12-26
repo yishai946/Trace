@@ -49,7 +49,9 @@ describe('useFinishActivity (UC-F15)', () => {
     const { result } = renderHook(() => useFinishActivity(), { wrapper });
     act(() => result.current.finish());
     await waitFor(() => expect(useSession.getState().participation?.status).toBe('ended'));
-    expect(syncOutbox).toHaveBeenCalledTimes(1);
+    // Twice: the second time sends what the GPS added while the first was on its way.
+    expect(syncOutbox).toHaveBeenCalledTimes(2);
+    expect(syncOutbox.mock.invocationCallOrder[1]).toBeLessThan(fetch.mock.invocationCallOrder[0]!);
     expect(fetch).toHaveBeenCalledWith(
       `https://api.test/api/missions/${MISSION_ID}/participation/finish-activity`,
       expect.objectContaining({ method: 'POST' }),
