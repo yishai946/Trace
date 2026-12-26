@@ -1,4 +1,4 @@
-import { detailChangesText, profileChangesText, STOP_REASON_LABELS } from '@trace/domain';
+import { detailChangesText, profileChangesText, profileSuggestedText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
 import { timeLabelWithDate } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
@@ -223,17 +223,22 @@ const describeSos = (
     ? segmented('SOS', sosSegments(event, label), true)
     : segmented('SOS', sosClosedSegments(event, label, senderOf));
 
-function describeLifecycle(
-  event:
-    | EventOf<'mission.created'>
-    | EventOf<'mission.paused'>
-    | EventOf<'mission.resumed'>
-    | EventOf<'mission.ended'>
-    | EventOf<'mission.details_changed'>
-    | EventOf<'mission.profile_changed'>
-    | EventOf<'lkp.changed'>,
-  label: string,
-): EventView {
+const LIFECYCLE_TYPES = [
+  'mission.created',
+  'mission.paused',
+  'mission.resumed',
+  'mission.ended',
+  'mission.details_changed',
+  'mission.profile_changed',
+  'mission.profile_suggested',
+  'lkp.changed',
+] as const;
+type LifecycleEvent = EventOf<(typeof LIFECYCLE_TYPES)[number]>;
+
+const isLifecycleEvent = (event: TimelineEvent): event is LifecycleEvent =>
+  LIFECYCLE_TYPES.some((type) => type === event.type);
+
+function describeLifecycle(event: LifecycleEvent, label: string): EventView {
   switch (event.type) {
     case 'mission.created':
       return plain('מסע', `המסע נוצר, ${label}`);
@@ -242,7 +247,9 @@ function describeLifecycle(
     case 'mission.details_changed':
       return plain('פרטי מסע', detailChangesText(event.details.fields));
     case 'mission.profile_changed':
-      return plain('פרופיל נעדר', profileChangesText(event.details.fields));
+      return plain('פרופיל נעדר', profileChangesText(event.details.fields, event.details.adopted));
+    case 'mission.profile_suggested':
+      return plain('פרופיל נעדר', profileSuggestedText(event.details.fields));
     case 'lkp.changed':
       return plain('נראה לאחרונה', lkpText(event));
     default:
@@ -263,15 +270,8 @@ export function describeEvent(event: TimelineEvent, senderOf?: SosSenderOf): Eve
 function describeText(event: TimelineEvent, senderOf?: SosSenderOf): EventView {
   if (isActivityEvent(event)) return describeActivity(event);
   const label = labelOf(event);
+  if (isLifecycleEvent(event)) return describeLifecycle(event, label);
   switch (event.type) {
-    case 'mission.created':
-    case 'mission.paused':
-    case 'mission.resumed':
-    case 'mission.ended':
-    case 'mission.details_changed':
-    case 'mission.profile_changed':
-    case 'lkp.changed':
-      return describeLifecycle(event, label);
     case 'coverage.threshold_reached':
     case 'contact.lost':
     case 'contact.restored':

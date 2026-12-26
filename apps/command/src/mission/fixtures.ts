@@ -500,6 +500,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('mission', 'מסע 0412', mission.id),
     details: { fields: ['lpbCategory', 'mobility'] },
   },
+  'mission.profile_suggested': {
+    id: '00000000-0000-4000-8000-000000000310',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T14:12:00.000Z',
+    type: 'mission.profile_suggested',
+    actor: commanderActor,
+    subject: subjectOf('mission', 'מסע 0412', mission.id),
+    details: { fields: ['lpbCategory', 'mobility'] },
+  },
 };
 
 /** A short mission history, oldest first, as the API returns it. */

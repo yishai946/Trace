@@ -1,4 +1,11 @@
-import { changedProfileFields, type MissionProfileValues } from '@trace/domain';
+import {
+  changedProfileFields,
+  SUGGESTED_PROFILE_FIELDS,
+  type AdoptedProfileValues,
+  type MissionProfileField,
+  type MissionProfileValues,
+  type SuggestedProfileField,
+} from '@trace/domain';
 import { MissionProfile, type TimelineEvent, type UpdateMissionDetailsBody } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
@@ -23,6 +30,17 @@ async function storedProfile(tx: Tx, missionId: string): Promise<MissionProfileV
   return MissionProfile.parse(row);
 }
 
+/** The changed values that came from a suggestion; absent when none did. */
+function adoptedValues(
+  profile: MissionProfileValues,
+  changed: readonly MissionProfileField[],
+  fromSuggestion: readonly SuggestedProfileField[],
+): { adopted?: AdoptedProfileValues } {
+  const taken = SUGGESTED_PROFILE_FIELDS.filter((field) => changed.includes(field) && fromSuggestion.includes(field));
+  const adopted = Object.fromEntries(taken.flatMap((field) => (profile[field] ? [[field, profile[field]]] : [])));
+  return Object.keys(adopted).length ? { adopted } : {};
+}
+
 /**
  * Stores the behavioural profile (UC-C21) inside the caller's transaction, with the mission locked. A change is
  * recorded on the Timeline as `mission.profile_changed`, which starts the probability map's calculation (UC-S05);
@@ -35,9 +53,10 @@ export async function saveProfile(
     actor: Actor;
     name: string;
     profile: UpdateMissionDetailsBody['missingPerson']['profile'];
+    fromSuggestion: readonly SuggestedProfileField[];
   },
 ): Promise<TimelineEvent | null> {
-  const { missionId, actor, name } = input;
+  const { missionId, actor, name, fromSuggestion } = input;
   const profile = MissionProfile.parse(input.profile);
   const fields = changedProfileFields(await storedProfile(tx, missionId), profile);
   if (fields.length === 0) return null;
@@ -47,6 +66,6 @@ export async function saveProfile(
     actor,
     type: 'mission.profile_changed',
     subject: { kind: 'mission', id: missionId, label: name },
-    details: { fields },
+    details: { fields, ...adoptedValues(profile, fields, fromSuggestion) },
   });
 }

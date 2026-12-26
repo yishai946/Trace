@@ -284,3 +284,13 @@ describe('spansDaysOf', () => {
     expect(spansDaysOf(['2026-11-08T10:00:00Z', '2026-11-08T11:00:00Z'])).toBe(false);
   });
 });
+
+describe('a suggested profile (UC-C22)', () => {
+  it('reads as a request, and a change names what was adopted', () => {
+    expect(text(eventSamples['mission.profile_suggested'])).toBe('התבקשה הצעת פרופיל מהתיאור: קטגוריה, ניידות');
+    const changed = eventSamples['mission.profile_changed'];
+    if (changed.type !== 'mission.profile_changed') throw new Error('unexpected sample');
+    const adopted = { ...changed, details: { ...changed.details, adopted: { mobility: 'limited' as const } } };
+    expect(text(adopted)).toContain('אומץ מההצעה: ניידות: מוגבלת');
+  });
+});

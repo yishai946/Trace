@@ -143,3 +143,16 @@ describe('saveErrorMessage', () => {
     expect(saveErrorMessage(new Error('boom'))).toBe('השינויים לא נשמרו. נסו שוב.');
   });
 });
+
+describe('a value taken from a profile suggestion (UC-C22)', () => {
+  const body = (mobility: string) => toUpdateBody({ ...form({ mobility }), adopted: { mobility: 'limited' } }, false);
+
+  it('is reported while the field still holds it', () => {
+    expect(body('limited').fromSuggestion).toEqual(['mobility']);
+  });
+
+  it('is not reported once the commander changes the field by hand', () => {
+    expect(body('full').fromSuggestion).toBeUndefined();
+    expect(toUpdateBody(form(), false).fromSuggestion).toBeUndefined();
+  });
+});

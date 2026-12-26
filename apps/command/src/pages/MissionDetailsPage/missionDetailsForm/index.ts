@@ -1,4 +1,4 @@
-import { isIsraelDateTimeInFuture, israelDateTimeOf } from '@trace/domain';
+import { isIsraelDateTimeInFuture, israelDateTimeOf, SUGGESTED_PROFILE_FIELDS } from '@trace/domain';
 import type { Mission, UpdateMissionDetailsBody } from '@trace/schemas';
 import { ApiRequestError } from '../../../api';
 import {
@@ -21,6 +21,8 @@ export interface MissionDetailsForm extends ProfileFormFields {
   disappearedAt: string;
   description: string;
   additionalInfo: string;
+  /** The values taken from a profile suggestion (UC-C22); it counts only while the field still holds it. */
+  adopted?: Partial<ProfileFormFields>;
 }
 
 export type DetailsErrors = Partial<Record<'name' | 'age' | 'disappearedAt', string>>;
@@ -66,7 +68,9 @@ export function validate(form: MissionDetailsForm, now = new Date()): DetailsErr
 
 /** The API request for a valid form. Blank text becomes null. */
 export function toUpdateBody(form: MissionDetailsForm, notifySearchers: boolean): UpdateMissionDetailsBody {
-  return { name: form.name.trim(), missingPerson: toMissingPerson(form), notifySearchers };
+  const fromSuggestion = SUGGESTED_PROFILE_FIELDS.filter((field) => form.adopted?.[field] === form[field]);
+  const body = { name: form.name.trim(), missingPerson: toMissingPerson(form), notifySearchers };
+  return fromSuggestion.length ? { ...body, fromSuggestion } : body;
 }
 
 const normalise = (form: MissionDetailsForm): MissionDetailsForm => ({

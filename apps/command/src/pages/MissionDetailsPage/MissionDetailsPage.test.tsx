@@ -210,6 +210,29 @@ describe('MissionDetailsPage', () => {
       expect(saveButton()).toBeEnabled();
     });
 
+    it('reports an adopted value with the save that takes it, and not with a later one', async () => {
+      const fetch = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((url) =>
+          Promise.resolve(json(String(url).endsWith('/profile-suggestion') ? suggestion : mission)),
+        );
+      renderPage();
+      const sent = () => JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body)) as { fromSuggestion?: string[] };
+      const save = async () => {
+        fireEvent.click(saveButton());
+        await screen.findByText('השינויים נשמרו.');
+      };
+      ask();
+      const panel = within(await screen.findByRole('group', { name: 'הצעת פרופיל' }));
+      fireEvent.click(panel.getByRole('button', { name: 'אמץ קטגוריה: מטייל' }));
+      await save();
+      expect(sent().fromSuggestion).toEqual(['lpbCategory']);
+
+      type('תיאור ולבוש', 'מעיל חום');
+      await save();
+      expect(sent().fromSuggestion).toBeUndefined();
+    });
+
     it('says so when the service is down, and the manual way still works', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(apiError(503, 'SERVICE_UNAVAILABLE'));
       renderPage();

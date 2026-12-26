@@ -87,10 +87,41 @@ export function changedProfileFields(before: MissionProfileValues, after: Missio
   return MISSION_PROFILE_FIELDS.filter((field) => before[field] !== after[field]);
 }
 
-/** How a profile change reads on the Timeline: "הפרופיל ההתנהגותי עודכן: קטגוריה, ניידות". */
-export function profileChangesText(fields: readonly MissionProfileField[]): string {
-  const labels = fields.map((field) => MISSION_PROFILE_FIELD_LABELS[field]).join(', ');
-  return labels ? `הפרופיל ההתנהגותי עודכן: ${labels}` : 'הפרופיל ההתנהגותי עודכן';
+/** The profile fields a suggestion can fill (UC-C22). */
+export const SUGGESTED_PROFILE_FIELDS = ['lpbCategory', 'terrainType', 'mobility'] as const;
+export type SuggestedProfileField = (typeof SUGGESTED_PROFILE_FIELDS)[number];
+
+/** The values a save took from the suggestion, by field. */
+export type AdoptedProfileValues = {
+  [Field in SuggestedProfileField]?: NonNullable<MissionProfileValues[Field]>;
+};
+
+const fieldList = (fields: readonly MissionProfileField[]) =>
+  fields.map((field) => MISSION_PROFILE_FIELD_LABELS[field]).join(', ');
+
+const labelIn = (labels: Record<string, string>, value: string) =>
+  Object.entries(labels).find(([id]) => id === value)?.[1] ?? value;
+
+/** The Hebrew name of a value a suggestion can fill. */
+export function suggestedValueLabel(field: SuggestedProfileField, value: string): string {
+  if (field === 'lpbCategory') return lpbCategory(value)?.nameHe ?? value;
+  return labelIn(field === 'terrainType' ? TERRAIN_TYPE_LABELS : MOBILITY_LABELS, value);
+}
+
+/** How asking for a suggestion reads on the Timeline. */
+export function profileSuggestedText(fields: readonly SuggestedProfileField[]): string {
+  return `התבקשה הצעת פרופיל מהתיאור: ${fieldList(fields)}`;
+}
+
+/** How a profile change reads on the Timeline: "הפרופיל ההתנהגותי עודכן: קטגוריה, ניידות", with what was adopted. */
+export function profileChangesText(fields: readonly MissionProfileField[], adopted: AdoptedProfileValues = {}): string {
+  const labels = fieldList(fields);
+  const changed = labels ? `הפרופיל ההתנהגותי עודכן: ${labels}` : 'הפרופיל ההתנהגותי עודכן';
+  const taken = SUGGESTED_PROFILE_FIELDS.flatMap((field) => {
+    const value = adopted[field];
+    return value ? [`${MISSION_PROFILE_FIELD_LABELS[field]}: ${suggestedValueLabel(field, value)}`] : [];
+  });
+  return taken.length ? `${changed}. אומץ מההצעה: ${taken.join(', ')}` : changed;
 }
 
 /** A profile with nothing set: the category is unknown, so no recommendation is made. */

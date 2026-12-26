@@ -6,16 +6,17 @@ import { profileSummary } from '../../mission/ProfileFields/profileSummary';
 import { ProfileSuggestionPanel } from '../../mission/ProfileSuggestion';
 import { useProfileSuggestion } from '../../mission/ProfileSuggestion/useProfileSuggestion';
 import type { ProfileFormFields } from '../../mission/missingPersonForm';
+import type { MissionDetailsForm } from './missionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
 
 interface ProfileCardProps {
   mission: Mission;
-  form: ProfileFormFields;
+  form: MissionDetailsForm;
   readOnly: boolean;
   online: boolean;
   /** The description and extra information as typed now, saved or not: what the suggestion reads. */
   caseText: string;
-  update: (changes: Partial<ProfileFormFields>) => void;
+  update: (changes: Partial<MissionDetailsForm>) => void;
 }
 
 /**
@@ -25,6 +26,8 @@ interface ProfileCardProps {
 export function ProfileCard({ mission, form, readOnly, online, caseText, update }: ProfileCardProps) {
   const heading = useId();
   const { suggestion, pending, failure, request, dismiss } = useProfileSuggestion(mission.id);
+  const adopt = (changes: Partial<ProfileFormFields>) =>
+    update({ ...changes, adopted: { ...form.adopted, ...changes } });
   return (
     <section className={styles.profile} role="group" aria-labelledby={heading}>
       <div className={styles.profileHead}>
@@ -43,7 +46,7 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update 
           {failure}
         </p>
       )}
-      {suggestion && <ProfileSuggestionPanel suggestion={suggestion} onAdopt={update} onDismiss={dismiss} />}
+      {suggestion && <ProfileSuggestionPanel suggestion={suggestion} onAdopt={adopt} onDismiss={dismiss} />}
       <ProfileFields values={form} onChange={update} readOnly={readOnly} />
     </section>
   );

@@ -1,6 +1,6 @@
-import { ApiError, Mission, ProfileSuggestion } from '@trace/schemas';
+import { ApiError, Mission, ProfileSuggestion, TimelineEventList } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { missions } from '../../db/schema';
 import {
   createTestApp,
@@ -169,5 +169,55 @@ describe('suggesting a profile (UC-C22)', () => {
     await ctx.db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
     expect((await suggest()).statusCode).toBe(409);
     expect(ctx.suggestions.requests).toHaveLength(0);
+  });
+
+  const timeline = async () => {
+    const res = await inject({ method: 'GET', url: `/api/missions/${missionId}/timeline` });
+    return TimelineEventList.parse(res.json());
+  };
+  const save = (profile: object, fromSuggestion: string[]) =>
+    inject({
+      method: 'PUT',
+      url: `/api/missions/${missionId}/details`,
+      payload: { name: 'מסע', missingPerson: { profile }, fromSuggestion },
+    });
+
+  it('records on the Timeline which fields got a suggestion, without the text or the name', async () => {
+    await suggest();
+    const events = (await timeline()).filter((event) => event.type === 'mission.profile_suggested');
+    expect(events.map((event) => event.details)).toEqual([{ fields: ['lpbCategory', 'terrainType', 'mobility'] }]);
+    expect(JSON.stringify(events)).not.toContain('נועם');
+    expect(JSON.stringify(events)).not.toContain('מטייל');
+  });
+
+  it('records nothing when the mission ended while the suggestion was being made', async () => {
+    const answer = ctx.suggestions.answer;
+    vi.spyOn(ctx.suggestions.provider, 'suggest').mockImplementationOnce(async () => {
+      await ctx.db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
+      return answer;
+    });
+    expect((await suggest()).statusCode).toBe(409);
+    expect((await timeline()).some((event) => event.type === 'mission.profile_suggested')).toBe(false);
+  });
+
+  it('records nothing when there was not enough to suggest from', async () => {
+    await suggest({ text: 'קצר' });
+    expect((await timeline()).some((event) => event.type === 'mission.profile_suggested')).toBe(false);
+  });
+
+  it('records which changed values were adopted from the suggestion', async () => {
+    const res = await save({ mobility: 'limited', experience: 'some' }, ['mobility', 'terrainType']);
+    expect(res.statusCode).toBe(200);
+    const changed = (await timeline()).filter((event) => event.type === 'mission.profile_changed');
+    expect(changed.at(-1)?.details).toEqual({
+      fields: ['experience', 'mobility'],
+      adopted: { mobility: 'limited' },
+    });
+  });
+
+  it('records no adoption for a profile filled by hand', async () => {
+    await save({ mobility: 'full' }, []);
+    const changed = (await timeline()).filter((event) => event.type === 'mission.profile_changed');
+    expect(changed.at(-1)?.details).toEqual({ fields: ['mobility'] });
   });
 });
