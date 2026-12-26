@@ -1,23 +1,20 @@
-import { lpbCategory, MOBILITY_LABELS, TERRAIN_TYPE_LABELS } from '@trace/domain';
+import {
+  MISSION_PROFILE_FIELD_LABELS,
+  SUGGESTED_PROFILE_FIELDS,
+  suggestedValueLabel,
+  type SuggestedProfileField,
+} from '@trace/domain';
 import type { ProfileSuggestion } from '@trace/schemas';
 import type { ProfileFormFields } from '../missingPersonForm';
 
-export type SuggestedField = 'lpbCategory' | 'terrainType' | 'mobility';
+export type SuggestedField = SuggestedProfileField;
 
-export const SUGGESTED_FIELDS: { field: SuggestedField; label: string }[] = [
-  { field: 'lpbCategory', label: 'קטגוריה' },
-  { field: 'terrainType', label: 'סוג שטח' },
-  { field: 'mobility', label: 'ניידות' },
-];
+export const SUGGESTED_FIELDS = SUGGESTED_PROFILE_FIELDS.map((field) => ({
+  field,
+  label: MISSION_PROFILE_FIELD_LABELS[field],
+}));
 
-const labelIn = (labels: Record<string, string>, value: string) =>
-  Object.entries(labels).find(([id]) => id === value)?.[1] ?? value;
-
-/** The Hebrew name of a suggested value. */
-export function valueLabel(field: SuggestedField, value: string): string {
-  if (field === 'lpbCategory') return lpbCategory(value)?.nameHe ?? value;
-  return labelIn(field === 'terrainType' ? TERRAIN_TYPE_LABELS : MOBILITY_LABELS, value);
-}
+export const valueLabel = suggestedValueLabel;
 
 /** The form change for adopting one value. */
 export const adoptValue = (field: SuggestedField, value: string): Partial<ProfileFormFields> => ({ [field]: value });

@@ -83,6 +83,7 @@ export async function updateMissionDetails(
       actor,
       name: details.name,
       profile: missingPerson.profile,
+      fromSuggestion: details.fromSuggestion ?? [],
     });
     await tx
       .update(missions)

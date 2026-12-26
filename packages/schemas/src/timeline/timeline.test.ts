@@ -29,6 +29,12 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('mission', 'מסע 0412'),
     details: { fields: ['lpbCategory', 'mobility'] },
   },
+  'mission.profile_suggested': {
+    type: 'mission.profile_suggested',
+    actor: commander,
+    subject: subject('mission', 'מסע 0412'),
+    details: { fields: ['lpbCategory', 'mobility'] },
+  },
   'mission.created': {
     type: 'mission.created',
     actor: commander,

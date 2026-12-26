@@ -337,6 +337,13 @@
       "when": 1798209026909,
       "tag": "0047_probability_timeline",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798285757701,
+      "tag": "0048_naive_doctor_spectrum",
+      "breakpoints": true
     }
   ]
 }

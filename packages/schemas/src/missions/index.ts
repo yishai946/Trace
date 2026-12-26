@@ -7,6 +7,7 @@ import {
   TERRAIN_TYPES,
   TRAVEL_DIRECTIONS,
   hasLpbCategory,
+  SUGGESTED_PROFILE_FIELDS,
 } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime, NotInTheFuture } from '../datetime';
@@ -120,6 +121,8 @@ export const UpdateMissionDetailsBody = z.object({
   name: MissionName,
   missingPerson: MissingPersonInput,
   notifySearchers: z.boolean().default(false),
+  /** The profile fields whose value was taken from a suggestion (UC-C22), for the Timeline. */
+  fromSuggestion: z.array(z.enum(SUGGESTED_PROFILE_FIELDS)).optional(),
 });
 
 /**

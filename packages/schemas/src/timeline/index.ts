@@ -2,6 +2,9 @@ import {
   MISSION_DETAIL_FIELDS,
   MISSION_PROFILE_FIELDS,
   MISSION_STOP_REASONS,
+  MOBILITY_LEVELS,
+  SUGGESTED_PROFILE_FIELDS,
+  TERRAIN_TYPES,
   TIMELINE_EVENT_TYPES,
 } from '@trace/domain';
 import { z } from 'zod';
@@ -14,6 +17,7 @@ const callsign = z.number().int().min(0).max(99);
 export const MissionDetailField = z.enum(MISSION_DETAIL_FIELDS).meta({ id: 'MissionDetailField' });
 export const MissionProfileField = z.enum(MISSION_PROFILE_FIELDS).meta({ id: 'MissionProfileField' });
 
+export const SuggestedProfileField = z.enum(SUGGESTED_PROFILE_FIELDS).meta({ id: 'SuggestedProfileField' });
 export const TimelineEventType = z.enum(TIMELINE_EVENT_TYPES).meta({ id: 'TimelineEventType' });
 
 /** Who performed the event, as they were at the time. `system` for events TRACE detects (Coverage, lost contact). */
@@ -79,7 +83,27 @@ export const TimelineEvent = z
     z.object({
       ...base,
       type: z.literal('mission.profile_changed'),
-      details: z.object({ fields: z.array(MissionProfileField).min(1) }),
+      details: z.object({
+        fields: z.array(MissionProfileField).min(1),
+        /** The changed values the commander took from a suggestion (UC-C22). */
+        adopted: z
+          .object({
+            lpbCategory: z.string(),
+            terrainType: z.enum(TERRAIN_TYPES),
+            mobility: z.enum(MOBILITY_LEVELS),
+          })
+          .partial()
+          .optional(),
+      }),
+    }),
+    /**
+     * Subject: the mission. Actor: the commander who asked for a suggested profile (UC-C22). `fields`: what got a
+     * suggestion. Neither the text read nor the missing person's name is kept.
+     */
+    z.object({
+      ...base,
+      type: z.literal('mission.profile_suggested'),
+      details: z.object({ fields: z.array(SuggestedProfileField).min(1) }),
     }),
     /**
      * Subject: the mission. Actor: the system. A new version of the probability map was calculated, with what changed

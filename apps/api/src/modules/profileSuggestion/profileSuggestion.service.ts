@@ -3,16 +3,19 @@ import {
   hasEnoughText,
   hasLpbCategory,
   MOBILITY_LEVELS,
+  SUGGESTED_PROFILE_FIELDS,
   redactContacts,
   redactName,
   TERRAIN_TYPES,
   type SuggestionOption,
 } from '@trace/domain';
 import type { Mission, ProfileSuggestion } from '@trace/schemas';
+import type { Actor } from '../../auth/auth.plugin';
 import { AppError, missionEnded } from '../../errors';
 import { logAndReport } from '../../monitoring';
 import { getMission } from '../missions/missions.read';
 import type { ServiceDeps } from '../serviceDeps';
+import { recordSuggestion } from './profileSuggestion.record';
 import { SuggestionProviderError, type RawSuggestion } from './provider';
 
 const NOT_ENOUGH: ProfileSuggestion = { enoughInformation: false, lpbCategory: [], terrainType: [], mobility: [] };
@@ -57,13 +60,14 @@ const textOf = (mission: Mission, text: string | null) =>
   text ?? [mission.missingPerson.description, mission.missingPerson.additionalInfo].filter(Boolean).join('\n');
 
 /**
- * Suggests a profile from the case description (UC-C22). Nothing is saved: the commander adopts values one by one.
+ * Suggests a profile from the case description (UC-C22). No profile is saved: the commander adopts values one by one,
+ * and the Timeline records that a suggestion was made.
  * The missing person's name is removed from the text, and only the text and the age are sent. Too little text is
  * answered without calling the service; a provider that is missing, down or slow gives 503.
  */
 export async function suggestProfile(
   deps: ServiceDeps,
-  input: { missionId: string; text: string | null },
+  input: { missionId: string; actor: Actor; text: string | null },
 ): Promise<ProfileSuggestion> {
   const mission = await getMission(deps.db, input.missionId);
   if (!canEditMissionDetails(mission.status)) throw missionEnded('An ended mission gets no suggestion');
@@ -71,7 +75,11 @@ export async function suggestProfile(
   if (!hasEnoughText(text)) return NOT_ENOUGH;
   if (!deps.profileSuggestions) throw unavailable('The suggestion service is not set up');
   try {
-    return toSuggestion(await deps.profileSuggestions.suggest({ text: text.trim(), age: mission.missingPerson.age }));
+    const raw = await deps.profileSuggestions.suggest({ text: text.trim(), age: mission.missingPerson.age });
+    const suggestion = toSuggestion(raw);
+    const fields = SUGGESTED_PROFILE_FIELDS.filter((field) => suggestion[field].length > 0);
+    if (fields.length > 0) await recordSuggestion(deps, { mission, actor: input.actor, fields });
+    return suggestion;
   } catch (error) {
     if (!(error instanceof SuggestionProviderError)) throw error;
     logAndReport(deps.log, error, {

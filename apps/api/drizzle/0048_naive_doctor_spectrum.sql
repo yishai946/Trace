@@ -1,0 +1,1 @@
+ALTER TYPE "public"."timeline_event_type" ADD VALUE 'mission.profile_suggested' BEFORE 'probability.version_created';
