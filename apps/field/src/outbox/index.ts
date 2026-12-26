@@ -107,19 +107,41 @@ async function deleteIds(db: SQLiteDatabase, ids: string[]): Promise<void> {
   notifyChange();
 }
 
+/** Forgets everything that waits of the refused item's kind and mission, and remembers that it was refused. */
+async function dropMission(db: SQLiteDatabase, { kind, mission_id }: Row): Promise<void> {
+  const rows = await db.getAllAsync<{ id: string }>(
+    'SELECT id FROM outbox WHERE kind = ? AND mission_id = ?',
+    kind,
+    mission_id,
+  );
+  rememberDropped(
+    kind,
+    rows.map((row) => row.id),
+    'mission',
+  );
+  await serialized(() => db.runAsync('DELETE FROM outbox WHERE kind = ? AND mission_id = ?', kind, mission_id));
+  notifyChange();
+}
+
 /**
- * Sends batches until the outbox is empty. A failed send leaves that kind and mission as it was and is not tried again
- * in this flush, so one stalled mission does not hold up the others; order within a mission is kept.
+ * Sends batches until everything that waited when it started is sent. Items added meanwhile are for the next pass: the
+ * GPS adds a point every few seconds, so on a weak connection a pass that took them too would never end. A failed send
+ * leaves that kind and mission as it was and is not tried again in this pass, so one stalled mission does not hold up
+ * the others; order within a mission is kept.
  */
 async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Promise<void> {
   const db = await database();
   const failed: { kind: string; missionId: string }[] = [];
+  const newest = await db.getFirstAsync<{ seq: number }>('SELECT COALESCE(MAX(seq), 0) AS seq FROM outbox');
+  const last = newest?.seq ?? 0;
   for (;;) {
     // A row of a kind without a sender is kept (a later version may know it) and skipped, not deleted.
     const kinds = Object.keys(senders);
     const skipFailed = failed.map(() => ' AND NOT (kind = ? AND mission_id = ?)').join('');
     const head = await db.getFirstAsync<Row>(
-      `SELECT * FROM outbox WHERE kind IN (${kinds.map(() => '?').join(', ')})${skipFailed} ORDER BY seq LIMIT 1`,
+      `SELECT * FROM outbox WHERE seq <= ? AND kind IN (${kinds.map(() => '?').join(', ')})${skipFailed}
+       ORDER BY seq LIMIT 1`,
+      last,
       ...kinds,
       ...failed.flatMap((stream) => [stream.kind, stream.missionId]),
     );
@@ -127,9 +149,10 @@ async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Pr
     const sender = senders[head.kind];
     if (!sender) return;
     const rows = await db.getAllAsync<Row>(
-      'SELECT * FROM outbox WHERE kind = ? AND mission_id = ? ORDER BY seq LIMIT ?',
+      'SELECT * FROM outbox WHERE kind = ? AND mission_id = ? AND seq <= ? ORDER BY seq LIMIT ?',
       head.kind,
       head.mission_id,
+      last,
       sender.batchSize,
     );
     const items: OutboxItem[] = [];
@@ -151,20 +174,7 @@ async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Pr
       continue;
     }
     if (outcome === 'drop-mission') {
-      const ids = await db.getAllAsync<{ id: string }>(
-        'SELECT id FROM outbox WHERE kind = ? AND mission_id = ?',
-        head.kind,
-        head.mission_id,
-      );
-      rememberDropped(
-        head.kind,
-        ids.map((row) => row.id),
-        'mission',
-      );
-      await serialized(() =>
-        db.runAsync('DELETE FROM outbox WHERE kind = ? AND mission_id = ?', head.kind, head.mission_id),
-      );
-      notifyChange();
+      await dropMission(db, head);
     } else {
       const ids = items.map((item) => item.id);
       if (outcome === 'drop-batch') rememberDropped(head.kind, ids, 'batch');
@@ -173,27 +183,33 @@ async function flushOnce(senders: Partial<Record<OutboxKind, OutboxSender>>): Pr
   }
 }
 
+type Senders = Partial<Record<OutboxKind, OutboxSender>>;
+
+/** The pass that sends now, and the one that waits for it, shared by every caller that came meanwhile. */
 let running: Promise<void> | null = null;
-let again = false;
+let queued: Promise<void> | null = null;
+let queuedSenders: Senders = {};
+
+function startPass(senders: Senders): Promise<void> {
+  running = flushOnce(senders).finally(() => {
+    running = null;
+  });
+  return running;
+}
 
 /**
- * Sends what waits, one batch at a time, oldest first within a mission. Safe to call from any trigger: calls while a
- * flush runs do not start a second one; they make it look once more, so items added meanwhile are sent too.
+ * Sends what waits, one batch at a time, oldest first within a mission. Safe to call from any trigger: only one pass
+ * runs at a time. A call during a pass resolves after one more pass, which sends what was added meanwhile, however many
+ * calls come after it.
  */
-export function flushOutbox(senders: Partial<Record<OutboxKind, OutboxSender>>): Promise<void> {
-  if (running) {
-    again = true;
-    return running;
-  }
-  running = (async () => {
-    try {
-      do {
-        again = false;
-        await flushOnce(senders);
-      } while (again);
-    } finally {
-      running = null;
-    }
-  })();
-  return running;
+export function flushOutbox(senders: Senders): Promise<void> {
+  if (!running && !queued) return startPass(senders);
+  queuedSenders = senders;
+  queued ??= Promise.resolve(running)
+    .catch(() => undefined)
+    .then(() => {
+      queued = null;
+      return startPass(queuedSenders);
+    });
+  return queued;
 }

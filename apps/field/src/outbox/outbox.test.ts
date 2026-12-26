@@ -95,18 +95,19 @@ describe('flushOutbox', () => {
     expect(await pendingCount()).toBe(0);
   });
 
-  it('keeps an item added during a send, and sends it in the same flush', async () => {
+  it('sends an item added during a send in a second pass, for the caller that added it', async () => {
     await enqueue({ kind: 'track-point', missionId: A, payloads: [1] });
-    let first = true;
-    const track = sender(async () => {
-      if (first) {
-        first = false;
+    let added: Promise<void> | undefined;
+    const track: OutboxSender = sender(async () => {
+      if (!added) {
         await enqueue({ kind: 'track-point', missionId: A, payloads: [2] });
+        added = flushOutbox({ 'track-point': track });
       }
       return 'sent';
     });
 
     await flushOutbox({ 'track-point': track });
+    await added;
     expect(vi.mocked(track.send).mock.calls.map(payloadsOf)).toEqual([[1], [2]]);
     expect(await pendingCount()).toBe(0);
   });
@@ -229,18 +230,78 @@ describe('flushOutbox', () => {
   });
 });
 
+describe('flushOutbox while items keep arriving', () => {
+  /** A weak connection: during every send the GPS adds a point and asks for a flush, as `receiveFixes` does. */
+  const slow = (report: OutboxSender = sender()) => {
+    let fixes = 0;
+    const track: OutboxSender = sender(async () => {
+      if (fixes < 20) {
+        fixes += 1;
+        await enqueue({ kind: 'track-point', missionId: A, payloads: [100 + fixes] });
+        void flushOutbox({ 'track-point': track, report });
+      }
+      return 'sent';
+    });
+    return track;
+  };
+
+  it('answers a caller after the items that waited when it asked were sent', async () => {
+    await enqueue({ kind: 'track-point', missionId: A, payloads: [1] });
+    const track = slow();
+
+    await flushOutbox({ 'track-point': track });
+
+    expect(track.send).toHaveBeenCalledTimes(1);
+    await vi.waitFor(async () => expect(await pendingCount()).toBe(0));
+  });
+
+  it('answers a caller that came during a flush after one more pass', async () => {
+    await enqueue({ kind: 'track-point', missionId: A, payloads: [1] });
+    const report = sender();
+    const track = slow(report);
+
+    const first = flushOutbox({ 'track-point': track, report });
+    await enqueue({ kind: 'report', missionId: A, payloads: ['r'], ids: ['r-1'] });
+    await flushOutbox({ 'track-point': track, report });
+    await first;
+
+    expect(report.send).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(track.send).mock.calls.length).toBeLessThanOrEqual(3);
+    await vi.waitFor(async () => expect(await pendingCount()).toBe(0));
+  });
+
+  it('tries a mission that failed again in the pass a later caller waits for, in order', async () => {
+    await enqueue({ kind: 'track-point', missionId: A, payloads: [1] });
+    let later: Promise<void> | undefined;
+    const track: OutboxSender = sender(async () => {
+      if (!later) {
+        await enqueue({ kind: 'track-point', missionId: A, payloads: [2] });
+        later = flushOutbox({ 'track-point': track });
+        throw new Error('timeout');
+      }
+      return 'sent';
+    });
+
+    await flushOutbox({ 'track-point': track });
+    await later;
+
+    expect(vi.mocked(track.send).mock.calls.map(payloadsOf)).toEqual([[1], [1, 2]]);
+  });
+});
+
 describe('flushOutbox with writes in between', () => {
   it('keeps every row added while a flush deletes', async () => {
     await enqueue({ kind: 'track-point', missionId: A, payloads: numbers(0, 3) });
-    let first = true;
-    const s = sender(async () => {
-      if (first) {
-        first = false;
+    let added: Promise<void> | undefined;
+    const s: OutboxSender = sender(async () => {
+      if (!added) {
         await Promise.all([1, 2, 3].map((n) => enqueue({ kind: 'track-point', missionId: A, payloads: [100 + n] })));
+        added = flushOutbox({ 'track-point': s });
       }
       return 'sent';
     }, 3);
     await flushOutbox({ 'track-point': s });
+    await added;
     expect((await pending()).map((item) => item.payload)).toEqual([]);
     expect(payloadsOf(vi.mocked(s.send).mock.calls[1]!)).toEqual([101, 102, 103]);
   });
