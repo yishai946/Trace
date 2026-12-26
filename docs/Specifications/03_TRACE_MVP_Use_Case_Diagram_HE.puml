@@ -17,6 +17,7 @@ rectangle "TRACE" {
   usecase "מפת הסתברות והבסיס שלה" as UC10
   usecase "הכללת רמז במפת החום" as UC11
   usecase "תעדוף אזורי חיפוש" as UC12
+  usecase "חלוקת מסלולי סריקה" as UC13
   usecase "כניסה והצטרפות למסע" as UF1
   usecase "קבלת שיבוץ והתחלת חיפוש" as UF2
   usecase "מעקב GPS ו-Offline" as UF3
@@ -25,6 +26,7 @@ rectangle "TRACE" {
   usecase "הודעות ו-SOS" as UF6
   usecase "סיום פעילות והיסטוריה" as UF7
   usecase "השלמת פרופיל מחפש" as UF8
+  usecase "הליכה במסלול שהוקצה" as UF9
   usecase "Coverage Estimate אוטומטי" as US1
   usecase "התראות בטיחות וקישוריות" as US2
   usecase "חישוב מפת הסתברות" as US3
@@ -41,6 +43,7 @@ Commander --> UC8
 Commander --> UC10
 Commander --> UC11
 Commander --> UC12
+Commander --> UC13
 Searcher --> UF1
 Searcher --> UF2
 Searcher --> UF3
@@ -49,6 +52,7 @@ Searcher --> UF5
 Searcher --> UF6
 Searcher --> UF7
 Searcher --> UF8
+Searcher --> UF9
 Classifier --> UC9
 UC3 ..> US1 : <<include>>
 UF2 ..> US1 : <<include>>

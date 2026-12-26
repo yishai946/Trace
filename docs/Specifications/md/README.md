@@ -36,6 +36,7 @@
 - [UC-C24](use-cases/UC-C24.md): צפייה בבסיס ההמלצה
 - [UC-C25](use-cases/UC-C25.md): תעדוף אזורי חיפוש לפי מפת ההסתברות
 - [UC-C26](use-cases/UC-C26.md): שיבוץ מחפשים לפי הפרופיל שלהם
+- [UC-C27](use-cases/UC-C27.md): חלוקת מסלולי סריקה בתוך פוליגון
 - [UC-C29](use-cases/UC-C29.md): הכללת רמז או עד ראייה במפת החום
 - [UC-F01](use-cases/UC-F01.md): כניסת מחפש באמצעות טלפון ו־OTP
 - [UC-F02](use-cases/UC-F02.md): הצטרפות למסע
@@ -55,6 +56,7 @@
 - [UC-F16](use-cases/UC-F16.md): שחזור מצב לאחר סגירת אפליקציה / הפעלה מחדש
 - [UC-F17](use-cases/UC-F17.md): צפייה במסע שהסתיים
 - [UC-F18](use-cases/UC-F18.md): השלמת פרופיל מחפש
+- [UC-F19](use-cases/UC-F19.md): הליכה במסלול סריקה שהוקצה
 - [UC-S01](use-cases/UC-S01.md): מעקב GPS ברקע ורישום מסלול
 - [UC-S02](use-cases/UC-S02.md): חישוב Coverage Estimate
 - [UC-S03](use-cases/UC-S03.md): סנכרון Offline
