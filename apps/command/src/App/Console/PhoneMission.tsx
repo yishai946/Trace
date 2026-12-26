@@ -51,6 +51,7 @@ const phoneSearch = (provider: MapProvider, onPlaceFound: (focus: MapFocus) => v
     provider={provider}
     fullWidth
     autoFocus
+    onGlass
     onSelect={(place) => {
       onPlaceFound({ center: place.center, bounds: place.bounds });
       close();

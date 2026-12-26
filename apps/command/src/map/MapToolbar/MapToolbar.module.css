@@ -1,17 +1,17 @@
 .toolbar {
+  composes: glass from '../../theme/glass.module.css';
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--control-h) / 2 + var(--space-2));
 }
 
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
 @media (width <= 768px) {
   .toolbar {
     flex-direction: column;
+    border-radius: calc(var(--touch-target) / 2 + var(--space-2));
   }
 }

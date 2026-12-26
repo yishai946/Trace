@@ -95,7 +95,29 @@
   overflow: auto;
 }
 
-.popover:has([data-idle]) {
+/* Over the map: a capsule field, as the glass bar it sits in, and the list on Liquid Glass. */
+.root[data-glass] .field {
+  border-radius: calc(var(--control-h) / 2);
+}
+
+/* The glass itself never scrolls (its tint would scroll away with the list): the list inside it does. */
+.glassPopover {
+  composes: glassThick from '../../theme/glass.module.css';
+  display: flex;
+  flex-direction: column;
+  width: var(--trigger-width);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.glassPopover .list {
+  min-height: 0;
+  overflow: auto;
+}
+
+.popover:has([data-idle]),
+.glassPopover:has([data-idle]) {
   display: none;
 }
 
@@ -137,6 +159,10 @@
 @media (width <= 768px) {
   .field {
     height: var(--touch-target);
+  }
+
+  .root[data-glass] .field {
+    border-radius: calc(var(--touch-target) / 2);
   }
 
   .item {

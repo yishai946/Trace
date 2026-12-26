@@ -7,7 +7,7 @@
   padding: 0;
   overflow: hidden;
   border: var(--stroke-strong) solid var(--surface);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
   cursor: pointer;
@@ -30,7 +30,9 @@
   outline-offset: var(--stroke-strong);
 }
 
+/* A strip of glass over the bottom of the map preview, so the name reads over any style. */
 .caption {
+  composes: glass from '../../theme/glass.module.css';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
@@ -39,7 +41,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding-block: var(--space-2);
-  background-color: var(--surface);
+  box-shadow: none;
   color: var(--ink);
   font: var(--text-meta);
   font-weight: 600;
@@ -55,6 +57,7 @@
  * screen at the top.
  */
 .panel {
+  composes: glassThick from '../../theme/glass.module.css';
   position: fixed;
   inset: auto;
   top: max(var(--space-6), calc(var(--tile-bottom) - var(--panel-h)));
@@ -64,11 +67,9 @@
   margin: 0;
   overflow-y: auto;
   padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
   color: var(--ink);
-  box-shadow: var(--shadow-panel);
 }
 
 /* On a phone the tile sits at the right edge: the panel opens to its left, within what is left. */

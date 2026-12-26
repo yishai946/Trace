@@ -81,36 +81,38 @@ export function MissionNav({
   );
   return (
     <nav aria-label="ניווט מסע" className={styles.nav} data-collapsed={collapsed || undefined}>
-      <div className={styles.head}>
-        {!collapsed && (
-          <div className={styles.label} title={missionName}>
-            {missionName}
-          </div>
-        )}
-        {onToggleCollapsed && (
-          <Button
-            className={styles.toggle}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'הרחבת התפריט' : 'כיווץ התפריט'}
-            onPress={onToggleCollapsed}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
+      <div className={styles.body}>
+        <div className={styles.head}>
+          {!collapsed && (
+            <div className={styles.label} title={missionName}>
+              {missionName}
+            </div>
+          )}
+          {onToggleCollapsed && (
+            <Button
+              className={styles.toggle}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'הרחבת התפריט' : 'כיווץ התפריט'}
+              onPress={onToggleCollapsed}
             >
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M9 4v16" />
-            </svg>
-          </Button>
-        )}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </Button>
+          )}
+        </div>
+        {items.filter((item) => item.group === 'pages').map(row)}
+        <div className={styles.divider} role="separator" />
+        {items.filter((item) => item.group === 'mission').map(row)}
       </div>
-      {items.filter((item) => item.group === 'pages').map(row)}
-      <div className={styles.divider} role="separator" />
-      {items.filter((item) => item.group === 'mission').map(row)}
     </nav>
   );
 }

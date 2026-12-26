@@ -6,19 +6,22 @@
   height: var(--control-h);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
+  /* Round on the glass bar (Liquid Glass): the selected tool reads as a capsule inside the toolbar's capsule. */
+  border-radius: calc(var(--control-h) / 2);
   background-color: transparent;
   color: var(--ink-secondary);
   cursor: pointer;
   outline: none;
+  transition: transform 0.15s ease-out;
 }
 
 .tool[data-hovered] {
   background-color: var(--surface-hover);
 }
 
+/* Liquid Glass gives under the finger: the tool shrinks a little while pressed. */
 .tool[data-pressed] {
-  transform: translateY(1px);
+  transform: scale(0.92);
 }
 
 .tool[data-selected] {
@@ -45,6 +48,7 @@
 .large {
   width: var(--touch-target);
   height: var(--touch-target);
+  border-radius: calc(var(--touch-target) / 2);
 }
 
 .large svg {
@@ -65,6 +69,16 @@
   animation: spin 0.8s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    transition: none;
+  }
+
+  .tool[data-pressed] {
+    transform: none;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -76,5 +90,6 @@
   .tool {
     width: var(--touch-target);
     height: var(--touch-target);
+    border-radius: calc(var(--touch-target) / 2);
   }
 }

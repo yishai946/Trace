@@ -1,0 +1,96 @@
+/*
+ * Liquid Glass: the material of the navigation and control layer that floats over the map (Apple HIG, Materials).
+ *
+ * Only that layer is glass: the app bar, the map tools, the navigation column, the "+" button, the layers picker and the
+ * menus they open. Cards, lists, forms and panels of content keep the regular surface, and glass never sits on glass.
+ *
+ * A host composes `glass` (or `glassThick` for menus), drops its own background and shadow, and draws its rim with
+ * --border-strong. The blur and saturation pick up the map behind the control; under the content lies a layer of the
+ * theme's own surface at a partial opacity (the tint), so text keeps the contrast of the surface over a bright map. No
+ * colors of its own: every color is a theme token.
+ *
+ * Static: no animation loop and no WebGL. The browser composites the blur only when the map under it redraws.
+ */
+:global(:root),
+:global([data-theme='night']) {
+  /* How much of the surface shows through, from 0 (clear) to 1 (opaque). */
+  --glass-tint: 0.85;
+  --glass-tint-thick: 0.92;
+  --glass-blur: 18px;
+  --glass-saturate: 1.7;
+  /* Night darkens what is behind, so light text stays legible over a bright satellite image. */
+  --glass-brightness: 0.6;
+}
+
+:global([data-theme='day']) {
+  --glass-tint: 0.8;
+  --glass-tint-thick: 0.9;
+  --glass-brightness: 1.08;
+}
+
+/*
+ * Zero specificity: what a host sets itself (its position, a popover's inline style, a hover background, no shadow)
+ * wins over these defaults, wherever the bundler puts this file among the hosts' styles.
+ */
+:where(.glass, .glassThick) {
+  position: relative;
+  background-color: transparent;
+  box-shadow: var(--shadow-panel);
+}
+
+.glass,
+.glassThick {
+  isolation: isolate;
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+}
+
+/* The tint: the theme's surface under the content, inside the rim. */
+.glass::before,
+.glassThick::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--surface);
+  opacity: var(--glass-tint);
+  pointer-events: none;
+}
+
+.glassThick::before {
+  opacity: var(--glass-tint-thick);
+}
+
+/* A browser without backdrop-filter, or a person who asks for less transparency: the regular opaque surface. */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass::before,
+  .glassThick::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glassThick {
+    backdrop-filter: none;
+  }
+
+  .glass::before,
+  .glassThick::before {
+    opacity: 1;
+  }
+}
+
+/* More contrast: opaque, with the stronger field border as the rim. */
+@media (prefers-contrast: more) {
+  .glass.glass,
+  .glassThick.glassThick {
+    border-color: var(--border-field);
+    backdrop-filter: none;
+  }
+
+  .glass::before,
+  .glassThick::before {
+    opacity: 1;
+  }
+}

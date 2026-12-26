@@ -1,17 +1,17 @@
 .trigger {
+  composes: glass from '../../theme/glass.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--touch-target);
   height: var(--touch-target);
   padding: 0;
-  border: var(--stroke-strong) solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--touch-target) / 2);
   color: var(--ink);
-  box-shadow: var(--shadow-panel);
   cursor: pointer;
   outline: none;
+  transition: transform 0.15s ease-out;
 }
 
 .trigger svg {
@@ -19,9 +19,14 @@
   height: 20px;
 }
 
-.trigger[data-hovered],
-.trigger[data-pressed] {
+/* On glass, hover changes the tint: the host's own background lies under it and would not show. */
+.trigger[data-hovered]::before {
   background-color: var(--surface-raised);
+}
+
+/* Liquid Glass gives under the finger: the button shrinks a little while pressed. */
+.trigger[data-pressed] {
+  transform: scale(0.94);
 }
 
 .trigger[data-focus-visible] {
@@ -35,11 +40,10 @@
 }
 
 .popover {
+  composes: glassThick from '../../theme/glass.module.css';
   min-width: 200px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
 }
 
 .menu {
@@ -53,7 +57,7 @@
   gap: var(--space-3);
   padding-block: var(--space-3);
   padding-inline: var(--space-5);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--ink);
   cursor: pointer;
   outline: none;
@@ -72,6 +76,16 @@
   flex: none;
   width: var(--space-6);
   height: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger {
+    transition: none;
+  }
+
+  .trigger[data-pressed] {
+    transform: none;
+  }
 }
 
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */

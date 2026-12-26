@@ -38,9 +38,9 @@ const icon = (children: ReactNode) => (
 );
 
 /**
- * Google Maps-style column. Three tools stay in view (my location and the zoom); a small tab on the column's top edge
+ * Google Maps-style column. Three tools stay in view (my location and the zoom); a small glass tab just above the column
  * unfolds the rest upward with an animation (none under reduced motion): the compass and the jumps to the LKP and the
- * rally point. The tab stays on the top edge, open or closed. Closed, those tools stay in the page only to fold away,
+ * rally point. The tab stays above the column, open or closed. Closed, those tools stay in the page only to fold away,
  * inert and hidden from assistive technology.
  */
 export function NavControls({
@@ -69,44 +69,46 @@ export function NavControls({
         </Button>
       </Tip>
       <div className={styles.column}>
-        <div id={MORE_ID} className={styles.more} data-open={more} inert={!more} aria-hidden={!more}>
-          <div className={styles.moreTools}>
-            <Compass bearing={bearing} onResetNorth={onResetNorth} onTurn={onTurn} />
-            <ActionButton large tipPlacement="start" aria-label="נראה לאחרונה" isDisabled={!onLkp} onPress={onLkp}>
-              {icon(
-                <>
-                  <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
-                  <circle cx="12" cy="11" r="2" />
-                </>,
-              )}
-            </ActionButton>
-            <ActionButton large tipPlacement="start" aria-label="נקודת כינוס" isDisabled={!onRally} onPress={onRally}>
-              {icon(<path d="M6 21V4M6 4h11l-2 4 2 4H6" />)}
-            </ActionButton>
+        <div className={styles.tools}>
+          <div id={MORE_ID} className={styles.more} data-open={more} inert={!more} aria-hidden={!more}>
+            <div className={styles.moreTools}>
+              <Compass bearing={bearing} onResetNorth={onResetNorth} onTurn={onTurn} />
+              <ActionButton large tipPlacement="start" aria-label="נראה לאחרונה" isDisabled={!onLkp} onPress={onLkp}>
+                {icon(
+                  <>
+                    <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
+                    <circle cx="12" cy="11" r="2" />
+                  </>,
+                )}
+              </ActionButton>
+              <ActionButton large tipPlacement="start" aria-label="נקודת כינוס" isDisabled={!onRally} onPress={onRally}>
+                {icon(<path d="M6 21V4M6 4h11l-2 4 2 4H6" />)}
+              </ActionButton>
+            </div>
           </div>
+          <ActionButton
+            large
+            tipPlacement="start"
+            aria-label="המיקום שלי"
+            isDisabled={!onMyLocation}
+            isPending={locating}
+            onPress={onMyLocation}
+          >
+            {icon(
+              <>
+                <circle cx="12" cy="12" r="3" />
+                <circle cx="12" cy="12" r="7" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              </>,
+            )}
+          </ActionButton>
+          <ActionButton large tipPlacement="start" aria-label="התקרב" onPress={onZoomIn}>
+            {icon(<path d="M12 5v14M5 12h14" />)}
+          </ActionButton>
+          <ActionButton large tipPlacement="start" aria-label="התרחק" onPress={onZoomOut}>
+            {icon(<path d="M5 12h14" />)}
+          </ActionButton>
         </div>
-        <ActionButton
-          large
-          tipPlacement="start"
-          aria-label="המיקום שלי"
-          isDisabled={!onMyLocation}
-          isPending={locating}
-          onPress={onMyLocation}
-        >
-          {icon(
-            <>
-              <circle cx="12" cy="12" r="3" />
-              <circle cx="12" cy="12" r="7" />
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            </>,
-          )}
-        </ActionButton>
-        <ActionButton large tipPlacement="start" aria-label="התקרב" onPress={onZoomIn}>
-          {icon(<path d="M12 5v14M5 12h14" />)}
-        </ActionButton>
-        <ActionButton large tipPlacement="start" aria-label="התרחק" onPress={onZoomOut}>
-          {icon(<path d="M5 12h14" />)}
-        </ActionButton>
       </div>
     </div>
   );
