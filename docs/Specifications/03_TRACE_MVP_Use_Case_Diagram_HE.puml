@@ -58,4 +58,5 @@ UC2 ..> US3 : <<include>>
 UC8 ..> US3 : <<include>>
 UC11 ..> US3 : <<include>>
 US1 ..> US4 : <<include>>
+US4 ..> US3 : <<extend>>
 @enduml
