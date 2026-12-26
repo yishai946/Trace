@@ -3,6 +3,7 @@ import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
 import { SearcherRow } from './SearcherRow';
 import { ListState } from '../../components/ListState';
+import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
 import { isSearching } from '../../mission/participantStatus';
 
 export interface SearchersPageProps {
@@ -27,6 +28,8 @@ export interface SearchersPageProps {
   assigning?: boolean;
   /** The last assignment failed, in words. */
   assignError?: string | null;
+  /** How the profiles suit the areas, to sort the areas of an assignment and say why (UC-C26). */
+  advice?: AssignmentAdvice;
 }
 
 /**
@@ -56,6 +59,7 @@ export function SearchersPage({
   onEnd,
   assigning = false,
   assignError,
+  advice,
 }: SearchersPageProps) {
   const inMission = participants
     ?.filter((p) => missionEnded || p.status !== 'ended')
@@ -114,6 +118,7 @@ export function SearchersPage({
                     participant={p}
                     polygonName={polygonName(p.polygonId)}
                     polygons={polygons}
+                    advice={advice}
                     outside={outside?.has(p.id)}
                     onOpen={onOpen}
                     onShowOnMap={onShowOnMap}

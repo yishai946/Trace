@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { changedMissionSources, emptyMissionMapData, SOURCE, toMissionSources } from './index';
+import { buildMapStyle, defaultProbabilityView, PROBABILITY_LAYER } from '../style';
+import { maptilerProvider } from '../provider';
+
+const ring = [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 0],
+] as [number, number][];
+const probability = {
+  cells: [{ ring, heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 }],
+  containment: [
+    { level: 0.5, rings: [ring] },
+    { level: 0.75, rings: [] },
+  ],
+};
+const data = { ...emptyMissionMapData, probability };
+
+describe('probability sources', () => {
+  it('draws each cell with what the layer and the tooltip read', () => {
+    const [feature] = toMissionSources(data)[SOURCE.probability].features;
+    expect(feature?.properties).toEqual({ heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 });
+  });
+
+  it('draws a line with its label for each level that has an outline', () => {
+    const { features } = toMissionSources(data)[SOURCE.probabilityContainment];
+    expect(features.map((f) => f.properties)).toEqual([{ level: 0.5, label: '50%' }]);
+  });
+
+  it('is empty without a probability map, and is sent again only when it changes', () => {
+    expect(toMissionSources(emptyMissionMapData)[SOURCE.probability].features).toEqual([]);
+    expect(Object.keys(changedMissionSources(data, { ...data, units: [] }))).not.toContain(SOURCE.probability);
+    expect(Object.keys(changedMissionSources(data, { ...data, probability: { ...probability } }))).toContain(
+      SOURCE.probability,
+    );
+  });
+});
+
+describe('probability layers', () => {
+  const style = (view = defaultProbabilityView) =>
+    buildMapStyle({
+      themeId: 'night',
+      provider: maptilerProvider('test-key'),
+      terrain: { hillshade: false, contours: false, terrain3d: false },
+      probability: view,
+    });
+  const ids = () => style().layers.map((layer) => layer.id);
+
+  it('puts the heat under the search areas and its lines over them', () => {
+    const order = ids();
+    expect(order.indexOf(PROBABILITY_LAYER.heat)).toBeLessThan(order.indexOf('mission-polygon-fill'));
+    expect(order.indexOf(PROBABILITY_LAYER.containment)).toBeGreaterThan(order.indexOf('mission-polygon-line'));
+    expect(order.indexOf(PROBABILITY_LAYER.label)).toBeLessThan(order.indexOf('mission-units'));
+  });
+
+  it('hides the heat and keeps the lines when only the heat is off', () => {
+    const layers = style({ heat: false, containment: true, opacity: 0.5 }).layers;
+    const visibility = (id: string) => layers.find((l) => l.id === id)?.layout?.visibility;
+    expect(visibility(PROBABILITY_LAYER.heat)).toBe('none');
+    expect(visibility(PROBABILITY_LAYER.containment)).toBe('visible');
+  });
+});
+
+describe('the recommended area draft', () => {
+  it('is one polygon when there is a draft, and nothing without', () => {
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: ring })[SOURCE.draftArea];
+    expect(draft.features).toHaveLength(1);
+    expect(toMissionSources(emptyMissionMapData)[SOURCE.draftArea].features).toEqual([]);
+  });
+});

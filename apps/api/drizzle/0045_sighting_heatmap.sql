@@ -1,0 +1,1 @@
+ALTER TABLE "sightings" ADD COLUMN "heatmap_included" boolean DEFAULT false NOT NULL;

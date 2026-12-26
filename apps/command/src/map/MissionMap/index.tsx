@@ -8,6 +8,7 @@ import { useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
+import { ProbabilityOverlay, useProbabilityView, type ProbabilityInfo } from '../probability';
 import { useLatestRef } from './useLatestRef';
 import { useCreateMap } from './useCreateMap';
 import { useLkpLabel } from './useLkpLabel';
@@ -65,6 +66,8 @@ interface MissionMapProps {
   coverageFailed?: { onRetry: () => void } | null;
   /** Names the mission: a finished distance measurement stays on its map when the map is taken off the screen and back. */
   measureKey?: string;
+  /** The probability map's key and notices; without it the map has none (UC-C23). */
+  probability?: ProbabilityInfo;
 }
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
@@ -85,6 +88,7 @@ export function MissionMap({
   onVisibleAreaChange,
   coverageFailed,
   measureKey,
+  probability,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -105,6 +109,7 @@ export function MissionMap({
     useMapTool(onPolygonDrawn, measureKey);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
+  const probabilityView = useProbabilityView(mapRef, ready);
 
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
@@ -114,6 +119,7 @@ export function MissionMap({
       terrain,
       view,
       lkpLabel: false,
+      probability: probabilityView.view,
       data: dataRef.current,
       ...getWebTerrainSources(provider),
     });
@@ -169,6 +175,7 @@ export function MissionMap({
           add={add}
           terrain={terrain}
           onTerrainChange={setTerrain}
+          probability={probability && { view: probabilityView.view, onChange: probabilityView.change }}
           view={mapView.view}
           onViewChange={mapView.change}
           themeId={themeId}
@@ -176,6 +183,10 @@ export function MissionMap({
           nav={nav}
           cursor={cursor}
         />
+      )}
+
+      {probability && (
+        <ProbabilityOverlay mapRef={mapRef} ready={ready} info={probability} view={probabilityView.view} />
       )}
 
       <MapNotices

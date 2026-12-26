@@ -4,7 +4,7 @@ import { PolygonGeometry, SearchersOutsideDetails, type MissionPolygon, type Par
 import { useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import type { OutsideSearcher } from '../../mission/BoundaryEditBar';
-import { errorMessage } from '../../mission/errorMessage';
+import { errorMessage, statusErrorMessage } from '../../mission/errorMessage';
 import { usePolygonMutations } from '../../mission/missionQueries';
 
 interface BoundaryEdit {
@@ -79,6 +79,8 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
   };
 
   return {
+    /** All the mission's polygons, as given. */
+    polygons,
     selected,
     selectedId,
     edit,
@@ -92,7 +94,7 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
       mutations.remove.isPending ||
       mutations.setStatus.isPending,
     select,
-    create: (drawn: Polygon) => {
+    create: (drawn: Polygon, onSaved?: () => void) => {
       const geometry = PolygonGeometry.safeParse(drawn);
       if (!geometry.success) {
         setError('הפוליגון שצויר אינו תקין. ציירו אותו שוב.');
@@ -101,7 +103,13 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
       setError(null);
       mutations.create.mutate(
         { geometry: geometry.data },
-        { onSuccess: (created) => onSelect(created.id), onError: fail },
+        {
+          onSuccess: (created) => {
+            onSelect(created.id);
+            onSaved?.();
+          },
+          onError: fail,
+        },
       );
     },
     rename: (name: string) => {
@@ -112,7 +120,7 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
       if (!selected) return;
       mutations.setStatus.mutate(
         { polygonId: selected.id, status, confirmActiveSearchers, restartSearchers },
-        { onSuccess: () => setError(null), onError: fail },
+        { onSuccess: () => setError(null), onError: (e) => setError(statusErrorMessage(e)) },
       );
     },
     remove: () => {

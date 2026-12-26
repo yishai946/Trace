@@ -23,6 +23,7 @@ export const TIMELINE_EVENT_TYPES = [
   'message.sent',
   'report.submitted',
   'sighting.added',
+  'sighting.heatmap_changed',
   'coverage.threshold_reached',
   'contact.lost',
   'contact.restored',
@@ -34,5 +35,7 @@ export const TIMELINE_EVENT_TYPES = [
   'sos.activated',
   'sos.closed',
   'mission.details_changed',
+  'mission.profile_changed',
+  'probability.version_created',
 ] as const;
 export type TimelineEventType = (typeof TIMELINE_EVENT_TYPES)[number];

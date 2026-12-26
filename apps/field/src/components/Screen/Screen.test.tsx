@@ -2,6 +2,7 @@ import { spacing } from '@trace/design';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
 import { describe, expect, it } from 'vitest';
 import { Screen } from '.';
@@ -9,6 +10,8 @@ import { ThemeProvider } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
 
 const HOME_INDICATOR = 34;
+
+const client = new QueryClient();
 
 function Providers({ children }: { children: ReactNode }) {
   return (
@@ -20,7 +23,9 @@ function Providers({ children }: { children: ReactNode }) {
     >
       {/* The web provider measures the page (zero in jsdom); a phone with a home indicator reports its inset here. */}
       <SafeAreaInsetsContext.Provider value={{ top: 47, left: 0, right: 0, bottom: HOME_INDICATOR }}>
-        <ThemeProvider>{children}</ThemeProvider>
+        <QueryClientProvider client={client}>
+          <ThemeProvider>{children}</ThemeProvider>
+        </QueryClientProvider>
       </SafeAreaInsetsContext.Provider>
     </SafeAreaProvider>
   );

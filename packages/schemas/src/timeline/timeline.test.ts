@@ -23,6 +23,12 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('mission', 'מסע 0412'),
     details: { fields: ['description'] },
   },
+  'mission.profile_changed': {
+    type: 'mission.profile_changed',
+    actor: commander,
+    subject: subject('mission', 'מסע 0412'),
+    details: { fields: ['lpbCategory', 'mobility'] },
+  },
   'mission.created': {
     type: 'mission.created',
     actor: commander,
@@ -106,6 +112,18 @@ const samples: Record<TimelineEventType, unknown> = {
     actor: searcher,
     subject: subject('sighting', null),
     details: { source: 'witness' },
+  },
+  'probability.version_created': {
+    type: 'probability.version_created',
+    actor: system,
+    subject: subject('mission', 'מסע'),
+    details: { version: 2, reasons: ['lkp_changed', 'clues_changed'] },
+  },
+  'sighting.heatmap_changed': {
+    type: 'sighting.heatmap_changed',
+    actor: commander,
+    subject: subject('sighting', null),
+    details: { included: true, source: 'witness' },
   },
   'coverage.threshold_reached': {
     type: 'coverage.threshold_reached',

@@ -200,6 +200,28 @@ describe('NewMissionPage', () => {
     });
   });
 
+  it('creates a mission with no profile at all, and sends the profile that was chosen (UC-C21)', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify(mission), { status: 201 }));
+    const { onCreated } = renderPage();
+    const profile = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(profile.getByRole('note')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'שם הנעדר' }), { target: { value: 'נועם אברהם' } });
+    fireEvent.click(profile.getByRole('button', { name: /ניידות/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'מוגבלת' }));
+    fireEvent.change(profile.getByRole('textbox', { name: 'יעד ידוע' }), { target: { value: 'המעיין' } });
+    placeLkpOnMap();
+    placeRallyOnMap();
+    fireEvent.click(createButton());
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    const body: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({
+      missingPerson: { profile: { lpbCategory: null, mobility: 'limited', destination: 'המעיין' } },
+    });
+  });
+
   it('refuses a photo that is not a JPEG, PNG or WebP image', () => {
     renderPage();
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');

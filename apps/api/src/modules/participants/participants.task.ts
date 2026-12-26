@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { missions, participations, polygons } from '../../db/schema';
 import { notFound, type AppError } from '../../errors';
+import { publishPolygons } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { findParticipant, ownColumns } from './participants.read';
@@ -84,6 +85,8 @@ export async function moveTask(
   if (result.moved) {
     const participant = await findParticipant({ db, realtime }, missionId, result.own.id);
     if (participant) realtime.publish({ type: 'participant.updated', missionId, participant });
+    // A finished task no longer counts among the polygon's searchers; Start, Pause and Resume leave the count as it was.
+    if (target === 'finished') await publishPolygons({ db, realtime }, missionId, [result.own.polygonId]);
   }
   return result.own;
 }

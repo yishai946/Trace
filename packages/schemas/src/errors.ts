@@ -8,9 +8,12 @@ export const ERROR_CODES = [
   'MISSION_NOT_ACTIVE',
   'MISSION_ENDED',
   'MISSION_FULL',
+  /** A searcher tried too many wrong join codes; Retry-After says how long to wait (#789). */
+  'TOO_MANY_JOIN_ATTEMPTS',
   'PARTICIPATION_ENDED',
   /** A mission cannot end while a searcher has not ended their activity; details.searchers lists them (#391). */
   'SEARCHERS_IN_FIELD',
+  'SOS_ACTIVE',
   'POLYGON_NOT_FOUND',
   /** Start Search needs an assignment (UC-F06). */
   'NOT_ASSIGNED',
@@ -34,6 +37,7 @@ export const ERROR_CODES = [
   'UNSUPPORTED_PHOTO',
   'PHOTO_TOO_LARGE',
   'SIGHTING_NOT_LKP_CANDIDATE',
+  'SIGHTING_IS_LKP',
   /** The report id belongs to a report of another searcher or mission. */
   'REPORT_ID_TAKEN',
   /** The id belongs to a sighting of another reporter or mission. */
@@ -44,6 +48,8 @@ export const ERROR_CODES = [
   'MESSAGE_NOT_CRITICAL',
   /** The phone number already belongs to another account. */
   'PHONE_IN_USE',
+  /** An outside service (the profile suggestion, #587) is down, slow or not set up; the manual way still works. */
+  'SERVICE_UNAVAILABLE',
   'INTERNAL_ERROR',
 ] as const;
 

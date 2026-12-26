@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -33,6 +34,7 @@ const mission: Mission = {
     disappearedAt: null,
     description: 'מעיל חום',
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },

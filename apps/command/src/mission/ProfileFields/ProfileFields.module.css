@@ -1,0 +1,25 @@
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-7);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+@media (width <= 768px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

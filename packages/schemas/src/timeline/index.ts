@@ -1,11 +1,18 @@
-import { MISSION_DETAIL_FIELDS, MISSION_STOP_REASONS, TIMELINE_EVENT_TYPES } from '@trace/domain';
+import {
+  MISSION_DETAIL_FIELDS,
+  MISSION_PROFILE_FIELDS,
+  MISSION_STOP_REASONS,
+  TIMELINE_EVENT_TYPES,
+} from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime } from '../datetime';
+import { PROBABILITY_CHANGE_REASONS, ProbabilityLocated } from '../probability';
 import { SightingSource } from '../sightings';
 
 const callsign = z.number().int().min(0).max(99);
 
 export const MissionDetailField = z.enum(MISSION_DETAIL_FIELDS).meta({ id: 'MissionDetailField' });
+export const MissionProfileField = z.enum(MISSION_PROFILE_FIELDS).meta({ id: 'MissionProfileField' });
 
 export const TimelineEventType = z.enum(TIMELINE_EVENT_TYPES).meta({ id: 'TimelineEventType' });
 
@@ -55,6 +62,8 @@ export const TimelineEvent = z
         outcome: z.enum(['located', 'stopped']),
         /** Why the search was stopped (UC-C17); absent for `located`. */
         reason: z.enum(MISSION_STOP_REASONS).optional(),
+        /** For `located`: where the missing person was found, against the last probability map (#599). */
+        located: ProbabilityLocated.optional(),
       }),
     }),
     /**
@@ -65,6 +74,21 @@ export const TimelineEvent = z
       ...base,
       type: z.literal('mission.details_changed'),
       details: z.object({ fields: z.array(MissionDetailField) }),
+    }),
+    /** Subject: the mission (label = its name). Actor: the commander. Starts the probability map's calculation. */
+    z.object({
+      ...base,
+      type: z.literal('mission.profile_changed'),
+      details: z.object({ fields: z.array(MissionProfileField).min(1) }),
+    }),
+    /**
+     * Subject: the mission. Actor: the system. A new version of the probability map was calculated, with what changed
+     * since the one before (#599). The first version and the coverage updates (UC-S06) are not recorded.
+     */
+    z.object({
+      ...base,
+      type: z.literal('probability.version_created'),
+      details: z.object({ version: z.number().int(), reasons: z.array(z.enum(PROBABILITY_CHANGE_REASONS)).min(1) }),
     }),
     /** Subject: the LKP (label null). Actor: the commander or a searcher. */
     z.object({
@@ -134,6 +158,15 @@ export const TimelineEvent = z
      * themselves or a witness did. The sighting itself shows on the map, in the sightings list and in the details.
      */
     z.object({ ...base, type: z.literal('sighting.added'), details: z.object({ source: SightingSource }) }),
+    /**
+     * Subject: the sighting. Actor: the commander. The commander included the sighting in the heat map as a clue
+     * (`included: true`) or took it out (UC-C29). `source` is the kind of report, which sets the clue's strength.
+     */
+    z.object({
+      ...base,
+      type: z.literal('sighting.heatmap_changed'),
+      details: z.object({ included: z.boolean(), source: SightingSource }),
+    }),
     /** Subject: the polygon. Actor: the system. The thresholds are fixed in the MVP (decision 55). */
     z.object({
       ...base,

@@ -1,0 +1,89 @@
+/* The probability map's key, bottom left of the map, above the attribution strip and beside the layers tile. */
+.legend {
+  position: absolute;
+  bottom: calc(var(--space-6) + var(--control-h));
+  inset-inline-end: calc(var(--space-6) * 2 + var(--map-thumb));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 240px;
+  max-width: calc(100% - var(--space-6) * 2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-panel);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 600;
+}
+
+/* From transparent (the least likely) to the danger color (the most likely): the key to the layer's colors. */
+.scale {
+  height: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-image: linear-gradient(to left, transparent, var(--warning) 50%, var(--danger));
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.note,
+.explain,
+.warning {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+/* Following the pointer over the heat: placed by the cell's position on the map. */
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 260px;
+  padding: var(--space-3) var(--space-4);
+  transform: translate(var(--space-4), var(--space-4));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--text-meta);
+  pointer-events: none;
+}
+
+.estimate {
+  color: var(--warning);
+}
+
+/* On a phone: above the layers tile, which is above the collapsed bottom sheet, at the inline start. */
+@media (width <= 768px) {
+  .legend {
+    inset-inline-end: auto;
+    inset-inline-start: var(--space-6);
+    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 3 + var(--map-thumb));
+    width: 200px;
+    max-height: 40%;
+    overflow-y: auto;
+  }
+
+  /* The long explanations stay on the desktop key; a phone keeps the scale and the notices. */
+  .explain {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type {
   LkpPoint,
   Message,
@@ -26,6 +27,7 @@ export const mission: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.1335, 31.7835] },
@@ -140,6 +142,7 @@ export const sightingA: Sighting = {
   reportedBy: commander,
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T11:30:00.000Z',
 };
 
@@ -169,6 +172,7 @@ export const sightingC: Sighting = {
   reportedBy: { role: 'searcher', name: 'אלון שגיא', callsign: 7 },
   lkpDecision: null,
   lkpCandidate: true,
+  inHeatmap: false,
   createdAt: '2026-10-03T14:00:00.000Z',
 };
 
@@ -361,6 +365,24 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('sighting', null),
     details: { source: 'witness' },
   },
+  'probability.version_created': {
+    id: '00000000-0000-4000-8000-000000000349',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:26:00.000Z',
+    type: 'probability.version_created',
+    actor: { kind: 'system' },
+    subject: subjectOf('mission', mission.name, mission.id),
+    details: { version: 2, reasons: ['lkp_changed'] },
+  },
+  'sighting.heatmap_changed': {
+    id: '00000000-0000-4000-8000-000000000348',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:25:00.000Z',
+    type: 'sighting.heatmap_changed',
+    actor: commanderActor,
+    subject: subjectOf('sighting', null),
+    details: { included: true, source: 'witness' },
+  },
   'report.submitted': {
     id: '00000000-0000-4000-8000-00000000030a',
     missionId: mission.id,
@@ -468,6 +490,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     actor: commanderActor,
     subject: subjectOf('mission', 'מסע 0412', mission.id),
     details: { fields: ['description', 'additionalInfo'] },
+  },
+  'mission.profile_changed': {
+    id: '00000000-0000-4000-8000-000000000310',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T14:12:00.000Z',
+    type: 'mission.profile_changed',
+    actor: commanderActor,
+    subject: subjectOf('mission', 'מסע 0412', mission.id),
+    details: { fields: ['lpbCategory', 'mobility'] },
   },
 };
 

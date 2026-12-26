@@ -8,6 +8,7 @@ import { LastSeenCompare } from './AddSighting/LastSeenCompare';
 import type { LkpSide } from './AddSighting/Side';
 import { CoordinatesButton } from './CoordinatesButton';
 import styles from './LkpPanel.module.css';
+import { HeatmapClue } from './HeatmapClue';
 import { sourceLabel } from './lkpText';
 
 interface SightingItemProps {
@@ -19,6 +20,8 @@ interface SightingItemProps {
   /** Where the last-seen point is now, to compare before moving it. */
   current: LkpSide | null;
   onDecide: (sightingId: string, decision: LkpDecision) => void;
+  /** Includes the sighting in the heat map as a clue, or takes it out (UC-C29). */
+  onIncludeInHeatmap: (sightingId: string, included: boolean) => void;
   /** Shows the sighting on the map. */
   onShowPoint: (id: string) => void;
 }
@@ -31,6 +34,7 @@ export function SightingItem({
   disabled,
   current,
   onDecide,
+  onIncludeInHeatmap,
   onShowPoint,
 }: SightingItemProps) {
   const { reportedBy } = sighting;
@@ -89,6 +93,12 @@ export function SightingItem({
           onPress={() => onShowPoint(sighting.id)}
         />
         {sighting.description && <p className={styles.description}>{sighting.description}</p>}
+        <HeatmapClue
+          sighting={sighting}
+          writable={writable}
+          disabled={disabled}
+          onIncludeInHeatmap={onIncludeInHeatmap}
+        />
         {decidable && (
           <div className={styles.row}>
             <Button size="sm" variant="primary" isDisabled={disabled} onPress={() => setConfirming(true)}>

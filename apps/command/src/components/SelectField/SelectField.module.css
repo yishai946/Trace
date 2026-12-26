@@ -1,0 +1,120 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.select,
+.combo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: var(--control-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-field);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--ink);
+  outline: none;
+}
+
+.select {
+  cursor: pointer;
+  text-align: start;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.select[data-focus-visible],
+.combo:focus-within {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: 1px;
+}
+
+.select[data-disabled],
+.combo[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.placeholder {
+  color: var(--ink-muted);
+}
+
+.chevron {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.description {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+/* Above the sheet's overlay, which is a portal sibling. */
+.popover {
+  z-index: 101;
+  width: var(--trigger-width);
+  max-height: calc(var(--control-h) * 7);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.list {
+  padding: var(--space-2);
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-sm);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-focused],
+.item[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.item[data-selected] {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (width <= 768px) {
+  .select,
+  .combo,
+  .item {
+    min-height: var(--touch-target);
+  }
+}

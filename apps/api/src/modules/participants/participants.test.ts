@@ -472,6 +472,7 @@ describe('assigning a searcher (UC-C09)', () => {
     ctx.realtime.publish = publish;
     expect(published).toMatchObject([
       { type: 'participant.updated', participant: { id, searcherId: user.searcherId, status: 'ended' } },
+      { type: 'polygon.saved', polygon: { id: polygonA, activeSearchers: 0 } },
       { type: 'timeline.recorded', event: { type: 'participant.ended', actor: { kind: 'commander' } } },
     ]);
 

@@ -57,6 +57,7 @@ export function PersonFields({ form, errors, readOnly, update, autoFocus }: Pers
             isReadOnly={readOnly}
             value={form.disappearedAt}
             onChange={(disappearedAt) => update({ disappearedAt })}
+            keepHalf
             isInvalid={!!errors.disappearedAt}
             errorMessage={errors.disappearedAt}
           />

@@ -16,6 +16,10 @@ export const missionKeys = {
   sightings: (missionId: string) => ['missions', missionId, 'sightings'] as const,
   lkps: (missionId: string) => ['missions', missionId, 'lkps'] as const,
   coverageCells: (missionId: string) => ['missions', missionId, 'coverage-cells'] as const,
+  polygonTerrain: (missionId: string, polygons: string) =>
+    ['missions', missionId, 'polygon-terrain', polygons] as const,
+  probability: (missionId: string) => ['missions', missionId, 'probability'] as const,
+  probabilityBasis: (missionId: string) => ['missions', missionId, 'probability', 'basis'] as const,
   assignments: (missionId: string) => ['missions', missionId, 'assignments'] as const,
   timeline: (missionId: string) => ['missions', missionId, 'timeline'] as const,
   scanRoutes: (missionId: string, polygonId: string) => ['missions', missionId, 'scan-routes', polygonId] as const,

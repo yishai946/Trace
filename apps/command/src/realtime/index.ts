@@ -45,6 +45,7 @@ export function useMissionLive(missionId: string | undefined, onEvent?: (event: 
         }
         // Events sent before the join (while the first fetch ran, or while disconnected) are not replayed: refetch.
         void queryClient.invalidateQueries({ queryKey: missionKeys.mission(missionId) });
+        void queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) });
         // The missions list holds the current LKP, which may have changed while away.
         void queryClient.invalidateQueries({ queryKey: missionKeys.all, exact: true });
         set('live');

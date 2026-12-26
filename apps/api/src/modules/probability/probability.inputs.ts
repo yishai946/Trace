@@ -1,0 +1,74 @@
+import { PointGeometry } from '@trace/schemas';
+import type { LngLat } from '@trace/geo';
+import { and, asc, desc, eq } from 'drizzle-orm';
+import type { Db, Tx } from '../../db';
+import { asGeoJson } from '../../db/geometry';
+import { lkpPoints, missions, sightings } from '../../db/schema';
+import type { SightingSource } from '@trace/domain';
+import { terrainStatusOf } from '../terrain/terrain.mission';
+
+export type MissingInput = 'lkp' | 'category' | 'distance_table';
+
+/** What the map is calculated from. */
+/** A sighting the commander included in the heat map (UC-C29). */
+export interface ClueInput {
+  id: string;
+  source: SightingSource;
+  position: LngLat;
+}
+
+export interface ProbabilityInputs {
+  ended: boolean;
+  clues: ClueInput[];
+  lkp: { id: string; position: LngLat; observedAt: Date } | null;
+  categoryId: string | null;
+  terrainType: string | null;
+  terrainStatus: 'none' | 'pending' | 'ready' | 'failed';
+}
+
+export async function readInputs(db: Db | Tx, missionId: string): Promise<ProbabilityInputs | null> {
+  const [mission] = await db
+    .select({ status: missions.status, category: missions.lpbCategory, terrainType: missions.terrainType })
+    .from(missions)
+    .where(eq(missions.id, missionId));
+  if (!mission) return null;
+  const [lkp] = await db
+    .select({ id: lkpPoints.id, position: asGeoJson(lkpPoints.position), observedAt: lkpPoints.observedAt })
+    .from(lkpPoints)
+    .where(eq(lkpPoints.missionId, missionId))
+    .orderBy(desc(lkpPoints.createdAt))
+    .limit(1);
+  const clues = await db
+    .select({ id: sightings.id, source: sightings.source, position: asGeoJson(sightings.position) })
+    .from(sightings)
+    .where(and(eq(sightings.missionId, missionId), eq(sightings.heatmapIncluded, true)))
+    .orderBy(asc(sightings.createdAt), asc(sightings.id));
+  return {
+    ended: mission.status.startsWith('ended'),
+    clues: clues.map((clue) => ({
+      id: clue.id,
+      source: clue.source,
+      position: PointGeometry.parse(JSON.parse(clue.position)).coordinates,
+    })),
+    lkp: lkp
+      ? { id: lkp.id, position: PointGeometry.parse(JSON.parse(lkp.position)).coordinates, observedAt: lkp.observedAt }
+      : null,
+    categoryId: mission.category,
+    terrainType: mission.terrainType,
+    terrainStatus: (await terrainStatusOf(db, missionId)).status,
+  };
+}
+
+/** Which inputs a map cannot be made without. The distance table is checked by the calculation itself. */
+export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
+  return [...(inputs.lkp ? [] : (['lkp'] as const)), ...(inputs.categoryId ? [] : (['category'] as const))];
+}
+
+/** A change of any of these makes the stored map out of date. Experience and mobility are not among them. */
+export function inputsKeyOf(inputs: ProbabilityInputs): string {
+  const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
+  const clues = inputs.clues.map((clue) => `${clue.id}@${clue.position.join(',')}`).join(';');
+  return [inputs.lkp?.id, inputs.lkp?.position.join(','), inputs.categoryId, inputs.terrainType, terrain, clues].join(
+    '|',
+  );
+}

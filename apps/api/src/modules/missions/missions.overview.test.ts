@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { MissionOverviewList } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -55,7 +56,14 @@ describe('GET /api/missions/overview', () => {
         rallyPoint,
         lkp,
         commanderId: commander.userId,
-        missingPerson: { name: null, age: null, disappearedAt: null, description: null, additionalInfo: null },
+        missingPerson: {
+          name: null,
+          age: null,
+          disappearedAt: null,
+          description: null,
+          additionalInfo: null,
+          profile: EMPTY_MISSION_PROFILE,
+        },
       })
     ).id;
   const overview = async () => {
@@ -95,7 +103,14 @@ describe('GET /api/missions/overview', () => {
       rallyPoint,
       lkp,
       commanderId: other.userId,
-      missingPerson: { name: null, age: null, disappearedAt: null, description: null, additionalInfo: null },
+      missingPerson: {
+        name: null,
+        age: null,
+        disappearedAt: null,
+        description: null,
+        additionalInfo: null,
+        profile: EMPTY_MISSION_PROFILE,
+      },
     });
     expect((await overview()).map((o) => o.missionId)).toEqual([mine]);
     const searcher = await signInSearcher(ctx);

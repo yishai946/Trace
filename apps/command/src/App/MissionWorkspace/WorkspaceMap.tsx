@@ -33,6 +33,7 @@ export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, .
       initialView={map.initialView}
       onVisibleAreaChange={map.onVisibleAreaChange}
       coverageFailed={map.coverageFailed}
+      probability={map.probabilityInfo}
       measureKey={missionId}
       onPolygonDrawn={canEditPolygons ? polygon.create : undefined}
       editing={polygon.editing}

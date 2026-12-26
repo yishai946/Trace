@@ -150,9 +150,102 @@ describe('MissionDetailsPage', () => {
         disappearedAt: null,
         description: 'מעיל חום, כובע צמר',
         additionalInfo: null,
+        profile: {
+          lpbCategory: null,
+          terrainType: null,
+          experience: null,
+          mobility: null,
+          destination: null,
+          travelDirection: null,
+        },
       },
       notifySearchers: true,
     });
+  });
+
+  it('shows the saved profile in a line and saves a changed one (UC-C21)', async () => {
+    const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker', mobility: 'limited' as const };
+    const withProfile = { ...mission, missingPerson: { ...mission.missingPerson, profile } };
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(withProfile));
+    renderPage({ mission: withProfile });
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByText('מטייל · ניידות מוגבלת')).toBeInTheDocument();
+    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
+    expect(card.queryByRole('note')).not.toBeInTheDocument();
+
+    fireEvent.click(card.getByRole('button', { name: /סוג שטח/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'עירוני' }));
+    expect(saveButton()).toBeEnabled();
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('השינויים נשמרו.')).toBeInTheDocument();
+    const body: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({
+      missingPerson: { profile: { lpbCategory: 'hiker', terrainType: 'urban', mobility: 'limited' } },
+    });
+  });
+
+  describe('suggesting a profile (UC-C22)', () => {
+    const suggestion = {
+      enoughInformation: true,
+      lpbCategory: [{ value: 'hiker', probability: 0.9 }],
+      terrainType: [],
+      mobility: [{ value: 'limited', probability: 0.8 }],
+    };
+    const ask = () => fireEvent.click(screen.getByRole('button', { name: 'הצע פרופיל' }));
+
+    it('sends the typed description, shows the suggestion, and adopting fills the form without saving', async () => {
+      const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(suggestion));
+      renderPage();
+      type('תיאור ולבוש', 'מטייל מנוסה בן שבעים עם תרמיל קטן');
+      ask();
+
+      const panel = within(await screen.findByRole('group', { name: 'הצעת פרופיל' }));
+      const [url, init] = fetch.mock.calls[0] ?? [];
+      expect(url).toBe(`/api/missions/${mission.id}/profile-suggestion`);
+      expect(JSON.parse(String(init?.body))).toEqual({ text: 'מטייל מנוסה בן שבעים עם תרמיל קטן' });
+      fireEvent.click(panel.getByRole('button', { name: 'אמץ קטגוריה: מטייל' }));
+      expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('says so when the service is down, and the manual way still works', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(apiError(503, 'SERVICE_UNAVAILABLE'));
+      renderPage();
+      ask();
+      expect(await screen.findByRole('alert')).toHaveTextContent('שירות ההצעות לא זמין כרגע');
+      fireEvent.click(screen.getByRole('button', { name: /סוג שטח/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'עירוני' }));
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('is off while offline and for an ended mission', () => {
+      renderPage({ online: false });
+      expect(screen.getByRole('button', { name: 'הצע פרופיל' })).toBeDisabled();
+    });
+
+    it('is not offered for an ended mission', () => {
+      renderPage({ mission: { ...mission, status: 'ended_stopped' } });
+      expect(screen.queryByRole('button', { name: 'הצע פרופיל' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('tells the commander there is no recommendation while the category is unknown', () => {
+    renderPage();
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByText('הקטגוריה לא ידועה')).toBeInTheDocument();
+    expect(card.getByRole('note')).toHaveTextContent('בלי קטגוריה אין המלצה');
+  });
+
+  it('shows the profile of an ended mission and does not let it change', () => {
+    const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker' };
+    renderPage({
+      mission: { ...mission, status: 'ended_stopped', missingPerson: { ...mission.missingPerson, profile } },
+    });
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
+    expect(card.getByRole('button', { name: /סוג שטח/ })).toBeDisabled();
   });
 
   it('says there are unsaved changes only while there are', () => {

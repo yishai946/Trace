@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,7 @@ const joined = {
       disappearedAt: null,
       description: null,
       additionalInfo: null,
+      profile: EMPTY_MISSION_PROFILE,
       photoUrl: null,
     },
     rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
@@ -185,6 +187,26 @@ describe('JoinForm', () => {
     renderForm();
     expect(screen.getByText(/יש להזין קוד הצטרפות תקין/)).toBeInTheDocument();
     expect(confirm()).toBeDisabled();
+  });
+
+  it('says to wait after too many wrong codes', async () => {
+    stubApi({ preview: () => refusal(429, 'TOO_MANY_JOIN_ATTEMPTS') });
+    renderForm();
+    typeCode('k7-4q2');
+    expect(await screen.findByRole('alert')).toHaveTextContent('יותר מדי קודים שגויים');
+  });
+
+  it('looks the code up again by itself once the wait is over', async () => {
+    let limited = true;
+    const headers = { 'content-type': 'application/json', 'retry-after': '1' };
+    const tooMany = JSON.stringify({ error: { code: 'TOO_MANY_JOIN_ATTEMPTS', message: 'x' } });
+    stubApi({ preview: () => (limited ? new Response(tooMany, { status: 429, headers }) : json(200, preview)) });
+    renderForm();
+    typeCode('k7-4q2');
+    await screen.findByRole('alert');
+    limited = false;
+    await waitFor(() => expect(confirm()).toBeEnabled(), { timeout: 3000 });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says so when no mission has the code', async () => {

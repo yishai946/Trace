@@ -23,7 +23,7 @@ import { endMissionLocated } from './missions.endLocated';
 import { stopMission } from './missions.stop';
 import { updateMissionDetails } from './missions.details';
 import { pauseMission, resumeMission } from './missions.pause';
-import { createMission, setMissionPhoto, updateRallyPoint } from './missions.service';
+import { openMission, setMissionPhoto, updateRallyPoint } from './missions.service';
 
 export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -56,7 +56,7 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
     },
     // Nothing is published: nobody can have joined a mission that did not exist, so no one is listening for its events.
     async (request, reply) =>
-      reply.status(201).send(await createMission(db, { ...request.body, commanderId: actorOf(request).userId })),
+      reply.status(201).send(await openMission(deps, { ...request.body, commanderId: actorOf(request).userId })),
   );
 
   app.get(
@@ -103,7 +103,9 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
           'it ended. Every member of the mission gets the new details at once; the others with the mission when they ' +
           'reconnect. With notifySearchers true the change is significant (decision 34): the active ' +
           'searchers of the mission get a push notification and the Timeline records mission.details_changed with the changed ' +
-          'fields. Without it nothing is recorded or sent (decision 54).',
+          'fields. Without it nothing is recorded or sent (decision 54). The behavioural profile (UC-C21) is part of ' +
+          'the missing person: a changed profile is always recorded as mission.profile_changed, which starts the ' +
+          'probability map calculation, and never pushed to the searchers.',
         params: MissionParams,
         body: UpdateMissionDetailsBody,
         response: { 200: Mission, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
@@ -129,7 +131,7 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
           'place and time the missing person was found; the note is optional (decision 97). The mission becomes ' +
           'ended_located and read-only (decision 52) and every open search task finishes. It is refused while a ' +
           'searcher has not ended their activity (decision 102). 409 MISSION_ENDED when the mission already ended, ' +
-          '409 SEARCHERS_IN_FIELD (details.searchers: callsign and name) while searchers are in the field.',
+          '409 SEARCHERS_IN_FIELD (details.searchers: callsign and name) while searchers are in the field, 409 SOS_ACTIVE while an SOS is active.',
         params: MissionParams,
         body: EndMissionLocatedBody,
         response: { 200: Mission, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
@@ -153,7 +155,7 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
           'Only the mission commander, while the mission is active or paused. Needs a reason from the list; the note ' +
           'is optional (decision 96). The mission becomes ended_stopped and read-only (decision 52), every open ' +
           'search task finishes. It is refused while a searcher has not ended their activity (decision 102). 409 ' +
-          'MISSION_ENDED when the mission already ended, 409 SEARCHERS_IN_FIELD while searchers are in the field.',
+          'MISSION_ENDED when the mission already ended, 409 SEARCHERS_IN_FIELD while searchers are in the field, 409 SOS_ACTIVE while an SOS is active.',
         params: MissionParams,
         body: StopMissionBody,
         response: { 200: Mission, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },

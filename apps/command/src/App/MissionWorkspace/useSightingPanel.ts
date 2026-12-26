@@ -91,6 +91,8 @@ export function useSightingPanel(missionId: string) {
         },
       });
     },
+    includeInHeatmap: (sightingId: string, included: boolean) =>
+      mutations.includeInHeatmap({ sightingId, included }, { onSuccess: () => setError(null), onError: fail }),
     decide: (sightingId: string, decision: LkpDecision) =>
       mutations.decide({ sightingId, decision }, { onSuccess: () => setError(null), onError: fail }),
   };

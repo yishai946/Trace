@@ -1,12 +1,13 @@
 import type { ThemeId } from '@trace/design';
 import type { MapView, TerrainOptions } from '@trace/map';
-import { useRef } from 'react';
-import { Button, Dialog, Label, Popover, Radio, RadioGroup } from 'react-aria-components';
+import { Button, Label, Radio, RadioGroup } from 'react-aria-components';
 import { choose } from '../../choose';
 import styles from './MapLayersControl.module.css';
 import { MapStyleThumb, type MapStyle } from './MapStyleThumb';
+import { ProbabilityToggles, type ProbabilityControl } from './ProbabilityToggles';
 import { TerrainToggles } from './TerrainToggles';
 import { useHoverOpen } from './useHoverOpen';
+import { usePanelPlace } from './usePanelPlace';
 
 interface MapLayersControlProps {
   view: MapView;
@@ -16,6 +17,8 @@ interface MapLayersControlProps {
   satelliteTile: string | undefined;
   terrain: TerrainOptions;
   onTerrainChange: (terrain: TerrainOptions) => void;
+  /** The probability map's layers; absent where the map has none (UC-C23). */
+  probability?: ProbabilityControl;
 }
 
 const STYLES = ['colorful', 'bw', 'satellite'] as const;
@@ -40,7 +43,8 @@ function alternativeOf(view: MapView, satellite: boolean): MapStyle {
 
 /**
  * The map style picker, as in Google Maps: a tile showing the other style, which a click switches to. Hovering the
- * tile opens a panel beside it with every style.
+ * tile, or focusing it, opens a panel beside it with every style. The panel follows the tile in the page, so Tab goes
+ * through it and on; a popover dialog would take the focus and keep it.
  */
 export function MapLayersControl({
   view,
@@ -49,15 +53,17 @@ export function MapLayersControl({
   satelliteTile,
   terrain,
   onTerrainChange,
+  probability,
 }: MapLayersControlProps) {
   const current = styleOf(view);
   const next = alternativeOf(view, !!satelliteTile);
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const { isOpen, setOpen, hover } = useHoverOpen();
+  const { isOpen, tileRef, wrapper } = useHoverOpen();
+  const panelRef = usePanelPlace(isOpen, tileRef);
 
   return (
-    <div ref={triggerRef} {...hover}>
+    <div className={styles.root} {...wrapper}>
       <Button
+        ref={tileRef}
         className={styles.trigger}
         aria-label={`שכבות: עבור ל${NAMES[next]}`}
         onPress={() => onChange(viewOf(next, view))}
@@ -70,21 +76,8 @@ export function MapLayersControl({
           שכבות
         </span>
       </Button>
-      <Popover
-        triggerRef={triggerRef}
-        isOpen={isOpen}
-        onOpenChange={setOpen}
-        isNonModal
-        placement="right bottom"
-        offset={12}
-        className={styles.popover}
-      >
-        <Dialog
-          aria-label="שכבות מפה"
-          className={styles.dialog}
-          onMouseEnter={hover.onMouseEnter}
-          onMouseLeave={hover.onMouseLeave}
-        >
+      {isOpen && (
+        <div ref={panelRef} role="group" aria-label="שכבות מפה" className={styles.panel}>
           <RadioGroup
             className={styles.group}
             orientation="horizontal"
@@ -108,8 +101,9 @@ export function MapLayersControl({
             </div>
           </RadioGroup>
           <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
-        </Dialog>
-      </Popover>
+          {probability && <ProbabilityToggles {...probability} />}
+        </div>
+      )}
     </div>
   );
 }

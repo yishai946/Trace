@@ -2,6 +2,7 @@ import type { Mission } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../../api';
 import { mission as savedMission } from '../../../mission/fixtures';
+import { emptyProfileFields } from '../../../mission/missingPersonForm';
 import {
   DETAILS_MESSAGES,
   fromMission,
@@ -38,6 +39,7 @@ describe('fromMission', () => {
       disappearedAt: '',
       description: '',
       additionalInfo: '',
+      ...emptyProfileFields,
     });
     expect(fromMission(mission).disappearedAt).toBe('2026-10-03T11:20');
   });
@@ -57,6 +59,12 @@ describe('validate', () => {
 });
 
 describe('validate disappearance time', () => {
+  it('refuses a date without a time and a time without a date', () => {
+    for (const disappearedAt of ['2026-12-23T', 'T16:00']) {
+      expect(validate(form({ disappearedAt }))).toEqual({ disappearedAt: DETAILS_MESSAGES.disappearedAtHalf });
+    }
+  });
+
   it('refuses a time in the future', () => {
     const now = new Date('2026-12-23T18:00:00+02:00');
     expect(validate(form({ disappearedAt: '2026-12-23T23:59' }), now)).toEqual({
@@ -77,6 +85,7 @@ describe('toUpdateBody', () => {
           disappearedAt: '2026-10-03T11:20',
           description: ' מעיל חום ',
           additionalInfo: '',
+          ...emptyProfileFields,
         },
         false,
       ),
@@ -88,6 +97,7 @@ describe('toUpdateBody', () => {
         disappearedAt: '2026-10-03T08:20:00.000Z',
         description: 'מעיל חום',
         additionalInfo: null,
+        profile: expect.objectContaining({ lpbCategory: null }),
       },
       notifySearchers: false,
     });
@@ -103,7 +113,7 @@ describe('toUpdateBody', () => {
 describe('isChanged', () => {
   it('ignores surrounding spaces and sees any other change', () => {
     expect(isChanged(fromMission(mission), mission)).toBe(false);
-    expect(isChanged(form({ name: ' מסע 0412 ', description: ' מעיל חום ' }), mission)).toBe(false);
+    expect(isChanged(form({ name: ' מסע 0412 ', description: ' מעיל חום ', destination: '  ' }), mission)).toBe(false);
     const changes: Partial<MissionDetailsForm>[] = [
       { name: 'מסע 0413' },
       { personName: 'נועם' },
@@ -111,6 +121,12 @@ describe('isChanged', () => {
       { disappearedAt: '2026-10-03T11:21' },
       { description: 'מעיל' },
       { additionalInfo: '' },
+      { lpbCategory: 'hiker' },
+      { terrainType: 'urban' },
+      { experience: 'some' },
+      { mobility: 'limited' },
+      { destination: 'המעיין' },
+      { travelDirection: 'n' },
     ];
     for (const change of changes) expect(isChanged(form(change), mission)).toBe(true);
   });

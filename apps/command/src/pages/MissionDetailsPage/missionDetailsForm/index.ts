@@ -5,11 +5,15 @@ import {
   AGE_MESSAGE,
   ageError,
   DISAPPEARED_AT_FUTURE_MESSAGE,
+  DISAPPEARED_AT_HALF_MESSAGE,
+  isHalfFilled,
+  profileFields,
   toMissingPerson,
+  type ProfileFormFields,
 } from '../../../mission/missingPersonForm';
 
 /** What the commander edits on the mission details screen, as the inputs hold it. */
-export interface MissionDetailsForm {
+export interface MissionDetailsForm extends ProfileFormFields {
   name: string;
   personName: string;
   age: string;
@@ -25,6 +29,7 @@ export const DETAILS_MESSAGES = {
   name: 'חסר שם או מזהה למסע.',
   age: AGE_MESSAGE,
   disappearedAt: DISAPPEARED_AT_FUTURE_MESSAGE,
+  disappearedAtHalf: DISAPPEARED_AT_HALF_MESSAGE,
 } as const;
 
 export const PHOTO_SAVE_FAILED = 'הפרטים נשמרו, אבל התמונה לא נשמרה. נסו שוב.';
@@ -44,6 +49,7 @@ export function fromMission(mission: Mission): MissionDetailsForm {
     disappearedAt: toLocalInput(missingPerson.disappearedAt),
     description: missingPerson.description ?? '',
     additionalInfo: missingPerson.additionalInfo ?? '',
+    ...profileFields(missingPerson.profile),
   };
 }
 
@@ -53,7 +59,8 @@ export function validate(form: MissionDetailsForm, now = new Date()): DetailsErr
   if (!form.name.trim()) errors.name = DETAILS_MESSAGES.name;
   const age = ageError(form.age);
   if (age) errors.age = age;
-  if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAt;
+  if (isHalfFilled(form.disappearedAt)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAtHalf;
+  else if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = DETAILS_MESSAGES.disappearedAt;
   return errors;
 }
 
@@ -69,6 +76,12 @@ const normalise = (form: MissionDetailsForm): MissionDetailsForm => ({
   disappearedAt: form.disappearedAt,
   description: form.description.trim(),
   additionalInfo: form.additionalInfo.trim(),
+  lpbCategory: form.lpbCategory,
+  terrainType: form.terrainType,
+  experience: form.experience,
+  mobility: form.mobility,
+  destination: form.destination.trim(),
+  travelDirection: form.travelDirection,
 });
 
 /** Whether the form differs from the mission as saved (trimmed text compared). */

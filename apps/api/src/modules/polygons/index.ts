@@ -1,6 +1,7 @@
 import {
   ApiError,
   PolygonCoverageCellsList,
+  PolygonTerrainList,
   CreatePolygonBody,
   MissionParams,
   MissionPolygon,
@@ -15,6 +16,7 @@ import { missionAccess } from '../../auth/auth.access';
 import { actorOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
 import { listCoverageCells } from './polygons.coverageCells';
+import { listPolygonTerrain } from './polygons.terrain';
 import { setPolygonStatus } from './polygons.status';
 import { createPolygon, deletePolygon, listPolygons, updatePolygon } from './polygons.service';
 
@@ -47,6 +49,20 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
     },
     (request) =>
       listCoverageCells(db, request.params.missionId, { withSearchers: actorOf(request).role === 'commander' }),
+  );
+
+  app.get(
+    '/missions/:missionId/polygon-terrain',
+    {
+      schema: {
+        tags: ['polygons'],
+        summary: 'The steepness and main land cover of each polygon, for assigning searchers by profile (UC-C26)',
+        params: MissionParams,
+        response: { 200: PolygonTerrainList, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    (request) => listPolygonTerrain(db, request.params.missionId),
   );
 
   app.post(
@@ -114,7 +130,8 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
         summary: 'Mark a polygon Completed, or return it to Active (UC-C07)',
         description:
           'Completed works at any Coverage. Returns 409 POLYGON_SEARCHERS_ACTIVE with the searchers whose tasks ' +
-          'would end; send again with confirmActiveSearchers: true after the commander confirms. Active is only a ' +
+          'would end; send again with confirmActiveSearchers: true after the commander confirms. 409 SEARCHER_OFFLINE ' +
+          'while one of them is Offline in the middle of a search (decision 86). Active is only a ' +
           'way back from Completed (409 INVALID_STATUS_CHANGE otherwise). Coverage cannot be set.',
         params: PolygonParams,
         body: SetPolygonStatusBody,

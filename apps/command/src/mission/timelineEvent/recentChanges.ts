@@ -4,7 +4,10 @@ import type { TimelineEvent } from '@trace/schemas';
 function isRecentChange(event: TimelineEvent): boolean {
   if (event.type === 'lkp.changed') return event.details.previousObservedAt !== null;
   return (
-    event.type === 'mission.details_changed' || event.type === 'mission.paused' || event.type === 'mission.resumed'
+    event.type === 'mission.details_changed' ||
+    event.type === 'mission.profile_changed' ||
+    event.type === 'mission.paused' ||
+    event.type === 'mission.resumed'
   );
 }
 

@@ -5,6 +5,7 @@ import { iconId } from '../icons';
 import { lkpLayer } from './lkpLayer';
 import { pointObstacleLayers } from './pointObstacleLayers';
 import { areaLayers } from './areaLayers';
+import { defaultProbabilityView, draftAreaLayers, probabilityLayers, type ProbabilityView } from './probabilityLayers';
 import { scanRouteLayers } from './scanRouteLayers';
 import { sosLayers, sosTrackLayers } from './sosLayers';
 import type { ThemeColors } from './types';
@@ -146,13 +147,18 @@ function pointLayers(themeId: ThemeId, c: ThemeColors, boldFont: string[], lkpLa
 /** Mission overlays from the Trace Console MapSymbols guidelines. */
 export function missionLayers(
   themeId: ThemeId,
-  boldFont: string[],
-  regularFont: string[],
-  lkpLabel = true,
+  fonts: { bold: string[]; regular: string[] },
+  { lkpLabel = true, probability = defaultProbabilityView }: { lkpLabel?: boolean; probability?: ProbabilityView } = {},
 ): LayerSpecification[] {
+  const { bold: boldFont, regular: regularFont } = fonts;
   const c = themes[themeId].color;
+  const { heat, lines } = probabilityLayers(c, boldFont, probability);
   return [
+    // The heat is the lowest of the mission's layers, under the search areas; its lines are over them.
+    heat,
     ...areaLayers(c, boldFont, regularFont),
+    ...lines,
+    ...draftAreaLayers(c),
     ...scanRouteLayers(c, boldFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),

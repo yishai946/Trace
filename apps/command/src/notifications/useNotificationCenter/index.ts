@@ -110,6 +110,8 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
     [update],
   );
 
+  const settleAll = useCallback((ids: string[]) => update((notes) => ids.reduce(settle, notes)), [update]);
+
   const read = new Set(current?.read);
   const resolved = new Set(current?.resolved);
   const notifications: NotificationItem[] = (current?.items ?? []).map((n) => ({
@@ -127,6 +129,7 @@ export function useNotificationCenter(missionId: string | undefined, { popups }:
     markAllRead,
     dismissPopup,
     closePopups,
+    settleAll,
   };
 }
 

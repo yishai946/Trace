@@ -43,8 +43,6 @@ export interface TabSpec {
   href: (typeof routes)[RouteName];
   label: string;
   icon: IconName;
-  /** SOS keeps its danger color in the tab bar. */
-  tone?: 'danger';
 }
 
 /** The bottom tab bar of the mission screens, in the wireframes' order (right to left). */
@@ -52,6 +50,5 @@ export const tabs: TabSpec[] = [
   { name: 'map', href: routes.map, label: 'מסע', icon: 'mission' },
   { name: 'reports', href: routes.reports, label: 'דיווחים', icon: 'reports' },
   { name: 'messages', href: routes.messages, label: 'הודעות', icon: 'messages' },
-  { name: 'sos', href: routes.sos, label: 'SOS', icon: 'sos', tone: 'danger' },
   { name: 'more', href: routes.more, label: 'עוד', icon: 'more' },
 ];

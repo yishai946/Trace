@@ -7,6 +7,7 @@ import { ProfileMenu } from '../../components/ProfileMenu';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { geometryFocus } from '../../map/focusTargets';
 import type { MapFocus } from '../../map/MissionMap';
+import { useSettleExits } from '../../notifications/useSettleExits';
 import { MAP_VIEWS } from '../../mission/MissionNav';
 import { useMissions } from '../../mission/missionQueries';
 import { phoneScreenOf } from '../../mission/phoneScreen';
@@ -44,6 +45,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
+  useSettleExits(data.timeline.data, notifications.settleAll);
   const live = useMissionLive(missionId, notifications.onEvent);
   const operational = isOperational(connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);

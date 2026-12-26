@@ -50,16 +50,34 @@
   height: 14px;
 }
 
-.popover {
+/*
+ * In the top layer (usePanelPlace): beside the tile, to its right, bottoms aligned, moved down when it would leave the
+ * screen at the top.
+ */
+.panel {
+  position: fixed;
+  inset: auto;
+  top: max(var(--space-6), calc(var(--tile-bottom) - var(--panel-h)));
+  left: calc(var(--tile-right) + var(--space-6));
+  width: max-content;
+  max-height: calc(100dvh - var(--space-6) * 2);
+  margin: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
 
-.dialog {
-  padding: var(--space-5);
-  outline: none;
+/* On a phone the tile sits at the right edge: the panel opens to its left, within what is left. */
+@media (width <= 768px) {
+  .panel {
+    right: calc(100vw - var(--tile-left) + var(--space-6));
+    left: auto;
+    max-width: calc(var(--tile-left) - var(--space-6) * 2);
+  }
 }
 
 .group {
@@ -75,6 +93,7 @@
 
 .tiles {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
@@ -124,7 +143,7 @@
   font: var(--text-meta);
 }
 
-.dialog .group + .group {
+.group + .group {
   margin-top: var(--space-5);
 }
 
@@ -155,4 +174,62 @@
 .check[data-focus-visible] .box {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: var(--stroke-strong);
+}
+
+/* The opacity of the probability heat: a label and its value over a track with one thumb. */
+.slider {
+  display: grid;
+  grid-template-areas:
+    'label output'
+    'track track';
+  grid-template-columns: 1fr auto;
+  row-gap: var(--space-2);
+  min-width: 200px;
+}
+
+.slider .label {
+  grid-area: label;
+}
+
+.output {
+  grid-area: output;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  grid-area: track;
+  position: relative;
+  height: var(--touch-target);
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--space-2);
+  transform: translateY(-50%);
+  border-radius: var(--radius-sm);
+  background-color: var(--track);
+}
+
+.sliderThumb {
+  top: 50%;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: var(--stroke-strong) solid var(--surface);
+  border-radius: var(--radius-xl);
+  background-color: var(--primary);
+  outline: none;
+}
+
+.sliderThumb[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.slider[data-disabled] {
+  opacity: var(--opacity-disabled);
 }

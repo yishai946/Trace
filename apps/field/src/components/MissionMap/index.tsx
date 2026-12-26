@@ -52,7 +52,9 @@ export function MissionMap({
   accessibilityLabel = 'מפת המסע',
 }: MissionMapProps) {
   const { themeId } = useTheme();
-  const { camera, showArea } = useCameraControls(area.bounds, controls, ownPolygonId(area), area.ownBounds);
+  // The searcher's own polygon fills the first view; the rest of the mission is a pan away (#571).
+  const framed = area.ownBounds ?? area.bounds;
+  const { camera, showArea } = useCameraControls(framed, controls, ownPolygonId(area), area.ownBounds);
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const markers = missionMarkers(area.data, marker);
@@ -82,7 +84,7 @@ export function MissionMap({
         compass={false}
         onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
       >
-        <Camera ref={camera} bounds={area.bounds ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
+        <Camera ref={camera} bounds={framed ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
         {markers
           .filter(({ icon }) => icon === 'rally' || icon === 'lkp' || icon === 'sighting')
           .map((point) => (

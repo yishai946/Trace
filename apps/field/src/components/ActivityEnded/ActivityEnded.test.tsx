@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
 import type { Mission } from '@trace/schemas';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -20,6 +21,7 @@ const mission: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
@@ -55,6 +57,20 @@ describe('ActivityEnded', () => {
     // The ending is said once in the heading and once in the badge, not a third time as a reason row.
     expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(1);
     expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['ended_located', 'המנהל סיים את המסע כי הנעדר אותר.'],
+    ['ended_stopped', 'המנהל הפסיק את החיפוש.'],
+  ] as const)('says the mission ended (%s), not that the searcher was removed from it', (status, how) => {
+    // Ending the mission from Command ends each activity first, so the phone sees the same end as a removal (#815).
+    render(
+      <ActivityEnded mission={{ ...mission, status }} removed onJoinAgain={() => {}} onOpenMyMissions={() => {}} />,
+      { wrapper: TestProviders },
+    );
+    expect(screen.getByRole('heading', { name: 'המסע הסתיים' })).toBeInTheDocument();
+    expect(screen.getByText(`${how} ההשתתפות נשמרה בהיסטוריה.`)).toBeInTheDocument();
+    expect(screen.queryByText(/הסיר|הוסרת/)).not.toBeInTheDocument();
   });
 
   it('does not offer to join a mission that is no longer active', () => {

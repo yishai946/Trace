@@ -30,6 +30,13 @@
 - [UC-C18](use-cases/UC-C18.md): סיום השתתפות של מחפש
 - [UC-C19](use-cases/UC-C19.md): צפייה בציר זמן מבצעי
 - [UC-C20](use-cases/UC-C20.md): צפייה בהיסטוריית מסע
+- [UC-C21](use-cases/UC-C21.md): הגדרת פרופיל התנהגותי לנעדר
+- [UC-C22](use-cases/UC-C22.md): הצעת פרופיל לנעדר מתוך תיאור המקרה
+- [UC-C23](use-cases/UC-C23.md): צפייה במפת ההסתברות
+- [UC-C24](use-cases/UC-C24.md): צפייה בבסיס ההמלצה
+- [UC-C25](use-cases/UC-C25.md): תעדוף אזורי חיפוש לפי מפת ההסתברות
+- [UC-C26](use-cases/UC-C26.md): שיבוץ מחפשים לפי הפרופיל שלהם
+- [UC-C29](use-cases/UC-C29.md): הכללת רמז או עד ראייה במפת החום
 - [UC-F01](use-cases/UC-F01.md): כניסת מחפש באמצעות טלפון ו־OTP
 - [UC-F02](use-cases/UC-F02.md): הצטרפות למסע
 - [UC-F03](use-cases/UC-F03.md): הכנת מידע לעבודה Offline
@@ -47,7 +54,10 @@
 - [UC-F15](use-cases/UC-F15.md): סיום פעילות ויציאה מהשטח
 - [UC-F16](use-cases/UC-F16.md): שחזור מצב לאחר סגירת אפליקציה / הפעלה מחדש
 - [UC-F17](use-cases/UC-F17.md): צפייה במסע שהסתיים
+- [UC-F18](use-cases/UC-F18.md): השלמת פרופיל מחפש
 - [UC-S01](use-cases/UC-S01.md): מעקב GPS ברקע ורישום מסלול
 - [UC-S02](use-cases/UC-S02.md): חישוב Coverage Estimate
 - [UC-S03](use-cases/UC-S03.md): סנכרון Offline
 - [UC-S04](use-cases/UC-S04.md): התראות בטיחות ותפעול אוטומטיות
+- [UC-S05](use-cases/UC-S05.md): חישוב מפת הסתברות מיקום הנעדר
+- [UC-S06](use-cases/UC-S06.md): עדכון ההסתברות אחרי סריקה

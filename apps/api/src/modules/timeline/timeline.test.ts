@@ -217,6 +217,13 @@ describe('timeline', () => {
           subject: subject('mission'),
           details: { fields: ['description'] },
         },
+        'mission.profile_changed': {
+          missionId,
+          actor: byCommander,
+          type: 'mission.profile_changed',
+          subject: subject('mission'),
+          details: { fields: ['lpbCategory'] },
+        },
         'mission.created': {
           missionId,
           actor: byCommander,
@@ -349,6 +356,20 @@ describe('timeline', () => {
           type: 'sighting.added',
           subject: subject('sighting', null),
           details: { source: 'witness' },
+        },
+        'probability.version_created': {
+          missionId,
+          actor: 'system',
+          type: 'probability.version_created',
+          subject: subject('mission'),
+          details: { version: 2, reasons: ['lkp_changed'] },
+        },
+        'sighting.heatmap_changed': {
+          missionId,
+          actor: byCommander,
+          type: 'sighting.heatmap_changed',
+          subject: subject('sighting', null),
+          details: { included: true, source: 'witness' },
         },
         'coverage.threshold_reached': {
           missionId,

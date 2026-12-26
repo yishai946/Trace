@@ -54,6 +54,20 @@ describe('DateTimeField', () => {
     for (const part of screen.getAllByRole('spinbutton')) expect(part).toHaveAccessibleDescription(/שגיאה/);
   });
 
+  it('reports a date without a time when half values are kept, and empties on an empty value', () => {
+    const onChange = vi.fn();
+    const field = (value: string) => <DateTimeField label="זמן היעלמות" value={value} onChange={onChange} keepHalf />;
+    const { rerender } = render(field(''));
+    const date = within(screen.getByRole('group', { name: /^תאריך,/ }));
+    for (const part of date.getAllByRole('spinbutton')) fireEvent.keyDown(part, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}T$/));
+
+    rerender(field('T11:20'));
+    for (const part of date.getAllByRole('spinbutton')) expect(part).not.toHaveAttribute('aria-valuenow');
+    rerender(field(''));
+    for (const part of screen.getAllByRole('spinbutton')) expect(part).not.toHaveAttribute('aria-valuenow');
+  });
+
   it('has a date field and a time field side by side, each with its own label', () => {
     render(<DateTimeField label="זמן היעלמות" value="2026-10-03T11:20" onChange={() => {}} />);
     expect(screen.getByRole('group', { name: 'זמן היעלמות' })).toBeInTheDocument();
@@ -116,6 +130,49 @@ describe('DateTimeField', () => {
     expect(onChange).toHaveBeenLastCalledWith('2026-10-03T23:20');
     typeInto(timeSegments()[1] as HTMLElement, '45');
     expect(onChange).toHaveBeenLastCalledWith('2026-10-03T23:45');
+  });
+
+  const erase = (name: string | RegExp, index: number, times: number) => {
+    const segment = within(screen.getByRole('group', { name })).getAllByRole('spinbutton')[index] as HTMLElement;
+    fireEvent.focus(segment);
+    for (let i = 0; i < times; i += 1) fireEvent.keyDown(segment, { key: 'Backspace' });
+  };
+
+  it.each([
+    ['the hour', /^שעה,/, 0, 2],
+    ['the minutes', /^שעה,/, 1, 2],
+    ['the year', /^תאריך,/, 2, 4],
+    ['one digit of the year', /^תאריך,/, 2, 1],
+  ])('reports no value once %s is erased', (_, name, index, times) => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:30" onChange={onChange} />);
+    erase(name, index, times);
+    expect(onChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('reports the value again when the erased segment is typed back', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:30" onChange={onChange} />);
+    erase(/^שעה,/, 0, 2);
+    typeInto(timeSegments()[0] as HTMLElement, '11');
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T11:30');
+  });
+
+  it('does not bring an erased hour back when a minute is picked from the list', () => {
+    const onChange = vi.fn();
+    render(<Controlled initial="2026-10-03T11:30" onChange={onChange} />);
+    erase(/^שעה,/, 0, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'בחירת שעה' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'דקות' })).getByRole('option', { name: '45' }));
+    expect(onChange).toHaveBeenLastCalledWith('2026-10-03T00:45');
+  });
+
+  it('keeps a partly typed date as half filled, so it is refused and not dropped', () => {
+    const onChange = vi.fn();
+    render(<DateTimeField label="זמן היעלמות" value="" onChange={onChange} keepHalf />);
+    const [day] = within(screen.getByRole('group', { name: /^תאריך,/ })).getAllByRole('spinbutton');
+    fireEvent.keyDown(day as HTMLElement, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith('T');
   });
 
   it('opens a list of hours and minutes and sets the time from it', () => {

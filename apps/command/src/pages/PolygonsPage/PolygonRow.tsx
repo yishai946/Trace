@@ -5,6 +5,9 @@ import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
+import type { PolygonPriority } from '../../mission/polygonPriority';
+import { Density } from './Density';
+import { Poa } from './Poa';
 import { RowActions, type PolygonRowActions } from './RowActions';
 import styles from './PolygonsPage.module.css';
 
@@ -13,10 +16,14 @@ interface PolygonRowProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** Missing once the polygons can no longer change: the row has no actions. */
   actions?: PolygonRowActions;
+  /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
+  priority?: PolygonPriority;
+  /** The probability map columns are shown. */
+  showPriority?: boolean;
 }
 
 /** One search area in the table: its coverage, who searches it now, who is assigned and its actions. The row opens it on the map. */
-export function PolygonRow({ row, onOpen, actions }: PolygonRowProps) {
+export function PolygonRow({ row, onOpen, actions, priority, showPriority }: PolygonRowProps) {
   const { polygon, status } = row;
   return (
     <tr
@@ -41,6 +48,16 @@ export function PolygonRow({ row, onOpen, actions }: PolygonRowProps) {
       <td>
         <Coverage polygon={polygon} />
       </td>
+      {showPriority && (
+        <>
+          <td>
+            <Poa priority={priority} />
+          </td>
+          <td>
+            <Density priority={priority} />
+          </td>
+        </>
+      )}
       <td>
         <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} noun="מחפשים" searchers={row.searching} none="—" />
       </td>

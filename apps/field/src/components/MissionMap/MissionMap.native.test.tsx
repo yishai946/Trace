@@ -2,11 +2,17 @@ import { act, render } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as WebMissionMap from '.';
+import type { MissionPolygon } from '@trace/schemas';
 import { toMissionArea } from '../../mission/missionArea';
 import { usePreferences } from '../../state/preferences';
 import { ThemeProvider } from '../../theme';
 
-const nativeMaps = vi.hoisted(() => ({ created: 0, style: undefined as unknown, markers: undefined as unknown }));
+const nativeMaps = vi.hoisted(() => ({
+  created: 0,
+  style: undefined as unknown,
+  markers: undefined as unknown,
+  camera: undefined as unknown,
+}));
 
 // The phone's location is not part of this: its hook loads native modules.
 vi.mock('./useCenterOnMe', () => ({
@@ -34,7 +40,10 @@ vi.mock('../../map/provider', async () => {
     GeoJSONSource,
     Layer: () => null,
     Map: FakeMap,
-    Camera: () => null,
+    Camera: (props: unknown) => {
+      nativeMaps.camera = props;
+      return null;
+    },
     Marker: () => null,
     NativeUserLocation: () => null,
   };
@@ -68,5 +77,41 @@ describe('MissionMap on Android and iOS', () => {
 
     expect(nativeMaps.style).toBe(style);
     expect(nativeMaps.markers).toMatchObject({ features: [{ geometry: { coordinates: [35.1, 31] } }] });
+  });
+
+  describe('first frame (#571)', () => {
+    const square = (id: string, west: number): MissionPolygon => ({
+      id,
+      name: id,
+      status: 'active',
+      coverage: 0,
+      missionId: 'm1',
+      activeSearchers: 0,
+      createdAt: '2026-12-25T08:00:00Z',
+      updatedAt: '2026-12-25T08:00:00Z',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [west, 31],
+            [west + 0.01, 31],
+            [west + 0.01, 31.01],
+            [west, 31.01],
+            [west, 31],
+          ],
+        ],
+      },
+    });
+    const polygons = [square('mine', 35), square('other', 35.5)];
+
+    it("frames the searcher's own polygon, not everything the mission shows", () => {
+      render(<MissionMap area={toMissionArea(polygons, undefined, 'mine')} />, { wrapper: ThemeProvider });
+      expect(nativeMaps.camera).toMatchObject({ bounds: [35, 31, 35.01, 31.01] });
+    });
+
+    it('frames the whole mission area while the searcher has no polygon', () => {
+      render(<MissionMap area={toMissionArea(polygons)} />, { wrapper: ThemeProvider });
+      expect(nativeMaps.camera).toMatchObject({ bounds: [35, 31, 35.51, 31.01] });
+    });
   });
 });

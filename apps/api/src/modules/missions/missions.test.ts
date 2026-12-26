@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { isJoinCode, MAX_PHOTO_BYTES } from '@trace/domain';
 import { ApiError, Mission, MissionList } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
@@ -138,7 +139,14 @@ describe('missions', () => {
     const random = () => sequence[i++ % sequence.length] ?? 0;
     const input = {
       name: 'מסע',
-      missingPerson: { name: null, age: null, disappearedAt: null, description: null, additionalInfo: null },
+      missingPerson: {
+        name: null,
+        age: null,
+        disappearedAt: null,
+        description: null,
+        additionalInfo: null,
+        profile: EMPTY_MISSION_PROFILE,
+      },
       rallyPoint: { type: 'Point' as const, coordinates: [35.13, 31.78] as [number, number] },
       lkp: {
         position: { type: 'Point' as const, coordinates: [35.137, 31.769] as [number, number] },

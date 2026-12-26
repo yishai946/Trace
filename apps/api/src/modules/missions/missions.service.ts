@@ -1,4 +1,6 @@
 import {
+  EMPTY_MISSION_PROFILE,
+  changedProfileFields,
   canChangeRallyPoint,
   canEditMissionDetails,
   detectPhotoType,
@@ -17,6 +19,8 @@ import { missionEnded, unsupportedPhoto } from '../../errors';
 import { discardPhoto, missionPhotoKey, nextPhotoVersion } from '../../storage';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
+import { requestProbability } from '../probability';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
 
@@ -36,6 +40,14 @@ function isJoinCodeConflict(error: unknown): boolean {
     'constraint_name' in cause &&
     cause.constraint_name === 'missions_join_code_unique'
   );
+}
+
+/** `createMission`, then the terrain of its area is requested (#855); the mission opens without waiting for it. */
+export async function openMission(deps: ServiceDeps, input: CreateMissionInput): Promise<Mission> {
+  const mission = await createMission(deps.db, input);
+  await requestTerrainForMission(deps, mission.id);
+  await requestProbability(deps, mission.id);
+  return mission;
 }
 
 /** Creates an active mission with a unique join code (UC-C02). */
@@ -58,6 +70,7 @@ export async function createMission(
             disappearedAt: input.missingPerson.disappearedAt ? new Date(input.missingPerson.disappearedAt) : null,
             description: input.missingPerson.description,
             additionalInfo: input.missingPerson.additionalInfo,
+            ...input.missingPerson.profile,
             rallyPoint: input.rallyPoint,
           })
           .returning({ id: missions.id });
@@ -70,6 +83,16 @@ export async function createMission(
           subject: { kind: 'mission', id: created.id, label: input.name },
           details: {},
         });
+        const profileFields = changedProfileFields(EMPTY_MISSION_PROFILE, input.missingPerson.profile);
+        if (profileFields.length > 0) {
+          await recordEvent(tx, {
+            missionId: created.id,
+            actor,
+            type: 'mission.profile_changed',
+            subject: { kind: 'mission', id: created.id, label: input.name },
+            details: { fields: profileFields },
+          });
+        }
         if (input.lkp) {
           const [lkp] = await tx
             .insert(lkpPoints)
@@ -104,10 +127,11 @@ export async function createMission(
  * ended is read-only. The status is locked while checking, so an ending mission cannot slip through.
  */
 export async function updateRallyPoint(
-  { db, realtime }: ServiceDeps,
+  deps: ServiceDeps,
   missionId: string,
   rallyPoint: PointGeometry,
 ): Promise<Mission> {
+  const { db, realtime } = deps;
   await db.transaction(async (tx) => {
     await lockMission(tx, missionId, {
       allowed: canChangeRallyPoint,
@@ -116,6 +140,7 @@ export async function updateRallyPoint(
     await tx.update(missions).set({ rallyPoint, updatedAt: new Date() }).where(eq(missions.id, missionId));
   });
   const mission = await getMission(db, missionId);
+  await requestTerrainForMission(deps, missionId);
   realtime.publish({
     type: 'rally.changed',
     missionId,

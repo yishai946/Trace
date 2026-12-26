@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { JoinMissionAck, Mission, Report } from '@trace/schemas';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
@@ -74,6 +75,7 @@ const mission: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
@@ -422,6 +424,13 @@ describe('useMissionLive: reports (UC-F11)', () => {
       missionId,
       participation: own,
     });
+  });
+
+  it('reads the polygons again when the searcher is assigned, so their count includes them', () => {
+    const { socket, queryClient } = setup();
+    queryClient.setQueryData(missionKeys.polygons(missionId), []);
+    act(() => socket?.fire('mission:event', participantEvent({ polygonId: '00000000-0000-4000-8000-0000000000a2' })));
+    expect(queryClient.getQueryState(missionKeys.polygons(missionId))?.isInvalidated).toBe(true);
   });
 
   it('adds a saved report to the cached list, newest first, and replaces an edited one', () => {

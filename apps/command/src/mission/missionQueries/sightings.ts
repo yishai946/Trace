@@ -69,6 +69,19 @@ export function useSightingMutations(missionId: string) {
     },
   });
 
+  /** Includes a sighting in the heat map as a clue, or takes it out (UC-C29). */
+  const includeInHeatmap = useMutation({
+    mutationFn: ({ sightingId, included }: { sightingId: string; included: boolean }) =>
+      apiRequest(`${base}/${sightingId}/heatmap`, { method: 'PUT', body: { included }, schema: Sighting }),
+    onSuccess: (sighting) => {
+      queryClient.setQueryData<Sighting[]>(
+        missionKeys.sightings(missionId),
+        patchById(sighting.id, () => sighting),
+      );
+      return queryClient.invalidateQueries({ queryKey: missionKeys.sightings(missionId) });
+    },
+  });
+
   // The mutations' own `isPending` lags a render behind a click, so a quick second click would send the request twice
   // (and the second one would fail). One request at a time runs; a start while another is running is dropped.
   const inFlight = useRef(false);
@@ -86,5 +99,10 @@ export function useSightingMutations(missionId: string) {
       });
     };
 
-  return { create: once(create), decide: once(decide), isPending: create.isPending || decide.isPending };
+  return {
+    create: once(create),
+    decide: once(decide),
+    includeInHeatmap: once(includeInHeatmap),
+    isPending: create.isPending || decide.isPending || includeInHeatmap.isPending,
+  };
 }

@@ -1,14 +1,17 @@
-import { detailChangesText, STOP_REASON_LABELS } from '@trace/domain';
+import { detailChangesText, profileChangesText, STOP_REASON_LABELS } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
-import { dateTimeLabel, timeLabelWithDate } from '../timeLabel';
+import { timeLabelWithDate } from '../timeLabel';
 import { describeActivity, isActivityEvent } from './activity';
 import { DESTINATION_OF, type EventDestination } from './destinations';
 import { describePresence } from './presence';
-import { sightingSegments } from './sighting';
+import { foundOnMapText, versionText } from './probability';
+import { heatmapSegments, sightingSegments } from './sighting';
+import { formatEventTime } from './time';
 
 export { CATEGORY_OF, TIMELINE_CATEGORIES, type TimelineCategory } from './categories';
 export { recentChanges } from './recentChanges';
 export { DESTINATION_LABEL, type EventDestination } from './destinations';
+export { formatEventTime, spansDays, spansDaysOf } from './time';
 
 /** A piece of an event's text: plain text, or a searcher's callsign shown as a chip. */
 export type Segment = string | { callsign: number };
@@ -22,34 +25,6 @@ export interface EventView {
   segments: Segment[];
   /** Where "מעבר אל" leads; null when the event has no screen of its own. */
   destination: EventDestination | null;
-}
-
-// The time zone of the rest of Command (`timeLabel`): a time reads the same on every commander's screen.
-const TIME_ZONE = 'Asia/Jerusalem';
-const time = new Intl.DateTimeFormat('he-IL', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: TIME_ZONE,
-});
-const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
-
-/** "16:58", or "03/10/2026, 16:58" when the Timeline spans more than one day. */
-export function formatEventTime(iso: string, withDate: boolean): string {
-  const date = new Date(iso);
-  return withDate ? dateTimeLabel(iso) : time.format(date);
-}
-
-/** Whether the given moments fall on more than one day in Israel. */
-export function spansDaysOf(isoTimes: string[]): boolean {
-  return new Set(isoTimes.map((iso) => dayKey.format(new Date(iso)))).size > 1;
-}
-
-/** Whether the first and last events fall on different days in Israel. Events are in either order. */
-export function spansDays(events: TimelineEvent[]): boolean {
-  const first = events[0];
-  const last = events.at(-1);
-  return !!first && !!last && dayKey.format(new Date(first.occurredAt)) !== dayKey.format(new Date(last.occurredAt));
 }
 
 const plain = (badge: string, text: string): EventView => ({
@@ -80,7 +55,9 @@ const bySearcher = (event: TimelineEvent, text: string): Segment[] => {
 };
 
 function endedText({ details }: EventOf<'mission.ended'>): string {
-  if (details.outcome === 'located') return 'המסע הסתיים, הנעדר אותר';
+  if (details.outcome === 'located') {
+    return `המסע הסתיים, הנעדר אותר${details.located ? `, ${foundOnMapText(details.located)}` : ''}`;
+  }
   return `המסע הסתיים, החיפוש הופסק${details.reason ? `: ${STOP_REASON_LABELS[details.reason]}` : ''}`;
 }
 
@@ -207,7 +184,9 @@ const describeRest = (
     | EventOf<'contact.no_updates'>
     | EventOf<'search.started'>
     | EventOf<'report.submitted'>
-    | EventOf<'sighting.added'>,
+    | EventOf<'sighting.added'>
+    | EventOf<'sighting.heatmap_changed'>
+    | EventOf<'probability.version_created'>,
   label: string,
 ): EventView => {
   switch (event.type) {
@@ -217,6 +196,10 @@ const describeRest = (
       return segmented('דיווח', reportSegments(event, label));
     case 'sighting.added':
       return segmented('תצפית', sightingSegments(event));
+    case 'sighting.heatmap_changed':
+      return segmented('תצפית', heatmapSegments(event));
+    case 'probability.version_created':
+      return plain('מפת הסתברות', versionText(event));
     case 'searcher.left_polygon':
     case 'searcher.returned_to_polygon':
       return describePresence(event);
@@ -247,6 +230,7 @@ function describeLifecycle(
     | EventOf<'mission.resumed'>
     | EventOf<'mission.ended'>
     | EventOf<'mission.details_changed'>
+    | EventOf<'mission.profile_changed'>
     | EventOf<'lkp.changed'>,
   label: string,
 ): EventView {
@@ -257,6 +241,8 @@ function describeLifecycle(
       return plain('מסע', endedText(event));
     case 'mission.details_changed':
       return plain('פרטי מסע', detailChangesText(event.details.fields));
+    case 'mission.profile_changed':
+      return plain('פרופיל נעדר', profileChangesText(event.details.fields));
     case 'lkp.changed':
       return plain('נראה לאחרונה', lkpText(event));
     default:
@@ -283,6 +269,7 @@ function describeText(event: TimelineEvent, senderOf?: SosSenderOf): EventView {
     case 'mission.resumed':
     case 'mission.ended':
     case 'mission.details_changed':
+    case 'mission.profile_changed':
     case 'lkp.changed':
       return describeLifecycle(event, label);
     case 'coverage.threshold_reached':

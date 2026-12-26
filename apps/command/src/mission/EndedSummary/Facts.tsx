@@ -1,12 +1,13 @@
 import { STOP_REASON_LABELS } from '@trace/domain';
-import type { Mission } from '@trace/schemas';
+import type { Mission, ProbabilityLocated } from '@trace/schemas';
 import { coordinates } from '../LkpPanel/lkpText';
 import { missionDuration } from '../endedSummaryData';
+import { OnMap } from './OnMap';
 import { timeLabel } from '../timeLabel';
 import styles from './EndedSummary.module.css';
 
 /** How the mission ended: the result, where and when the missing person was found or why the search stopped. */
-export function Outcome({ mission }: { mission: Mission }) {
+export function Outcome({ mission, foundOnMap }: { mission: Mission; foundOnMap?: ProbabilityLocated }) {
   const { located, stopped } = mission;
   return (
     <section className={styles.section} aria-label="תוצאה">
@@ -30,6 +31,7 @@ export function Outcome({ mission }: { mission: Mission }) {
             <dd>{timeLabel(located.locatedAt)}</dd>
             <dt>מיקום איתור</dt>
             <dd dir="ltr">{coordinates(located.position)}</dd>
+            {foundOnMap && <OnMap found={foundOnMap} />}
           </>
         )}
         <dt>משך</dt>

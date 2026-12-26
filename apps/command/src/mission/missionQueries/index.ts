@@ -6,6 +6,8 @@ export * from './messages';
 export * from './missions';
 export * from './participants';
 export * from './polygons';
+export * from './probability';
+export * from './profileSuggestion';
 export * from './reports';
 export * from './scanRoutes';
 export * from './seen';

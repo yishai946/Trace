@@ -77,9 +77,11 @@ export function applyEvent(queryClient: QueryClient, event: MissionEvent): void 
       const { id, callsign, status, polygonId, taskStatus } = event.participant;
       const before = useSession.getState().participation;
       participationEvents += 1;
-      // The new polygon's reports were never pushed to this searcher: read them (UC-F11, decision 80).
+      // The new polygon's reports were never pushed to this searcher: read them (UC-F11, decision 80). The polygons
+      // too: their searcher counts now include or leave out this searcher.
       if (before?.status !== status || before.polygonId !== polygonId) {
         void queryClient.invalidateQueries({ queryKey: missionKeys.reports(event.missionId) });
+        void queryClient.invalidateQueries({ queryKey: missionKeys.polygons(event.missionId) });
       }
       useSession.getState().updateParticipation({ id, callsign, status, polygonId, taskStatus });
       return;

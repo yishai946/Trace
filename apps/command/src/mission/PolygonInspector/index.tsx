@@ -6,9 +6,14 @@ import { CallsignChip } from '../../components/CallsignChip';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import { hasOpenTask } from '../polygonRoster';
 import { countOf } from '../../plural';
+import { percentOf } from '../../map/probability/percent';
+import type { PolygonPriority } from '../polygonPriority';
 import styles from './PolygonInspector.module.css';
 import { NameField } from './NameField';
 import { PolygonActions } from './PolygonActions';
+
+/** The panel scrolls, so an error under the actions can fall below its edge. */
+const showError = (element: HTMLParagraphElement | null) => element?.scrollIntoView?.({ block: 'nearest' });
 
 interface PolygonInspectorProps {
   polygon: MissionPolygon;
@@ -24,6 +29,10 @@ interface PolygonInspectorProps {
   onDelete: () => void;
   /** Completed or back to Active; `confirmed` once the commander accepted the active-searchers warning. */
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
+  /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
+  priority?: PolygonPriority;
+  /** A section under the facts: the waiting searchers who suit the polygon (UC-C26). */
+  suited?: ReactNode;
   /** A section under the facts: the polygon's scan routes. */
   children?: ReactNode;
 }
@@ -40,6 +49,8 @@ export function PolygonInspector({
   onEditBoundary,
   onDelete,
   onSetStatus,
+  priority,
+  suited,
   children,
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
@@ -75,6 +86,22 @@ export function PolygonInspector({
             <dt>כיסוי שטח האזור</dt>
             <dd>{polygon.coverage === null ? 'טרם חושב' : `${Math.round(polygon.coverage)}%`}</dd>
           </div>
+          {priority && (
+            <>
+              <div>
+                <dt>הסתברות התחלתית (POA)</dt>
+                <dd>{percentOf(priority.initial)}</dd>
+              </div>
+              <div>
+                <dt>הסתברות עכשיו (POA)</dt>
+                <dd>{percentOf(priority.current)}</dd>
+              </div>
+              <div>
+                <dt>צפיפות</dt>
+                <dd>{percentOf(priority.density)} לקמ״ר</dd>
+              </div>
+            </>
+          )}
           <div>
             <dt>מחפשים פעילים</dt>
             <dd>{polygon.activeSearchers}</dd>
@@ -90,6 +117,8 @@ export function PolygonInspector({
           </ul>
         )}
       </div>
+
+      {suited && <div className={styles.section}>{suited}</div>}
 
       {children && <div className={styles.section}>{children}</div>}
 
@@ -108,7 +137,7 @@ export function PolygonInspector({
             onSetStatus={onSetStatus}
           />
           {error && (
-            <p role="alert" className={styles.error}>
+            <p key={error} ref={showError} role="alert" className={styles.error}>
               {error}
             </p>
           )}

@@ -6,6 +6,7 @@ import { lkps, mission, sightingA, sightingB } from '../../mission/fixtures';
 function renderPage(props: Partial<SightingsPageProps> = {}) {
   const onAdd = vi.fn();
   const onDecide = vi.fn();
+  const onIncludeInHeatmap = vi.fn();
   const onShowPoint = vi.fn();
   const onRetry = vi.fn();
   render(
@@ -20,13 +21,14 @@ function renderPage(props: Partial<SightingsPageProps> = {}) {
       canAdd
       onAdd={onAdd}
       onDecide={onDecide}
+      onIncludeInHeatmap={onIncludeInHeatmap}
       onShowPoint={onShowPoint}
       busy={false}
       error={null}
       {...props}
     />,
   );
-  return { onAdd, onDecide, onRetry, onShowPoint };
+  return { onAdd, onDecide, onIncludeInHeatmap, onRetry, onShowPoint };
 }
 
 beforeEach(() => {

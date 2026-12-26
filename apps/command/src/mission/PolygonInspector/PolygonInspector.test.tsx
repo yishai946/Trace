@@ -29,6 +29,44 @@ describe('PolygonInspector', () => {
     expect(screen.getByText('טרם חושב')).toBeTruthy();
   });
 
+  it('shows the first and current probability and the density when there is a probability map (UC-C25)', () => {
+    const priority = { initial: 0.12, current: 0.08, density: 0.04 };
+    render(
+      <PolygonInspector
+        polygon={polygonA}
+        assigned={[]}
+        canEdit
+        busy={false}
+        error={null}
+        priority={priority}
+        {...handlers()}
+      />,
+    );
+    expect(screen.getByText('הסתברות התחלתית (POA)').nextSibling).toHaveTextContent('12%');
+    expect(screen.getByText('הסתברות עכשיו (POA)').nextSibling).toHaveTextContent('8%');
+    expect(screen.getByText('צפיפות').nextSibling).toHaveTextContent('4% לקמ״ר');
+  });
+
+  it('shows the section of suited searchers under the facts when it is given (UC-C26)', () => {
+    render(
+      <PolygonInspector
+        polygon={polygonA}
+        assigned={[]}
+        canEdit
+        busy={false}
+        error={null}
+        suited={<p>מחפשים מתאימים לכאן</p>}
+        {...handlers()}
+      />,
+    );
+    expect(screen.getByText('מחפשים מתאימים לכאן')).toBeTruthy();
+  });
+
+  it('shows no probability rows without a probability map', () => {
+    render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
+    expect(screen.queryByText('הסתברות עכשיו (POA)')).toBeNull();
+  });
+
   it('blocks deleting while a searcher is assigned (UC-C06)', () => {
     render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     expect(screen.getByRole('button', { name: 'מחק' }).hasAttribute('disabled')).toBe(true);
@@ -40,6 +78,14 @@ describe('PolygonInspector', () => {
     render(<PolygonInspector polygon={polygonA} assigned={[]} canEdit busy={false} error={null} {...handlers()} />);
     const button = screen.getByRole('button', { name: 'מחק' });
     expect(button).toHaveAccessibleDescription(/מחיקה חסומה כל עוד יש מחפש פעיל/);
+  });
+
+  it('scrolls an error into view, since the panel can be taller than the window', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error="שגיאה" {...handlers()} />);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 
   it('moves focus into the panel when it opens', () => {

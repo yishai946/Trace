@@ -52,6 +52,13 @@ describe('describeEvent', () => {
     expect(CATEGORY_OF['mission.details_changed']).toBe('mission');
   });
 
+  it('words a change of the behavioural profile by what changed, with no destination', () => {
+    const view = describeEvent(eventSamples['mission.profile_changed']);
+    expect(view).toMatchObject({ badge: 'פרופיל נעדר', danger: false, destination: null });
+    expect(text(eventSamples['mission.profile_changed'])).toBe('הפרופיל ההתנהגותי עודכן: קטגוריה, ניידות');
+    expect(CATEGORY_OF['mission.profile_changed']).toBe('mission');
+  });
+
   it('says whether the LKP was set or updated', () => {
     expect(text(eventSamples['lkp.changed'])).toBe('נראה לאחרונה נקבע ראשונית');
     const updated = withDetails(eventSamples['lkp.changed'], {
@@ -106,6 +113,22 @@ describe('describeEvent', () => {
     expect(text(eventSamples['mission.paused'])).toBe('המסע הושהה');
     expect(text(eventSamples['mission.resumed'])).toBe('המסע חודש');
     expect(text(eventSamples['mission.ended'])).toBe('המסע הסתיים, הנעדר אותר');
+    expect(
+      text(
+        withDetails(eventSamples['mission.ended'], {
+          outcome: 'located',
+          located: { version: 3, insideMap: true, probability: 0.012, containment: 0.62 },
+        }),
+      ),
+    ).toBe('המסע הסתיים, הנעדר אותר, בתוך האזור שמחזיק 62% מההסתברות');
+    expect(
+      text(
+        withDetails(eventSamples['mission.ended'], {
+          outcome: 'located',
+          located: { version: 3, insideMap: false, probability: null, containment: null },
+        }),
+      ),
+    ).toBe('המסע הסתיים, הנעדר אותר, מחוץ לגבולות מפת ההסתברות');
     expect(text(withDetails(eventSamples['mission.ended'], { outcome: 'stopped' }))).toBe('המסע הסתיים, החיפוש הופסק');
     expect(text(withDetails(eventSamples['mission.ended'], { outcome: 'stopped', reason: 'weather' }))).toBe(
       'המסע הסתיים, החיפוש הופסק: מזג אוויר ותנאי שטח',
@@ -119,6 +142,20 @@ describe('describeEvent', () => {
         actor: { kind: 'commander', userId: eventSamples['mission.created'].id, name: 'מנהל' },
       }),
     ).toBe('מנהל הוסיף תצפית (עד ראייה)');
+    expect(text(eventSamples['probability.version_created'])).toBe('גרסה 2 של מפת ההסתברות חושבה: נראה לאחרונה עודכן');
+    expect(describeEvent(eventSamples['probability.version_created']).destination).toBe('map');
+    expect(text(eventSamples['sighting.heatmap_changed'])).toBe('מנהל הכליל תצפית (עד ראייה) במפת החום');
+    expect(
+      text({
+        type: 'sighting.heatmap_changed',
+        id: eventSamples['sighting.heatmap_changed'].id,
+        missionId: eventSamples['sighting.heatmap_changed'].missionId,
+        occurredAt: eventSamples['sighting.heatmap_changed'].occurredAt,
+        actor: eventSamples['sighting.heatmap_changed'].actor,
+        subject: eventSamples['sighting.heatmap_changed'].subject,
+        details: { included: false, source: 'self' },
+      }),
+    ).toBe('מנהל הסיר תצפית (ראה בעצמו) ממפת החום');
     expect(text(eventSamples['coverage.threshold_reached'])).toBe('ואדי צפוני הגיע ל-80% כיסוי');
     expect(text(eventSamples['contact.lost'])).toBe('אבד קשר עם [7] אלון שגיא');
     expect(text(eventSamples['contact.restored'])).toBe('הקשר עם [7] אלון שגיא חזר');
@@ -149,9 +186,14 @@ describe('describeEvent', () => {
   it('leads to the map for the LKP and polygon drawing, and to the screen of what the event is about otherwise', () => {
     const to = (destination: string) =>
       TIMELINE_EVENT_TYPES.filter((type) => describeEvent(eventSamples[type]).destination === destination);
-    expect(to('map')).toEqual(['lkp.changed', 'polygon.created', 'polygon.boundary_changed']);
+    expect(to('map')).toEqual([
+      'lkp.changed',
+      'polygon.created',
+      'polygon.boundary_changed',
+      'probability.version_created',
+    ]);
     expect(to('reports')).toEqual(['report.submitted']);
-    expect(to('sightings')).toEqual(['sighting.added']);
+    expect(to('sightings')).toEqual(['sighting.added', 'sighting.heatmap_changed']);
     expect(to('messages')).toEqual(['message.sent']);
     expect(to('sos')).toEqual(['sos.activated', 'sos.closed']);
     expect(to('polygons')).toContain('polygon.renamed');

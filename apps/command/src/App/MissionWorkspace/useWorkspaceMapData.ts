@@ -2,7 +2,10 @@ import { boundsOf, type LngLat, type LngLatBox } from '@trace/geo';
 import type { MapScanRoute } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useMemo, useState } from 'react';
-import { useCoverageCells } from '../../mission/missionQueries';
+import { useOnline } from '../../hooks/useOnline';
+import { probabilityInfoOf } from '../../map/probability';
+import { useCoverageCells, useProbability, useProbabilityBasis } from '../../mission/missionQueries';
+import { probabilityOverlay } from '../../mission/probabilityOverlay';
 import { toMapData } from '../../mission/toMapData';
 import { shownPoint } from './shownPoint';
 import { focusRings, useStableCoverage, useStableGrid } from '../../mission/hexOverlay';
@@ -25,6 +28,8 @@ interface WorkspaceMapInput {
   shownPointId?: string | null;
   /** The selected polygon's scan routes: a proposal under review, else the approved ones. */
   scanRoutes?: MapScanRoute[];
+  /** The recommended area waiting to be saved (UC-C25). */
+  draftArea?: LngLat[] | null;
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
@@ -48,6 +53,7 @@ export function useWorkspaceMapData({
   draft,
   shownPointId = null,
   scanRoutes,
+  draftArea = null,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
   const [initialView] = useState(() => {
@@ -67,6 +73,17 @@ export function useWorkspaceMapData({
   const coverage = useStableCoverage(polygons, covered);
   const focus = useMemo(() => focusRings(covered ?? [], focusSearcherId), [covered, focusSearcherId]);
   const overlay = useMemo(() => ({ coverage, grid }), [coverage, grid]);
+
+  // The probability map (UC-C23): read again when a new version is announced, drawn from its cells by reference.
+  const { data: probabilityResponse } = useProbability(mission.id);
+  const { data: basis } = useProbabilityBasis(mission.id, probabilityResponse?.map?.version);
+  const online = useOnline();
+  const probabilityMap = probabilityResponse?.map;
+  const probability = useMemo(() => (probabilityMap ? probabilityOverlay(probabilityMap) : null), [probabilityMap]);
+  const probabilityInfo = useMemo(
+    () => probabilityInfoOf(probabilityResponse, basis, online),
+    [probabilityResponse, basis, online],
+  );
 
   const saved = useMemo(
     () =>
@@ -88,24 +105,29 @@ export function useWorkspaceMapData({
     () => shownPoint(shownPointId, sightings, mission.lkp),
     [shownPointId, sightings, mission.lkp],
   );
+  // The place where the missing person was found stays on the map of the ended mission, over its last probability map.
+  const foundAt = mission.located?.position.coordinates;
+  const spot = draft ?? (foundAt ? draftSpot(null, [foundAt[0] ?? 0, foundAt[1] ?? 0]) : null);
   const data = useMemo(
     () => ({
       ...saved,
       focus,
       scanRoutes,
       highlight,
-      sightings: draft
+      probability,
+      draftArea,
+      sightings: spot
         ? [
             ...saved.sightings,
-            { id: 'draft', position: draft.position, label: draft.kind === 'located' ? 'מקום האיתור' : 'תצפית חדשה' },
+            { id: 'draft', position: spot.position, label: spot.kind === 'located' ? 'מקום האיתור' : 'תצפית חדשה' },
           ]
         : saved.sightings,
     }),
-    [saved, draft, highlight, focus, scanRoutes],
+    [saved, spot, highlight, focus, scanRoutes, probability, draftArea],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.
   const coverageFailed = coverageError && !covered ? { onRetry: () => void retryCoverage() } : null;
 
-  return { initialView, data, onVisibleAreaChange: setVisible, coverageFailed };
+  return { initialView, data, onVisibleAreaChange: setVisible, coverageFailed, probabilityInfo };
 }

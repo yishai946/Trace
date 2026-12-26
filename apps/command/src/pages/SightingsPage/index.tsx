@@ -24,6 +24,8 @@ export interface SightingsPageProps {
   onAdd: () => void;
   /** Missing when the mission cannot change LKP now (offline or ended). */
   onDecide: ((sightingId: string, decision: LkpDecision) => void) | undefined;
+  /** Missing when the heat map cannot change now (offline or ended). */
+  onIncludeInHeatmap: ((sightingId: string, included: boolean) => void) | undefined;
   /** Opens the map on a sighting, or on the current LKP (`lkp`). */
   onShowPoint: (id: string) => void;
   busy: boolean;
@@ -46,6 +48,7 @@ export function SightingsPage({
   canAdd,
   onAdd,
   onDecide,
+  onIncludeInHeatmap,
   onShowPoint,
   busy,
   error,
@@ -90,6 +93,7 @@ export function SightingsPage({
             disabled={busy || !onDecide}
             current={lkps?.find((p) => p.current) ?? mission.lkp}
             onDecide={(id, decision) => onDecide?.(id, decision)}
+            onIncludeInHeatmap={(id, included) => onIncludeInHeatmap?.(id, included)}
             onShowPoint={onShowPoint}
           />
         </div>

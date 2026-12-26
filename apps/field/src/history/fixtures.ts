@@ -1,3 +1,4 @@
+import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission, OwnActivity } from '@trace/schemas';
 import { makeReport } from '../reports/fixtures';
 
@@ -17,6 +18,7 @@ const base: Mission = {
     disappearedAt: null,
     description: null,
     additionalInfo: null,
+    profile: EMPTY_MISSION_PROFILE,
     photoUrl: null,
   },
   rallyPoint: { type: 'Point', coordinates: [35.13, 31.78] },
@@ -63,6 +65,7 @@ export const activity: OwnActivity = {
       reportedBy: { role: 'searcher', name: 'דנה', callsign: 4 },
       lkpDecision: null,
       lkpCandidate: false,
+      inHeatmap: false,
       createdAt: '2026-09-14T07:01:00.000Z',
     },
   ],

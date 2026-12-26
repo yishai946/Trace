@@ -1,5 +1,7 @@
 import { ApiError, Mission } from '@trace/schemas';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { sosAlerts } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -67,6 +69,27 @@ describe('ending a mission is blocked while searchers are in the field', () => {
     expect((await end(path)).statusCode).toBe(200);
     expect(await status()).toBe(path === 'stop' ? 'ended_stopped' : 'ended_located');
   });
+
+  it.each(['end-located', 'stop'] as const)(
+    'refuses %s while the SOS of a searcher who already left is active, until it is closed (#800)',
+    async (path) => {
+      const participationId = await addParticipant(ctx.db, { missionId, callsign: 4, status: 'ended' });
+      await ctx.db.insert(sosAlerts).values({ missionId, participationId });
+      const res = await end(path);
+      expect(res.statusCode).toBe(409);
+      expect(ApiError.parse(res.json()).error).toMatchObject({
+        code: 'SOS_ACTIVE',
+        details: { searchers: [{ callsign: 4, name: 'מחפש 4' }] },
+      });
+      expect(await status()).toBe('active');
+
+      await ctx.db
+        .update(sosAlerts)
+        .set({ status: 'closed', closedAt: new Date(), closedBy: commander.userId })
+        .where(eq(sosAlerts.participationId, participationId));
+      expect((await end(path)).statusCode).toBe(200);
+    },
+  );
 
   it('allows the end when nobody joined', async () => {
     expect((await end('stop')).statusCode).toBe(200);

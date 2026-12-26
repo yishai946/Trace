@@ -22,6 +22,9 @@ import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
+import { createGeminiProvider } from '../modules/profileSuggestion/gemini';
+import { profileSuggestionRoutes } from '../modules/profileSuggestion';
+import type { ProfileSuggestionProvider } from '../modules/profileSuggestion/provider';
 import type { PushSender } from '../modules/notifications/pushSender';
 import { missionRoutes } from '../modules/missions';
 import type { GpsLossScheduler } from '../modules/gpsLoss';
@@ -30,9 +33,12 @@ import { participantRoutes } from '../modules/participants';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
+import { terrainRoutes } from '../modules/terrain/terrain.routes';
+import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
 import { sightingRoutes } from '../modules/sightings';
 import { sosRoutes } from '../modules/sos';
 import { scanRouteRoutes } from '../modules/scanRoutes';
+import { probabilityRoutes, type ProbabilityScheduler } from '../modules/probability';
 import { searcherRoutes } from '../modules/searchers';
 import { timelineRoutes } from '../modules/timeline';
 import { historyRoutes } from '../modules/history';
@@ -63,6 +69,12 @@ interface AppOptions {
   gpsLossScheduler?: GpsLossScheduler;
   /** Recalculates Coverage in the background; without it the recalculation runs right after the upload. */
   coverageScheduler?: CoverageScheduler;
+  /** Loads the terrain of a mission's area in the background; without it nothing is loaded. */
+  terrainScheduler?: TerrainScheduler;
+  /** Calculates probability maps in the background; without it the calculation runs right away. */
+  probabilityScheduler?: ProbabilityScheduler;
+  /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
+  profileSuggestions?: ProfileSuggestionProvider;
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -77,6 +89,9 @@ export async function buildApp({
   photoStorage,
   gpsLossScheduler,
   coverageScheduler,
+  terrainScheduler,
+  probabilityScheduler,
+  profileSuggestions,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -134,6 +149,11 @@ export async function buildApp({
         ? { afterSeconds: env.GPS_LOST_ESCALATION_SECONDS, scheduler: gpsLossScheduler }
         : undefined,
     coverageScheduler,
+    terrainScheduler,
+    probabilityScheduler,
+    profileSuggestions:
+      profileSuggestions ??
+      (env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
@@ -163,11 +183,14 @@ export async function buildApp({
         requireSignIn(signedIn, { auth, db });
         await signedIn.register(missionRoutes, deps);
         await signedIn.register(polygonRoutes, deps);
+        await signedIn.register(profileSuggestionRoutes, deps);
+        await signedIn.register(terrainRoutes, deps);
         await signedIn.register(sightingRoutes, deps);
         await signedIn.register(messageRoutes, deps);
         await signedIn.register(sosRoutes, deps);
         await signedIn.register(participantRoutes, deps);
         await signedIn.register(scanRouteRoutes, deps);
+        await signedIn.register(probabilityRoutes, deps);
         await signedIn.register(trackingRoutes, deps);
         await signedIn.register(reportRoutes, deps);
         await signedIn.register(searcherRoutes, deps);

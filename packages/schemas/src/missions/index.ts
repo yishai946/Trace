@@ -1,4 +1,13 @@
-import { MISSION_STATUSES, MISSION_STOP_REASONS } from '@trace/domain';
+import {
+  EXPERIENCE_LEVELS,
+  MAX_DESTINATION_LENGTH,
+  MISSION_STATUSES,
+  MISSION_STOP_REASONS,
+  MOBILITY_LEVELS,
+  TERRAIN_TYPES,
+  TRAVEL_DIRECTIONS,
+  hasLpbCategory,
+} from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime, NotInTheFuture } from '../datetime';
 import { PointGeometry } from '../geo';
@@ -16,6 +25,34 @@ const optionalText = (max: number) =>
 
 // Request bodies with defaults or transforms have no OpenAPI component id: their input and output differ.
 
+/** An optional value from a list; null clears it. */
+const optionalChoice = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.enum(values).nullable().default(null);
+
+/**
+ * The behavioural profile of the missing person (UC-C21). Every value is optional so a mission is created at once
+ * (decision 66). The category is one of the book's (`@trace/domain` lpb); null is "unknown", and then no map is made.
+ */
+export const MissionProfileInput = z.object({
+  lpbCategory: z.string().refine(hasLpbCategory, { error: 'Unknown LPB category' }).nullable().default(null),
+  terrainType: optionalChoice(TERRAIN_TYPES),
+  experience: optionalChoice(EXPERIENCE_LEVELS),
+  mobility: optionalChoice(MOBILITY_LEVELS),
+  destination: optionalText(MAX_DESTINATION_LENGTH),
+  travelDirection: optionalChoice(TRAVEL_DIRECTIONS),
+});
+
+export const MissionProfile = z
+  .object({
+    lpbCategory: z.string().nullable(),
+    terrainType: z.enum(TERRAIN_TYPES).nullable(),
+    experience: z.enum(EXPERIENCE_LEVELS).nullable(),
+    mobility: z.enum(MOBILITY_LEVELS).nullable(),
+    destination: z.string().nullable(),
+    travelDirection: z.enum(TRAVEL_DIRECTIONS).nullable(),
+  })
+  .meta({ id: 'MissionProfile' });
+
 /** Missing-person details from the new-mission screen (UC-C02). The photo is uploaded separately, after creation. */
 export const MissingPersonInput = z.object({
   name: optionalText(120),
@@ -25,6 +62,7 @@ export const MissingPersonInput = z.object({
     .default(null),
   description: optionalText(2000),
   additionalInfo: optionalText(2000),
+  profile: MissionProfileInput.prefault({}),
 });
 
 export const MissingPerson = z
@@ -34,6 +72,7 @@ export const MissingPerson = z
     disappearedAt: IsoDateTime.nullable(),
     description: z.string().nullable(),
     additionalInfo: z.string().nullable(),
+    profile: MissionProfile,
     /** Where the photo is served (`GET /api/missions/:id/photo`), versioned so a replaced photo is fetched again. */
     photoUrl: z.string().nullable(),
   })
@@ -167,6 +206,7 @@ export const MissionParams = z.object({ missionId: z.uuid() });
 
 export type MissionOverview = z.infer<typeof MissionOverview>;
 export type MissionStatus = z.infer<typeof MissionStatus>;
+export type MissionProfile = z.infer<typeof MissionProfile>;
 export type MissingPerson = z.infer<typeof MissingPerson>;
 export type CreateMissionBody = z.input<typeof CreateMissionBody>;
 export type Lkp = z.infer<typeof Lkp>;
