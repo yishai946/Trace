@@ -1,6 +1,6 @@
 import { ApiError, Mission, ProfileSuggestion, TimelineEventList } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { missions } from '../../db/schema';
 import {
   createTestApp,
@@ -188,6 +188,16 @@ describe('suggesting a profile (UC-C22)', () => {
     expect(events.map((event) => event.details)).toEqual([{ fields: ['lpbCategory', 'terrainType', 'mobility'] }]);
     expect(JSON.stringify(events)).not.toContain('נועם');
     expect(JSON.stringify(events)).not.toContain('מטייל');
+  });
+
+  it('records nothing when the mission ended while the suggestion was being made', async () => {
+    const answer = ctx.suggestions.answer;
+    vi.spyOn(ctx.suggestions.provider, 'suggest').mockImplementationOnce(async () => {
+      await ctx.db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
+      return answer;
+    });
+    expect((await suggest()).statusCode).toBe(409);
+    expect((await timeline()).some((event) => event.type === 'mission.profile_suggested')).toBe(false);
   });
 
   it('records nothing when there was not enough to suggest from', async () => {

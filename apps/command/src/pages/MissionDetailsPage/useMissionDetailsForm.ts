@@ -72,6 +72,8 @@ export function useMissionDetailsForm({ mission, online }: Input) {
           setSaved(!result.photoFailed);
           setPhotoFailed(result.photoFailed);
           setNotified(true);
+          // What was adopted went with this save; a value chosen again later is the commander's own.
+          setForm((current) => ({ ...current, adopted: undefined }));
           if (!result.photoFailed) setPhoto(null);
         },
       },
