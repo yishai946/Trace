@@ -3,9 +3,11 @@ import {
   AdminCommanderList,
   AdminMissionPage,
   AdminMissionRef,
+  AdminStats,
   type CreateCommanderBody,
   type CreateMissionBody,
   type AdminMissionsQuery,
+  type AdminStatsQuery,
 } from '@trace/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api';
@@ -13,7 +15,11 @@ import { apiRequest } from '../api';
 /** How often an admin's list is read again while it is open: a mission of another commander has no live event for them. */
 const REFRESH_MS = 30_000;
 
-export const adminKeys = { missions: ['admin', 'missions'] as const, commanders: ['admin', 'commanders'] as const };
+export const adminKeys = {
+  missions: ['admin', 'missions'] as const,
+  stats: ['admin', 'stats'] as const,
+  commanders: ['admin', 'commanders'] as const,
+};
 
 const queryString = (query: Partial<AdminMissionsQuery>) => {
   const params = new URLSearchParams();
@@ -67,5 +73,13 @@ export function useCreateCommander() {
     mutationFn: (body: CreateCommanderBody) =>
       apiRequest('/admin/commanders', { method: 'POST', body, schema: AdminCommander }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.commanders }),
+  });
+}
+
+/** The summary numbers of the missions opened in a date range (UC-C30). */
+export function useAdminStats(query: Partial<AdminStatsQuery>) {
+  return useQuery({
+    queryKey: [...adminKeys.stats, query],
+    queryFn: ({ signal }) => apiRequest(`/admin/stats${queryString(query)}`, { schema: AdminStats, signal }),
   });
 }
