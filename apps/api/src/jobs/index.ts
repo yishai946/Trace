@@ -38,6 +38,13 @@ const PROBABILITY_QUEUE = 'probability-refresh';
 /** Changes that arrive within this time of each other are calculated once. */
 const PROBABILITY_DELAY_SECONDS = 2;
 
+/**
+ * A calculation takes seconds. A job that a restart killed while it ran stays "active" until this time passes, and
+ * while it does the mission's next request is not run; pg-boss waits 15 minutes by default, which a day of deploys
+ * a few minutes apart never lets pass.
+ */
+const PROBABILITY_EXPIRE_SECONDS = 120;
+
 /** One map at a time: the production database and server are small. */
 const PROBABILITY_CONCURRENCY = 1;
 
@@ -104,7 +111,12 @@ export function createJobs(connectionString: string): Jobs {
         await boss.send(
           PROBABILITY_QUEUE,
           { missionId },
-          { startAfter: PROBABILITY_DELAY_SECONDS, singletonKey: missionId, ...RETRY },
+          {
+            startAfter: PROBABILITY_DELAY_SECONDS,
+            singletonKey: missionId,
+            expireInSeconds: PROBABILITY_EXPIRE_SECONDS,
+            ...RETRY,
+          },
         );
       },
     },
