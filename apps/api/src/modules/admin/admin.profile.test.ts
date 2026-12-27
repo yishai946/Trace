@@ -51,6 +51,18 @@ describe('what an admin uses while opening a mission, before it exists (UC-C02)'
     expect(GroundType.parse((await ground(admin)).json())).toMatchObject({ inferred: 'urban' });
   });
 
+  it('loads the terrain around a point that has none, so the ground is known before the mission exists', async () => {
+    const admin = injectAs(ctx, await signInAdmin(ctx));
+    ctx.deps.terrainSources = built;
+    try {
+      expect(GroundType.parse((await ground(admin)).json())).toMatchObject({ inferred: 'urban' });
+      const [tiles] = await ctx.db.execute<{ n: string }>(sql`select count(*) as n from terrain_tiles`);
+      expect(Number(tiles?.n)).toBeGreaterThan(0);
+    } finally {
+      ctx.deps.terrainSources = undefined;
+    }
+  });
+
   it('refuses a commander and a request without a point, on both routes', async () => {
     const commander = injectAs(ctx, await signInCommander(ctx));
     expect((await ground(commander)).statusCode).toBe(403);
