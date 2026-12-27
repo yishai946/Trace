@@ -28,10 +28,24 @@ describe('Question', () => {
     expect(onAnswer).toHaveBeenLastCalledWith({ questionId: 'destination', text: 'הכפר' });
   });
 
+  it('does not show a best guess that is noise', () => {
+    render(
+      <Question
+        state={{ ...state, categories: [{ value: 'hiker', probability: 0.03 }] }}
+        pending={false}
+        onAnswer={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('עוד אין מספיק מידע לקטגוריה');
+  });
+
   it('lets the commander stop, and is off while a step is running', () => {
     const onFinish = vi.fn();
     render(<Question state={state} pending onAnswer={vi.fn()} onFinish={onFinish} />);
     expect(screen.getByRole('button', { name: 'דלג' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'סיים עכשיו' }));
+    expect(onFinish).not.toHaveBeenCalled();
   });
 });
 

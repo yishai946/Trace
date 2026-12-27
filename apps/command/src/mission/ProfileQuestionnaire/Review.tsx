@@ -35,6 +35,7 @@ const percent = (probability: number) => `${Math.round(probability * 100)}%`;
 
 /** The profile the questionnaire came to, to correct before it goes into the form (UC-C22). */
 export function Review({ state, onApprove, onCancel }: ReviewProps) {
+  const shown = state.categories.filter(({ probability }) => probability >= 0.01);
   const [category, setCategory] = useState(state.categories[0]?.value ?? '');
   const [mobility, setMobility] = useState<string>(state.facts.mobility ?? '');
   const [direction, setDirection] = useState<string>(state.facts.travelDirection ?? '');
@@ -47,9 +48,9 @@ export function Review({ state, onApprove, onCancel }: ReviewProps) {
           אין מספיק מידע לקביעת קטגוריה. בחרו ידנית או הוסיפו פרטים.
         </p>
       )}
-      {state.categories.length > 0 && (
+      {shown.length > 0 && (
         <div className={styles.answers}>
-          {state.categories.map((option) => (
+          {shown.map((option) => (
             <Button
               key={option.value}
               size="sm"

@@ -12,6 +12,9 @@ interface QuestionProps {
   onFinish: () => void;
 }
 
+/** Below this the best guess is noise, so it is not shown while asking. */
+const SHOW_BEST_FROM = 0.25;
+
 const percent = (probability: number) => `${Math.round(probability * 100)}%`;
 
 /** One question with its quick answers, the best category so far, and a way to stop with what there is. */
@@ -19,7 +22,7 @@ export function Question({ state, pending, onAnswer, onFinish }: QuestionProps) 
   const [text, setText] = useState('');
   const { next, categories } = state;
   if (!next) return null;
-  const best = categories[0];
+  const best = categories[0] && categories[0].probability >= SHOW_BEST_FROM ? categories[0] : undefined;
   return (
     <div className={styles.step}>
       <p className={styles.question}>{next.text}</p>
