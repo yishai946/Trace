@@ -57,7 +57,7 @@ const NO_INFO: ProbabilityInfo = {
 const MISSING_TEXT = {
   lkp: 'אין מפת הסתברות: חסרה נקודה אחרונה ידועה. הגדר אותה כדי לחשב.',
   category: 'אין מפת הסתברות: חסר פרופיל הנעדר. הגדר את הקטגוריה כדי לחשב.',
-  distance_table: 'אין מפת הסתברות: אין בספר טבלה לקטגוריה הזאת.',
+  distance_table: 'אין מפת הסתברות: אין בספר טבלת מרחקים שלמה לקטגוריה הזאת.',
 } as const;
 
 /** The legend's line for a point in the transition zone (UC-C24, #884). */

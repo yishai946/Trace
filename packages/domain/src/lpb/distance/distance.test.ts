@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LPB_CATEGORIES, lpbDistanceTables } from '../index';
 import {
   ISRAEL_FIT_OF,
+  isComplete,
   LpbNoDataError,
   distanceDensity,
   distanceModel,
@@ -18,7 +19,7 @@ const PERCENTILES = [
 
 const complete = LPB_CATEGORIES.flatMap((category) =>
   lpbDistanceTables(category.id)
-    .filter((table) => PERCENTILES.every(([key]) => table[key] !== null))
+    .filter(isComplete)
     .map((table) => ({ category: category.id, table })),
 );
 
@@ -144,6 +145,23 @@ describe('selectDistanceTable', () => {
     expect(picked && distanceModel('hiker', picked.selector).maxMeters).toBeCloseTo(19_300 * 1.2, 6);
     expect(selectDistanceTable('abduction', null)).toBeNull();
     expect(selectDistanceTable('nobody', null)).toBeNull();
+  });
+});
+
+describe('categories whose book table prints miles and km together', () => {
+  it('finds the autistic tables, urban and temperate', () => {
+    expect(selectDistanceTable('autistic', 'urban')).toMatchObject({
+      selection: 'exact',
+      table: { climate: 'urban', p25: 0.3, p50: 1, p75: 3.8, p95: 8 },
+    });
+    expect(selectDistanceTable('autistic', 'temperate-flat')?.table).toMatchObject({ climate: 'temperate', p95: 15.2 });
+  });
+
+  it('leaves without one only the categories whose book table is blank or missing', () => {
+    const without = LPB_CATEGORIES.filter((category) => selectDistanceTable(category.id, null) === null).map(
+      (category) => category.id,
+    );
+    expect(without).toEqual(['abduction', 'aircraft', 'caver', 'snowshoer', 'urban-entrapment']);
   });
 });
 
