@@ -1,51 +1,51 @@
-/* The probability map's key, bottom left of the map, above the attribution strip and beside the layers tile. */
-.legend {
+/* The probability map's status and its two controls, bottom left of the map, above the attribution strip and beside the layers tile. */
+.dock {
   position: absolute;
   bottom: calc(var(--space-6) + var(--control-h));
   inset-inline-end: calc(var(--space-6) * 2 + var(--map-thumb));
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-3);
   width: 240px;
   max-width: calc(100% - var(--space-6) * 2);
-  padding: var(--space-4) var(--space-5);
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+}
+
+.tools {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface);
-  color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
 
-.title {
-  margin: 0;
-  font: var(--text-body);
-  font-weight: 600;
-}
-
-/* From transparent (the least likely) to the danger color (the most likely): the key to the layer's colors. */
-.scale {
-  height: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-image: linear-gradient(to left, transparent, var(--warning) 50%, var(--danger));
-}
-
-.ticks {
+.notices {
   display: flex;
-  justify-content: space-between;
-  color: var(--ink-muted);
-  font: var(--text-caption);
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  list-style: none;
 }
 
-.note,
-.explain,
-.warning {
-  margin: 0;
+.notice {
   color: var(--ink-secondary);
   font: var(--text-meta);
 }
 
-.warning {
+.notice[data-kind='warning'] {
   color: var(--warning);
 }
 
@@ -67,23 +67,14 @@
   pointer-events: none;
 }
 
-.estimate {
-  color: var(--warning);
-}
-
 /* On a phone: above the layers tile, which is above the collapsed bottom sheet, at the inline start. */
 @media (width <= 768px) {
-  .legend {
+  .dock {
     inset-inline-end: auto;
     inset-inline-start: var(--space-6);
+    align-items: flex-start;
     bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 3 + var(--map-thumb));
     width: 200px;
     max-height: 40%;
-    overflow-y: auto;
-  }
-
-  /* The long explanations stay on the desktop key; a phone keeps the scale and the notices. */
-  .explain {
-    display: none;
   }
 }

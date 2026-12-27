@@ -33,7 +33,7 @@ function remember(key: string): void {
 /**
  * Tells the commander, once per last known point and profile, that the point lies where the temperate and the dry
  * climate meet and that the map joins both (UC-C24, #884). A recalculation that keeps the point and the profile does
- * not ask again; the notice line in the legend and the basis panel keep saying it.
+ * not ask again; the details panel keeps saying it.
  */
 export function TransitionNotice({ basis }: { basis: ProbabilityBasis | undefined }) {
   const [closed, setClosed] = useState<string | null>(null);
@@ -52,10 +52,8 @@ export function TransitionNotice({ basis }: { basis: ProbabilityBasis | undefine
             {TITLE}
           </Heading>
           <p className={styles.text}>
-            הנקודה האחרונה הידועה נמצאת באזור שבין באר שבע למדבר יהודה, שבו אי אפשר לקבוע אם התנהגות הנעדר דומה לזו של
-            אקלים ממוזג או של אקלים יבש. לכן המפה משלבת את שתי הטבלאות: כל תא מקבל את הסיכוי הגבוה מבין השתיים.
+            הנקודה האחרונה הידועה נמצאת בין אקלים ממוזג ליבש, ולכן המפה משלבת את שתי הטבלאות.
           </p>
-          <p className={styles.hint}>גבולות האזור הם הערכה שלנו. הפירוט ב״על מה המפה מבוססת״.</p>
           <div className={styles.actions}>
             <Button variant="primary" autoFocus onPress={close}>
               הבנתי

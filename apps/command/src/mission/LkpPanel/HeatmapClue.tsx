@@ -13,7 +13,7 @@ interface HeatmapClueProps {
 /**
  * Whether the sighting is a clue in the heat map, and the button that changes it (UC-C29). The sighting that became the
  * last-seen point is not a clue: the map is calculated from it. The commander picks no numbers: the strength comes from
- * the kind of report and is our own estimate, which the line under the badge says.
+ * the kind of report.
  */
 export function HeatmapClue({ sighting, writable, disabled, onIncludeInHeatmap }: HeatmapClueProps) {
   if (sighting.lkpDecision === 'accepted') return null;
@@ -24,8 +24,7 @@ export function HeatmapClue({ sighting, writable, disabled, onIncludeInHeatmap }
         <p className={styles.meta}>
           <span className={styles.badge} data-tone="accent">
             במפת החום
-          </span>{' '}
-          העוצמה לפי סוג הדיווח (הערכה שלנו)
+          </span>
         </p>
       )}
       {writable && (

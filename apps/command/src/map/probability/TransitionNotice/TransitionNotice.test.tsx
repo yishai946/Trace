@@ -24,7 +24,7 @@ describe('TransitionNotice', () => {
   it('tells the commander once that the map joins two tables, and stays closed after "הבנתי"', () => {
     const { rerender } = render(<TransitionNotice basis={basis} />);
     expect(screen.getByRole('alertdialog', { name: 'אזור מעבר בין אקלים ממוזג ליבש' })).toBeInTheDocument();
-    expect(screen.getByText(/הסיכוי הגבוה מבין השתיים/)).toBeInTheDocument();
+    expect(screen.getByText(/משלבת את שתי הטבלאות/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הבנתי' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     // A recalculation with the same point and ground does not ask again, not even after a reload.
