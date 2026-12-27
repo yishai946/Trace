@@ -4,6 +4,8 @@ import {
   AdminMissionPage,
   AdminMissionsQuery,
   AdminMissionParams,
+  AdminStats,
+  AdminStatsQuery,
   AdminMissionRef,
   ApiError,
   ReplaceCommanderBody,
@@ -15,6 +17,7 @@ import { unsupportedPhoto } from '../../errors';
 import { acceptPhotoBodies, photoUploadError } from '../photoUpload';
 import type { ServiceDeps } from '../serviceDeps';
 import { listAllMissions } from './admin.list';
+import { missionStats } from './admin.stats';
 import { createMissionForAdmin, replaceCommander, setPhotoForAdmin } from './admin.missions';
 
 /** What an admin does with missions: opens one, sends its photo and hands it to another commander (UC-C02). */
@@ -34,6 +37,21 @@ export const adminMissionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app
       },
     },
     (request) => listAllMissions(deps.db, request.query),
+  );
+
+  app.get(
+    '/admin/stats',
+    {
+      schema: {
+        tags: ['admin'],
+        summary: 'Summary numbers of the missions opened in a date range (UC-C30)',
+        description:
+          'Missions by state and outcome, average duration, searchers and coverage, SOS alerts and missing person categories. Counts only; nothing about a person or a position.',
+        querystring: AdminStatsQuery,
+        response: { 200: AdminStats, 400: ApiError, 401: ApiError, 403: ApiError },
+      },
+    },
+    (request) => missionStats(deps.db, request.query),
   );
 
   app.post(
