@@ -360,6 +360,36 @@
       "raw": {}
     },
     {
+      "category": "atv",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "mountain",
+      "printedPage": 112,
+      "pdfPage": 132,
+      "values": { "n": 19.0, "25%": 1.6, "50%": 3.2, "75%": 5.6, "95%": 8.0 },
+      "raw": {}
+    },
+    {
+      "category": "autistic",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": null,
+      "printedPage": 117,
+      "pdfPage": 137,
+      "values": { "n": 20.0, "25%": 0.6, "50%": 1.6, "75%": 3.7, "95%": 15.2 },
+      "raw": {}
+    },
+    {
+      "category": "autistic",
+      "subgroup": null,
+      "climate": "urban",
+      "terrain": null,
+      "printedPage": 117,
+      "pdfPage": 137,
+      "values": { "n": 16.0, "25%": 0.3, "50%": 1.0, "75%": 3.8, "95%": 8.0 },
+      "raw": {}
+    },
+    {
       "category": "camper",
       "subgroup": null,
       "climate": "temperate",
@@ -398,6 +428,16 @@
       "pdfPage": 141,
       "values": { "n": null, "25%": null, "50%": null, "75%": null, "95%": null },
       "raw": {}
+    },
+    {
+      "category": "caver",
+      "subgroup": null,
+      "climate": "all",
+      "terrain": null,
+      "printedPage": 126,
+      "pdfPage": 146,
+      "values": { "n": 7.0, "25%": null, "50%": null, "75%": null, "95%": null },
+      "raw": { "50%": "<0.1" }
     },
     {
       "category": "child-1-3",
@@ -610,6 +650,46 @@
       "raw": {}
     },
     {
+      "category": "climber",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": null,
+      "printedPage": 157,
+      "pdfPage": 177,
+      "values": { "n": 25.0, "25%": 0.2, "50%": 1.6, "75%": 3.2, "95%": 14.7 },
+      "raw": {}
+    },
+    {
+      "category": "climber",
+      "subgroup": null,
+      "climate": "dry",
+      "terrain": null,
+      "printedPage": 157,
+      "pdfPage": 177,
+      "values": { "n": 7.0, "25%": null, "50%": 4.8, "75%": null, "95%": null },
+      "raw": {}
+    },
+    {
+      "category": "climber",
+      "subgroup": null,
+      "climate": "mountaineer",
+      "terrain": null,
+      "printedPage": 157,
+      "pdfPage": 177,
+      "values": { "n": 17.0, "25%": 0.1, "50%": 1.0, "75%": 3.0, "95%": 10.5 },
+      "raw": {}
+    },
+    {
+      "category": "climber",
+      "subgroup": null,
+      "climate": "day",
+      "terrain": null,
+      "printedPage": 157,
+      "pdfPage": 177,
+      "values": { "n": 8.0, "25%": 0.0, "50%": 0.3, "75%": 0.8, "95%": 1.8 },
+      "raw": {}
+    },
+    {
       "category": "dementia",
       "subgroup": null,
       "climate": "temperate",
@@ -707,6 +787,26 @@
       "printedPage": 173,
       "pdfPage": 193,
       "values": { "n": 96.0, "25%": 0.1, "50%": 0.5, "75%": 1.5, "95%": 13.1 },
+      "raw": {}
+    },
+    {
+      "category": "gatherer",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "mountain",
+      "printedPage": 180,
+      "pdfPage": 200,
+      "values": { "n": 94.0, "25%": 1.5, "50%": 3.2, "75%": 6.4, "95%": 12.9 },
+      "raw": {}
+    },
+    {
+      "category": "gatherer",
+      "subgroup": null,
+      "climate": "dry",
+      "terrain": "all",
+      "printedPage": 180,
+      "pdfPage": 200,
+      "values": { "n": 14.0, "25%": 1.6, "50%": 2.6, "75%": 5.8, "95%": 11.1 },
       "raw": {}
     },
     {
@@ -930,6 +1030,56 @@
       "raw": {}
     },
     {
+      "category": "other",
+      "subgroup": "Extreme Sports",
+      "climate": "all",
+      "terrain": null,
+      "printedPage": 222,
+      "pdfPage": 242,
+      "values": { "n": 8.0, "25%": 0.5, "50%": 2.6, "75%": 5.7, "95%": 13.4 },
+      "raw": {}
+    },
+    {
+      "category": "other",
+      "subgroup": "Motorcycle",
+      "climate": "all",
+      "terrain": null,
+      "printedPage": 222,
+      "pdfPage": 242,
+      "values": { "n": 13.0, "25%": 6.5, "50%": 11.7, "75%": 17.5, "95%": 24.3 },
+      "raw": {}
+    },
+    {
+      "category": "runner",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "all",
+      "printedPage": 227,
+      "pdfPage": 247,
+      "values": { "n": 14.0, "25%": 1.4, "50%": 2.6, "75%": 3.4, "95%": 5.8 },
+      "raw": {}
+    },
+    {
+      "category": "skier-alpine",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "mountain",
+      "printedPage": 232,
+      "pdfPage": 252,
+      "values": { "n": 16.0, "25%": 1.1, "50%": 2.7, "75%": 4.8, "95%": 15.2 },
+      "raw": {}
+    },
+    {
+      "category": "skier-alpine",
+      "subgroup": null,
+      "climate": "dry",
+      "terrain": "mountain",
+      "printedPage": 232,
+      "pdfPage": 252,
+      "values": { "n": 8.0, "25%": null, "50%": 4.8, "75%": null, "95%": null },
+      "raw": {}
+    },
+    {
       "category": "skier-nordic",
       "subgroup": null,
       "climate": "temperate",
@@ -947,6 +1097,16 @@
       "printedPage": 237,
       "pdfPage": 257,
       "values": { "n": 41.0, "25%": 1.9, "50%": 4.3, "75%": 6.4, "95%": 19.5 },
+      "raw": {}
+    },
+    {
+      "category": "snowboarder",
+      "subgroup": null,
+      "climate": "all",
+      "terrain": "mountain",
+      "printedPage": 243,
+      "pdfPage": 263,
+      "values": { "n": 31.0, "25%": 1.6, "50%": 3.2, "75%": 6.2, "95%": 15.4 },
       "raw": {}
     },
     {
@@ -977,6 +1137,16 @@
       "printedPage": 247,
       "pdfPage": 267,
       "values": { "n": 22.0, "25%": 1.6, "50%": 4.8, "75%": 14.0, "95%": 30.4 },
+      "raw": {}
+    },
+    {
+      "category": "snowshoer",
+      "subgroup": null,
+      "climate": "all",
+      "terrain": null,
+      "printedPage": 253,
+      "pdfPage": 273,
+      "values": { "n": 7.0, "25%": null, "50%": 1.6, "75%": null, "100%": 4.9 },
       "raw": {}
     },
     {
@@ -1027,6 +1197,26 @@
       "printedPage": 271,
       "pdfPage": 291,
       "values": { "n": 11.0, "25%": 0.6, "50%": 2.0, "75%": 4.4, "95%": 9.1 },
+      "raw": {}
+    },
+    {
+      "category": "worker",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "mountain",
+      "printedPage": 290,
+      "pdfPage": 310,
+      "values": { "n": 29.0, "25%": 1.0, "50%": 1.9, "75%": 3.2, "95%": 11.8 },
+      "raw": {}
+    },
+    {
+      "category": "worker",
+      "subgroup": null,
+      "climate": "temperate",
+      "terrain": "flat",
+      "printedPage": 290,
+      "pdfPage": 310,
+      "values": { "n": 11.0, "25%": null, "50%": 0.6, "75%": null, "95%": null },
       "raw": {}
     },
     {

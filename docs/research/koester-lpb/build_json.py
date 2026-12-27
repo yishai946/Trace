@@ -60,6 +60,10 @@ def main():
     names = {"distance_km": "distanceKm", "find_location": "findLocation", "scenario": "scenario"}
     for row in rows:
         target = names.get(row["table"])
+        # Some categories print miles and km side by side in one table ("distance"): the km rows are the same as a
+        # "distance_km" table. Without them ten categories (autistic, climber, worker...) had no distance table.
+        if row["table"] == "distance" and row["variant"] == "km":
+            target = "distanceKm"
         if target is None:
             continue
         entry = tables[target].setdefault(key(row), {
