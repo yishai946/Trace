@@ -1,56 +1,44 @@
 import type { LngLat } from '@trace/geo';
 import { emptyMissionMapData } from '@trace/map';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
-import { focusField } from '../../hooks/focusField';
-import type { MapFocus } from '../../map/MissionMap';
 import { useAdminCreateMission } from '../../admin/adminQueries';
-import { emptyForm, toCreateBody, validate, type FormErrors, type NewMissionForm } from './newMissionForm';
-import type { PlaceMode } from './PointPicker';
+import type { MapFocus } from '../../map/MissionMap';
+import { emptyForm, missingItems, toCreateBody, type NewMissionForm } from './newMissionForm';
 
 export type PointKind = 'lkp' | 'rally';
-
-/** The point whose "map" way is open and that map clicks go to; with both open, the one chosen last. */
-function mapTarget(modes: Record<PointKind, PlaceMode>, last: PointKind): PointKind | null {
-  if (modes[last] === 'map') return last;
-  const other: PointKind = last === 'lkp' ? 'rally' : 'lkp';
-  return modes[other] === 'map' ? other : null;
-}
+export type StepNumber = 1 | 2 | 3;
 
 interface Input {
   /** Without a connection, a mission cannot be created (UC-C01). */
   online: boolean;
-  onCreated: (mission: { id: string }, photoFailed: boolean) => void;
 }
 
-/** The new-mission form (UC-C02): what was typed, where its two points are, and creating the mission. */
-export function useNewMissionForm({ online, onCreated }: Input) {
+/**
+ * The new-mission flow (UC-C02): what was typed, the step it is on, the point a click on the map sets now, and creating
+ * the mission. Only the points, the time of the last sighting and the commander are needed to open it.
+ */
+export function useNewMissionForm({ online }: Input) {
   const [form, setForm] = useState<NewMissionForm>(emptyForm);
   const [photo, setPhoto] = useState<File | null>(null);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [modes, setModes] = useState<Record<PointKind, PlaceMode>>({ lkp: 'map', rally: 'search' });
-  const [focus, setFocus] = useState<MapFocus | null>(null);
   const [commanderId, setCommanderId] = useState('');
+  const [step, setStep] = useState<StepNumber>(1);
+  // The point the next click on the map sets: the last known point first, then the rally point.
+  const [active, setActive] = useState<PointKind | null>('lkp');
+  const [focus, setFocus] = useState<MapFocus | null>(null);
   const create = useAdminCreateMission();
 
-  // The two points choose their way independently; a map click goes to one of them: the one asked for last.
-  const [lastOnMap, setLastOnMap] = useState<PointKind>('lkp');
-  const placing = mapTarget(modes, lastOnMap);
+  const update = (changes: Partial<NewMissionForm>) => setForm((current) => ({ ...current, ...changes }));
 
-  const update = (changes: Partial<NewMissionForm>) => {
-    const next = { ...form, ...changes };
-    setForm(next);
-    // Once the commander has tried to create, the marks follow what they fix.
-    if (Object.keys(errors).length > 0) setErrors(validate(next));
+  const setPoint = (kind: PointKind, point: LngLat) => {
+    const next = { ...form, [kind]: point };
+    update(kind === 'lkp' ? { lkp: point } : { rally: point });
+    // Done with this point: the other one is next, if it is not set yet.
+    const other: PointKind = kind === 'lkp' ? 'rally' : 'lkp';
+    setActive(next[other] ? null : other);
   };
 
-  const setMode = (kind: PointKind, mode: PlaceMode) => {
-    setModes((current) => ({ ...current, [kind]: mode }));
-    if (mode === 'map') setLastOnMap(kind);
-  };
-
-  const setPoint = (kind: PointKind, point: LngLat) => update(kind === 'lkp' ? { lkp: point } : { rally: point });
-
+  const missing = missingItems(form, commanderId);
   const mapData = useMemo(
     () => ({
       ...emptyMissionMapData,
@@ -60,17 +48,9 @@ export function useNewMissionForm({ online, onCreated }: Input) {
     [form.lkp, form.lkpObservedAt, form.rally],
   );
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const found = validate(form);
-    setErrors(found);
-    if (Object.keys(found).length > 0) focusField(e.currentTarget);
-    if (Object.keys(found).length > 0 || !online) return;
-    const done = {
-      onSuccess: ({ mission, photoFailed }: { mission: { id: string }; photoFailed: boolean }) =>
-        onCreated(mission, photoFailed),
-    };
-    create.mutate({ body: { ...toCreateBody(form), commanderId }, photo }, done);
+  const submit = () => {
+    if (missing.length > 0 || !online) return;
+    create.mutate({ body: { ...toCreateBody(form), commanderId }, photo });
   };
 
   const failure =
@@ -82,22 +62,23 @@ export function useNewMissionForm({ online, onCreated }: Input) {
 
   return {
     form,
-    commanderId,
-    setCommanderId,
+    update,
     photo,
     setPhoto,
-    errors,
-    modes,
+    commanderId,
+    setCommanderId,
+    step,
+    goTo: setStep,
+    active,
+    setActive,
+    setPoint,
     focus,
     setFocus,
-    placing,
-    activateMap: setLastOnMap,
     mapData,
+    missing,
+    submit,
     failure,
     creating: create.isPending,
-    update,
-    setMode,
-    setPoint,
-    submit,
+    created: create.data ?? null,
   };
 }

@@ -19,6 +19,16 @@ export const ProfileQuestionnaireBody = z.object({
   finish: z.boolean().default(false),
 });
 
+/**
+ * POST /api/admin/profile-questionnaire (UC-C02): the questionnaire before the mission exists. Only the answers and the
+ * age (which answers the age question) are sent: no text, name or contact reaches the classifier.
+ */
+export const AdminProfileQuestionnaireBody = z.object({
+  answers: z.array(QuestionnaireAnswerBody).max(20).default([]),
+  age: z.number().int().min(0).max(120).nullable().default(null),
+});
+export type AdminProfileQuestionnaireBody = z.input<typeof AdminProfileQuestionnaireBody>;
+
 export const QuestionnaireQuestion = z.object({
   id: z.string(),
   text: z.string(),

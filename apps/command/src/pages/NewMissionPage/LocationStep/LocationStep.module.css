@@ -1,0 +1,254 @@
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.findLabel {
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.details > summary {
+  display: inline-flex;
+  min-height: var(--control-h-sm);
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  font: var(--text-meta);
+  list-style: none;
+}
+
+.details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.details > summary::before {
+  content: '+';
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.details[open] > summary::before {
+  content: '–';
+}
+
+.coordsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.fieldError {
+  margin: var(--space-3) 0 0;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  font: var(--text-meta);
+}
+
+/* A point: Trace Console Card, strong while it is the one the map sets. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  border: var(--stroke-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.card[data-active] {
+  border-width: var(--stroke-strong);
+  border-color: var(--accent);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+.main:hover {
+  background-color: var(--surface-hover);
+}
+
+.main:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: calc(var(--stroke-strong) * -1);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background-color: var(--chip);
+}
+
+.symbol {
+  width: var(--glyph);
+  height: var(--glyph);
+}
+
+.lkp {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.rally {
+  fill: var(--surface);
+  stroke: var(--success);
+  stroke-width: 1.5;
+}
+
+.rallyFlag {
+  fill: var(--success);
+  stroke: var(--success);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font: var(--text-meta);
+  color: var(--ink-secondary);
+}
+
+.text b {
+  color: var(--ink);
+  font: var(--text-body-strong);
+}
+
+.coords {
+  unicode-bidi: isolate;
+}
+
+/* Trace Console Badge. */
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--ink-secondary);
+  font: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge svg {
+  width: var(--check-icon);
+  height: var(--check-icon);
+}
+
+.badge[data-tone='ok'] {
+  color: var(--success);
+}
+
+.badge[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.badge[data-tone='accent'] {
+  color: var(--accent);
+}
+
+.extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: 0 var(--space-6);
+  padding-inline: var(--space-6);
+}
+
+.time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.timeLabel {
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.chip {
+  height: var(--chip-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: var(--text-meta);
+}
+
+.chip:hover {
+  background-color: var(--surface-hover);
+}
+
+.chip:focus-visible {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.ground {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  font: var(--text-meta);
+}
+
+.ground > svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--ink-secondary);
+}
+
+.ground > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ground b {
+  font: var(--text-body-strong);
+}
+
+.ground span {
+  color: var(--ink-secondary);
+}

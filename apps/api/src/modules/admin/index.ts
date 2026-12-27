@@ -5,6 +5,7 @@ import type { Auth } from '../../auth';
 import type { ServiceDeps } from '../serviceDeps';
 import { adminCommanderRoutes } from './admin.commanderRoutes';
 import { adminMissionRoutes } from './admin.missionRoutes';
+import { adminProfileRoutes } from './admin.profileRoutes';
 import { getAdminMe } from './admin.service';
 
 /**
@@ -15,6 +16,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{ auth: Auth; deps: ServiceDeps 
   const { db } = deps;
   requireAdminSignIn(app, { auth, db });
   await app.register(adminMissionRoutes, deps);
+  await app.register(adminProfileRoutes, deps);
   await app.register(adminCommanderRoutes, { auth, db });
 
   app.get(
