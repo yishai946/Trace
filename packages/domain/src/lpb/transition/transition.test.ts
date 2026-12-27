@@ -16,7 +16,7 @@ describe('the transition zone between the temperate and the dry climate', () => 
     const [first] = TRANSITION_ZONE.ring;
     expect(TRANSITION_ZONE.ring.at(-1)).toEqual(first);
     expect(TRANSITION_ZONE.origin).toBe('estimate');
-    expect(TRANSITION_ZONE.reason.length).toBeGreaterThan(20);
+    expect(TRANSITION_ZONE.reason).toMatch(/[א-ת]/);
   });
 });
 

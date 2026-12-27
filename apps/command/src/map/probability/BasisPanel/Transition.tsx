@@ -10,7 +10,7 @@ export function Transition({ basis }: { basis: ProbabilityBasis }) {
   return (
     <>
       <h3 className={styles.heading}>אזור מעבר</h3>
-      <p className={styles.warning}>
+      <p className={styles.text}>
         הנקודה באזור מעבר בין אקלים ממוזג ליבש. כל תא קיבל את הסיכוי הגבוה מבין שתי הטבלאות: {groundName(distance)} ו
         {groundName(alternate)} (עמוד {alternate.source.printedPage}).
       </p>

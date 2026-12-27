@@ -9,8 +9,7 @@ type LngLat = readonly [number, number];
  */
 export const TRANSITION_ZONE: { origin: 'estimate'; reason: string; ring: readonly LngLat[] } = {
   origin: 'estimate',
-  reason:
-    'Our estimate of the belt between 200 and 400 mm of yearly rain, from Beersheba to the Judean Desert, where the climate turns from temperate to dry. The book gives no boundary.',
+  reason: 'רצועה בין 200 ל־400 מ״מ גשם בשנה, מבאר שבע עד מדבר יהודה, שבה האקלים עובר מממוזג ליבש. הספר לא נותן גבול.',
   /** Longitude and latitude, closed (the last point is the first). */
   ring: [
     [34.55, 31.1],
