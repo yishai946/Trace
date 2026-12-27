@@ -23,6 +23,9 @@ import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
 import { createGeminiProvider } from '../modules/profileSuggestion/gemini';
+import { classifierFromEnv } from '../modules/profileQuestionnaire/decision2';
+import { profileQuestionnaireRoutes } from '../modules/profileQuestionnaire';
+import type { CategoryClassifier } from '../modules/profileQuestionnaire/classifier';
 import { profileSuggestionRoutes } from '../modules/profileSuggestion';
 import type { ProfileSuggestionProvider } from '../modules/profileSuggestion/provider';
 import type { PushSender } from '../modules/notifications/pushSender';
@@ -75,6 +78,8 @@ interface AppOptions {
   probabilityScheduler?: ProbabilityScheduler;
   /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
   profileSuggestions?: ProfileSuggestionProvider;
+  /** Decides the category from the questionnaire. Defaults to Gemini Decision 2 when `GEMINI_API_KEY` is set; tests pass a fake. */
+  categoryClassifier?: CategoryClassifier;
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -92,6 +97,7 @@ export async function buildApp({
   terrainScheduler,
   probabilityScheduler,
   profileSuggestions,
+  categoryClassifier,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -154,6 +160,7 @@ export async function buildApp({
     profileSuggestions:
       profileSuggestions ??
       (env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined),
+    categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
@@ -184,6 +191,7 @@ export async function buildApp({
         await signedIn.register(missionRoutes, deps);
         await signedIn.register(polygonRoutes, deps);
         await signedIn.register(profileSuggestionRoutes, deps);
+        await signedIn.register(profileQuestionnaireRoutes, deps);
         await signedIn.register(terrainRoutes, deps);
         await signedIn.register(sightingRoutes, deps);
         await signedIn.register(messageRoutes, deps);

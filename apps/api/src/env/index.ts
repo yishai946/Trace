@@ -58,6 +58,13 @@ const EnvInput = z.object({
   GEMINI_API_KEY: optional(z.string().min(1)),
   /** The Gemini model that reads the case description. */
   GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  /** The Decisions API model that decides the missing person's category from the questionnaire (UC-C22). */
+  GEMINI_DECISION_MODEL: z.string().min(1).default('gemini-decision-2'),
+  /** Local runs only: decide the category from the answers alone, with no service. Ignored in production. */
+  PROFILE_QUESTIONNAIRE_STAND_IN: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   /** Error tracking is off without a DSN. */
   SENTRY_DSN: optional(z.url()),
   /** Defaults to NODE_ENV. */
