@@ -20,6 +20,7 @@ function heatScale(map: ProbabilityMap, hottest: number): (p: number) => number 
       ? [{ p: line.minProbability, heat }]
       : [];
   });
+  stops.sort((a, b) => b.p - a.p);
   const last = stops.at(-1);
   if (!last) return (p) => (hottest > 0 ? Math.sqrt(p / hottest) : 0);
   const steps = [...stops, { p: last.p / FADE_FACTOR, heat: 0 }];

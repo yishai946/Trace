@@ -15,7 +15,7 @@ export interface SmoothHexOptions {
   fillNeighbors?: number;
   /** How many times to fill; a hole of two or three cells needs more than one pass. */
   passes?: number;
-  /** A piece of fewer cells than this is left out. */
+  /** A piece of fewer cells than this is left out, unless it is the largest piece: a region is never emptied. */
   minPiece?: number;
 }
 
@@ -69,9 +69,7 @@ export function smoothHexRegion(
     additions.forEach((cell, key) => region.set(key, cell));
   }
   const seen = new Set<string>();
-  return [...region.values()].flatMap((cell) => {
-    if (seen.has(cellKey(cell))) return [];
-    const piece = pieceOf(region, cell, seen);
-    return piece.length >= minPiece ? piece : [];
-  });
+  const pieces = [...region.values()].flatMap((cell) => (seen.has(cellKey(cell)) ? [] : [pieceOf(region, cell, seen)]));
+  const largest = Math.max(0, ...pieces.map((piece) => piece.length));
+  return pieces.filter((piece) => piece.length >= Math.min(minPiece, largest)).flat();
 }

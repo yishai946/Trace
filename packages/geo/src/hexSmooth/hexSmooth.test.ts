@@ -32,6 +32,10 @@ describe('smoothHexRegion', () => {
     expect(smoothHexRegion(disc(2))).toHaveLength(disc(2).length);
   });
 
+  it('keeps a region of fewer cells than the minimum, since it is the whole region', () => {
+    expect(smoothHexRegion([{ q: 0, r: 0 }])).toEqual([{ q: 0, r: 0 }]);
+  });
+
   it('gives an empty region back empty', () => {
     expect(smoothHexRegion([])).toEqual([]);
   });

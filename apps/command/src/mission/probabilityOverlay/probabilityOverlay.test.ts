@@ -59,6 +59,23 @@ describe('probabilityOverlay', () => {
     expect(rest?.heat).toBeLessThan(0.05);
   });
 
+  it('does not depend on the order of the levels, and ignores a level the cells do not reach', () => {
+    const shuffled = probabilityOverlay({
+      ...map,
+      containment: [
+        { level: 0.95, cells: 3, minProbability: null },
+        { level: 0.5, cells: 2, minProbability: 0.1 },
+        { level: 0.25, cells: 1, minProbability: 0.4 },
+      ],
+    });
+    expect(shuffled.cells.map((cell) => cell.heat)).toEqual(overlay.cells.map((cell) => cell.heat));
+  });
+
+  it('still outlines a Containment area of a single cell', () => {
+    const one = probabilityOverlay({ ...map, cells: map.cells.slice(0, 1), containment: map.containment.slice(0, 1) });
+    expect(one.containment[0]?.rings).toHaveLength(1);
+  });
+
   it('falls back to the square root of the share of the hottest cell without a Containment area', () => {
     const bare = probabilityOverlay({ ...map, containment: [] });
     expect(bare.cells.map((cell) => cell.heat)).toEqual([1, expect.closeTo(0.5, 5), expect.closeTo(0.25, 5)]);
