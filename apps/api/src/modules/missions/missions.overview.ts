@@ -1,5 +1,5 @@
 import type { MissionOverview } from '@trace/schemas';
-import { and, count, eq, isNull, isNotNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Db } from '../../db';
 import { missions, participations, polygons } from '../../db/schema';
@@ -11,7 +11,11 @@ import { missions, participations, polygons } from '../../db/schema';
  */
 export async function listMissionOverviews(db: Db, actor: Actor): Promise<MissionOverview[]> {
   if (actor.role !== 'commander') return [];
-  const own = eq(missions.commanderId, actor.userId);
+  return missionOverviews(db, eq(missions.commanderId, actor.userId));
+}
+
+/** The same overviews for whichever missions `own` selects: an admin's list asks for any set of them (UC-C30). */
+export async function missionOverviews(db: Db, own: SQL | undefined): Promise<MissionOverview[]> {
   const searchers = await db
     .select({ missionId: missions.id, searchers: count(participations.id) })
     .from(missions)

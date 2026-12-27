@@ -1,6 +1,8 @@
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from '@trace/domain';
 import {
   AdminCreateMissionBody,
+  AdminMissionPage,
+  AdminMissionsQuery,
   AdminMissionParams,
   AdminMissionRef,
   ApiError,
@@ -12,11 +14,27 @@ import { adminOf } from '../../auth/auth.plugin';
 import { unsupportedPhoto } from '../../errors';
 import { acceptPhotoBodies, photoUploadError } from '../photoUpload';
 import type { ServiceDeps } from '../serviceDeps';
+import { listAllMissions } from './admin.list';
 import { createMissionForAdmin, replaceCommander, setPhotoForAdmin } from './admin.missions';
 
 /** What an admin does with missions: opens one, sends its photo and hands it to another commander (UC-C02). */
 export const adminMissionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   acceptPhotoBodies(app);
+
+  app.get(
+    '/admin/missions',
+    {
+      schema: {
+        tags: ['admin'],
+        summary: 'Every mission of every commander, newest first (UC-C30)',
+        description:
+          'View only. Each item holds the mission, its commander, state and outcome, times, searcher count, coverage and last known point. It never holds the missing person details, searcher positions, reports or messages (decision 120).',
+        querystring: AdminMissionsQuery,
+        response: { 200: AdminMissionPage, 400: ApiError, 401: ApiError, 403: ApiError },
+      },
+    },
+    (request) => listAllMissions(deps.db, request.query),
+  );
 
   app.post(
     '/admin/missions',
