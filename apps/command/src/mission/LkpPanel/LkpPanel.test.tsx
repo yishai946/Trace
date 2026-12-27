@@ -122,7 +122,7 @@ describe('LkpPanel', () => {
   });
 
   describe('the heat-map clue (UC-C29)', () => {
-    it('includes a sighting that is not the LKP in the heat map with one button, and says the strength is an estimate once it is', () => {
+    it('includes a sighting that is not the LKP in the heat map with one button', () => {
       const h = renderPanel({ sightings: [sightingB] });
       const row = timelineRows()[0]!;
       fireEvent.click(within(row).getByRole('button', { name: /הכלל במפת החום/ }));
@@ -130,11 +130,11 @@ describe('LkpPanel', () => {
       expect(within(row).queryByText('במפת החום')).toBeNull();
     });
 
-    it('shows a clue that is in the heat map, lets it be removed, and calls the strength our own estimate', () => {
+    it('shows a clue that is in the heat map, and lets it be removed without explaining the strength', () => {
       const h = renderPanel({ sightings: [{ ...sightingB, inHeatmap: true }] });
       const row = timelineRows()[0]!;
       expect(within(row).getByText('במפת החום')).toBeTruthy();
-      expect(within(row).getByText(/הערכה שלנו/)).toBeTruthy();
+      expect(within(row).queryByText(/הערכה שלנו/)).toBeNull();
       fireEvent.click(within(row).getByRole('button', { name: /הסר ממפת החום/ }));
       expect(h.onIncludeInHeatmap).toHaveBeenCalledWith(sightingB.id, false);
     });

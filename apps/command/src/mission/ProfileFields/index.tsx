@@ -88,7 +88,7 @@ export function ProfileFields({
           onChange={(travelDirection) => onChange({ travelDirection })}
           options={DIRECTION_OPTIONS}
           noneLabel="לא ידוע"
-          description="משפיע על מפת ההסתברות בקטגוריות שיש להן בספר טבלת זווית פיזור. גובר על מיקום היעד."
+          description="מכוון את מפת ההסתברות. גובר על מיקום היעד."
           isReadOnly={readOnly}
         />
       )}

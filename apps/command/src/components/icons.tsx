@@ -117,6 +117,14 @@ export const InfoIcon = () => (
   </svg>
 );
 
+/** Inspect the map under the pointer: a crosshair. */
+export const InspectIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="6" />
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+  </svg>
+);
+
 /** The glyph of a report category (wireframe Cd10): a diamond, a triangle, a lock, an info circle, a flag. */
 export function ReportTypeIcon({ type }: { type: ReportType }) {
   return <svg {...base}>{REPORT_TYPE_PATHS[type]}</svg>;
