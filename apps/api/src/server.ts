@@ -27,6 +27,7 @@ const { app, deps } = await buildApp({
   connectivityCheckMs: 30_000,
   gpsLossScheduler: env.GPS_LOST_ESCALATION_SECONDS ? jobs.scheduler : undefined,
   coverageScheduler: jobs.coverageScheduler,
+  terrainSources: productionTerrainSources(),
   terrainScheduler: jobs.terrainScheduler,
   probabilityScheduler: jobs.probabilityScheduler,
 });

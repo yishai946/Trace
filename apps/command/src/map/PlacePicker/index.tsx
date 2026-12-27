@@ -32,6 +32,8 @@ interface PlacePickerProps {
   onPlaceFound?: (place: Place) => void;
   /** No map shows beside the picker (the mission details), so there is nothing to click: the map way is left out. */
   mapless?: boolean;
+  /** Text the place search starts with. */
+  searchText?: string;
 }
 
 /** Sets one point three ways: a click on the map, a place search or typed coordinates (decisions 2, 91). */
@@ -46,6 +48,7 @@ export function PlacePicker({
   onChange,
   onPlaceFound,
   mapless = false,
+  searchText,
 }: PlacePickerProps) {
   const [lat, setLat] = useState(point ? formatCoordinate(point[1]) : '');
   const [lng, setLng] = useState(point ? formatCoordinate(point[0]) : '');
@@ -110,6 +113,7 @@ export function PlacePicker({
           label={`חיפוש מקום ל${pointName}`}
           placeholder="חפשו מקום או כתובת…"
           fullWidth
+          initialText={searchText}
           onSelect={(place) => {
             onChange(place.center);
             onPlaceFound?.(place);

@@ -46,8 +46,14 @@
   text-align: start;
 }
 
-.destinationNote {
+.destinationName {
   margin: 0;
   color: var(--ink-secondary);
   font: var(--text-meta);
+}
+
+.destinationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
