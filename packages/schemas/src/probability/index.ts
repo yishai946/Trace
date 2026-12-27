@@ -28,6 +28,15 @@ const ParameterOrigin = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('estimate'), reason: z.string() }),
 ]);
 
+/** The book's dispersion-angle table a map's direction layer stands on. */
+const DispersionTableBasis = z.object({
+  climate: z.string().nullable(),
+  cases: z.number().nullable(),
+  /** The book's angles in degrees from the direction of travel: 25, 50, 75 and 95%. */
+  anglesDegrees: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }),
+});
+
 /** One cell of the map, by its axial coordinates on the grid centered on `origin`. */
 export const ProbabilityCell = z.object({
   q: z.number().int(),
@@ -85,6 +94,23 @@ export const ProbabilityBasis = z.object({
       alternate: DistanceTableBasis,
       scale: z.number().min(0).max(1),
       zone: z.object({ origin: z.literal('estimate'), reason: z.string() }),
+    })
+    .nullable()
+    .default(null),
+  /**
+   * The direction of travel the map was shaped by (#944, #945): a compass point the commander gave, or the line from the
+   * last known point to a known destination. Null when none was given. `table` is null when the book has no
+   * dispersion table for the category, so the direction was shown but did not touch the map. The softening of a small
+   * sample is our own estimate; `selection` is `replaced` when the table is of another climate than the map's.
+   */
+  direction: z
+    .object({
+      source: z.enum(['travel_direction', 'destination']),
+      bearingDegrees: z.number(),
+      table: DispersionTableBasis.nullable(),
+      selection: z.enum(['exact', 'replaced']).nullable(),
+      /** In the transition zone, the table of the other climate's map when it differs from `table`. */
+      alternate: DispersionTableBasis.nullable().default(null),
     })
     .nullable()
     .default(null),
