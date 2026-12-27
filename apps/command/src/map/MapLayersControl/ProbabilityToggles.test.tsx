@@ -30,7 +30,7 @@ describe('the probability layers in MapLayersControl', () => {
   it('turns the Containment lines off on their own', () => {
     const onChange = vi.fn();
     renderControl(onChange);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'קווי Containment' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'גבולות הסתברות' }));
     expect(onChange).toHaveBeenCalledWith({ heat: true, containment: false, opacity: 0.7 });
   });
 

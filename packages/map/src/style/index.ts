@@ -11,7 +11,13 @@ import { defaultMapView, type BuildMapStyleOptions } from './types';
 
 export { colorfulPalette, type ColorfulPalette } from './colorfulPalette';
 export { defaultMapView } from './types';
-export { PROBABILITY_LAYER, defaultProbabilityView, heatOpacity, type ProbabilityView } from './probabilityLayers';
+export {
+  PROBABILITY_LAYER,
+  defaultProbabilityView,
+  heatOpacity,
+  patchFilter,
+  type ProbabilityView,
+} from './probabilityLayers';
 export { SATELLITE as SATELLITE_SOURCE } from './sources';
 export type { BuildMapStyleOptions, MapBase, MapColor, MapView, TerrainOptions } from './types';
 
