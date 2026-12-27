@@ -180,6 +180,7 @@ export async function refreshProbability(
       categoryId: inputs.categoryId,
       terrainType: inputs.terrainType,
       heading: inputs.heading,
+      reach: inputs.reach,
       clues: inputs.clues,
       terrainOf: terrainReady
         ? (points, radius) => featureWeightsOf(db, inputs.categoryId ?? '', points, radius)

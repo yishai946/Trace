@@ -6,6 +6,7 @@ import { readBasis, readProbability } from './probability.read';
 
 export { requestProbability } from './probability.request';
 export { refreshOutdatedMaps } from './probability.outdated';
+export { refreshTimeLimitedMaps } from './probability.timeLimit';
 export { RECONCILE_EVERY_MS, requestMissingMaps } from './probability.reconcile';
 export { refreshProbability } from './probability.service';
 export type { ProbabilityScheduler } from './probability.scheduler';

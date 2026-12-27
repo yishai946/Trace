@@ -34,6 +34,7 @@ const basisResponse: ProbabilityBasisResponse = {
     },
     transition: null,
     direction: null,
+    timeLimit: null,
     clues: [],
     parametersVersion: 'v1',
   },
