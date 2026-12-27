@@ -6,7 +6,6 @@ import { MissionCards } from './MissionCards';
 import { MissionTable } from './MissionTable';
 import { choose } from '../../choose';
 import styles from './MissionsPage.module.css';
-import { Button } from '../../components/Button';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 
 type Filter = 'all' | 'active' | 'paused' | 'ended';
@@ -26,24 +25,12 @@ export interface MissionsPageProps {
   overviews?: MissionOverview[];
   loadFailed: boolean;
   onOpen: (missionId: string) => void;
-  /** Opens the new-mission screen (UC-C02). */
-  onNew: () => void;
-  /** Without a connection, new missions cannot be created (UC-C01). */
-  canCreate: boolean;
   /** The end of the phone top bar: the connection light and the avatar. Ignored on the desktop. */
   phoneBar?: ReactNode;
 }
 
 /** The commander's missions (UC-C01 step 3, wireframes Cd02 and, on the phone, Cm02). Opening one shows its live map. */
-export function MissionsPage({
-  missions,
-  overviews,
-  loadFailed,
-  onOpen,
-  onNew,
-  canCreate,
-  phoneBar,
-}: MissionsPageProps) {
+export function MissionsPage({ missions, overviews, loadFailed, onOpen, phoneBar }: MissionsPageProps) {
   const phone = usePhoneLayout();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -104,12 +91,6 @@ export function MissionsPage({
           onSelectionChange={(key: Key) => setFilter(choose(FILTER_IDS, key, 'all'))}
         >
           <div className={styles.controls}>
-            <Button variant="primary" size="lg" className={styles.newMission} onPress={onNew} isDisabled={!canCreate}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              מסע חדש
-            </Button>
             {search}
             {tabs}
           </div>
@@ -132,9 +113,6 @@ export function MissionsPage({
           <h1 className={styles.title}>המסעות שלי</h1>
           {tabs}
           {search}
-          <Button variant="primary" onPress={onNew} isDisabled={!canCreate}>
-            מסע חדש
-          </Button>
         </div>
 
         <TabPanel id={filter} className={styles.body}>

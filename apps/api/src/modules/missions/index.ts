@@ -1,7 +1,6 @@
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from '@trace/domain';
 import {
   ApiError,
-  CreateMissionBody,
   EndMissionLocatedBody,
   StopMissionBody,
   Mission,
@@ -12,7 +11,7 @@ import {
 } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { commandersOnly, missionAccess } from '../../auth/auth.access';
+import { missionAccess } from '../../auth/auth.access';
 import { actorOf } from '../../auth/auth.plugin';
 import { forbidden, unsupportedPhoto } from '../../errors';
 import { acceptPhotoBodies, photoUploadError } from '../photoUpload';
@@ -23,7 +22,7 @@ import { endMissionLocated } from './missions.endLocated';
 import { stopMission } from './missions.stop';
 import { updateMissionDetails } from './missions.details';
 import { pauseMission, resumeMission } from './missions.pause';
-import { openMission, setMissionPhoto, updateRallyPoint } from './missions.service';
+import { setMissionPhoto, updateRallyPoint } from './missions.service';
 
 export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -41,22 +40,6 @@ export const missionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
       },
     },
     (request) => listMissions(db, actorOf(request)),
-  );
-
-  app.post(
-    '/missions',
-    {
-      schema: {
-        tags: ['missions'],
-        summary: 'Create a mission (UC-C02). It starts active, with a join code.',
-        body: CreateMissionBody,
-        response: { 201: Mission, 400: ApiError, 401: ApiError, 403: ApiError },
-      },
-      preHandler: commandersOnly,
-    },
-    // Nothing is published: nobody can have joined a mission that did not exist, so no one is listening for its events.
-    async (request, reply) =>
-      reply.status(201).send(await openMission(deps, { ...request.body, commanderId: actorOf(request).userId })),
   );
 
   app.get(

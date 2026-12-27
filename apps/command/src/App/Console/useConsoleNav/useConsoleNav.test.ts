@@ -14,14 +14,6 @@ describe('useConsoleNav panels', () => {
     expect(result.current.panel).toBeNull();
   });
 
-  it('opens the join code view for a mission just created', () => {
-    const { result } = renderHook(() => useConsoleNav());
-    act(() => result.current.openCreated('m1', null));
-    expect(result.current.view).toBe('join');
-    act(() => result.current.setView('searchers'));
-    expect(result.current.panel).toBeNull();
-  });
-
   it('toggles and closes a panel back to the map', () => {
     const { result } = renderHook(() => useConsoleNav());
     act(() => result.current.setPanelOpen('join', true));

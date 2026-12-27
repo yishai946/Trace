@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NewMissionPage, type NewMissionPageProps } from '.';
-import { mission } from '../../mission/fixtures';
 import { MESSAGES } from './newMissionForm';
 import { PHOTO_ERROR } from '../../components/PhotoPicker';
 import { COORDS_ERROR } from './PointPicker';
@@ -22,7 +21,26 @@ vi.mock('../../map/MissionMap', () => ({
 
 const provider = {} as MapProvider;
 
+const ronit = { id: '11111111-1111-4111-8111-111111111111', name: 'רונית לוי', email: 'r@x.il', activeMissions: 1 };
+const created = { id: 'm9', name: 'נועם אברהם', status: 'active', joinCode: 'AB-123', commanderId: ronit.id };
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/** The API: the commanders to pick from, and the answer to the admin's create call. */
+function mockApi() {
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (_url, init) => (init?.method === 'POST' ? reply(created, 201) : reply([ronit])));
+}
+
+/** The admin picks the commander who will run the mission. */
+async function pickCommander() {
+  fireEvent.click(await screen.findByRole('button', { name: /בחרו מנהל מסע/ }));
+  fireEvent.click(await screen.findByRole('option', { name: /רונית לוי/ }));
+}
+
 function renderPage(props: Partial<NewMissionPageProps> = {}) {
+  if (!vi.isMockFunction(globalThis.fetch)) mockApi();
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const onCreated = vi.fn();
   render(
@@ -55,7 +73,7 @@ function placeRallyOnMap() {
 describe('NewMissionPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('cannot create a mission until the LKP and rally point are set (decision 91)', () => {
+  it('cannot create a mission until the LKP and rally point are set (decision 91)', async () => {
     renderPage();
     expect(createButton()).toBeDisabled();
     expect(screen.getByText('חובה, לא הוגדר')).toBeInTheDocument();
@@ -63,6 +81,8 @@ describe('NewMissionPage', () => {
     placeLkpOnMap();
     expect(createButton()).toBeDisabled();
     placeRallyOnMap();
+    expect(createButton()).toBeDisabled();
+    await pickCommander();
     expect(createButton()).toBeEnabled();
     expect(rallySection().getByText('הוגדרה')).toBeInTheDocument();
   });
@@ -82,15 +102,16 @@ describe('NewMissionPage', () => {
     expect(screen.getByRole('heading', { name: /מסע 0412/ })).toBeInTheDocument();
   });
 
-  it('marks missing fields and does not send the form', () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
+  it('marks missing fields and does not send the form', async () => {
+    const fetch = mockApi();
     renderPage();
     placeLkpOnMap();
     placeRallyOnMap();
+    await pickCommander();
     fireEvent.click(createButton());
     expect(screen.getByText(MESSAGES.personName)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveAttribute('aria-invalid', 'true');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('focuses the first field to fix, and marks the name as required', async () => {
@@ -98,6 +119,7 @@ describe('NewMissionPage', () => {
     expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toBeRequired();
     placeLkpOnMap();
     placeRallyOnMap();
+    await pickCommander();
     fireEvent.click(createButton());
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'שם הנעדר' })).toHaveFocus());
   });
@@ -117,10 +139,11 @@ describe('NewMissionPage', () => {
     expect(screen.getByText(MESSAGES.lkpObservedAt)).toBeInTheDocument();
   });
 
-  it('says next to the create button which required fields are missing', () => {
+  it('says next to the create button which required fields are missing', async () => {
     renderPage();
     placeLkpOnMap();
     placeRallyOnMap();
+    await pickCommander();
     expect(screen.queryByText(/יש להשלים או לתקן/)).not.toBeInTheDocument();
     fireEvent.click(createButton());
     const summary = screen.getByText(/יש להשלים או לתקן/);
@@ -129,7 +152,7 @@ describe('NewMissionPage', () => {
     expect(summary.parentElement).toBe(createButton().closest('div')?.parentElement);
   });
 
-  it('places the rally point by coordinates', () => {
+  it('places the rally point by coordinates', async () => {
     renderPage();
     placeLkpOnMap();
     fireEvent.click(rallySection().getByRole('tab', { name: 'קואורדינטות' }));
@@ -137,6 +160,7 @@ describe('NewMissionPage', () => {
     const lng = rallySection().getByRole('textbox', { name: 'קו אורך' });
     fireEvent.change(lng, { target: { value: '35.0127' } });
     fireEvent.blur(lng);
+    await pickCommander();
     expect(createButton()).toBeEnabled();
   });
 
@@ -178,20 +202,20 @@ describe('NewMissionPage', () => {
   });
 
   it('creates the mission and hands it over to be opened', async () => {
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify(mission), { status: 201 }));
+    const fetch = mockApi();
     const { onCreated } = renderPage();
     fireEvent.change(screen.getByRole('textbox', { name: 'שם הנעדר' }), { target: { value: 'נועם אברהם' } });
     placeLkpOnMap();
     placeRallyOnMap();
+    await pickCommander();
     fireEvent.click(createButton());
 
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(mission, false));
-    const [url, init] = fetch.mock.calls[0] ?? [];
-    expect(url).toBe('/api/missions');
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created, false));
+    const [url, init] = fetch.mock.calls.find(([, call]) => call?.method === 'POST') ?? [];
+    expect(url).toBe('/api/admin/missions');
     expect(JSON.parse(String(init?.body))).toMatchObject({
       name: 'נועם אברהם',
+      commanderId: ronit.id,
       rallyPoint: { type: 'Point', coordinates: CLICKED },
       lkp: {
         position: { type: 'Point', coordinates: CLICKED },
@@ -201,9 +225,7 @@ describe('NewMissionPage', () => {
   });
 
   it('creates a mission with no profile at all, and sends the profile that was chosen (UC-C21)', async () => {
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify(mission), { status: 201 }));
+    const fetch = mockApi();
     const { onCreated } = renderPage();
     const profile = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
     expect(profile.getByRole('note')).toBeInTheDocument();
@@ -212,10 +234,11 @@ describe('NewMissionPage', () => {
     fireEvent.click(screen.getByRole('option', { name: 'מוגבלת' }));
     placeLkpOnMap();
     placeRallyOnMap();
+    await pickCommander();
     fireEvent.click(createButton());
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
-    const body: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+    const body: unknown = JSON.parse(String(fetch.mock.calls.find(([, call]) => call?.method === 'POST')?.[1]?.body));
     expect(body).toMatchObject({
       missingPerson: { profile: { lpbCategory: null, mobility: 'limited', destination: null } },
     });

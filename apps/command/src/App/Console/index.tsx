@@ -56,9 +56,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const sightingActions = useSightingActions(mission, operational);
   const messageSending = useMessageSending(mission, operational);
   const connection = connectionOf(network, mission ? live : null);
-  /** The mission on screen: none on the mission list and while a new mission is created. */
-  const shown = nav.creating ? undefined : mission;
-  const arrivals = useArrivalAlerts(shown, data, nav, setFocus);
+  const arrivals = useArrivalAlerts(mission, data, nav, setFocus);
   const shared = {
     nav,
     provider,
@@ -84,12 +82,12 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
 
   // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
   const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
-  const workspace = shown && showMap && (
+  const workspace = mission && showMap && (
     <MapSlot
       nav={nav}
       provider={provider}
       themeId={theme}
-      mission={shown}
+      mission={mission}
       data={data}
       focus={focus}
       onPlaceFound={setFocus}
@@ -101,13 +99,13 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
 
   return (
     <main className={styles.screen}>
-      {phone && shown ? (
+      {phone && mission ? (
         // The phone gets its own mission screen (Cm04). Its mission list and the new-mission screen use the desktop's.
         <PhoneMission
           {...shared}
           user={user}
           operational={operational}
-          mission={shown}
+          mission={mission}
           missions={missions.data ?? []}
           workspace={workspace}
           messageSending={messageSending}
@@ -123,11 +121,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
         <Desktop
           {...shared}
           user={user}
-          mission={shown}
+          mission={mission}
           missions={missions.data}
           missionsFailed={missions.isError}
           workspace={workspace}
-          connected={network.connected}
           operational={operational}
           phone={phone}
           onOpenPolygon={openPolygon}
@@ -146,7 +143,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
         />
       )}
       {/* On every screen: an SOS must not wait for the commander to look at the right one (UC-C14). */}
-      <SosDialogs shown={shown} sos={data.sos.data} missions={missions.data} nav={nav} />
+      <SosDialogs shown={mission} sos={data.sos.data} missions={missions.data} nav={nav} />
     </main>
   );
 }

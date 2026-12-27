@@ -12,14 +12,12 @@ const missions: Mission[] = [
   mission({ id: 'm3', name: 'מסע 0409', status: 'ended_located', joinCode: 'EF-789' }),
 ];
 
-const create = { onNew: () => {}, canCreate: true };
-
 const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
 
 describe('MissionsPage', () => {
   it("lists the commander's missions with their status and opens one", () => {
     const onOpen = vi.fn();
-    render(<MissionsPage missions={missions} loadFailed={false} onOpen={onOpen} {...create} />);
+    render(<MissionsPage missions={missions} loadFailed={false} onOpen={onOpen} />);
 
     expect(rows()).toHaveLength(3);
     expect(screen.getByText('הסתיים, אותר')).toBeTruthy();
@@ -33,13 +31,11 @@ describe('MissionsPage', () => {
       { missionId: 'm2', searcherCount: 0, coverage: null },
     ];
     const { rerender } = render(
-      <MissionsPage missions={missions} overviews={undefined} loadFailed={false} onOpen={vi.fn()} {...create} />,
+      <MissionsPage missions={missions} overviews={undefined} loadFailed={false} onOpen={vi.fn()} />,
     );
     expect(within(rows()[0]!).getAllByText('—')).toHaveLength(2);
 
-    rerender(
-      <MissionsPage missions={missions} overviews={overviews} loadFailed={false} onOpen={vi.fn()} {...create} />,
-    );
+    rerender(<MissionsPage missions={missions} overviews={overviews} loadFailed={false} onOpen={vi.fn()} />);
     expect(within(rows()[0]!).getByText('24')).toBeTruthy();
     expect(within(rows()[0]!).getByRole('progressbar', { name: 'כיסוי מסע 0412' }).getAttribute('aria-valuenow')).toBe(
       '58',
@@ -51,14 +47,14 @@ describe('MissionsPage', () => {
 
   it('opens a mission by clicking anywhere on its row', () => {
     const onOpen = vi.fn();
-    render(<MissionsPage missions={missions} loadFailed={false} onOpen={onOpen} {...create} />);
+    render(<MissionsPage missions={missions} loadFailed={false} onOpen={onOpen} />);
 
     fireEvent.click(screen.getByText('מסע 0409'));
     expect(onOpen).toHaveBeenCalledWith('m3');
   });
 
   it('filters by status, with a count on each tab', () => {
-    render(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} {...create} />);
+    render(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('tab', { name: 'הסתיים 1' }));
     expect(rows()).toHaveLength(1);
@@ -66,28 +62,22 @@ describe('MissionsPage', () => {
   });
 
   it('searches by mission name or join code', () => {
-    render(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} {...create} />);
+    render(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} />);
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'חיפוש מסע' }), { target: { value: 'cd-4' } });
     expect(rows()).toHaveLength(1);
     expect(screen.getByText('מסע 0410')).toBeTruthy();
   });
 
-  it('opens the new-mission screen, only while connected', () => {
-    const onNew = vi.fn();
-    const { rerender } = render(
-      <MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} onNew={onNew} canCreate />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'מסע חדש' }));
-    expect(onNew).toHaveBeenCalled();
-    rerender(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} onNew={onNew} canCreate={false} />);
-    expect(screen.getByRole('button', { name: 'מסע חדש' })).toBeDisabled();
+  it('has no new-mission button: an admin opens missions', () => {
+    render(<MissionsPage missions={missions} loadFailed={false} onOpen={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'מסע חדש' })).toBeNull();
   });
 
   it('explains an empty list and a failed load', () => {
-    const { rerender } = render(<MissionsPage missions={[]} loadFailed={false} onOpen={vi.fn()} {...create} />);
+    const { rerender } = render(<MissionsPage missions={[]} loadFailed={false} onOpen={vi.fn()} />);
     expect(screen.getByText(/אין לך מסעות עדיין/)).toBeTruthy();
-    rerender(<MissionsPage missions={undefined} loadFailed onOpen={vi.fn()} {...create} />);
+    rerender(<MissionsPage missions={undefined} loadFailed onOpen={vi.fn()} />);
     expect(screen.getByText('לא ניתן לטעון מסעות מהשרת.')).toBeTruthy();
   });
 });
@@ -119,7 +109,7 @@ describe('MissionsPage on the phone', () => {
     mission({ id: 'm3', name: 'מסע 0409', status: 'ended_located', joinCode: 'EF-789' }),
   ];
   const card = (index: number) => screen.getAllByRole('listitem')[index] as HTMLElement;
-  const props = { missions: list, loadFailed: false, onOpen: vi.fn(), ...create };
+  const props = { missions: list, loadFailed: false, onOpen: vi.fn() };
 
   it('lists the missions as cards, not a table', () => {
     render(<MissionsPage {...props} />);
@@ -165,13 +155,9 @@ describe('MissionsPage on the phone', () => {
     expect(screen.getByRole('button', { name: /^מסע 0412/ })).toBeTruthy();
   });
 
-  it('opens the new-mission screen, only while connected', () => {
-    const onNew = vi.fn();
-    const { rerender } = render(<MissionsPage {...props} onNew={onNew} canCreate />);
-    fireEvent.click(screen.getByRole('button', { name: 'מסע חדש' }));
-    expect(onNew).toHaveBeenCalled();
-    rerender(<MissionsPage {...props} onNew={onNew} canCreate={false} />);
-    expect(screen.getByRole('button', { name: 'מסע חדש' })).toBeDisabled();
+  it('has no new-mission button on the phone either', () => {
+    render(<MissionsPage {...props} />);
+    expect(screen.queryByRole('button', { name: 'מסע חדש' })).toBeNull();
   });
 
   it('shows the title and the top bar slot', () => {
@@ -208,7 +194,7 @@ describe('MissionsPage on the desktop', () => {
         missions={missions}
         loadFailed={false}
         onOpen={vi.fn()}
-        {...create}
+
         phoneBar={<span>פרופיל</span>}
       />,
     );

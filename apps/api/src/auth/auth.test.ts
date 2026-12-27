@@ -55,7 +55,7 @@ describe('auth', () => {
       const id = '00000000-0000-4000-8000-000000000000';
       const routes = [
         { method: 'GET', url: '/api/missions' },
-        { method: 'POST', url: '/api/missions' },
+        { method: 'POST', url: '/api/admin/missions' },
         { method: 'GET', url: `/api/missions/${id}` },
         { method: 'GET', url: `/api/missions/${id}/polygons` },
         { method: 'POST', url: `/api/missions/${id}/polygons` },
@@ -259,7 +259,7 @@ describe('auth', () => {
       const res = await injectAs(
         ctx,
         searcher,
-      )({ method: 'POST', url: '/api/missions', payload: { name: 'x', rallyPoint, lkp } });
+      )({ method: 'POST', url: '/api/admin/missions', payload: { name: 'x', rallyPoint, lkp } });
       expect(res.statusCode).toBe(403);
     });
 
@@ -315,12 +315,30 @@ describe('auth', () => {
       polygon = MissionPolygon.parse(res.json());
     });
 
+    it('a commander cannot create a mission any more: only an admin opens one (decision 124)', async () => {
+      const commander = await signInCommander(ctx);
+      const res = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/missions',
+        headers: commander.headers,
+        payload: { name: 'x', rallyPoint, lkp },
+      });
+      expect(res.statusCode).toBe(404);
+      const adminRoute = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/admin/missions',
+        headers: commander.headers,
+        payload: { name: 'x', rallyPoint, lkp, commanderId: commander.userId },
+      });
+      expect(adminRoute.statusCode).toBe(403);
+    });
+
     it('cannot create missions', async () => {
       const searcher = await signInSearcher(ctx);
       const res = await injectAs(
         ctx,
         searcher,
-      )({ method: 'POST', url: '/api/missions', payload: { name: 'x', rallyPoint, lkp } });
+      )({ method: 'POST', url: '/api/admin/missions', payload: { name: 'x', rallyPoint, lkp } });
       expect(res.statusCode).toBe(403);
       expect(errorCode(res)).toBe('FORBIDDEN');
     });
