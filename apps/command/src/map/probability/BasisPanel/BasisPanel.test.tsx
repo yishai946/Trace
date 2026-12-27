@@ -33,6 +33,7 @@ const basisResponse: ProbabilityBasisResponse = {
       layers: { slope: true, landCover: true },
     },
     transition: null,
+    direction: null,
     clues: [],
     parametersVersion: 'v1',
   },
@@ -110,6 +111,63 @@ describe('BasisPanel', () => {
     render(<BasisPanel info={{ ...info, basis: response }} onClose={() => undefined} />);
     expect(screen.getByText(/הסיכוי הגבוה מבין שתי הטבלאות: אקלים יבש, הררי ואקלים ממוזג, הררי/)).toBeInTheDocument();
     expect(screen.getByText(/הערכה שלנו: בין 200 ל־400 מ״מ/)).toBeInTheDocument();
+  });
+
+  describe('the direction of travel (#944)', () => {
+    const table = {
+      climate: 'temperate',
+      cases: 134,
+      anglesDegrees: [2, 23, 64, 132] as [number, number, number, number],
+      source: { printedPage: 185, pdfPage: 205 },
+    };
+    const withDirection = (direction: NonNullable<ProbabilityBasisResponse['basis']['direction']>) => ({
+      ...info,
+      basis: { ...basisResponse, basis: { ...basisResponse.basis, direction } },
+    });
+    const east = {
+      source: 'travel_direction' as const,
+      bearingDegrees: 90,
+      table,
+      selection: 'exact' as const,
+      alternate: null,
+    };
+
+    it('says nothing when no direction was given', () => {
+      render(<BasisPanel info={info} onClose={() => undefined} />);
+      expect(screen.queryByText('כיוון הליכה')).toBeNull();
+    });
+
+    it('shows the direction, the book angles, the page and the cases, and that the softening is ours', () => {
+      render(<BasisPanel info={withDirection(east)} onClose={() => undefined} />);
+      expect(screen.getByText(/כיוון ההליכה שהוגדר: מזרח/)).toBeInTheDocument();
+      expect(screen.getByText(/חצי מהנעדרים נמצאו עד 23° מהכיוון, 75% עד 64°, 95% עד 132°/)).toBeInTheDocument();
+      expect(screen.getByText(/זווית פיזור · אקלים ממוזג · עמוד 185 · 134 מקרים/)).toBeInTheDocument();
+      expect(screen.getByText(/הקטנה זו היא הערכה שלנו/)).toBeInTheDocument();
+    });
+
+    it('says that a category with no table only shows the direction', () => {
+      render(<BasisPanel info={withDirection({ ...east, table: null, selection: null })} onClose={() => undefined} />);
+      expect(screen.getByText(/אין בספר טבלת זווית פיזור לקטגוריה הזאת.*לא השתנתה/)).toBeInTheDocument();
+    });
+
+    it('warns when the table is of another climate, and names a bearing to a destination', () => {
+      const destination = {
+        ...east,
+        source: 'destination' as const,
+        bearingDegrees: 76,
+        selection: 'replaced' as const,
+      };
+      render(<BasisPanel info={withDirection(destination)} onClose={() => undefined} />);
+      expect(screen.getByText(/הכיוון מהנקודה האחרונה הידועה אל היעד: 76° מצפון/)).toBeInTheDocument();
+      expect(screen.getByText(/אין בספר טבלת זווית פיזור לאקלים של המפה/)).toBeInTheDocument();
+      expect(screen.getByText(/גזירת הכיוון מהיעד היא הערכה שלנו/)).toBeInTheDocument();
+    });
+
+    it('names the other climate table in the transition zone', () => {
+      const alternate = { ...table, climate: 'dry', cases: 28, source: { printedPage: 185, pdfPage: 205 } };
+      render(<BasisPanel info={withDirection({ ...east, alternate })} onClose={() => undefined} />);
+      expect(screen.getByText(/באזור המעבר גם המפה השנייה קיבלה כיוון, לפי הטבלה של אקלים יבש/)).toBeInTheDocument();
+    });
   });
 
   it('closes', () => {

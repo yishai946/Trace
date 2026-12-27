@@ -15,7 +15,8 @@ import { TextField } from '../../components/TextField';
 import type { ProfileFormFields } from '../missingPersonForm';
 import styles from './ProfileQuestionnaire.module.css';
 
-export const NOT_IN_MAP_NOTE = 'כיוון הליכה ויעד ידוע מוצגים למנהל ואינם נכנסים לחישוב מפת ההסתברות.';
+export const NOT_IN_MAP_NOTE =
+  'כיוון הליכה משפיע על מפת ההסתברות בקטגוריות שיש להן בספר טבלת זווית פיזור, ובשאר מוצג בלבד. יעד ידוע מוצג למנהל ואינו נכנס לחישוב.';
 export const REVIEW_NOTE = 'זו הצעה, לא עובדה. מידע ממשפחה עלול להיות שגוי. תקנו מה שצריך; רק מה שתאשרו ייכנס לטופס.';
 
 const MOBILITY_OPTIONS = MOBILITY_LEVELS.map((id) => ({ id, label: MOBILITY_LABELS[id] }));

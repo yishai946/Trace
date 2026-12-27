@@ -78,7 +78,7 @@ export function ProfileFields({ values, onChange, readOnly = false, inferredGrou
           onChange={(travelDirection) => onChange({ travelDirection })}
           options={DIRECTION_OPTIONS}
           noneLabel="לא ידוע"
-          description="מגיע מהשאלון; אינו נכנס לחישוב."
+          description="משפיע על מפת ההסתברות בקטגוריות שיש להן בספר טבלת זווית פיזור."
           isReadOnly={readOnly}
         />
       )}

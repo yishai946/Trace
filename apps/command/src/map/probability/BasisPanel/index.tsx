@@ -6,6 +6,7 @@ import { dateTimeLabel } from '../../../mission/timeLabel';
 import type { ProbabilityInfo } from '../info';
 import { percentOf } from '../percent';
 import { LIMITS } from './names';
+import { DirectionBasis } from './Direction';
 import { Distance } from './Distance';
 import { Terrain } from './Terrain';
 import { Transition } from './Transition';
@@ -46,6 +47,7 @@ export function BasisPanel({ info, onClose }: BasisPanelProps) {
           <h3 className={styles.heading}>מרחק מהנקודה, לפי הספר</h3>
           <Distance distance={distance} />
           <Transition basis={basis} />
+          <DirectionBasis direction={basis.direction} />
           <h3 className={styles.heading}>מכפילי שטח</h3>
           <Terrain terrain={basis.terrain} />
           {basis.clues.length > 0 && (

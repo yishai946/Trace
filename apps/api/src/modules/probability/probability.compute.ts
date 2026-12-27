@@ -16,6 +16,7 @@ import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell
 import { PROBABILITY_LEVELS, type ProbabilityContainment } from '@trace/schemas';
 import type { TerrainPoint } from '../terrain';
 import type { ClueInput } from './probability.inputs';
+import { directionLayer, type DirectionLayer, type Heading } from './probability.direction';
 import { transitionAlternate } from './probability.transition';
 
 /** What the terrain layers say about the middle of each cell, in the order given; null when the terrain is not loaded. */
@@ -37,6 +38,8 @@ export interface ProbabilityInput {
   terrainType: string | null;
   /** The sightings the commander included in the heat map; they raise the probability around them (UC-C29). */
   clues?: readonly ClueInput[];
+  /** The direction of travel the commander knows; it shapes the map for the categories the book has a table for (#944). */
+  heading?: Heading | null;
   /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
   /** Replaces our own estimates for a sensitivity run; absent means the defaults. */
   tuning?: ProbabilityTuning;
@@ -71,6 +74,8 @@ export interface ComputedProbability {
   terrain: CellTerrain | null;
   /** In the transition zone: the second table, and the factor that brought the higher of the two maps back to a total of 1. */
   transition: { alternate: LpbDistanceTable; alternateSelection: TableSelection; scale: number } | null;
+  /** The direction the map was shaped by: null with no direction; `own` is null when the book has no table (not applied). */
+  direction: { heading: Heading; own: DirectionLayer | null; alternate: DirectionLayer | null } | null;
 }
 
 /** The smallest sets of cells that hold 25, 50, 75 and 95% of all the probability (the rest of the world included). */
@@ -111,10 +116,29 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     areaSquareMeters: grid.cellAreaSquareMeters,
     weight: terrain?.cellWeights[index] ?? 1,
   }));
-  const layerOf = (selected: typeof picked) =>
-    combineLayers(layerCells, distanceModel(input.categoryId, selected.selector, input.tuning));
-  const own = layerOf(picked);
-  const second = alternate ? layerOf(alternate) : null;
+  const heading = input.heading ?? null;
+  const directionOf = (selected: typeof picked) =>
+    heading
+      ? directionLayer({
+          origin: input.origin,
+          centers,
+          cellRadiusMeters: grid.size,
+          heading,
+          categoryId: input.categoryId,
+          climate: selected.table.climate,
+        })
+      : null;
+  const layerOf = (selected: typeof picked, direction: DirectionLayer | null) =>
+    combineLayers(
+      direction
+        ? layerCells.map((cell, index) => ({ ...cell, weight: cell.weight * (direction.weights[index] ?? 1) }))
+        : layerCells,
+      distanceModel(input.categoryId, selected.selector, input.tuning),
+    );
+  const ownDirection = directionOf(picked);
+  const alternateDirection = alternate ? directionOf(alternate) : null;
+  const own = layerOf(picked, ownDirection);
+  const second = alternate ? layerOf(alternate, alternateDirection) : null;
   const combined = second
     ? envelopeOf(
         { probabilities: own.probabilities, row: own.rowProbability },
@@ -154,5 +178,6 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     transition: alternate
       ? { alternate: alternate.table, alternateSelection: alternate.selection, scale: combined.scale }
       : null,
+    direction: heading ? { heading, own: ownDirection, alternate: alternateDirection } : null,
   };
 }

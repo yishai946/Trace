@@ -64,6 +64,7 @@ describe('the envelope of two maps in the transition zone (UC-C24, #884)', () =>
       lkp: { id: 'x', position, observedAt: new Date('2026-12-25T08:00:00Z') },
       categoryId: 'hiker',
       terrainType: 'temperate-mountain',
+      heading: null,
       terrainStatus: 'none',
     });
     const inZone = inputsAt(BEERSHEBA);

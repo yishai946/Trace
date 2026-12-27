@@ -10,7 +10,7 @@ const cluesKey = (basis: ProbabilityBasis): string =>
 
 /**
  * What changed between the map before and the one just calculated, for the Timeline (#599): the LKP, the profile
- * (category or terrain type), the clues the commander included, or the terrain data that arrived. Empty for the first
+ * (category, terrain type or direction), the clues the commander included, or the terrain data that arrived. Empty for the first
  * map, which has nothing to compare with.
  */
 export function changeReasons(previous: ProbabilityBasis | null, next: ProbabilityBasis): Reason[] {
@@ -22,7 +22,15 @@ export function changeReasons(previous: ProbabilityBasis | null, next: Probabili
   ) {
     reasons.push('lkp_changed');
   }
-  if (previous.category !== next.category || previous.terrainType !== next.terrainType) reasons.push('profile_changed');
+  const directionKey = (basis: ProbabilityBasis) =>
+    basis.direction ? `${basis.direction.source}:${basis.direction.bearingDegrees.toFixed(1)}` : '';
+  if (
+    previous.category !== next.category ||
+    previous.terrainType !== next.terrainType ||
+    directionKey(previous) !== directionKey(next)
+  ) {
+    reasons.push('profile_changed');
+  }
   if (cluesKey(previous) !== cluesKey(next)) reasons.push('clues_changed');
   if (previous.terrain.status === 'missing' && next.terrain.status === 'ready') reasons.push('terrain_ready');
   return reasons;
