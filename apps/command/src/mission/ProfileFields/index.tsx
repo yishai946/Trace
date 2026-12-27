@@ -1,5 +1,4 @@
 import {
-  LPB_CATEGORIES,
   MAX_DESTINATION_LENGTH,
   MOBILITY_LABELS,
   MOBILITY_LEVELS,
@@ -8,6 +7,7 @@ import {
   TRAVEL_DIRECTIONS,
   TRAVEL_DIRECTION_LABELS,
 } from '@trace/domain';
+import { CATEGORY_OPTIONS } from '../categoryOptions';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
 import { TextField } from '../../components/TextField';
@@ -16,9 +16,6 @@ import styles from './ProfileFields.module.css';
 
 export const NO_CATEGORY_NOTICE = 'בלי קטגוריה אין המלצה: מפת ההסתברות לא תחושב עד שתיבחר קטגוריה.';
 
-const CATEGORY_OPTIONS = LPB_CATEGORIES.map(({ id, nameHe }) => ({ id, label: nameHe })).sort((a, b) =>
-  a.label.localeCompare(b.label, 'he'),
-);
 const optionsOf = <T extends string>(ids: readonly T[], labels: Record<T, string>) =>
   ids.map((id) => ({ id, label: labels[id] }));
 const TERRAIN_OPTIONS = optionsOf(TERRAIN_TYPES, TERRAIN_TYPE_LABELS);
