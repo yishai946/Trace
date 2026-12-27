@@ -121,8 +121,10 @@ export function distanceModel(category: string, where: LpbTerrainSelector, tunin
   };
 }
 
-function isComplete(table: LpbDistanceTable): boolean {
-  return table.p25 !== null && table.p50 !== null && table.p75 !== null && table.p95 !== null;
+/** All four percentiles are there and rise (the book's "0.0 km" 25% of a day climber cannot be modelled). */
+export function isComplete(table: LpbDistanceTable): boolean {
+  const { p25, p50, p75, p95 } = table;
+  return p25 !== null && p50 !== null && p75 !== null && p95 !== null && p25 > 0 && p25 < p50 && p50 < p75 && p75 < p95;
 }
 
 /** What the missing person's `terrainType` means in the book's two columns. 'urban' has no terrain column. */
