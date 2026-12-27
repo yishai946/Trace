@@ -57,7 +57,8 @@ export async function setPhotoForAdmin(deps: ServiceDeps, adminId: string, missi
 
 /** An admin hands a mission that has not ended to another commander; the previous one loses access at once (decision 122). */
 export async function replaceCommander(
-  { db, realtime }: ServiceDeps,
+  { db, realtime, log }: ServiceDeps,
+  adminId: string,
   missionId: string,
   commanderId: string,
 ): Promise<AdminMissionRef> {
@@ -74,6 +75,7 @@ export async function replaceCommander(
     await tx.update(missions).set({ commanderId, updatedAt: new Date() }).where(eq(missions.id, missionId));
     return before?.commanderId;
   });
+  log.info({ adminId, missionId, from: previous, to: commanderId }, 'An admin changed the commander of a mission');
   if (previous && previous !== commanderId) await realtime.removeCommander(missionId, previous);
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId));
   if (!mission) throw notFound('Mission');

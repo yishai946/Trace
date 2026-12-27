@@ -77,6 +77,6 @@ export const adminMissionRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app
         response: { 200: AdminMissionRef, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
       },
     },
-    (request) => replaceCommander(deps, request.params.missionId, request.body.commanderId),
+    (request) => replaceCommander(deps, adminOf(request).userId, request.params.missionId, request.body.commanderId),
   );
 };
