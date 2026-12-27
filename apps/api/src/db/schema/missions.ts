@@ -6,7 +6,9 @@ import { users } from './auth';
 
 export const missions = pgTable('missions', {
   id: uuid().primaryKey().defaultRandom(),
-  /** The commander who created the mission and the only one who manages it (spec §3). */
+  /** The admin who created the mission (decision 118); null for a mission a commander created before that. */
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  /** The commander the admin assigned: the only one who manages the mission (spec §3). */
   commanderId: uuid('commander_id')
     .notNull()
     .references(() => users.id),

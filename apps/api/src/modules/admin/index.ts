@@ -2,15 +2,18 @@ import { AdminMe, ApiError } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { adminOf, requireAdminSignIn } from '../../auth/auth.plugin';
 import type { Auth } from '../../auth';
-import type { Db } from '../../db';
+import type { ServiceDeps } from '../serviceDeps';
+import { adminMissionRoutes } from './admin.missionRoutes';
 import { getAdminMe } from './admin.service';
 
 /**
  * The routes only an admin (מנהל כוח) may call, under /api/admin (decisions 118 and 119). The sign-in hook refuses
  * everyone else, so a route here needs no role check of its own. Mission routes refuse admins in turn.
  */
-export const adminRoutes: FastifyPluginAsyncZod<{ auth: Auth; db: Db }> = async (app, { auth, db }) => {
+export const adminRoutes: FastifyPluginAsyncZod<{ auth: Auth; deps: ServiceDeps }> = async (app, { auth, deps }) => {
+  const { db } = deps;
   requireAdminSignIn(app, { auth, db });
+  await app.register(adminMissionRoutes, deps);
 
   app.get(
     '/admin/me',

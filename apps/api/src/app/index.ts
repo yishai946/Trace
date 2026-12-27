@@ -190,7 +190,7 @@ export async function buildApp({
       await api.register(healthRoutes, { version: VERSION });
       await api.register(mapRoutes);
       await api.register(authRoutes, { auth });
-      await api.register(adminRoutes, { auth, db });
+      await api.register(adminRoutes, { auth, deps });
       await api.register(async (signedIn) => {
         requireSignIn(signedIn, { auth, db });
         await signedIn.register(missionRoutes, deps);
