@@ -1,4 +1,5 @@
 import styles from './App.module.css';
+import { AdminConsole } from '../admin/AdminConsole';
 import { useSession } from '../auth';
 import { getMapProvider } from '../map/provider';
 import { LoginPage } from '../pages/LoginPage';
@@ -37,5 +38,7 @@ export function App() {
     );
   }
 
+  // An admin (מנהל כוח) has no mission to open, so no map either (decisions 118, 119).
+  if (session.data.user.role === 'admin') return <AdminConsole user={session.data.user} />;
   return <Console provider={provider} user={session.data.user} />;
 }

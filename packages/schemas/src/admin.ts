@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { PointGeometry } from './geo';
+import { IsoDateTime } from './datetime';
 import { CreateMissionBody, MissionStatus } from './missions';
 
 /** GET /api/admin/me: the signed-in admin (מנהל כוח). */
@@ -47,3 +49,64 @@ export const AdminCommander = z
   .meta({ id: 'AdminCommander' });
 export type AdminCommander = z.infer<typeof AdminCommander>;
 export const AdminCommanderList = z.array(AdminCommander).meta({ id: 'AdminCommanderList' });
+/** How a mission that ended ended (UC-C16, UC-C17); null while it goes on. */
+export const MissionOutcome = z.enum(['located', 'stopped']).meta({ id: 'MissionOutcome' });
+
+/**
+ * One mission in the admin's list (UC-C30, decision 120). It holds no name, age, description or photo of the missing
+ * person, no searcher and no report or message: only what the admin needs to follow the mission.
+ */
+export const AdminMissionItem = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    status: MissionStatus,
+    outcome: MissionOutcome.nullable(),
+    commander: z.object({ id: z.string(), name: z.string() }),
+    createdAt: IsoDateTime,
+    endedAt: IsoDateTime.nullable(),
+    searcherCount: z.number().int().min(0),
+    /** Percent, or null while no polygon has one. */
+    coverage: z.number().nullable(),
+    lastKnownPoint: z.object({ position: PointGeometry, observedAt: IsoDateTime }).nullable(),
+  })
+  .meta({ id: 'AdminMissionItem' });
+export type AdminMissionItem = z.infer<typeof AdminMissionItem>;
+
+/** GET /api/admin/missions: filters and paging. `from` and `to` bound the day the mission was opened. */
+export const AdminMissionsQuery = z.object({
+  status: MissionStatus.optional(),
+  commanderId: z.uuid().optional(),
+  from: IsoDateTime.optional(),
+  to: IsoDateTime.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type AdminMissionsQuery = z.infer<typeof AdminMissionsQuery>;
+
+export const AdminMissionPage = z
+  .object({ items: z.array(AdminMissionItem), total: z.number().int().min(0) })
+  .meta({ id: 'AdminMissionPage' });
+export type AdminMissionPage = z.infer<typeof AdminMissionPage>;
+/** GET /api/admin/stats: the missions opened between `from` and `to` (both optional). */
+export const AdminStatsQuery = z.object({ from: IsoDateTime.optional(), to: IsoDateTime.optional() });
+export type AdminStatsQuery = z.infer<typeof AdminStatsQuery>;
+
+/** UC-C30: the summary numbers. No names, positions or messages: counts and averages only (decision 121). */
+export const AdminStats = z
+  .object({
+    total: z.number().int().min(0),
+    byStatus: z.object({
+      active: z.number().int().min(0),
+      paused: z.number().int().min(0),
+      ended_located: z.number().int().min(0),
+      ended_stopped: z.number().int().min(0),
+    }),
+    averageDurationMinutes: z.number().nullable(),
+    averageSearchers: z.number().nullable(),
+    averageCoverage: z.number().nullable(),
+    sosAlerts: z.number().int().min(0),
+    categories: z.array(z.object({ category: z.string().nullable(), count: z.number().int().min(1) })),
+  })
+  .meta({ id: 'AdminStats' });
+export type AdminStats = z.infer<typeof AdminStats>;
