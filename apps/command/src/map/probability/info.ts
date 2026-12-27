@@ -10,6 +10,14 @@ export const TIER_NAMES: Record<PriorityTier, string> = {
   low: 'נמוכה',
 };
 
+/** The smallest Containment area that holds a cell of each priority, as the map's lines draw it. */
+export const AREA_OF_TIER: Record<PriorityTier, string> = {
+  veryHigh: 'בתוך אזור 50%',
+  high: 'בתוך אזור 75%',
+  medium: 'בתוך אזור 95%',
+  low: 'מחוץ לאזור 95%',
+};
+
 export interface ProbabilityNotice {
   /** `warning` for what makes the map less reliable than it looks. */
   kind: 'info' | 'warning';

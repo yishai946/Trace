@@ -1,5 +1,5 @@
 import { countOf } from '../../plural';
-import { tierOf, TIER_NAMES, type ProbabilityInfo } from './info';
+import { AREA_OF_TIER, tierOf, TIER_NAMES, type ProbabilityInfo } from './info';
 import { israelFitText } from './fit';
 import { percentOf } from './percent';
 import type { HoveredCell } from './useProbabilityTooltip';
@@ -17,7 +17,9 @@ export function ProbabilityTooltip({ cell, info }: ProbabilityTooltipProps) {
   return (
     <div className={styles.tooltip} style={{ left: cell.x, top: cell.y }} role="status">
       <strong>סיכוי באזור הזה: {percentOf(cell.p)}</strong>
-      <span>עדיפות יחסית: {TIER_NAMES[tier]}</span>
+      <span>
+        עדיפות: {TIER_NAMES[tier]} · {AREA_OF_TIER[tier]}
+      </span>
       {weighted && (
         <span>
           השטח {cell.weight > 1 ? 'מעלה' : 'מוריד'} את הסיכוי פי {cell.weight.toFixed(2)}

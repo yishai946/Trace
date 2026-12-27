@@ -24,6 +24,7 @@ export function draftAreaLayers(c: ThemeColors): LayerSpecification[] {
 export const PROBABILITY_LAYER = {
   heat: 'mission-probability',
   containment: 'mission-probability-containment',
+  containmentCasing: 'mission-probability-containment-casing',
   label: 'mission-probability-label',
 } as const;
 
@@ -76,11 +77,19 @@ export function probabilityLayers(
     },
     lines: [
       {
+        // A halo under the line, so that it reads on the satellite view and on both themes alike.
+        id: PROBABILITY_LAYER.containmentCasing,
+        type: 'line',
+        source: SOURCE.probabilityContainment,
+        layout: { visibility: visibility(view.containment), 'line-join': 'round' },
+        paint: { 'line-color': c.mapHalo, 'line-width': 4.2, 'line-opacity': 0.85 },
+      },
+      {
         id: PROBABILITY_LAYER.containment,
         type: 'line',
         source: SOURCE.probabilityContainment,
         layout: { visibility: visibility(view.containment), 'line-join': 'round' },
-        paint: { 'line-color': c.ink, 'line-width': 1.4, 'line-opacity': 0.75 },
+        paint: { 'line-color': c.ink, 'line-width': 2, 'line-opacity': 1 },
       },
       {
         id: PROBABILITY_LAYER.label,

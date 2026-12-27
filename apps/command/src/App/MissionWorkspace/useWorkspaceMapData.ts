@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useOnline } from '../../hooks/useOnline';
 import { probabilityInfoOf } from '../../map/probability';
 import { useCoverageCells, useProbability, useProbabilityBasis } from '../../mission/missionQueries';
+import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { probabilityOverlay } from '../../mission/probabilityOverlay';
 import { toMapData } from '../../mission/toMapData';
 import { shownPoint } from './shownPoint';
@@ -85,6 +86,8 @@ export function useWorkspaceMapData({
     [probabilityResponse, basis, online],
   );
 
+  const priorities = usePolygonPriorities(mission.id, polygons);
+
   const saved = useMemo(
     () =>
       toMapData({
@@ -97,9 +100,22 @@ export function useWorkspaceMapData({
         sos,
         selectedPolygonId,
         editingPolygonId,
+        priorities,
         ...overlay,
       }),
-    [mission, polygons, participants, sightings, lkps, reports, sos, selectedPolygonId, editingPolygonId, overlay],
+    [
+      mission,
+      polygons,
+      participants,
+      sightings,
+      lkps,
+      reports,
+      sos,
+      selectedPolygonId,
+      editingPolygonId,
+      priorities,
+      overlay,
+    ],
   );
   const highlight = useMemo(
     () => shownPoint(shownPointId, sightings, mission.lkp),

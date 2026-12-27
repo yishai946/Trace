@@ -2,6 +2,8 @@ import { isActiveInPolygon, polygonDisplayStatus } from '@trace/domain';
 import { TRACK_MAX_GAP_SECONDS, type LngLat } from '@trace/geo';
 import { emptyMissionMapData, type MapCoverage, type MapGrid, type MapUnit, type MissionMapData } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
+import { percentOf } from '../../map/probability/percent';
+import type { PolygonPriority } from '../polygonPriority';
 import { isSearching } from '../participantStatus';
 import { timeLabel, timeLabelWithDate } from '../timeLabel';
 
@@ -22,6 +24,8 @@ interface MapDataSource {
   coverage?: MapCoverage[];
   /** The hex grid of each polygon, faint when zoomed in. */
   grid?: MapGrid[];
+  /** The share of the probability map each polygon holds now; drawn in its label. */
+  priorities?: ReadonlyMap<string, PolygonPriority>;
 }
 
 /** The route of an SOS in walked pieces: a gap longer than the track filter's breaks the line (decision 103). */
@@ -42,6 +46,8 @@ const unitState = (p: Participant): MapUnit['state'] => {
   return p.offline ? 'offline' : p.gpsUnavailableSince ? 'warning' : 'normal';
 };
 
+const chanceOf = (priority: PolygonPriority | undefined) => (priority ? { chance: percentOf(priority.current) } : {});
+
 /** What the map shows for a mission from the server's mission, polygons and participants. */
 export function toMapData({
   mission,
@@ -55,6 +61,7 @@ export function toMapData({
   editingPolygonId,
   coverage = [],
   grid = [],
+  priorities,
 }: MapDataSource): MissionMapData {
   return {
     ...emptyMissionMapData,
@@ -65,6 +72,7 @@ export function toMapData({
         name: p.name,
         status: polygonDisplayStatus(p.status, participants.filter((x) => isActiveInPolygon(x, p.id)).length),
         coverage: p.coverage,
+        ...chanceOf(priorities?.get(p.id)),
         geometry: p.geometry,
         selected: p.id === selectedPolygonId,
       })),

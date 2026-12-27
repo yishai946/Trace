@@ -16,6 +16,7 @@ export function useProbabilityLayers(mapRef: RefObject<MapLibreMap | null>, read
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility(shown));
     };
     set(PROBABILITY_LAYER.heat, view.heat);
+    set(PROBABILITY_LAYER.containmentCasing, view.containment);
     set(PROBABILITY_LAYER.containment, view.containment);
     set(PROBABILITY_LAYER.label, view.containment);
     if (map.getLayer(PROBABILITY_LAYER.heat)) {

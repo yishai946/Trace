@@ -35,6 +35,11 @@ describe('ProbabilityLegend', () => {
     expect(screen.queryByText('עדיפות חיפוש יחסית')).toBeNull();
   });
 
+  it('explains the colors by the Containment areas', () => {
+    render(<ProbabilityLegend info={info} heat />);
+    expect(screen.getByText(/הצבע לפי קווי ה־Containment/)).toBeInTheDocument();
+  });
+
   it('offers "what is this based on" when it can open it', () => {
     render(<ProbabilityLegend info={info} heat onBasis={() => undefined} />);
     expect(screen.getByRole('button', { name: 'על מה זה מבוסס' })).toBeInTheDocument();
@@ -52,8 +57,13 @@ describe('ProbabilityTooltip', () => {
   it('shows the chance of the area, its tier, and the terrain weight with the number of cases', () => {
     render(<ProbabilityTooltip cell={cell} info={info} />);
     expect(screen.getByText('סיכוי באזור הזה: 1.2%')).toBeInTheDocument();
-    expect(screen.getByText('עדיפות יחסית: גבוהה מאוד')).toBeInTheDocument();
+    expect(screen.getByText('עדיפות: גבוהה מאוד · בתוך אזור 50%')).toBeInTheDocument();
     expect(screen.getByText(/מעלה את הסיכוי פי 1.50 \(לפי 120 מקרים בספר\)/)).toBeInTheDocument();
+  });
+
+  it('says that a cell below the 95% area is outside it', () => {
+    render(<ProbabilityTooltip cell={{ ...cell, p: 0 }} info={info} />);
+    expect(screen.getByText('עדיפות: נמוכה · מחוץ לאזור 95%')).toBeInTheDocument();
   });
 
   it('names the fit of the table to Israel as our own rating', () => {
