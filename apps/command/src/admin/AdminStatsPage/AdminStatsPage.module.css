@@ -1,0 +1,118 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.notice {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+}
+
+.card dt {
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.card dd {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-6);
+}
+
+.chartTitle {
+  margin: 0 0 var(--space-4);
+  font: var(--text-body-strong);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 9rem 1fr 2.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  font: var(--text-body);
+}
+
+.bar {
+  width: 100%;
+  height: var(--space-4);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+}
+
+.bar::-webkit-progress-bar {
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+}
+
+.bar::-webkit-progress-value {
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+}
+
+.bar::-moz-progress-bar {
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+}
+
+.barValue {
+  color: var(--ink-secondary);
+  text-align: end;
+}
