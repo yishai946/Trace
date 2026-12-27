@@ -1,6 +1,7 @@
 import type { SessionUser } from '@trace/schemas';
 import styles from './ProfileMenu.module.css';
 import { Button } from '../Button';
+import { PasswordSection } from '../PasswordSection';
 import { PhoneSection } from '../PhoneSection';
 import { SignOutIcon } from '../icons';
 
@@ -49,6 +50,10 @@ export function ProfileDetails({ user, canSignOut, signingOut, signOutFailed, on
 
       <div className={styles.section}>
         <PhoneSection phoneNumber={user.phoneNumber} />
+      </div>
+
+      <div className={styles.section}>
+        <PasswordSection />
       </div>
 
       <div className={styles.section}>

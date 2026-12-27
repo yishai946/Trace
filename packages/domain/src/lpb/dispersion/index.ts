@@ -1,4 +1,4 @@
-import { lpbDispersionTables } from '../index';
+import { lpbDispersionTables, lpbGeneralDispersionTables } from '../index';
 import { TERRAIN_PARAMETERS, type TerrainParameters } from '../terrainWeights/parameters';
 import { softenedMultiplier } from '../terrainWeights/terrainWeights';
 import type { LpbDispersionTable } from '../types';
@@ -33,20 +33,30 @@ export function isCompleteDispersion(table: LpbDispersionTable): boolean {
 
 export interface PickedDispersion {
   table: LpbDispersionTable;
-  /** `exact` is the table of the climate asked for (or of every climate), `replaced` one of another climate. */
-  selection: 'exact' | 'replaced';
+  /**
+   * `exact` is the table of the climate asked for (or of every climate), `replaced` one of another climate, and
+   * `general` the book's pooled table of all subjects, for a category with none of its own (less precise).
+   */
+  selection: 'exact' | 'replaced' | 'general';
 }
 
 /**
  * The dispersion table of a category for a climate: that climate's when the book has it with numbers, else the
- * temperate one, else any (urban has none in the book, and some categories are printed for one climate only). Null when
- * the category has no table at all: the direction then does not touch the map.
+ * temperate one, else any (urban has none in the book, and some categories are printed for one climate only). A category
+ * with no table of its own gets the book's general table of all subjects for the climate, else the temperate one,
+ * marked `general`. Only a category the book has no table for at all, in any climate, gets the general one.
  */
-export function selectDispersionTable(category: string, climate: string | null): PickedDispersion | null {
+export function selectDispersionTable(category: string, climate: string | null): PickedDispersion {
   const complete = lpbDispersionTables(category).filter(isCompleteDispersion);
   const same = complete.find((table) => table.climate === climate || table.climate === 'all');
   const table = same ?? complete.find((table) => table.climate === 'temperate') ?? complete[0];
-  return table ? { table, selection: same ? 'exact' : 'replaced' } : null;
+  if (table) return { table, selection: same ? 'exact' : 'replaced' };
+  const general = lpbGeneralDispersionTables().filter(isCompleteDispersion);
+  const pooled =
+    general.find((candidate) => candidate.climate === climate) ??
+    general.find((candidate) => candidate.climate === 'temperate');
+  if (!pooled) throw new RangeError('The book has no general dispersion table');
+  return { table: pooled, selection: 'general' };
 }
 
 export interface DispersionModel {

@@ -74,3 +74,14 @@ export function useSetOwnPhone() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKey }),
   });
 }
+
+/**
+ * Changes the signed-in user's own password. The server signs out their other sessions; this one stays. A wrong
+ * current password answers 400 (Better Auth, not the API's error shape).
+ */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      apiRequest('/auth/change-password', { method: 'POST', body: { ...body, revokeOtherSessions: true } }),
+  });
+}

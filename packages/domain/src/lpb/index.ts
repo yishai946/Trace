@@ -29,6 +29,7 @@ const tables: {
   findLocation: RawTable[];
   scenario: RawTable[];
   dispersionAngleDeg: RawTable[];
+  dispersionAngleGeneral: RawTable[];
 } = data;
 
 function scopeOf(table: RawTable): LpbTableScope {
@@ -88,18 +89,28 @@ const scenarioTables: readonly LpbScenarioTable[] = tables.scenario.map((table) 
   scenarios: labels(table),
 }));
 
-const dispersionTables: readonly LpbDispersionTable[] = tables.dispersionAngleDeg.map((table) => ({
+const toDispersion = (table: RawTable): LpbDispersionTable => ({
   ...scopeOf(table),
   n: table.values['n'] ?? null,
   p25: table.values['25%'] ?? null,
   p50: table.values['50%'] ?? null,
   p75: table.values['75%'] ?? null,
   p95: table.values['95%'] ?? null,
-}));
+});
+const dispersionTables: readonly LpbDispersionTable[] = tables.dispersionAngleDeg.map(toDispersion);
+const generalDispersionTables: readonly LpbDispersionTable[] = tables.dispersionAngleGeneral.map(toDispersion);
 
 /** The dispersion-angle tables of a category, by climate; empty when the book has none. */
 export function lpbDispersionTables(categoryId: string): LpbDispersionTable[] {
   return dispersionTables.filter((table) => table.category === categoryId);
+}
+
+/**
+ * The book's general dispersion table, all subjects pooled (page 81), one per climate. Less precise than a category's own:
+ * it mixes categories. Used only for a category the book gives no table of its own.
+ */
+export function lpbGeneralDispersionTables(): LpbDispersionTable[] {
+  return [...generalDispersionTables];
 }
 
 /** The distance tables of a category, one per ground the book separates; empty when the book has none. */

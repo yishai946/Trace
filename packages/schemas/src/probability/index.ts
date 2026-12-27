@@ -101,14 +101,14 @@ export const ProbabilityBasis = z.object({
    * The direction of travel the map was shaped by (#944, #945): a compass point the commander gave, or the line from the
    * last known point to a known destination. Null when none was given. `table` is null when the book has no
    * dispersion table for the category, so the direction was shown but did not touch the map. The softening of a small
-   * sample is our own estimate; `selection` is `replaced` when the table is of another climate than the map's.
+   * sample is our own estimate; `selection` is `replaced` when the table is of another climate than the map's, and `general` when it is the book's pooled table of all subjects, used for a category with none of its own (less precise).
    */
   direction: z
     .object({
       source: z.enum(['travel_direction', 'destination']),
       bearingDegrees: z.number(),
       table: DispersionTableBasis.nullable(),
-      selection: z.enum(['exact', 'replaced']).nullable(),
+      selection: z.enum(['exact', 'replaced', 'general']).nullable(),
       /** In the transition zone, the table of the other climate's map when it differs from `table`. */
       alternate: DispersionTableBasis.nullable().default(null),
     })

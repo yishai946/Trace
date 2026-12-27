@@ -30,8 +30,7 @@ function offsetDegrees(bearing: number, heading: number): number {
 
 /**
  * The direction multiplier of each cell (#944): the book's dispersion angle of the category, for the climate of the
- * map, shared out over the angle between each cell and the direction of travel. Null when the book has no table for the
- * category, so the direction changes nothing. A cell no wider than the distance to its middle spans the whole circle
+ * map, shared out over the angle between each cell and the direction of travel. A category with no table of its own uses the book's general one (less precise, marked). A cell no wider than the distance to its middle spans the whole circle
  * as seen from the last known point and so weighs 1; farther cells are judged over the angle they cover.
  */
 export function directionLayer(input: {
@@ -43,7 +42,6 @@ export function directionLayer(input: {
   climate: string | null;
 }): DirectionLayer | null {
   const picked = selectDispersionTable(input.categoryId, input.climate);
-  if (!picked) return null;
   const model = dispersionModel(picked.table);
   const weights = input.centers.map((center) => {
     const meters = distanceMeters(input.origin, center);
