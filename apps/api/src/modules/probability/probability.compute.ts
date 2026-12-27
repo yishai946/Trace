@@ -1,10 +1,7 @@
 import {
   CLUE_STRENGTHS,
   MAX_CLUES_MASS,
-  combineLayers,
-  distanceModel,
   selectDistanceTable,
-  envelopeOf,
   type TableSelection,
   type ClueStrength,
   type DistanceTuning,
@@ -16,7 +13,8 @@ import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell
 import { PROBABILITY_LEVELS, type ProbabilityContainment } from '@trace/schemas';
 import type { TerrainPoint } from '../terrain';
 import type { ClueInput } from './probability.inputs';
-import { directionLayer, type DirectionLayer, type Heading } from './probability.direction';
+import type { DirectionLayer, Heading } from './probability.direction';
+import { distanceLayers } from './probability.layers';
 import { transitionAlternate } from './probability.transition';
 
 /** What the terrain layers say about the middle of each cell, in the order given; null when the terrain is not loaded. */
@@ -117,34 +115,17 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     weight: terrain?.cellWeights[index] ?? 1,
   }));
   const heading = input.heading ?? null;
-  const directionOf = (selected: typeof picked) =>
-    heading
-      ? directionLayer({
-          origin: input.origin,
-          centers,
-          cellRadiusMeters: grid.size,
-          heading,
-          categoryId: input.categoryId,
-          climate: selected.table.climate,
-        })
-      : null;
-  const layerOf = (selected: typeof picked, direction: DirectionLayer | null) =>
-    combineLayers(
-      direction
-        ? layerCells.map((cell, index) => ({ ...cell, weight: cell.weight * (direction.weights[index] ?? 1) }))
-        : layerCells,
-      distanceModel(input.categoryId, selected.selector, input.tuning),
-    );
-  const ownDirection = directionOf(picked);
-  const alternateDirection = alternate ? directionOf(alternate) : null;
-  const own = layerOf(picked, ownDirection);
-  const second = alternate ? layerOf(alternate, alternateDirection) : null;
-  const combined = second
-    ? envelopeOf(
-        { probabilities: own.probabilities, row: own.rowProbability },
-        { probabilities: second.probabilities, row: second.rowProbability },
-      )
-    : { probabilities: own.probabilities, row: own.rowProbability, scale: 1 };
+  const combined = distanceLayers({
+    origin: input.origin,
+    centers,
+    cellRadiusMeters: grid.size,
+    cells: layerCells,
+    categoryId: input.categoryId,
+    picked,
+    alternate,
+    heading,
+    tuning: input.tuning,
+  });
   const clueStrengths = input.tuning?.clueStrengths ?? CLUE_STRENGTHS;
   const strengths = (input.clues ?? []).map((clue) => ({ clue, ...clueStrengths[clue.source] }));
   const withClues = addClues(
@@ -178,6 +159,6 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     transition: alternate
       ? { alternate: alternate.table, alternateSelection: alternate.selection, scale: combined.scale }
       : null,
-    direction: heading ? { heading, own: ownDirection, alternate: alternateDirection } : null,
+    direction: heading ? { heading, ...combined.directions } : null,
   };
 }

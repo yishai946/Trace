@@ -56,3 +56,13 @@ export function directionLayer(input: {
   });
   return { table: picked.table, selection: picked.selection, weights };
 }
+
+/** The cells with each weight multiplied by the direction's; the cells as they were when there is no direction layer. */
+export function withDirection<Cell extends { weight: number }>(
+  cells: readonly Cell[],
+  layer: DirectionLayer | null,
+): Cell[] {
+  return layer
+    ? cells.map((cell, index) => ({ ...cell, weight: cell.weight * (layer.weights[index] ?? 1) }))
+    : [...cells];
+}
