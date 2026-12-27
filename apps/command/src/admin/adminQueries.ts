@@ -1,7 +1,9 @@
 import {
+  AdminCommander,
   AdminCommanderList,
   AdminMissionPage,
   AdminMissionRef,
+  type CreateCommanderBody,
   type CreateMissionBody,
   type AdminMissionsQuery,
 } from '@trace/schemas';
@@ -55,5 +57,15 @@ export function useAdminCreateMission() {
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+  });
+}
+
+/** Creates a commander account with the first password the admin typed (UC-C31). */
+export function useCreateCommander() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateCommanderBody) =>
+      apiRequest('/admin/commanders', { method: 'POST', body, schema: AdminCommander }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.commanders }),
   });
 }
