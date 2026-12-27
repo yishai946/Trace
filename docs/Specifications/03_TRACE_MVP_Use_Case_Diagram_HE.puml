@@ -1,11 +1,15 @@
 @startuml
 right to left direction
 skinparam packageStyle rectangle
+actor "מנהל כוח (Admin)" as Admin
 actor "מנהל מסע חיפוש" as Commander
 actor "מחפש שטח" as Searcher
 actor "שירות סיווג חיצוני" as Classifier
 rectangle "TRACE" {
-  usecase "יצירת וניהול מסע" as UC1
+  usecase "יצירת מסע ושיבוץ מנהל מסע" as UA1
+  usecase "צפייה בכל המסעות ובסטטיסטיקות" as UA2
+  usecase "יצירת חשבון מנהל מסע" as UA3
+  usecase "ניהול מסע" as UC1
   usecase "ניהול LKP ותצפיות" as UC2
   usecase "ניהול פוליגונים ו-Coverage" as UC3
   usecase "שיבוץ וניהול מחפשים" as UC4
@@ -32,6 +36,9 @@ rectangle "TRACE" {
   usecase "חישוב מפת הסתברות" as US3
   usecase "עדכון ההסתברות אחרי סריקה" as US4
 }
+Admin --> UA1
+Admin --> UA2
+Admin --> UA3
 Commander --> UC1
 Commander --> UC2
 Commander --> UC3
