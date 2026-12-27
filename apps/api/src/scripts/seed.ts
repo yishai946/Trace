@@ -1,6 +1,6 @@
 import type { Polygon } from 'geojson';
 import { EMPTY_MISSION_PROFILE } from '@trace/domain';
-import { createAuth, createCommander } from '../auth';
+import { createAdmin, createAuth, createCommander } from '../auth';
 import { createDb } from '../db';
 import { missions, participations, polygons, searchers, users } from '../db/schema';
 import { loadEnv } from '../env';
@@ -10,6 +10,9 @@ import { createMission } from '../modules/missions/missions.service';
 
 /** The development commander. Sign in to Command with these; never use them outside a local database. */
 const DEV_COMMANDER = { email: 'commander@trace.local', password: 'trace-dev-password', name: 'מנהל פיתוח' };
+
+/** The development admin (מנהל כוח), who opens missions. Never use these outside a local database. */
+const DEV_ADMIN = { email: 'admin@trace.local', password: 'trace-dev-password', name: 'מנהל כוח פיתוח' };
 
 const box = (west: number, south: number, east: number, north: number): Polygon => ({
   type: 'Polygon',
@@ -38,8 +41,10 @@ try {
   }
 
   const commanderId = await createCommander(auth, DEV_COMMANDER);
+  const adminId = await createAdmin(auth, DEV_ADMIN);
   const mission = await createMission(db, {
     commanderId,
+    createdBy: adminId,
     name: 'מסע 0412',
     missingPerson: {
       name: 'נועם אברהם',
@@ -145,7 +150,9 @@ try {
   ]);
 
   console.info(`Seeded mission "${mission.name}" (join code ${mission.joinCode}).`);
-  console.info(`Sign in to Command as ${DEV_COMMANDER.email} / ${DEV_COMMANDER.password}.`);
+  console.info(
+    `Sign in to Command as ${DEV_COMMANDER.email} / ${DEV_COMMANDER.password}, or as the admin ${DEV_ADMIN.email} / ${DEV_ADMIN.password}.`,
+  );
 } finally {
   await close();
 }

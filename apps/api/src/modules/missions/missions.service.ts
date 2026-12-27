@@ -24,8 +24,8 @@ import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
 import { getMission } from './missions.read';
 
-/** The request body plus the commander who creates the mission and will manage it. */
-export type CreateMissionInput = z.output<typeof CreateMissionBody> & { commanderId: string };
+/** The request body plus the commander who will manage the mission and the admin who creates it. */
+export type CreateMissionInput = z.output<typeof CreateMissionBody> & { commanderId: string; createdBy?: string };
 
 const JOIN_CODE_ATTEMPTS = 5;
 const UNIQUE_VIOLATION = '23505';
@@ -63,6 +63,7 @@ export async function createMission(
           .insert(missions)
           .values({
             commanderId: input.commanderId,
+            createdBy: input.createdBy ?? null,
             name: input.name,
             joinCode: generateJoinCode(random),
             missingPersonName: input.missingPerson.name,

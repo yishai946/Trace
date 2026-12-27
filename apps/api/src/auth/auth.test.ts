@@ -55,7 +55,8 @@ describe('auth', () => {
       const id = '00000000-0000-4000-8000-000000000000';
       const routes = [
         { method: 'GET', url: '/api/missions' },
-        { method: 'POST', url: '/api/missions' },
+        { method: 'POST', url: '/api/admin/missions' },
+        { method: 'GET', url: '/api/admin/me' },
         { method: 'GET', url: `/api/missions/${id}` },
         { method: 'GET', url: `/api/missions/${id}/polygons` },
         { method: 'POST', url: `/api/missions/${id}/polygons` },
@@ -259,7 +260,7 @@ describe('auth', () => {
       const res = await injectAs(
         ctx,
         searcher,
-      )({ method: 'POST', url: '/api/missions', payload: { name: 'x', rallyPoint, lkp } });
+      )({ method: 'PUT', url: '/api/me/phone', payload: { phoneNumber: null } });
       expect(res.statusCode).toBe(403);
     });
 
@@ -320,7 +321,7 @@ describe('auth', () => {
       const res = await injectAs(
         ctx,
         searcher,
-      )({ method: 'POST', url: '/api/missions', payload: { name: 'x', rallyPoint, lkp } });
+      )({ method: 'POST', url: '/api/admin/missions', payload: { name: 'x', rallyPoint, lkp } });
       expect(res.statusCode).toBe(403);
       expect(errorCode(res)).toBe('FORBIDDEN');
     });

@@ -28,6 +28,8 @@ export interface Realtime {
   publish(event: MissionEvent, options?: { searcherIds?: readonly string[]; commanderId?: string }): void;
   /** The searchers whose phone holds the mission's live connection now (UC-C10 connectivity). */
   connectedSearcherIds(missionId: string): Promise<ReadonlySet<string>>;
+  /** Takes a commander out of the mission's rooms, when an admin hands the mission to someone else (decision 122). */
+  removeCommander(missionId: string, commanderId: string): Promise<void>;
 }
 
 interface SocketData {
@@ -45,6 +47,26 @@ const commanderUserRoom = (userId: string) => `commander:${userId}`;
 const commanderUserRooms = (commanderId: string | undefined) => (commanderId ? [commanderUserRoom(commanderId)] : []);
 const searcherRoom = (missionId: string, searcherId: string) => `mission:${missionId}:searcher:${searcherId}`;
 const isSearcherRoom = (room: string) => room.includes(':searcher:');
+
+type RealtimeServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+
+/** The searchers whose phone holds a live connection to the mission. */
+async function connectedSearchers(io: RealtimeServer, missionId: string): Promise<ReadonlySet<string>> {
+  const ids = new Set<string>();
+  for (const { data } of await io.in(membersRoom(missionId)).fetchSockets()) {
+    if (data.actor.role !== 'commander' && data.actor.searcherId) ids.add(data.actor.searcherId);
+  }
+  return ids;
+}
+
+/** Takes a commander's connections out of a mission's rooms, so they get none of its events from now on. */
+async function removeFromRooms(io: RealtimeServer, missionId: string, commanderId: string) {
+  for (const socket of await io.in(commanderRoom(missionId)).fetchSockets()) {
+    if (socket.data.actor.userId !== commanderId) continue;
+    socket.leave(membersRoom(missionId));
+    socket.leave(commanderRoom(missionId));
+  }
+}
 
 function roomsFor(actor: Actor, missionId: string): string[] {
   if (actor.role === 'commander') return [membersRoom(missionId), commanderRoom(missionId)];
@@ -126,7 +148,6 @@ export function createRealtime({
     serveClient: false,
     cors: { origin: env.WEB_ORIGIN, credentials: true },
   });
-
   io.use(async (socket, next) => {
     try {
       const headers = fromNodeHeaders(socket.request.headers);
@@ -154,7 +175,6 @@ export function createRealtime({
       next(new Error('INTERNAL_ERROR'));
     }
   });
-
   const watcher = createConnectivityWatcher({
     db,
     connectedSearcherIds: (missionId) => realtime.connectedSearcherIds(missionId),
@@ -162,7 +182,6 @@ export function createRealtime({
     onError: (error) =>
       logAndReport(app.log, error, { source: 'realtime.connectivity', message: 'Searcher connectivity update failed' }),
   });
-
   io.on('connection', (socket: RealtimeSocket) => {
     const { actor } = socket.data;
     const searcherId = actor.role === 'searcher' ? actor.searcherId : null;
@@ -170,7 +189,6 @@ export function createRealtime({
     if (actor.role === 'commander') void socket.join(commanderUserRoom(actor.userId));
     // The missions this connection joined, to tell the commander when the searcher drops off them.
     const joined = new Set<string>();
-
     socket.on('mission:join', async (raw, ack) => {
       if (typeof ack !== 'function') return;
       const request = JoinMissionRequest.safeParse(raw);
@@ -232,14 +250,8 @@ export function createRealtime({
         io.to(searcherRooms).emit('mission:event', { ...event, sos: { ...event.sos, track: [] } });
       }
     },
-    async connectedSearcherIds(missionId) {
-      const sockets = await io.in(membersRoom(missionId)).fetchSockets();
-      const ids = new Set<string>();
-      for (const { data } of sockets) {
-        if (data.actor.role !== 'commander' && data.actor.searcherId) ids.add(data.actor.searcherId);
-      }
-      return ids;
-    },
+    connectedSearcherIds: (missionId) => connectedSearchers(io, missionId),
+    removeCommander: (missionId, commanderId) => removeFromRooms(io, missionId, commanderId),
   };
   return realtime;
 }

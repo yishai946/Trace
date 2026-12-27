@@ -115,6 +115,8 @@ export { resetDb } from './resetDb';
 export interface TestUser {
   userId: string;
   headers: Record<string, string>;
+  /** Set for a commander, so a test can still open a mission as the commander (see `injectAs`). */
+  role?: 'commander';
 }
 
 let counter = 0;
@@ -133,7 +135,7 @@ export async function signInCommander(ctx: TestContext): Promise<TestUser> {
   const userId = await createCommander(ctx.auth, { email, password, name: 'מנהל' });
   const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', payload: { email, password } });
   if (res.statusCode !== 200) throw new Error(`Commander sign-in failed: ${res.statusCode} ${res.body}`);
-  return { userId, headers: { cookie: cookiesFrom(res.headers['set-cookie']) } };
+  return { userId, headers: { cookie: cookiesFrom(res.headers['set-cookie']) }, role: 'commander' };
 }
 
 /** Creates an admin (מנהל כוח) and signs in with email and password, as Command does. */
@@ -195,9 +197,54 @@ export async function signInSearcher(
   };
 }
 
-/** `app.inject` on behalf of a signed-in user. */
-export const injectAs = (ctx: TestContext, user: TestUser) => (options: InjectOptions) =>
-  ctx.app.inject({ ...options, headers: { ...user.headers, ...options.headers } });
+const admins = new WeakMap<TestContext, TestUser>();
+
+/** An admin for the test's current database: made once, and again after `resetDb` removed them. */
+async function adminFor(ctx: TestContext): Promise<TestUser> {
+  const known = admins.get(ctx);
+  if (
+    known &&
+    (await ctx.app.inject({ method: 'GET', url: '/api/admin/me', headers: known.headers })).statusCode === 200
+  ) {
+    return known;
+  }
+  const admin = await signInAdmin(ctx);
+  admins.set(ctx, admin);
+  return admin;
+}
+
+/**
+ * Opens a mission for `commander` the way a commander's tests always did (`POST /api/missions`), which only an admin
+ * may do now (decision 118): an admin creates it for them and the answer is the commander's own view of it.
+ */
+async function openMissionFor(ctx: TestContext, commander: TestUser, options: InjectOptions) {
+  const admin = await adminFor(ctx);
+  const created = await ctx.app.inject({
+    method: 'POST',
+    url: '/api/admin/missions',
+    headers: { ...admin.headers, ...options.headers },
+    payload: { ...(options.payload as object), commanderId: commander.userId },
+  });
+  if (created.statusCode !== 201) return created;
+  const mission = await ctx.app.inject({
+    method: 'GET',
+    url: `/api/missions/${created.json<{ id: string }>().id}`,
+    headers: commander.headers,
+  });
+  Object.defineProperty(mission, 'statusCode', { value: 201 });
+  return mission;
+}
+
+/**
+ * `app.inject` on behalf of a signed-in user. A commander's `POST /api/missions` is sent as an admin creating the
+ * mission for them, so tests that need a mission keep their one line; use `ctx.app.inject` to see what a commander gets.
+ */
+export const injectAs = (ctx: TestContext, user: TestUser) => async (options: InjectOptions) => {
+  if (user.role === 'commander' && options.method === 'POST' && options.url === '/api/missions') {
+    return openMissionFor(ctx, user, options);
+  }
+  return ctx.app.inject({ ...options, headers: { ...user.headers, ...options.headers } });
+};
 
 /** A searcher who never signs in during the test: a user row and a profile. */
 async function createSearcher(db: Db, name: string) {
