@@ -5,6 +5,7 @@ import {
   sentryPluginProps,
   withJoinLinks,
   withSentryUpload,
+  assertSecureApiUrl,
 } from './app.config';
 
 describe('sentryPluginProps', () => {
@@ -97,5 +98,34 @@ describe('withJoinLinks', () => {
 
   it('leaves the Android config as it is without an address', () => {
     expect(withJoinLinks({ package: 'a.b' }, {})).toEqual({ package: 'a.b' });
+  });
+});
+
+describe('assertSecureApiUrl', () => {
+  const http = 'http://trace.up.railway.app';
+
+  it('fails a CI build with an http API address', () => {
+    expect(() => assertSecureApiUrl({ CI: 'true', EXPO_PUBLIC_API_URL: http })).toThrow(/https only/);
+  });
+
+  it('fails an EAS preview or production build with an http API address', () => {
+    expect(() =>
+      assertSecureApiUrl({ EAS_BUILD: 'true', EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_API_URL: http }),
+    ).toThrow(/https only/);
+  });
+
+  it('passes an https address', () => {
+    expect(() => assertSecureApiUrl({ CI: 'true', EXPO_PUBLIC_API_URL: 'https://trace.up.railway.app' })).not.toThrow();
+  });
+
+  it('passes a local build and an EAS development build with http', () => {
+    expect(() => assertSecureApiUrl({ EXPO_PUBLIC_API_URL: 'http://192.168.1.20:3001' })).not.toThrow();
+    expect(() =>
+      assertSecureApiUrl({ EAS_BUILD: 'true', EAS_BUILD_PROFILE: 'development', EXPO_PUBLIC_API_URL: http }),
+    ).not.toThrow();
+  });
+
+  it('passes a build without an address', () => {
+    expect(() => assertSecureApiUrl({ CI: 'true' })).not.toThrow();
   });
 });
