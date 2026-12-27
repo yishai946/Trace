@@ -1,7 +1,7 @@
 import { Mission } from '@trace/schemas';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { terrainLeases } from '../../db/schema';
+import { missions, terrainLeases } from '../../db/schema';
 import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
 import { findLease } from './terrain.lease';
@@ -54,5 +54,12 @@ describe('asking again for missing terrain', () => {
     expect(await requestMissingTerrain(ctx.deps, later(PENDING_STALE_AFTER_MS + 1000))).toBe(1);
     await setLease('ready');
     expect(await requestMissingTerrain(ctx.deps, later(PENDING_STALE_AFTER_MS * 2))).toBe(0);
+  });
+
+  it('leaves an ended mission alone', async () => {
+    await ctx.db.delete(terrainLeases).where(eq(terrainLeases.missionId, missionId));
+    await ctx.db.update(missions).set({ status: 'ended_stopped' }).where(eq(missions.id, missionId));
+    expect(await requestMissingTerrain(ctx.deps)).toBe(0);
+    expect(queued).toEqual([]);
   });
 });
