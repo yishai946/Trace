@@ -6,6 +6,7 @@ import { TEST_BUCKET_ENV, TEST_DATABASE_URL } from '../testing/testing.config';
 const production = (extra: Record<string, string>) => ({
   NODE_ENV: 'production',
   API_URL: 'https://api.trace.test',
+  WEB_ORIGIN: 'https://command.trace.test',
   AUTH_SECRET: 'x'.repeat(32),
   DATABASE_URL: TEST_DATABASE_URL,
   ...TEST_BUCKET_ENV,
