@@ -12,9 +12,14 @@ export type Actor =
   /** `searcherId` is null until the searcher has a profile (name entered on first sign-in, UC-F01). */
   | { role: 'searcher'; userId: string; searcherId: string | null };
 
+/** The signed-in admin (מנהל כוח, decision 117). Admins use only /api/admin; every other route refuses them. */
+export type AdminActor = { role: 'admin'; userId: string };
+
 declare module 'fastify' {
   interface FastifyRequest {
     actor: Actor | null;
+    /** Set only on the /api/admin routes. */
+    admin: AdminActor | null;
     /** The Better Auth session the request signed in with. */
     sessionId: string | null;
   }
@@ -76,18 +81,26 @@ export const authRoutes: FastifyPluginAsync<{ auth: Auth }> = async (app, { auth
   });
 };
 
-/** The actor a set of request headers signs in as, and when their session ends. Null without a valid session. */
-export async function resolveSession(
+type Resolved<A> = { actor: A; sessionId: string; expiresAt: Date };
+
+/** Who a set of request headers signs in as, with the session's id and end. Null without a valid session. */
+async function resolveAny(
   { auth, db }: { auth: Auth; db: Db },
   headers: Headers,
-): Promise<{ actor: Actor; sessionId: string; expiresAt: Date } | null> {
+): Promise<Resolved<Actor | AdminActor> | null> {
   const result = await auth.api.getSession({ headers });
   if (!result) return null;
   const { id: userId, role } = result.user;
   const { expiresAt, id: sessionId } = result.session;
-  if (role === 'commander') return { actor: { role, userId }, sessionId, expiresAt };
+  if (role === 'admin' || role === 'commander') return { actor: { role, userId }, sessionId, expiresAt };
   const [profile] = await db.select({ id: searchers.id }).from(searchers).where(eq(searchers.userId, userId));
   return { actor: { role: 'searcher', userId, searcherId: profile?.id ?? null }, sessionId, expiresAt };
+}
+
+/** The mission-side actor a set of request headers signs in as, and when their session ends. Null for no or an admin session. */
+export async function resolveSession(deps: { auth: Auth; db: Db }, headers: Headers): Promise<Resolved<Actor> | null> {
+  const session = await resolveAny(deps, headers);
+  return session && session.actor.role !== 'admin' ? { ...session, actor: session.actor } : null;
 }
 
 /**
@@ -98,9 +111,28 @@ export function requireSignIn(app: FastifyInstance, options: { auth: Auth; db: D
   app.decorateRequest('actor', null);
   app.decorateRequest('sessionId', null);
   app.addHook('onRequest', async (request) => {
-    const session = await resolveSession(options, fromNodeHeaders(request.headers));
+    const session = await resolveAny(options, fromNodeHeaders(request.headers));
     if (!session) throw unauthenticated();
+    // An admin has no part in any mission (decision 118): the mission routes are not theirs.
+    if (session.actor.role === 'admin') throw forbidden();
     request.actor = session.actor;
     request.sessionId = session.sessionId;
   });
+}
+
+/** Like `requireSignIn`, for the /api/admin routes: only an admin gets in; every other signed-in user gets 403. */
+export function requireAdminSignIn(app: FastifyInstance, options: { auth: Auth; db: Db }) {
+  app.decorateRequest('admin', null);
+  app.addHook('onRequest', async (request) => {
+    const session = await resolveAny(options, fromNodeHeaders(request.headers));
+    if (!session) throw unauthenticated();
+    if (session.actor.role !== 'admin') throw forbidden();
+    request.admin = session.actor;
+  });
+}
+
+/** The request's admin. Use inside routes behind `requireAdminSignIn`, where it is always set. */
+export function adminOf(request: Pick<FastifyRequest, 'admin'>): AdminActor {
+  if (!request.admin) throw unauthenticated();
+  return request.admin;
 }
