@@ -99,4 +99,29 @@ describe('scanRoutes on blocked ground (#974)', () => {
     expect(routes.unknownShare).toBe(0);
     expect(routes.features[0]?.properties.lengthMeters).toBeGreaterThan(2000);
   });
+
+  it('gives no stripe at all where all the ground is blocked', () => {
+    const routes = scanRoutes({
+      polygon: square,
+      searchers: [{ id: 'a', weight: 1 }],
+      terrain: terrain(() => ({ landCover: 'water' })),
+    });
+    expect(points(routes)).toEqual([]);
+    expect(routes.blockedShare).toBe(1);
+  });
+
+  it('blocks from the slope limit up, and not below it', () => {
+    const at29 = scanRoutes({
+      polygon: square,
+      searchers: [{ id: 'a', weight: 1 }],
+      terrain: terrain(() => ({ slopeDeg: BLOCKED_SLOPE_DEGREES - 0.1 })),
+    });
+    const at30 = scanRoutes({
+      polygon: square,
+      searchers: [{ id: 'a', weight: 1 }],
+      terrain: terrain(() => ({ slopeDeg: BLOCKED_SLOPE_DEGREES })),
+    });
+    expect(at29.blockedShare).toBe(0);
+    expect(at30.blockedShare).toBe(1);
+  });
 });

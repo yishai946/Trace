@@ -146,7 +146,10 @@ function routesAt({
   const sampleAt = nearestSample(frame, terrain);
   const cos = Math.cos(frame.angle);
   const sin = Math.sin(frame.angle);
-  const blocked: Blocked = (p) => isBlocked(sampleAt({ e: p.x * cos - p.y * sin, n: p.x * sin + p.y * cos }));
+  // Nothing to check where no sample is blocked, which is most polygons: the stripes are then laid as before.
+  const blocked: Blocked | undefined = terrain.some((s) => isBlocked(s))
+    ? (p) => isBlocked(sampleAt({ e: p.x * cos - p.y * sin, n: p.x * sin + p.y * cos }))
+    : undefined;
   const gradeOf = (from: Xy, to: Xy) => {
     const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const local = { e: mid.x * cos - mid.y * sin, n: mid.x * sin + mid.y * cos };

@@ -105,7 +105,7 @@ export function toblerSpeed(grade: number): number {
 /**
  * Ground a scan route must not cross: water, and a slope from this many degrees up. Not in the spec: our cautious
  * estimate, so a route never leads a searcher into a lake or onto a face to climb (30 degrees is where hiking turns
- * to scrambling for most people). Meters of slope are read from the terrain layers (#974).
+ * to scrambling for most people). The slope comes from the terrain layers (#974).
  */
 export const BLOCKED_SLOPE_DEGREES = 30;
 
