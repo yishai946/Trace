@@ -1,3 +1,4 @@
+import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import type { ReactNode } from 'react';
@@ -31,8 +32,8 @@ export interface MissionDetailsPageProps {
   rally?: ReactNode;
   /** The name field takes focus when the page opens; off when the page was opened to reach the mission control. */
   focusName?: boolean;
-  /** The place search of the destination's location in the profile. */
-  provider?: MapProvider;
+  /** The map of the destination's location in the profile: its place search and the dialog to click on. */
+  map?: { provider: MapProvider; themeId: ThemeId };
 }
 
 /**
@@ -50,7 +51,7 @@ export function MissionDetailsPage({
   control,
   rally,
   focusName = true,
-  provider,
+  map,
 }: MissionDetailsPageProps) {
   const details = useMissionDetailsForm({ mission, online });
   const { form, photo, errors, notify, setNotify, save, readOnly, changed, update, choosePhoto } = details;
@@ -92,7 +93,7 @@ export function MissionDetailsPage({
             online={online}
             caseText={[form.description, form.additionalInfo].filter((part) => part.trim()).join('\n')}
             update={update}
-            provider={provider}
+            map={map}
           />
           {!readOnly && <NotifyRow notify={notify} onChange={setNotify} disabled={save.isPending} />}
         </div>
