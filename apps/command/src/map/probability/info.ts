@@ -10,21 +10,13 @@ export const TIER_NAMES: Record<PriorityTier, string> = {
   low: 'נמוכה',
 };
 
-/** The smallest Containment area that holds a cell of each priority, as the map's lines draw it. */
-export const AREA_OF_TIER: Record<PriorityTier, string> = {
-  veryHigh: 'בתוך אזור 50%',
-  high: 'בתוך אזור 75%',
-  medium: 'בתוך אזור 95%',
-  low: 'מחוץ לאזור 95%',
-};
-
 export interface ProbabilityNotice {
   /** `warning` for what makes the map less reliable than it looks. */
   kind: 'info' | 'warning';
   text: string;
 }
 
-/** What the map's legend, notices and tooltip say about the probability map (UC-C23). */
+/** What the map's notices, tooltip and details say about the probability map (UC-C23). */
 export interface ProbabilityInfo {
   /** There is a map to draw. */
   hasMap: boolean;
@@ -37,8 +29,6 @@ export interface ProbabilityInfo {
   rowProbability: number | null;
   /** The smallest cell probability inside the 50, 75 and 95% Containment, for the tiers of the legend. */
   tierMinimums: { veryHigh: number | null; high: number | null; medium: number | null };
-  /** How many cases the terrain weights are based on, when the map has them. */
-  terrainCases: number | null;
   /** What the map was calculated from, for "what is this based on" (UC-C24). */
   basis: ProbabilityBasisResponse | null;
   /** When the map was calculated and when its probabilities last changed. */
@@ -55,7 +45,6 @@ const NO_INFO: ProbabilityInfo = {
   rangeRadiusMeters: null,
   rowProbability: null,
   tierMinimums: { veryHigh: null, high: null, medium: null },
-  terrainCases: null,
   basis: null,
   calculatedAt: null,
   updatedAt: null,
@@ -65,11 +54,8 @@ const NO_INFO: ProbabilityInfo = {
 const MISSING_TEXT = {
   lkp: 'אין מפת הסתברות: חסרה נקודה אחרונה ידועה. הגדר אותה כדי לחשב.',
   category: 'אין מפת הסתברות: חסר פרופיל הנעדר. הגדר את הקטגוריה כדי לחשב.',
-  distance_table: 'אין מפת הסתברות: אין בספר טבלת מרחקים שלמה לקטגוריה הזאת.',
+  distance_table: 'אין מפת הסתברות: אין נתוני מרחק לקטגוריה הזאת.',
 } as const;
-
-/** The legend's line for a point in the transition zone (UC-C24, #884). */
-const TRANSITION_NOTICE = 'הנקודה באזור מעבר בין אקלים ממוזג ליבש: המפה משלבת את שתי הטבלאות.';
 
 const minimumAt = (response: ProbabilityResponse, level: number) =>
   response.map?.containment.find((line) => line.level === level)?.minProbability ?? null;
@@ -99,11 +85,7 @@ export function tierOf(p: number, minimums: ProbabilityInfo['tierMinimums']): Pr
 }
 
 /** What to tell about the state of the map, as a notice each (decision 93 for the offline one). */
-function noticesOf(
-  response: ProbabilityResponse,
-  online: boolean,
-  basis: ProbabilityBasisResponse | undefined,
-): ProbabilityNotice[] {
+function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityNotice[] {
   const { map, status } = response;
   const notices: ProbabilityNotice[] = response.missing.map((missing) => ({
     kind: 'info',
@@ -114,9 +96,8 @@ function noticesOf(
   }
   if (status === 'not_updated') notices.push({ kind: 'warning', text: 'המפה לא עדכנית: החישוב האחרון נכשל.' });
   if (map?.terrain === 'missing') {
-    notices.push({ kind: 'warning', text: 'המפה חושבה בלי נתוני תבליט וכיסוי קרקע, ולכן היא לפי המרחק בלבד.' });
+    notices.push({ kind: 'warning', text: 'אין נתוני תבליט וכיסוי קרקע: המפה לפי מרחק בלבד.' });
   }
-  if (basis?.basis.transition) notices.push({ kind: 'info', text: TRANSITION_NOTICE });
   if (map && !online) notices.push({ kind: 'warning', text: 'אין חיבור: מוצגת הגרסה האחרונה, לא Live.' });
   return notices;
 }
@@ -136,7 +117,7 @@ export function probabilityInfoOf(
   const matching = map && basis?.version === map.version ? basis : undefined;
   return {
     hasMap: !!map,
-    notices: noticesOf(response, online, matching),
+    notices: noticesOf(response, online),
     radius95Meters: map?.radius95Meters ?? null,
     rangeRadiusMeters: map?.rangeRadiusMeters ?? null,
     rowProbability: map?.rowProbability ?? null,
@@ -145,7 +126,6 @@ export function probabilityInfoOf(
       high: minimumAt(response, 0.75),
       medium: minimumAt(response, 0.95),
     },
-    terrainCases: matching?.basis.terrain.cases ?? null,
     basis: matching ?? null,
     ...timingOf(map),
   };

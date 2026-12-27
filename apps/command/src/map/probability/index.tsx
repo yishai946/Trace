@@ -1,11 +1,13 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { BasisPanel } from './BasisPanel';
 import type { ProbabilityInfo } from './info';
-import { ProbabilityLegend } from './ProbabilityLegend';
+import { ProbabilityNotices } from './ProbabilityNotices';
+import { ProbabilityTools } from './ProbabilityTools';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
 import { TransitionNotice } from './TransitionNotice';
 import { useProbabilityTooltip } from './useProbabilityTooltip';
+import styles from './probability.module.css';
 import type { ProbabilityView } from '@trace/map';
 
 export { probabilityInfoOf, tierOf, type ProbabilityInfo, type PriorityTier } from './info';
@@ -18,14 +20,35 @@ interface ProbabilityOverlayProps {
   view: ProbabilityView;
 }
 
-/** The probability map's key and notices, and the numbers of the cell under the pointer (UC-C23). */
+/**
+ * The probability map's status, and the two controls that explain it on demand: inspecting an area under the pointer,
+ * and the details of the calculation (UC-C23, UC-C24). Nothing explains itself unasked; Escape ends inspecting.
+ */
 export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOverlayProps) {
-  const [basisOpen, setBasisOpen] = useState(false);
-  const cell = useProbabilityTooltip(mapRef, ready, view.heat && info.hasMap);
+  const [inspecting, setInspecting] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const available = info.hasMap && view.heat;
+  const cell = useProbabilityTooltip(mapRef, ready, available && inspecting);
+  useEffect(() => {
+    if (!inspecting) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setInspecting(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [inspecting]);
   return (
     <>
-      <ProbabilityLegend info={info} heat={view.heat} onBasis={() => setBasisOpen(true)} />
-      {basisOpen && info.hasMap && <BasisPanel info={info} onClose={() => setBasisOpen(false)} />}
+      <div className={styles.dock}>
+        <ProbabilityNotices info={info} />
+        {info.hasMap && (
+          <ProbabilityTools
+            inspecting={available && inspecting}
+            onInspectingChange={setInspecting}
+            detailsOpen={detailsOpen}
+            onDetailsChange={setDetailsOpen}
+          />
+        )}
+      </div>
+      {detailsOpen && info.hasMap && <BasisPanel info={info} onClose={() => setDetailsOpen(false)} />}
       {info.hasMap && <TransitionNotice basis={info.basis?.basis} />}
       {cell && <ProbabilityTooltip cell={cell} info={info} />}
     </>
