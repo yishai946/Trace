@@ -11,6 +11,7 @@ const PRODUCTION = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgres://u:p@db.example.net/trace',
   API_URL: 'https://api.example.net',
+  WEB_ORIGIN: 'https://command.example.net',
   AUTH_SECRET: 'x'.repeat(32),
   ...TEST_BUCKET_ENV,
 };

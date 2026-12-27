@@ -54,6 +54,7 @@ describe('test phones in production', () => {
     const prod = await createTestApp({
       NODE_ENV: 'production',
       API_URL: 'https://api.example.com',
+      WEB_ORIGIN: 'https://command.example.com',
       AUTH_SECRET: 'x'.repeat(32),
       BUCKET_ENDPOINT: 'https://b.example.com',
       BUCKET_NAME: 'b',

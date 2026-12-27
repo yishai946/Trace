@@ -55,6 +55,7 @@ describe('photo bucket environment', () => {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgres://u:p@db/trace',
       API_URL: 'https://api.example.net',
+      WEB_ORIGIN: 'https://command.example.net',
     };
     const withSecret = { ...production, AUTH_SECRET: 'x'.repeat(32) };
     expect(() => loadEnv(withSecret)).toThrow(/BUCKET_ENDPOINT is required in production/);
@@ -95,5 +96,39 @@ describe('test phones environment', () => {
     expect(() => loadEnv({ TEST_OTP_CODE: '424242' })).toThrow(/TEST_PHONES/);
     expect(() => loadEnv({ ...phones, TEST_OTP_CODE: '42' })).toThrow(/TEST_OTP_CODE/);
     expect(() => loadEnv({ ...phones, TEST_PHONES: '0500000001' })).toThrow(/TEST_PHONES/);
+  });
+});
+
+describe('https only in production (#900)', () => {
+  const production = {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgres://u:p@db/trace',
+    AUTH_SECRET: 'x'.repeat(32),
+    API_URL: 'https://api.example.net',
+    WEB_ORIGIN: 'https://command.example.net',
+    BUCKET_ENDPOINT: 'https://t3.storageapi.dev',
+    BUCKET_NAME: 'trace-photos',
+    BUCKET_ACCESS_KEY_ID: 'key',
+    BUCKET_SECRET_ACCESS_KEY: 'secret',
+  };
+
+  it('accepts https addresses', () => {
+    expect(loadEnv(production).API_URL).toBe('https://api.example.net');
+  });
+
+  it('refuses an http API_URL or WEB_ORIGIN', () => {
+    expect(() => loadEnv({ ...production, API_URL: 'http://api.example.net' })).toThrow(/API_URL must be an https/);
+    expect(() => loadEnv({ ...production, WEB_ORIGIN: 'http://command.example.net' })).toThrow(
+      /WEB_ORIGIN must be an https/,
+    );
+  });
+
+  it('refuses the http default of WEB_ORIGIN, so it has to be set', () => {
+    const { WEB_ORIGIN: _omitted, ...withoutOrigin } = production;
+    expect(() => loadEnv(withoutOrigin)).toThrow(/WEB_ORIGIN must be an https/);
+  });
+
+  it('keeps http for local development', () => {
+    expect(loadEnv({}).API_URL).toBe('http://localhost:3001');
   });
 });

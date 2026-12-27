@@ -86,8 +86,23 @@ export function withJoinLinks(android: AndroidConfig, env: JoinLinkEnv): Android
   return filter ? { ...android, intentFilters: [...(android.intentFilters ?? []), filter] } : android;
 }
 
-export default ({ config }: ConfigContext) => ({
-  ...config,
-  android: withJoinLinks(config.android ?? {}, process.env),
-  plugins: withSentryUpload(config.plugins ?? [], process.env),
-});
+/**
+ * Fails a CI or EAS build whose `EXPO_PUBLIC_API_URL` is not https (#900), so no APK or IPA is built that would send
+ * coordinates in the clear. Local builds and EAS `development` builds may use http (the API on the developer's computer).
+ * The app refuses an http address at run time too (`src/api/baseUrl`).
+ */
+export function assertSecureApiUrl(env: Readonly<Record<string, string | undefined>>): void {
+  const url = env.EXPO_PUBLIC_API_URL?.trim();
+  const isReleaseBuild = (env.CI === 'true' || env.EAS_BUILD === 'true') && env.EAS_BUILD_PROFILE !== 'development';
+  if (!url || !isReleaseBuild || (URL.canParse(url) && new URL(url).protocol === 'https:')) return;
+  throw new Error(`EXPO_PUBLIC_API_URL is "${url}": a release build reaches the API over https only.`);
+}
+
+export default ({ config }: ConfigContext) => {
+  assertSecureApiUrl(process.env);
+  return {
+    ...config,
+    android: withJoinLinks(config.android ?? {}, process.env),
+    plugins: withSentryUpload(config.plugins ?? [], process.env),
+  };
+};

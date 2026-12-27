@@ -54,6 +54,8 @@ jobs:
         env:
           # Public https address of Command (repository variable): Android App Links for join links (#141).
           JOIN_LINK_BASE: ${{ vars.JOIN_LINK_BASE }}
+          # Checked by app.config.ts: a build with an http API address fails (#900).
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
           # Turn the Sentry source map upload on (docs/MONITORING.md). Without the token the build uploads nothing.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
