@@ -30,6 +30,8 @@ interface ProfileFieldsProps {
   onChange: (changes: Partial<ProfileFormFields>) => void;
   /** A mission that ended shows its profile but does not change it (decision 53). */
   readOnly?: boolean;
+  /** Why the ground type is set from the last known point while none is chosen; null or missing before it is known. */
+  inferredGround?: string | null;
 }
 
 /**
@@ -38,7 +40,7 @@ interface ProfileFieldsProps {
  * once set, so a saved value can still be corrected or cleared by hand. All optional; without a category the
  * system makes no recommendation and says so.
  */
-export function ProfileFields({ values, onChange, readOnly = false }: ProfileFieldsProps) {
+export function ProfileFields({ values, onChange, readOnly = false, inferredGround = null }: ProfileFieldsProps) {
   return (
     <div className={styles.fields}>
       <ComboField
@@ -60,7 +62,8 @@ export function ProfileFields({ values, onChange, readOnly = false }: ProfileFie
         value={values.terrainType}
         onChange={(terrainType) => onChange({ terrainType })}
         options={TERRAIN_OPTIONS}
-        noneLabel="לא צוין"
+        noneLabel={inferredGround ? 'אוטומטי לפי ה־LKP' : 'לא צוין'}
+        description={inferredGround ? `לפי ה־LKP: ${inferredGround}` : undefined}
         isReadOnly={readOnly}
       />
       <SelectField

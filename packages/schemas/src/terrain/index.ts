@@ -1,3 +1,4 @@
+import { TERRAIN_TYPES } from '@trace/domain';
 import { z } from 'zod';
 
 /**
@@ -13,3 +14,16 @@ export const TerrainStatus = z
   })
   .meta({ id: 'TerrainStatus' });
 export type TerrainStatus = z.output<typeof TerrainStatus>;
+
+/**
+ * The ground type worked out from the mission's last known point (decision 127), or null while the terrain is not
+ * loaded or says too little. It applies when the commander has not chosen a ground type.
+ */
+export const GroundType = z
+  .object({
+    inferred: z.enum(TERRAIN_TYPES).nullable(),
+    /** A line for the commander on why; null when nothing was inferred. */
+    reason: z.string().nullable(),
+  })
+  .meta({ id: 'GroundType' });
+export type GroundType = z.output<typeof GroundType>;

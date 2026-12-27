@@ -50,6 +50,12 @@ const chooseFile = (file = new File(['x'], 'photo.png', { type: 'image/png' })) 
   return file;
 };
 
+// The ground type read is not what these tests count requests of.
+vi.mock('../../mission/missionQueries', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useGroundType: () => ({ data: { inferred: null, reason: null } }),
+}));
+
 describe('MissionDetailsPage', () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:new');

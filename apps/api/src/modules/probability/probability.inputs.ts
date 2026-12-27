@@ -5,6 +5,7 @@ import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, sightings } from '../../db/schema';
 import type { SightingSource } from '@trace/domain';
+import { inferredGround } from '../terrain/terrain.ground';
 import { terrainStatusOf } from '../terrain/terrain.mission';
 
 export type MissingInput = 'lkp' | 'category' | 'distance_table';
@@ -54,7 +55,8 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
       ? { id: lkp.id, position: PointGeometry.parse(JSON.parse(lkp.position)).coordinates, observedAt: lkp.observedAt }
       : null,
     categoryId: mission.category,
-    terrainType: mission.terrainType,
+    // The commander's choice wins; without one the ground comes from the last known point (decision 127).
+    terrainType: mission.terrainType ?? (await inferredGround(db, missionId))?.type ?? null,
     terrainStatus: (await terrainStatusOf(db, missionId)).status,
   };
 }

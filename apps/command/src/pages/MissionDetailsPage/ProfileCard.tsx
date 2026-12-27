@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
+import { useGroundType } from '../../mission/missionQueries';
 import { ProfileFields } from '../../mission/ProfileFields';
 import { profileSummary } from '../../mission/ProfileFields/profileSummary';
 import { ProfileQuestionnairePanel, useQuestionnaire } from '../../mission/ProfileQuestionnaire';
@@ -24,6 +25,7 @@ interface ProfileCardProps {
 export function ProfileCard({ mission, form, readOnly, online, caseText, update }: ProfileCardProps) {
   const heading = useId();
   const run = useQuestionnaire(mission.id, caseText);
+  const ground = useGroundType(mission.id);
   const adopt = (changes: Partial<ProfileFormFields>) => {
     // Only what the questionnaire actually set is reported to the Timeline as taken from it.
     const taken = Object.fromEntries(
@@ -50,7 +52,7 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update 
         </p>
       )}
       <ProfileQuestionnairePanel run={run} onAdopt={adopt} current={form} />
-      <ProfileFields values={form} onChange={update} readOnly={readOnly} />
+      <ProfileFields values={form} onChange={update} readOnly={readOnly} inferredGround={ground.data?.reason ?? null} />
     </section>
   );
 }
