@@ -14,6 +14,7 @@ const empty: MissionProfileValues = {
   terrainType: null,
   mobility: null,
   destination: null,
+  destinationPosition: null,
   travelDirection: null,
 };
 
@@ -25,6 +26,15 @@ describe('changedProfileFields', () => {
   it('lists the changed fields in form order', () => {
     const after: MissionProfileValues = { ...empty, travelDirection: 'ne', lpbCategory: 'hiker', mobility: 'limited' };
     expect(changedProfileFields(empty, after)).toEqual(['lpbCategory', 'mobility', 'travelDirection']);
+  });
+
+  it('compares the destination position by value, not by reference', () => {
+    const placed = { ...empty, destinationPosition: [35.1, 31.8] as [number, number] };
+    expect(changedProfileFields(placed, { ...empty, destinationPosition: [35.1, 31.8] })).toEqual([]);
+    expect(changedProfileFields(placed, { ...empty, destinationPosition: [35.2, 31.8] })).toEqual([
+      'destinationPosition',
+    ]);
+    expect(changedProfileFields(empty, placed)).toEqual(['destinationPosition']);
   });
 
   it('sees a cleared value as a change', () => {
@@ -49,7 +59,7 @@ describe('hasLpbCategory', () => {
 describe('the lists', () => {
   it('has eight compass directions and a label for every field', () => {
     expect(TRAVEL_DIRECTIONS).toHaveLength(8);
-    expect(MISSION_PROFILE_FIELDS).toHaveLength(5);
+    expect(MISSION_PROFILE_FIELDS).toHaveLength(6);
   });
 });
 

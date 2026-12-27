@@ -28,6 +28,8 @@ export const missions = pgTable('missions', {
   terrainType: text('terrain_type'),
   mobility: text(),
   destination: text(),
+  /** Where the known destination is (#945). Optional: a destination without it is information only. */
+  destinationPosition: pointColumn('destination_position'),
   travelDirection: text('travel_direction'),
   rallyPoint: pointColumn('rally_point').notNull(),
   /** Where, when and (optionally) with what note the missing person was located; set with `ended_located` (UC-C16). */

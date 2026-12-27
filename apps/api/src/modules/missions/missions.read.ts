@@ -26,6 +26,7 @@ const missionColumns = {
   terrainType: missions.terrainType,
   mobility: missions.mobility,
   destination: missions.destination,
+  destinationPosition: asGeoJson(missions.destinationPosition),
   travelDirection: missions.travelDirection,
   rallyPoint: asGeoJson(missions.rallyPoint),
   locatedPosition: asGeoJson(missions.locatedPosition),
@@ -89,6 +90,9 @@ function toProfile(row: MissionRow): Mission['missingPerson']['profile'] {
     terrainType: row.terrainType,
     mobility: row.mobility,
     destination: row.destination,
+    destinationPosition: row.destinationPosition
+      ? PointGeometry.parse(JSON.parse(row.destinationPosition)).coordinates
+      : null,
     travelDirection: row.travelDirection,
   });
 }

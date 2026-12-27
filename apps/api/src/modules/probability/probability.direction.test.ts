@@ -3,7 +3,7 @@ import { bearingDegrees, distanceMeters, hexCenter, type LngLat } from '@trace/g
 import { describe, expect, it } from 'vitest';
 import { basisOf } from './probability.basis';
 import { computeProbability } from './probability.compute';
-import type { Heading } from './probability.direction';
+import { headingFrom, type Heading } from './probability.direction';
 import type { ProbabilityInputs } from './probability.inputs';
 
 const MODIIN: LngLat = [35.0, 31.9];
@@ -136,5 +136,29 @@ describe('what the basis says about the direction', () => {
       await mapOf(EAST, 'hiker', BEERSHEBA),
     );
     expect(zone.direction?.alternate).toMatchObject({ climate: 'dry', cases: 28 });
+  });
+});
+
+describe('headingFrom (#945)', () => {
+  const origin: LngLat = [35.0, 31.9];
+
+  it('takes the compass point the commander gave, even with a destination', () => {
+    expect(headingFrom({ travelDirection: 'w', destination: [35.1, 31.9], origin })).toEqual({
+      source: 'travel_direction',
+      bearingDegrees: 270,
+    });
+  });
+
+  it('takes the line to a destination with a location when no direction was given', () => {
+    const heading = headingFrom({ travelDirection: null, destination: [35.1, 31.9], origin });
+    expect(heading?.source).toBe('destination');
+    expect(heading?.bearingDegrees).toBeCloseTo(90, 0);
+  });
+
+  it('gives none for a destination with no location, or one closer than 200 m, or no last known point', () => {
+    expect(headingFrom({ travelDirection: null, destination: null, origin })).toBeNull();
+    expect(headingFrom({ travelDirection: null, destination: [35.0005, 31.9], origin })).toBeNull();
+    expect(headingFrom({ travelDirection: null, destination: [35.1, 31.9], origin: null })).toBeNull();
+    expect(headingFrom({ travelDirection: 'x', destination: null, origin })).toBeNull();
   });
 });

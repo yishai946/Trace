@@ -13,7 +13,7 @@ export function profileSummary(profile: MissionProfileValues): string {
     category?.nameHe ?? 'הקטגוריה לא ידועה',
     profile.terrainType && TERRAIN_TYPE_LABELS[profile.terrainType],
     profile.mobility && `ניידות ${MOBILITY_LABELS[profile.mobility]}`,
-    profile.destination && `יעד: ${profile.destination}`,
+    profile.destination && `יעד: ${profile.destination}${profile.destinationPosition ? ' (מסומן)' : ''}`,
     profile.travelDirection && `כיוון: ${TRAVEL_DIRECTION_LABELS[profile.travelDirection]}`,
   ];
   return parts.filter(Boolean).join(' · ');

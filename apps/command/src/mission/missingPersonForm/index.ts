@@ -1,5 +1,6 @@
 import { MOBILITY_LEVELS, TERRAIN_TYPES, TRAVEL_DIRECTIONS, hasLpbCategory, israelDateTimeToIso } from '@trace/domain';
 import type { MissionProfile, UpdateMissionDetailsBody } from '@trace/schemas';
+import type { LngLat } from '@trace/geo';
 import { choose } from '../../choose';
 
 /** The behavioural profile as the inputs hold it (UC-C21): the chosen id, or empty for "not set". */
@@ -8,6 +9,8 @@ export interface ProfileFormFields {
   terrainType: string;
   mobility: string;
   destination: string;
+  /** Where the known destination is; null when not set (#945). */
+  destinationPosition: LngLat | null;
   travelDirection: string;
 }
 
@@ -16,6 +19,7 @@ export const emptyProfileFields: ProfileFormFields = {
   terrainType: '',
   mobility: '',
   destination: '',
+  destinationPosition: null,
   travelDirection: '',
 };
 
@@ -26,6 +30,7 @@ export function profileFields(profile: MissionProfile): ProfileFormFields {
     terrainType: profile.terrainType ?? '',
     mobility: profile.mobility ?? '',
     destination: profile.destination ?? '',
+    destinationPosition: profile.destinationPosition,
     travelDirection: profile.travelDirection ?? '',
   };
 }
@@ -40,6 +45,7 @@ export function toProfile(form: ProfileFormFields): UpdateMissionDetailsBody['mi
     terrainType: choose(TERRAIN_TYPES, form.terrainType, null),
     mobility: choose(MOBILITY_LEVELS, form.mobility, null),
     destination: form.destination.trim() || null,
+    destinationPosition: form.destinationPosition,
     travelDirection: choose(TRAVEL_DIRECTIONS, form.travelDirection, null),
   };
 }

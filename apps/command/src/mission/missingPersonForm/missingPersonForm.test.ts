@@ -65,6 +65,7 @@ describe('the behavioural profile (UC-C21)', () => {
     terrainType: 'dry-mountain',
     mobility: 'limited',
     destination: ' המעיין ',
+    destinationPosition: [35.2, 31.7] as [number, number],
     travelDirection: 'ne',
   };
 
@@ -78,6 +79,7 @@ describe('the behavioural profile (UC-C21)', () => {
       terrainType: null,
       mobility: null,
       destination: null,
+      destinationPosition: null,
       travelDirection: null,
     });
     expect(toProfile({ ...filled, lpbCategory: 'astronaut', terrainType: 'swamp' })).toMatchObject({
@@ -91,6 +93,7 @@ describe('the behavioural profile (UC-C21)', () => {
       ...EMPTY_MISSION_PROFILE,
       lpbCategory: 'hiker',
       destination: 'המעיין',
+      destinationPosition: [35.2, 31.7] as [number, number],
       terrainType: 'dry-mountain' as const,
       travelDirection: 'ne' as const,
     };

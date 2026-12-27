@@ -22,6 +22,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { requestProbability } from '../probability';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
+import { profileRow } from './missions.profile';
 import { getMission } from './missions.read';
 
 /** The request body plus the commander who will manage the mission and the admin who creates it. */
@@ -71,7 +72,7 @@ export async function createMission(
             disappearedAt: input.missingPerson.disappearedAt ? new Date(input.missingPerson.disappearedAt) : null,
             description: input.missingPerson.description,
             additionalInfo: input.missingPerson.additionalInfo,
-            ...input.missingPerson.profile,
+            ...profileRow(input.missingPerson.profile),
             rallyPoint: input.rallyPoint,
           })
           .returning({ id: missions.id });

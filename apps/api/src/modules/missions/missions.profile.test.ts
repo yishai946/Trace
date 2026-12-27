@@ -40,6 +40,7 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
     terrainType: 'dry-mountain',
     mobility: 'full',
     destination: 'המעיין',
+    destinationPosition: [35.2, 31.7],
     travelDirection: 'ne',
   };
   const edit = (patch: object, as = inject, id = missionId) =>
@@ -61,9 +62,26 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
       terrainType: null,
       mobility: null,
       destination: null,
+      destinationPosition: null,
       travelDirection: null,
     });
     expect(await changes()).toHaveLength(0);
+  });
+
+  it('keeps the destination position, records a move of it on the Timeline and clears it (#945)', async () => {
+    await edit(profile);
+    expect((await current()).missingPerson.profile.destinationPosition).toEqual([35.2, 31.7]);
+    await edit({ ...profile, destinationPosition: [35.3, 31.7] });
+    expect((await changes()).at(-1)?.details).toMatchObject({ fields: ['destinationPosition'] });
+    await edit({ ...profile, destinationPosition: [35.3, 31.7] });
+    expect(await changes()).toHaveLength(2);
+    await edit({ ...profile, destinationPosition: null });
+    expect((await current()).missingPerson.profile.destinationPosition).toBeNull();
+  });
+
+  it('refuses a destination position outside the globe', async () => {
+    const res = await edit({ ...profile, destinationPosition: [200, 31.7] });
+    expect(res.statusCode).toBe(400);
   });
 
   it('creates a mission with a profile', async () => {
@@ -90,6 +108,7 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
       'terrainType',
       'mobility',
       'destination',
+      'destinationPosition',
       'travelDirection',
     ]);
   });

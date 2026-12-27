@@ -84,6 +84,7 @@ const normalise = (form: MissionDetailsForm): MissionDetailsForm => ({
   terrainType: form.terrainType,
   mobility: form.mobility,
   destination: form.destination.trim(),
+  destinationPosition: form.destinationPosition,
   travelDirection: form.travelDirection,
 });
 
