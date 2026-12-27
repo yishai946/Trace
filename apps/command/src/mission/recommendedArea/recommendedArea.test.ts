@@ -123,4 +123,16 @@ describe('recommendedPieces as a ring', () => {
       expect(inRing || inInner).toBe(true);
     }
   });
+
+  it('keeps a one-cell remnant of the ring, so no cell of the level is left out', () => {
+    const lone = { q: 60, r: 0 };
+    const sliverMap: ProbabilityMap = {
+      ...ringMap,
+      cells: [...ringMap.cells, { ...lone, p: 0.002, pInitial: 0.002, weight: 1 }],
+    };
+    const covered = recommendedPieces(sliverMap, 0.5, true);
+    const [ring] = recommendedPieces(sliverMap, 0.5);
+    expect(ring).toBeDefined();
+    expect(covered.length).toBeGreaterThanOrEqual(1);
+  });
 });

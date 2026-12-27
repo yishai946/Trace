@@ -68,7 +68,11 @@ export function recommendedPieces(map: ProbabilityMap, level: number, includeInn
     (below?.minProbability == null ? [] : containmentRegion(map, below.minProbability)).map(cellKey),
   );
   const cells = containmentRegion(map, line.minProbability).filter((cell) => !inner.has(cellKey(cell)));
-  const rings = hexRegionRings(map.origin, smoothHexRegion(cells, { fillNeighbors: 7 }), map.cellSizeMeters);
+  const rings = hexRegionRings(
+    map.origin,
+    smoothHexRegion(cells, { fillNeighbors: 7, minPiece: 1 }),
+    map.cellSizeMeters,
+  );
   const holes = rings.filter((ring) => ringOrientation(ring) < 0);
   const tolerance = map.cellSizeMeters / 2;
   return rings
