@@ -1,3 +1,4 @@
+import { headingKey } from './probability.direction';
 import type { PROBABILITY_CHANGE_REASONS, ProbabilityBasis } from '@trace/schemas';
 
 type Reason = (typeof PROBABILITY_CHANGE_REASONS)[number];
@@ -22,8 +23,7 @@ export function changeReasons(previous: ProbabilityBasis | null, next: Probabili
   ) {
     reasons.push('lkp_changed');
   }
-  const directionKey = (basis: ProbabilityBasis) =>
-    basis.direction ? `${basis.direction.source}:${basis.direction.bearingDegrees.toFixed(1)}` : '';
+  const directionKey = (basis: ProbabilityBasis) => headingKey(basis.direction);
   if (
     previous.category !== next.category ||
     previous.terrainType !== next.terrainType ||

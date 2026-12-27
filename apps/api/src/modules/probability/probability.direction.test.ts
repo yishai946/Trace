@@ -40,6 +40,13 @@ describe('the direction of travel shapes the map (#944)', () => {
     expect(towards(east, MODIIN, 270, 45)).toBeLessThan(towards(none, MODIIN, 270, 45) * 0.85);
   });
 
+  it('wraps around north: a heading of 350 favors cells just east of north as much as west of it', async () => {
+    const heading: Heading = { source: 'travel_direction', bearingDegrees: 350 };
+    const map = await mapOf(heading);
+    expect(towards(map, MODIIN, 10, 20)).toBeGreaterThan(towards(map, MODIIN, 170, 20) * 1.5);
+    expect(towards(map, MODIIN, 340, 20)).toBeGreaterThan(towards(map, MODIIN, 190, 20) * 1.5);
+  });
+
   it('turns with the direction: west favors the west', async () => {
     const west = await mapOf(WEST);
     expect(towards(west, MODIIN, 270, 45)).toBeGreaterThan(towards(west, MODIIN, 90, 45) * 1.5);

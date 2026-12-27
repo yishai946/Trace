@@ -66,3 +66,8 @@ export function withDirection<Cell extends { weight: number }>(
     ? cells.map((cell, index) => ({ ...cell, weight: cell.weight * (layer.weights[index] ?? 1) }))
     : [...cells];
 }
+
+/** A stable text for a heading, to tell whether the direction changed between two maps. */
+export function headingKey(heading: Pick<Heading, 'source' | 'bearingDegrees'> | null): string {
+  return heading ? `${heading.source}:${heading.bearingDegrees.toFixed(1)}` : 'no-heading';
+}

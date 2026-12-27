@@ -38,9 +38,9 @@ export interface ProbabilityInput {
   clues?: readonly ClueInput[];
   /** The direction of travel the commander knows; it shapes the map for the categories the book has a table for (#944). */
   heading?: Heading | null;
-  /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
   /** Replaces our own estimates for a sensitivity run; absent means the defaults. */
   tuning?: ProbabilityTuning;
+  /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
   terrainOf?: (points: TerrainPoint[], cellRadiusMeters: number) => Promise<CellTerrain>;
 }
 

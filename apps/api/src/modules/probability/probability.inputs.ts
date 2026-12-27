@@ -7,7 +7,7 @@ import { lkpPoints, missions, sightings } from '../../db/schema';
 import { TRAVEL_DIRECTIONS, compassBearing, type SightingSource } from '@trace/domain';
 import { inferredGround } from '../terrain/terrain.ground';
 import { terrainStatusOf } from '../terrain/terrain.mission';
-import type { Heading } from './probability.direction';
+import { headingKey, type Heading } from './probability.direction';
 
 export type MissingInput = 'lkp' | 'category' | 'distance_table';
 
@@ -81,12 +81,10 @@ export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
   return [...(inputs.lkp ? [] : (['lkp'] as const)), ...(inputs.categoryId ? [] : (['category'] as const))];
 }
 
-/** A change of any of these makes the stored map out of date. Mobility, direction and destination are not among them. */
+/** A change of any of these makes the stored map out of date. The direction is among them; mobility and the destination text are not. */
 export function inputsKeyOf(inputs: ProbabilityInputs): string {
   const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
-  const heading = inputs.heading
-    ? `${inputs.heading.source}:${inputs.heading.bearingDegrees.toFixed(1)}`
-    : 'no-heading';
+  const heading = headingKey(inputs.heading);
   const clues = inputs.clues.map((clue) => `${clue.id}@${clue.position.join(',')}`).join(';');
   return [
     inputs.lkp?.id,

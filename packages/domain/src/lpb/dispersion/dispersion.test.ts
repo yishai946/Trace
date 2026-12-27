@@ -73,6 +73,19 @@ describe('dispersionModel', () => {
     expect(model.cdf(180)).toBe(1);
   });
 
+  it('keeps a curve when the book prints points near 180 degrees', () => {
+    const picked = selectDispersionTable('hiker', 'dry');
+    if (!picked) throw new Error('hiker has a table');
+    const model = dispersionModel({ ...picked.table, p25: 170, p50: 175, p75: 179, p95: 179 });
+    let last = 0;
+    for (let degrees = 0; degrees <= 180; degrees += 0.5) {
+      const value = model.cdf(degrees);
+      expect(Number.isFinite(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(last);
+      last = value;
+    }
+  });
+
   it('trusts a column by how many cases it rests on', () => {
     expect(hikerModel().trust).toBeGreaterThan(0.8);
     const climber = selectDispersionTable('climber', 'dry');

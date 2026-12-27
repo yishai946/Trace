@@ -76,9 +76,13 @@ export function dispersionModel(
   const knots: number[] = [0];
   for (const degrees of [p25, p50, p75, p95]) {
     const previous = knots.at(-1) ?? 0;
-    knots.push(Math.min(HALF_CIRCLE - MIN_GAP_DEGREES, Math.max(degrees, previous + MIN_GAP_DEGREES)));
+    knots.push(Math.max(degrees, previous + MIN_GAP_DEGREES));
   }
   knots.push(HALF_CIRCLE);
+  // Points printed near 180 are pulled back so that no stretch has zero width.
+  for (let index = knots.length - 2; index > 0; index--) {
+    knots[index] = Math.min(knots[index] ?? 0, (knots[index + 1] ?? HALF_CIRCLE) - MIN_GAP_DEGREES);
+  }
   function cdf(degrees: number): number {
     if (degrees <= 0) return 0;
     if (degrees >= HALF_CIRCLE) return 1;
