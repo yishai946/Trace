@@ -12,6 +12,7 @@ import { lkp, rallyPoint } from '../fixtures';
  */
 const OPEN_AFTER_END: Record<string, string> = {
   'POST /api/missions': 'creates a new mission, not a change to the ended one',
+  'POST /api/admin/missions': 'creates a new mission, not a change to the ended one',
   'PUT /api/searchers/me': 'the searcher profile, not mission data',
   'PUT /api/searchers/me/profile': 'the searcher profile for assignment (UC-F18), kept between missions',
   'DELETE /api/searchers/me/profile': 'the searcher profile for assignment (UC-F18), kept between missions',
@@ -33,6 +34,8 @@ const OPEN_AFTER_END: Record<string, string> = {
 
 /** Refused too, but they need a report, a sighting or a searcher of their own: the module's own test covers each. */
 const REFUSED_ELSEWHERE = [
+  'PUT /api/admin/missions/:missionId/commander (admin.missions.test)',
+  'PUT /api/admin/missions/:missionId/photo (admin.missions.test)',
   'POST /api/missions/:missionId/reports (reports.test)',
   'PUT /api/missions/:missionId/reports/:reportId/photo (reports.test)',
   'POST /api/missions/:missionId/reports/:reportId/handle (reports.manage.test)',

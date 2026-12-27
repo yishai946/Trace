@@ -7,6 +7,7 @@ import * as step from './commander.steps';
 // The commander's side of a Field test: each step is what the commander does in Command, so a Field tester
 // (a person or an agent on an emulator) can drive the mission in sync. Verify commands check what Field sent.
 // TRACE_API=<url> COMMANDER_EMAIL=.. COMMANDER_PASSWORD=.. pnpm commander <step> [args]
+// `start` also needs ADMIN_EMAIL and ADMIN_PASSWORD: an admin opens the mission and gives it to the commander.
 //   start                          new mission with polygons A and B; prints the join code
 //   assign <callsign> <A|B>        assign a searcher, or move them
 //   reshape                        change polygon A's boundary
@@ -52,7 +53,15 @@ const stateOf = async () => {
 };
 
 try {
-  const client = await signInCommander(api, process.env.TRACE_ORIGIN ?? 'http://localhost:5173', email, password);
+  const { ADMIN_EMAIL: adminEmail, ADMIN_PASSWORD: adminPassword } = process.env;
+  const admin = adminEmail && adminPassword ? { email: adminEmail, password: adminPassword } : undefined;
+  const client = await signInCommander(
+    api,
+    process.env.TRACE_ORIGIN ?? 'http://localhost:5173',
+    email,
+    password,
+    admin,
+  );
   if (command === 'start') {
     const state = await step.start(client, api);
     await mkdir(path.dirname(STATE_FILE), { recursive: true });
