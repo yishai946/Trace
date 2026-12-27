@@ -1,6 +1,13 @@
 import data from './koester.json';
 import { LPB_CATEGORY_INFO } from './categories';
-import type { LpbCategory, LpbDistanceTable, LpbFindLocationTable, LpbScenarioTable, LpbTableScope } from './types';
+import type {
+  LpbCategory,
+  LpbDispersionTable,
+  LpbDistanceTable,
+  LpbFindLocationTable,
+  LpbScenarioTable,
+  LpbTableScope,
+} from './types';
 
 export { LPB_CATEGORY_INFO } from './categories';
 export type { LpbGroup } from './categories';
@@ -17,7 +24,12 @@ interface RawTable {
   raw: Record<string, string | undefined>;
 }
 
-const tables: { distanceKm: RawTable[]; findLocation: RawTable[]; scenario: RawTable[] } = data;
+const tables: {
+  distanceKm: RawTable[];
+  findLocation: RawTable[];
+  scenario: RawTable[];
+  dispersionAngleDeg: RawTable[];
+} = data;
 
 function scopeOf(table: RawTable): LpbTableScope {
   const { category, subgroup, climate, terrain, printedPage, pdfPage } = table;
@@ -76,6 +88,20 @@ const scenarioTables: readonly LpbScenarioTable[] = tables.scenario.map((table) 
   scenarios: labels(table),
 }));
 
+const dispersionTables: readonly LpbDispersionTable[] = tables.dispersionAngleDeg.map((table) => ({
+  ...scopeOf(table),
+  n: table.values['n'] ?? null,
+  p25: table.values['25%'] ?? null,
+  p50: table.values['50%'] ?? null,
+  p75: table.values['75%'] ?? null,
+  p95: table.values['95%'] ?? null,
+}));
+
+/** The dispersion-angle tables of a category, by climate; empty when the book has none. */
+export function lpbDispersionTables(categoryId: string): LpbDispersionTable[] {
+  return dispersionTables.filter((table) => table.category === categoryId);
+}
+
 /** The distance tables of a category, one per ground the book separates; empty when the book has none. */
 export function lpbDistanceTables(categoryId: string): LpbDistanceTable[] {
   return distanceTables.filter((table) => table.category === categoryId);
@@ -89,6 +115,7 @@ export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
   return scenarioTables.filter((table) => table.category === categoryId);
 }
 export * from './distance';
+export * from './dispersion';
 
 /**
  * The widest 95% distance from the last known point, in km, over the ground tables of a category; null when the

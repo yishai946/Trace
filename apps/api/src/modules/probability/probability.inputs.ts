@@ -4,9 +4,10 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, sightings } from '../../db/schema';
-import type { SightingSource } from '@trace/domain';
+import { TRAVEL_DIRECTIONS, compassBearing, type SightingSource } from '@trace/domain';
 import { inferredGround } from '../terrain/terrain.ground';
 import { terrainStatusOf } from '../terrain/terrain.mission';
+import { headingKey, type Heading } from './probability.direction';
 
 export type MissingInput = 'lkp' | 'category' | 'distance_table';
 
@@ -24,12 +25,25 @@ export interface ProbabilityInputs {
   lkp: { id: string; position: LngLat; observedAt: Date } | null;
   categoryId: string | null;
   terrainType: string | null;
+  /** The direction the person is known to have gone in, from the mission's profile; null when none was given. */
+  heading: Heading | null;
   terrainStatus: 'none' | 'pending' | 'ready' | 'failed';
+}
+
+/** The commander's compass point as a bearing; a stored value that is not one of the eight is ignored. */
+function headingOf(travelDirection: string | null): Heading | null {
+  const direction = TRAVEL_DIRECTIONS.find((candidate) => candidate === travelDirection);
+  return direction ? { source: 'travel_direction', bearingDegrees: compassBearing(direction) } : null;
 }
 
 export async function readInputs(db: Db | Tx, missionId: string): Promise<ProbabilityInputs | null> {
   const [mission] = await db
-    .select({ status: missions.status, category: missions.lpbCategory, terrainType: missions.terrainType })
+    .select({
+      status: missions.status,
+      category: missions.lpbCategory,
+      terrainType: missions.terrainType,
+      travelDirection: missions.travelDirection,
+    })
     .from(missions)
     .where(eq(missions.id, missionId));
   if (!mission) return null;
@@ -57,6 +71,7 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
     categoryId: mission.category,
     // The commander's choice wins; without one the ground comes from the last known point (decision 127).
     terrainType: mission.terrainType ?? (await inferredGround(db, missionId))?.type ?? null,
+    heading: headingOf(mission.travelDirection),
     terrainStatus: (await terrainStatusOf(db, missionId)).status,
   };
 }
@@ -66,11 +81,18 @@ export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
   return [...(inputs.lkp ? [] : (['lkp'] as const)), ...(inputs.categoryId ? [] : (['category'] as const))];
 }
 
-/** A change of any of these makes the stored map out of date. Mobility, direction and destination are not among them. */
+/** A change of any of these makes the stored map out of date. The direction is among them; mobility and the destination text are not. */
 export function inputsKeyOf(inputs: ProbabilityInputs): string {
   const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
+  const heading = headingKey(inputs.heading);
   const clues = inputs.clues.map((clue) => `${clue.id}@${clue.position.join(',')}`).join(';');
-  return [inputs.lkp?.id, inputs.lkp?.position.join(','), inputs.categoryId, inputs.terrainType, terrain, clues].join(
-    '|',
-  );
+  return [
+    inputs.lkp?.id,
+    inputs.lkp?.position.join(','),
+    inputs.categoryId,
+    inputs.terrainType,
+    heading,
+    terrain,
+    clues,
+  ].join('|');
 }

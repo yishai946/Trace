@@ -49,3 +49,16 @@ export interface LpbScenarioTable extends LpbTableScope {
   n: number | null;
   scenarios: Readonly<Record<string, number | null>>;
 }
+
+/**
+ * The dispersion angle: how far, in degrees (0 to 180, to the right or left), the find location lies from the direction
+ * of travel or the intended destination, as seen from the last known point. 25/50/75/95% of the cases lie within the
+ * angle; null where the book is blank.
+ */
+export interface LpbDispersionTable extends LpbTableScope {
+  n: number | null;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p95: number | null;
+}

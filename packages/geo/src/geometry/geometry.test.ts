@@ -2,6 +2,7 @@ import type { Polygon } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import {
   areaSquareMeters,
+  bearingDegrees,
   boundsOf,
   distanceMeters,
   distanceOutsideMeters,
@@ -141,5 +142,22 @@ describe('routeLengthMeters', () => {
     const b: [number, number] = [35.01, 31.7];
     const c: [number, number] = [35.01, 31.71];
     expect(routeLengthMeters([a, b, c])).toBeCloseTo(distanceMeters(a, b) + distanceMeters(b, c), 6);
+  });
+});
+
+describe('bearingDegrees', () => {
+  const origin: [number, number] = [35, 32];
+
+  it('gives the compass directions, clockwise from north', () => {
+    expect(bearingDegrees(origin, [35, 32.1])).toBeCloseTo(0, 6);
+    expect(bearingDegrees(origin, [35.1, 32])).toBeCloseTo(90, 0);
+    expect(bearingDegrees(origin, [35, 31.9])).toBeCloseTo(180, 6);
+    expect(bearingDegrees(origin, [34.9, 32])).toBeCloseTo(270, 0);
+  });
+
+  it('stays between 0 and 360', () => {
+    const north = bearingDegrees(origin, [34.99999, 32.1]);
+    expect(north).toBeGreaterThan(359);
+    expect(north).toBeLessThan(360);
   });
 });

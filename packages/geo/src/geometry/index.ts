@@ -26,6 +26,16 @@ export function distanceMeters(a: LngLat, b: LngLat): number {
   return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The initial bearing from `from` to `to`, in degrees clockwise from north, 0 to 360. */
+export function bearingDegrees(from: LngLat, to: LngLat): number {
+  const rad = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLng = rad(to[0] - from[0]);
+  const y = Math.sin(dLng) * Math.cos(rad(to[1]));
+  const x =
+    Math.cos(rad(from[1])) * Math.sin(rad(to[1])) - Math.sin(rad(from[1])) * Math.cos(rad(to[1])) * Math.cos(dLng);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
 /** The length of a route through the points in order, in meters; 0 for fewer than two points. */
 export function routeLengthMeters(points: readonly LngLat[]): number {
   return points.reduce((total, point, i) => {

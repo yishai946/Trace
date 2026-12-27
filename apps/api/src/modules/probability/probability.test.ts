@@ -129,6 +129,33 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
     expect(basis.basis.distance).toMatchObject({ selection: expect.any(String), israelFit: expect.any(String) });
   });
 
+  it('is made again when the direction of travel changes, and its basis says the book table shaped it (#944)', async () => {
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'temperate-mountain' });
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'temperate-mountain', travelDirection: 'e' });
+    expect((await read()).map?.version).toBe(2);
+    const basis = ProbabilityBasisResponse.parse(
+      (await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` })).json(),
+    );
+    expect(basis.basis.direction).toMatchObject({ source: 'travel_direction', bearingDegrees: 90, selection: 'exact' });
+    await setProfile({
+      lpbCategory: 'hiker',
+      terrainType: 'temperate-mountain',
+      travelDirection: 'e',
+      destination: 'x',
+    });
+    expect((await read()).map?.version).toBe(2);
+  });
+
+  it('reads the basis of a map made before directions were kept as having none', async () => {
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
+    await ctx.db
+      .update(probabilityMaps)
+      .set({ basis: sql`${probabilityMaps.basis} - 'direction'` })
+      .where(eq(probabilityMaps.missionId, missionId));
+    const response = await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` });
+    expect(ProbabilityBasisResponse.parse(response.json()).basis.direction).toBeNull();
+  });
+
   it('reads the basis of a map made before clues were kept as having none', async () => {
     await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
     await ctx.db
