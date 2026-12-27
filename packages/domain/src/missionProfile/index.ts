@@ -4,7 +4,6 @@ import { lpbCategory } from '../lpb';
 export const MISSION_PROFILE_FIELDS = [
   'lpbCategory',
   'terrainType',
-  'experience',
   'mobility',
   'destination',
   'travelDirection',
@@ -23,15 +22,6 @@ export const TERRAIN_TYPE_LABELS: Record<TerrainType, string> = {
   'dry-mountain': 'אקלים יבש, הררי',
   'dry-flat': 'אקלים יבש, מישורי',
   urban: 'עירוני',
-};
-
-/** How experienced the person is in the field. A profile field only: it does not enter the V1 calculation. */
-export const EXPERIENCE_LEVELS = ['none', 'some', 'experienced'] as const;
-export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
-export const EXPERIENCE_LABELS: Record<ExperienceLevel, string> = {
-  none: 'ללא ניסיון',
-  some: 'ניסיון בסיסי',
-  experienced: 'מנוסה',
 };
 
 export const MOBILITY_LEVELS = ['full', 'limited', 'very-limited'] as const;
@@ -62,7 +52,6 @@ export const MAX_DESTINATION_LENGTH = 200;
 export interface MissionProfileValues {
   lpbCategory: string | null;
   terrainType: TerrainType | null;
-  experience: ExperienceLevel | null;
   mobility: MobilityLevel | null;
   destination: string | null;
   travelDirection: TravelDirection | null;
@@ -71,7 +60,6 @@ export interface MissionProfileValues {
 export const MISSION_PROFILE_FIELD_LABELS: Record<MissionProfileField, string> = {
   lpbCategory: 'קטגוריה',
   terrainType: 'סוג שטח',
-  experience: 'ניסיון',
   mobility: 'ניידות',
   destination: 'יעד ידוע',
   travelDirection: 'כיוון הליכה',
@@ -128,7 +116,6 @@ export function profileChangesText(fields: readonly MissionProfileField[], adopt
 export const EMPTY_MISSION_PROFILE: MissionProfileValues = {
   lpbCategory: null,
   terrainType: null,
-  experience: null,
   mobility: null,
   destination: null,
   travelDirection: null,

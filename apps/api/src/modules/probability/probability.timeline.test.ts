@@ -91,7 +91,7 @@ describe('the probability map on the timeline and at the end of the mission (#59
   });
 
   it('records nothing when nothing that makes the map changed', async () => {
-    await setProfile({ ...hiker, experience: 'experienced' });
+    await setProfile({ ...hiker, mobility: 'limited' });
     expect(await versionEvents()).toEqual([]);
     expect((await read()).map?.version).toBe(1);
   });

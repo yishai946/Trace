@@ -1,5 +1,4 @@
 import {
-  EXPERIENCE_LEVELS,
   MAX_DESTINATION_LENGTH,
   MISSION_STATUSES,
   MISSION_STOP_REASONS,
@@ -37,7 +36,6 @@ const optionalChoice = <const T extends readonly [string, ...string[]]>(values: 
 export const MissionProfileInput = z.object({
   lpbCategory: z.string().refine(hasLpbCategory, { error: 'Unknown LPB category' }).nullable().default(null),
   terrainType: optionalChoice(TERRAIN_TYPES),
-  experience: optionalChoice(EXPERIENCE_LEVELS),
   mobility: optionalChoice(MOBILITY_LEVELS),
   destination: optionalText(MAX_DESTINATION_LENGTH),
   travelDirection: optionalChoice(TRAVEL_DIRECTIONS),
@@ -47,7 +45,6 @@ export const MissionProfile = z
   .object({
     lpbCategory: z.string().nullable(),
     terrainType: z.enum(TERRAIN_TYPES).nullable(),
-    experience: z.enum(EXPERIENCE_LEVELS).nullable(),
     mobility: z.enum(MOBILITY_LEVELS).nullable(),
     destination: z.string().nullable(),
     travelDirection: z.enum(TRAVEL_DIRECTIONS).nullable(),

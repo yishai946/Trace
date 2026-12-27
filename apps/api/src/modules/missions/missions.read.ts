@@ -24,7 +24,6 @@ const missionColumns = {
   additionalInfo: missions.additionalInfo,
   lpbCategory: missions.lpbCategory,
   terrainType: missions.terrainType,
-  experience: missions.experience,
   mobility: missions.mobility,
   destination: missions.destination,
   travelDirection: missions.travelDirection,
@@ -88,7 +87,6 @@ function toProfile(row: MissionRow): Mission['missingPerson']['profile'] {
   return MissionProfile.parse({
     lpbCategory: row.lpbCategory,
     terrainType: row.terrainType,
-    experience: row.experience,
     mobility: row.mobility,
     destination: row.destination,
     travelDirection: row.travelDirection,

@@ -358,6 +358,13 @@
       "when": 1798397627500,
       "tag": "0050_mission_created_by",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798401315921,
+      "tag": "0051_drop_mission_experience",
+      "breakpoints": true
     }
   ]
 }

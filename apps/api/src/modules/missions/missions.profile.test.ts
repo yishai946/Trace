@@ -38,7 +38,6 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
   const profile = {
     lpbCategory: 'hiker',
     terrainType: 'dry-mountain',
-    experience: 'some',
     mobility: 'full',
     destination: 'המעיין',
     travelDirection: 'ne',
@@ -60,7 +59,6 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
     expect((await current()).missingPerson.profile).toEqual({
       lpbCategory: null,
       terrainType: null,
-      experience: null,
       mobility: null,
       destination: null,
       travelDirection: null,
@@ -90,7 +88,6 @@ describe('behavioural profile of the missing person (UC-C21)', () => {
     expect(event?.type === 'mission.profile_changed' && event.details.fields).toEqual([
       'lpbCategory',
       'terrainType',
-      'experience',
       'mobility',
       'destination',
       'travelDirection',

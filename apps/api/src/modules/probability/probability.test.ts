@@ -113,7 +113,7 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
 
   it('is not made again when nothing it depends on changed', async () => {
     await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
-    await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain', experience: 'high' });
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain', mobility: 'limited' });
     expect((await read()).map?.version).toBe(1);
   });
 

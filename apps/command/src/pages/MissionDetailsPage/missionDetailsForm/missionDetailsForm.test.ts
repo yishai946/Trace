@@ -123,7 +123,6 @@ describe('isChanged', () => {
       { additionalInfo: '' },
       { lpbCategory: 'hiker' },
       { terrainType: 'urban' },
-      { experience: 'some' },
       { mobility: 'limited' },
       { destination: 'המעיין' },
       { travelDirection: 'n' },

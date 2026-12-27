@@ -8,7 +8,6 @@ import type { PushNotifier } from './notifications/notifications.service';
 import type { CoverageScheduler } from './polygons/polygons.coverage';
 import type { ProbabilityScheduler } from './probability/probability.scheduler';
 import type { CategoryClassifier } from './profileQuestionnaire/classifier';
-import type { ProfileSuggestionProvider } from './profileSuggestion/provider';
 import type { TerrainScheduler } from './terrain/terrain.scheduler';
 
 /** What a write service needs to publish after its transaction commits: realtime events, push, photo storage and the logger. */
@@ -34,7 +33,6 @@ export interface ServiceDeps {
   /** Calculates a mission's probability map in the background (#593). Without it the calculation runs right away. */
   probabilityScheduler?: ProbabilityScheduler;
   /** Suggests a profile from the case description (UC-C22). Without it the suggestion answers 503 and the profile is filled by hand. */
-  profileSuggestions?: ProfileSuggestionProvider;
   /** Decides the category from the case and the questionnaire answers (UC-C22). Without it the questionnaire answers 503. */
   categoryClassifier?: CategoryClassifier;
 }
