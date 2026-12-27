@@ -11,7 +11,7 @@
 ## מקרי שימוש
 
 - [UC-C01](use-cases/UC-C01.md): כניסת מנהל ל־TRACE Command
-- [UC-C02](use-cases/UC-C02.md): יצירת מסע חיפוש
+- [UC-C02](use-cases/UC-C02.md): יצירת מסע חיפוש ושיבוץ מנהל מסע
 - [UC-C03](use-cases/UC-C03.md): עריכת פרטי מסע ונעדר
 - [UC-C04](use-cases/UC-C04.md): ניהול LKP ונקודות תצפית
 - [UC-C05](use-cases/UC-C05.md): ניהול נקודת כינוס
@@ -38,6 +38,8 @@
 - [UC-C26](use-cases/UC-C26.md): שיבוץ מחפשים לפי הפרופיל שלהם
 - [UC-C27](use-cases/UC-C27.md): חלוקת מסלולי סריקה בתוך פוליגון
 - [UC-C29](use-cases/UC-C29.md): הכללת רמז או עד ראייה במפת החום
+- [UC-C30](use-cases/UC-C30.md): צפייה בכל המסעות ובסטטיסטיקות
+- [UC-C31](use-cases/UC-C31.md): יצירת חשבון מנהל מסע
 - [UC-F01](use-cases/UC-F01.md): כניסת מחפש באמצעות טלפון ו־OTP
 - [UC-F02](use-cases/UC-F02.md): הצטרפות למסע
 - [UC-F03](use-cases/UC-F03.md): הכנת מידע לעבודה Offline
