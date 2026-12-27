@@ -13,6 +13,8 @@ interface PlaceSearchProps {
   fullWidth?: boolean;
   /** Focuses the field when it appears, for a search opened by a button. */
   autoFocus?: boolean;
+  /** Text the field starts with, so a known name is one choice away from a place. */
+  initialText?: string;
 }
 
 /** Search for a place or address in Israel and move the map there, or place a point on it. */
@@ -23,8 +25,10 @@ export function PlaceSearch({
   placeholder = 'חפש מקום, כתובת או נחל…',
   fullWidth = false,
   autoFocus = false,
+  initialText = '',
 }: PlaceSearchProps) {
   const list = useAsyncList<Place>({
+    initialFilterText: initialText,
     async load({ signal, filterText }) {
       try {
         return { items: await searchPlaces(provider, filterText ?? '', signal) };
