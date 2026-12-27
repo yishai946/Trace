@@ -1,6 +1,7 @@
 import type { ProfileQuestionnaire } from '@trace/schemas';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { emptyProfileFields } from '../missingPersonForm';
 import { Question } from './Question';
 import { Review } from './Review';
 
@@ -52,7 +53,7 @@ describe('Question', () => {
 describe('Review', () => {
   it('starts from the best category and the facts, and approves what was corrected', () => {
     const onApprove = vi.fn();
-    render(<Review state={state} onApprove={onApprove} onCancel={vi.fn()} />);
+    render(<Review state={state} current={emptyProfileFields} onApprove={onApprove} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /רץ/ }));
     fireEvent.click(screen.getByRole('button', { name: 'אשר והוסף לטופס' }));
     expect(onApprove).toHaveBeenCalledWith({
@@ -64,7 +65,35 @@ describe('Review', () => {
   });
 
   it('says there is too little to judge when nothing was judged', () => {
-    render(<Review state={{ ...state, categories: [], judged: false }} onApprove={vi.fn()} onCancel={vi.fn()} />);
+    render(
+      <Review
+        state={{ ...state, categories: [], judged: false }}
+        current={emptyProfileFields}
+        onApprove={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('אין מספיק מידע');
+  });
+});
+
+describe('Review of an existing profile', () => {
+  it('keeps the saved values the questionnaire did not set', () => {
+    const onApprove = vi.fn();
+    const empty: ProfileQuestionnaire = {
+      ...state,
+      categories: [],
+      judged: false,
+      facts: { mobility: null, travelDirection: null, destination: null },
+    };
+    const current = { ...emptyProfileFields, lpbCategory: 'hiker', mobility: 'limited', destination: 'המעיין' };
+    render(<Review state={empty} current={current} onApprove={onApprove} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'אשר והוסף לטופס' }));
+    expect(onApprove).toHaveBeenCalledWith({
+      lpbCategory: 'hiker',
+      mobility: 'limited',
+      travelDirection: '',
+      destination: 'המעיין',
+    });
   });
 });

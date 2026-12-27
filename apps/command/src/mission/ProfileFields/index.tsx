@@ -1,6 +1,16 @@
-import { LPB_CATEGORIES, MOBILITY_LABELS, MOBILITY_LEVELS, TERRAIN_TYPES, TERRAIN_TYPE_LABELS } from '@trace/domain';
+import {
+  LPB_CATEGORIES,
+  MAX_DESTINATION_LENGTH,
+  MOBILITY_LABELS,
+  MOBILITY_LEVELS,
+  TERRAIN_TYPES,
+  TERRAIN_TYPE_LABELS,
+  TRAVEL_DIRECTIONS,
+  TRAVEL_DIRECTION_LABELS,
+} from '@trace/domain';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
+import { TextField } from '../../components/TextField';
 import { hasCategory, type ProfileFormFields } from '../missingPersonForm';
 import styles from './ProfileFields.module.css';
 
@@ -13,6 +23,7 @@ const optionsOf = <T extends string>(ids: readonly T[], labels: Record<T, string
   ids.map((id) => ({ id, label: labels[id] }));
 const TERRAIN_OPTIONS = optionsOf(TERRAIN_TYPES, TERRAIN_TYPE_LABELS);
 const MOBILITY_OPTIONS = optionsOf(MOBILITY_LEVELS, MOBILITY_LABELS);
+const DIRECTION_OPTIONS = optionsOf(TRAVEL_DIRECTIONS, TRAVEL_DIRECTION_LABELS);
 
 interface ProfileFieldsProps {
   values: ProfileFormFields;
@@ -23,7 +34,8 @@ interface ProfileFieldsProps {
 
 /**
  * The behavioural profile of the missing person (UC-C21): the category from the book, with search, the kind of
- * ground and mobility. The known direction and destination come from the questionnaire (UC-C22). All optional; without a category the
+ * ground and mobility. The known direction and destination come from the questionnaire (UC-C22) and show here only
+ * once set, so a saved value can still be corrected or cleared by hand. All optional; without a category the
  * system makes no recommendation and says so.
  */
 export function ProfileFields({ values, onChange, readOnly = false }: ProfileFieldsProps) {
@@ -59,6 +71,27 @@ export function ProfileFields({ values, onChange, readOnly = false }: ProfileFie
         noneLabel="לא צוין"
         isReadOnly={readOnly}
       />
+      {values.travelDirection && (
+        <SelectField
+          label="כיוון הליכה ידוע"
+          value={values.travelDirection}
+          onChange={(travelDirection) => onChange({ travelDirection })}
+          options={DIRECTION_OPTIONS}
+          noneLabel="לא ידוע"
+          description="מגיע מהשאלון; אינו נכנס לחישוב."
+          isReadOnly={readOnly}
+        />
+      )}
+      {values.destination && (
+        <TextField
+          className={styles.wide}
+          label="יעד ידוע"
+          maxLength={MAX_DESTINATION_LENGTH}
+          isReadOnly={readOnly}
+          value={values.destination}
+          onChange={(destination) => onChange({ destination })}
+        />
+      )}
     </div>
   );
 }

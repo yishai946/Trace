@@ -68,6 +68,15 @@ describe('ProfileFields (UC-C21)', () => {
     }
   });
 
+  it('shows a saved direction and destination so they can be corrected, and nothing when they are not set', () => {
+    const { unmount } = render(
+      <Harness initial={{ ...emptyProfileFields, travelDirection: 'ne', destination: 'המעיין' }} />,
+    );
+    expect(screen.getByRole('textbox', { name: 'יעד ידוע' })).toHaveValue('המעיין');
+    expect(screen.getByRole('button', { name: /כיוון הליכה ידוע/ })).toBeInTheDocument();
+    unmount();
+  });
+
   it('shows the profile of an ended mission without letting it change', () => {
     render(<Harness readOnly initial={{ ...emptyProfileFields, lpbCategory: 'hiker', destination: 'המעיין' }} />);
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();

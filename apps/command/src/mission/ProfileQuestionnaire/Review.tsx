@@ -29,17 +29,19 @@ interface ReviewProps {
   /** The commander approved: the profile fields to put in the form. */
   onApprove: (changes: Partial<ProfileFormFields>) => void;
   onCancel: () => void;
+  /** The form as it is now: values the questionnaire did not set stay as they are. */
+  current: ProfileFormFields;
 }
 
 const percent = (probability: number) => `${Math.round(probability * 100)}%`;
 
 /** The profile the questionnaire came to, to correct before it goes into the form (UC-C22). */
-export function Review({ state, onApprove, onCancel }: ReviewProps) {
+export function Review({ state, onApprove, onCancel, current }: ReviewProps) {
   const shown = state.categories.filter(({ probability }) => probability >= 0.01);
-  const [category, setCategory] = useState(state.categories[0]?.value ?? '');
-  const [mobility, setMobility] = useState<string>(state.facts.mobility ?? '');
-  const [direction, setDirection] = useState<string>(state.facts.travelDirection ?? '');
-  const [destination, setDestination] = useState(state.facts.destination ?? '');
+  const [category, setCategory] = useState(state.categories[0]?.value ?? current.lpbCategory);
+  const [mobility, setMobility] = useState<string>(state.facts.mobility ?? current.mobility);
+  const [direction, setDirection] = useState<string>(state.facts.travelDirection ?? current.travelDirection);
+  const [destination, setDestination] = useState(state.facts.destination ?? current.destination);
   return (
     <div className={styles.step}>
       <p className={styles.note}>{REVIEW_NOTE}</p>

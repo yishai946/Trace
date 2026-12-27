@@ -49,7 +49,7 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update 
           {run.failure}
         </p>
       )}
-      <ProfileQuestionnairePanel run={run} onAdopt={adopt} />
+      <ProfileQuestionnairePanel run={run} onAdopt={adopt} current={form} />
       <ProfileFields values={form} onChange={update} readOnly={readOnly} />
     </section>
   );

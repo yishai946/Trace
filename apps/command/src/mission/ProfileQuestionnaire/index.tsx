@@ -11,13 +11,15 @@ interface ProfileQuestionnairePanelProps {
   run: ReturnType<typeof useQuestionnaire>;
   /** Puts the approved values in the form; nothing is saved until the commander saves. */
   onAdopt: (changes: Partial<ProfileFormFields>) => void;
+  /** The form as it is now: the result starts from what the profile already holds. */
+  current: ProfileFormFields;
 }
 
 /**
  * The profile questionnaire (UC-C22): one question at a time, then the profile it came to, for the commander to
  * correct and approve. Hidden until it is started.
  */
-export function ProfileQuestionnairePanel({ run, onAdopt }: ProfileQuestionnairePanelProps) {
+export function ProfileQuestionnairePanel({ run, onAdopt, current }: ProfileQuestionnairePanelProps) {
   const { phase, state } = run;
   if (phase === 'idle' || !state) return null;
   return (
@@ -28,11 +30,12 @@ export function ProfileQuestionnairePanel({ run, onAdopt }: ProfileQuestionnaire
       ) : (
         <Review
           state={state}
+          current={current}
           onCancel={run.close}
           onApprove={(changes) => {
-            run.confirm();
             onAdopt(changes);
-            run.close();
+            // A failed record keeps the panel open, with the error shown above it, so it can be tried again.
+            run.confirm().then(run.close, () => undefined);
           }}
         />
       )}

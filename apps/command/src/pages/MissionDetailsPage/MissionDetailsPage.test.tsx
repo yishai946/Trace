@@ -235,6 +235,7 @@ describe('MissionDetailsPage', () => {
       expect(await panel.findByRole('button', { name: 'אשר והוסף לטופס' })).toBeInTheDocument();
       expect(bodies(fetch)[1]?.answers).toEqual([{ questionId: 'activity', optionId: 'hike' }]);
       fireEvent.click(panel.getByRole('button', { name: 'אשר והוסף לטופס' }));
+      await waitFor(() => expect(screen.queryByRole('group', { name: 'שאלון פרופיל' })).not.toBeInTheDocument());
       expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
       expect(saveButton()).toBeEnabled();
       await waitFor(() => expect(bodies(fetch).at(-1)?.finish).toBe(true));
@@ -269,6 +270,20 @@ describe('MissionDetailsPage', () => {
       type('תיאור ולבוש', 'מעיל חום');
       await save();
       expect(sent().fromSuggestion).toBeUndefined();
+    });
+
+    it('keeps the panel open and shows the error when recording the run fails', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation((url: RequestInfo | URL, init?: RequestInit) => {
+        const finish = (JSON.parse(String(init?.body ?? '{}')) as { finish?: boolean }).finish;
+        if (!String(url).endsWith('/profile-questionnaire')) return Promise.resolve(json(mission));
+        return Promise.resolve(finish ? apiError(503, 'SERVICE_UNAVAILABLE') : json(done));
+      });
+      renderPage();
+      start();
+      const panel = within(await screen.findByRole('group', { name: 'שאלון פרופיל' }));
+      fireEvent.click(await panel.findByRole('button', { name: 'אשר והוסף לטופס' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('שירות השאלון לא זמין כרגע');
+      expect(screen.getByRole('group', { name: 'שאלון פרופיל' })).toBeInTheDocument();
     });
 
     it('says so when the service is down, and the manual way still works', async () => {
