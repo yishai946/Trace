@@ -114,11 +114,11 @@ describe('ProfileFields (UC-C21)', () => {
       expect(screen.queryByRole('region', { name: 'מיקום היעד' })).not.toBeInTheDocument();
     });
 
-    it('says the destination has no location yet, and that a location makes it a direction, our estimate', () => {
+    it('says the destination has no location yet, and that a location makes it a direction', () => {
       render(<Harness initial={named} provider={provider} />);
       const region = screen.getByRole('region', { name: 'מיקום היעד' });
       expect(region).toHaveTextContent('לא נקבע');
-      expect(region).toHaveTextContent('הגזירה היא הערכה שלנו');
+      expect(region).toHaveTextContent('היעד מכוון את המפה');
     });
 
     it('sets the location from typed coordinates and removes it', () => {

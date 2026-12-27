@@ -1,4 +1,4 @@
-/** The grounds of the terrain multipliers, by the names the book and the land cover give them. */
+/** The grounds of the terrain multipliers, by the names the land cover gives them. */
 export const GROUND_NAMES: Record<string, string> = {
   structure: 'מבנים',
   road: 'דרכים',
@@ -14,6 +14,5 @@ export const GROUND_NAMES: Record<string, string> = {
   unknown: 'לא ידוע',
 };
 
-/** The limits of the recommendation, in a sentence or two (UC-C24). */
-export const LIMITS =
-  'נתוני ISRID מסוכמים בספר, ברובם אמריקאים, ולא נבדקו בשטח הישראלי. הכיסוי הוא אומדן, והנעדר מוגדר כסטטי אחרי הכיסוי.';
+/** The one line of source the panel gives (UC-C24). */
+export const SOURCE = 'מקור: Koester, Lost Person Behavior (ISRID)';
