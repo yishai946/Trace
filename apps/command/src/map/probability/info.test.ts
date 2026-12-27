@@ -61,24 +61,16 @@ describe('probabilityInfoOf', () => {
     expect(stale.notices.map((n) => n.text).join(' ')).toContain('לא Live');
   });
 
-  it('carries the number of cases the terrain weights are based on', () => {
-    const basis = { version: 2, basis: { terrain: { cases: 120 } } } as ProbabilityBasisResponse;
-    expect(probabilityInfoOf(ready, basis, true).terrainCases).toBe(120);
-  });
-
   it('leaves out the basis of another version than the map shown', () => {
     const basis = { version: 3, basis: { terrain: { cases: 120 } } } as ProbabilityBasisResponse;
-    expect(probabilityInfoOf(ready, basis, true)).toMatchObject({ terrainCases: null, basis: null });
+    expect(probabilityInfoOf(ready, basis, true)).toMatchObject({ basis: null });
   });
 });
 
-describe('the transition zone notice', () => {
-  it('adds a line to the legend only when the basis of the map shown has a transition', () => {
+describe('the transition zone', () => {
+  it('adds no notice line: the dialog and the details say it', () => {
     const zone = { basis: { terrain: { cases: 1 }, transition: { scale: 0.8 } } } as ProbabilityBasisResponse;
-    expect(probabilityInfoOf(ready, { ...zone, version: 2 }, true).notices.map((n) => n.text)).toEqual([
-      'הנקודה באזור מעבר בין אקלים ממוזג ליבש: המפה משלבת את שתי הטבלאות.',
-    ]);
-    expect(probabilityInfoOf(ready, { ...zone, version: 3 }, true).notices).toEqual([]);
+    expect(probabilityInfoOf(ready, { ...zone, version: 2 }, true).notices).toEqual([]);
   });
 });
 

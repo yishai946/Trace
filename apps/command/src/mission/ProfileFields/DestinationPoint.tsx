@@ -7,7 +7,7 @@ import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
 import styles from './ProfileFields.module.css';
 
 export const DESTINATION_POINT_NOTE =
-  'עם מיקום, היעד משמש ככיוון מהנקודה האחרונה הידועה אל היעד, בטבלת זווית הפיזור של הספר (הגזירה היא הערכה שלנו). כיוון הליכה שנקבע גובר עליו.';
+  'עם מיקום, היעד מכוון את המפה מהנקודה האחרונה הידועה. כיוון הליכה שנקבע גובר עליו.';
 
 interface DestinationPointProps {
   provider: MapProvider;
