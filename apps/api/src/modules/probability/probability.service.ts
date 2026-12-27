@@ -185,14 +185,22 @@ export async function refreshProbability(
         ? (points, radius) => featureWeightsOf(db, inputs.categoryId ?? '', points, radius)
         : undefined,
     });
-    if (!computed) return 'skipped'; // no complete distance table: reported as missing input when read
+    if (!computed) {
+      log.warn({ missionId }, 'No probability map: the book has no complete distance table for the category');
+      return 'skipped'; // reported as missing input when read
+    }
     const current = await currentProbabilities(db, missionId, {
       grid: { origin: inputs.lkp.position, size: computed.cellSizeMeters, terrainReady },
       cells: computed.cells,
       rowProbability: computed.rowProbability,
     });
     const saved = await save(db, { missionId, inputs, computed, current, computeMs: Date.now() - started });
-    if (!saved) return 'stale';
+    const computeMs = Date.now() - started;
+    if (!saved) {
+      log.info({ missionId, computeMs }, 'A probability map was dropped: the inputs changed while it was calculated');
+      return 'stale';
+    }
+    log.info({ missionId, version: saved.version, computeMs }, 'A probability map was saved');
     if (saved.event) realtime.publish({ type: 'timeline.recorded', missionId, event: saved.event });
     realtime.publish({
       type: 'probability.updated',

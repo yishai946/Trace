@@ -6,7 +6,13 @@ import { escalateGpsLoss } from './modules/gpsLoss';
 import { updatePolygonCoverage } from './modules/polygons/polygons.coverage';
 import { loadMissionTerrain } from './modules/terrain/terrain.onDemand';
 import { productionTerrainSources } from './modules/terrain/terrain.sources.production';
-import { refreshOutdatedMaps, refreshProbability, requestProbability } from './modules/probability';
+import {
+  RECONCILE_EVERY_MS,
+  refreshOutdatedMaps,
+  refreshProbability,
+  requestMissingMaps,
+  requestProbability,
+} from './modules/probability';
 import { alertLostContact } from './modules/lostContact';
 import { flushMonitoring, reportError } from './monitoring';
 
@@ -50,7 +56,13 @@ try {
   );
   await app.listen({ host: env.HOST, port: env.PORT });
   // Maps made with older parameters are made again in the background; the server does not wait for them.
-  void refreshOutdatedMaps(deps).catch((error: unknown) => app.log.warn({ err: error }, 'Outdated maps not refreshed'));
+  // Then, now and every few minutes, a mission whose request was lost gets its map asked for again.
+  const checkMaps = () =>
+    requestMissingMaps(deps).catch((error: unknown) => app.log.warn({ err: error }, 'Missing maps not requested'));
+  void refreshOutdatedMaps(deps)
+    .catch((error: unknown) => app.log.warn({ err: error }, 'Outdated maps not refreshed'))
+    .then(checkMaps);
+  setInterval(() => void checkMaps(), RECONCILE_EVERY_MS).unref();
 } catch (error) {
   app.log.fatal(error);
   reportError(error, { requestId: 'startup' });
