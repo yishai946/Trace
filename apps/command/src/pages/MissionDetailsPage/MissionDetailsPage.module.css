@@ -1,5 +1,7 @@
 /* The approved proposal ("פרטי מסע ונעדר: ניתוח והצעה"): the main column (head, then cards that scroll) and the side panel. */
 .details {
+  /* The containing block of the page's visually hidden inputs (checkbox, select): inside it they are clipped with the scroll areas, not left at the bottom of the document. */
+  position: relative;
   display: flex;
   flex: 1;
   gap: var(--space-7);
@@ -103,6 +105,7 @@
 }
 
 .scroll {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;

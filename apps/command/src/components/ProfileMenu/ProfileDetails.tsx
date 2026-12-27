@@ -4,7 +4,11 @@ import { Button } from '../Button';
 import { PhoneSection } from '../PhoneSection';
 import { SignOutIcon } from '../icons';
 
-export const ROLE_LABELS: Record<SessionUser['role'], string> = { commander: 'מנהל מסע', searcher: 'מחפש שטח' };
+export const ROLE_LABELS: Record<SessionUser['role'], string> = {
+  admin: 'מנהל כוח',
+  commander: 'מנהל מסע',
+  searcher: 'מחפש שטח',
+};
 
 /** Up to two letters from the user's name, for the avatar. */
 export function initials(name: string): string {
