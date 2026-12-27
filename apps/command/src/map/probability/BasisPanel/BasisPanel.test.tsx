@@ -32,6 +32,7 @@ const basisResponse: ProbabilityBasisResponse = {
       origin: { kind: 'book', source: { printedPage: 120, pdfPage: 140 } },
       layers: { slope: true, landCover: true },
     },
+    transition: null,
     clues: [],
     parametersVersion: 'v1',
   },
@@ -100,6 +101,15 @@ describe('BasisPanel', () => {
     render(<BasisPanel info={{ ...info, basis: response }} onClose={() => undefined} />);
     expect(screen.getByText(/אין בספר טבלה לאקלים יבש, הררי.*אקלים ממוזג, הררי/)).toBeInTheDocument();
     expect(screen.getByText('התאמה לישראל: חלשה (הערכה שלנו)')).toBeInTheDocument();
+  });
+
+  it('names both tables of the transition zone and says the zone is our estimate', () => {
+    const alternate = { ...basisResponse.basis.distance, climate: 'temperate' };
+    const transition = { alternate, scale: 0.8, zone: { origin: 'estimate' as const, reason: 'בין 200 ל־400 מ״מ' } };
+    const response = { ...basisResponse, basis: { ...basisResponse.basis, transition } };
+    render(<BasisPanel info={{ ...info, basis: response }} onClose={() => undefined} />);
+    expect(screen.getByText(/הסיכוי הגבוה מבין שתי הטבלאות: אקלים יבש, הררי ואקלים ממוזג, הררי/)).toBeInTheDocument();
+    expect(screen.getByText(/הערכה שלנו: בין 200 ל־400 מ״מ/)).toBeInTheDocument();
   });
 
   it('closes', () => {

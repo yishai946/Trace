@@ -48,19 +48,23 @@ export const ProbabilityContainment = z.object({
   minProbability: z.number().min(0).max(1).nullable(),
 });
 
+/** The book's table a map stands on: its ground, cases, percentiles and page. */
+const DistanceTableBasis = z.object({
+  climate: z.string().nullable(),
+  terrain: z.string().nullable(),
+  subgroup: z.string().nullable(),
+  cases: z.number().nullable(),
+  /** The book's percentiles in km: 25, 50, 75 and 95. */
+  percentilesKm: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }),
+});
+
 /** What a version of the map was calculated from, for "what is this based on" (UC-C24). */
 export const ProbabilityBasis = z.object({
   category: z.string(),
   terrainType: z.string().nullable(),
   lkp: z.object({ position: LngLat, observedAt: IsoDateTime }),
-  distance: z.object({
-    climate: z.string().nullable(),
-    terrain: z.string().nullable(),
-    subgroup: z.string().nullable(),
-    cases: z.number().nullable(),
-    /** The book's percentiles in km: 25, 50, 75 and 95. */
-    percentilesKm: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-    source: z.object({ printedPage: z.number().int(), pdfPage: z.number().int() }),
+  distance: DistanceTableBasis.extend({
     /**
      * `exact` is the table of the ground the commander named, `replaced` one of another ground because the book has none
      * (a warning, never silent), `default` when no ground was named. Null for a map made before this was kept.
@@ -71,6 +75,19 @@ export const ProbabilityBasis = z.object({
     /** How well the table suits Israel: our own rating, not the book's (decision 107). */
     israelFit: z.enum(['strong', 'medium', 'weak']).nullable().default(null),
   }),
+  /**
+   * In the transition zone between the temperate and the dry climate (UC-C24, #884) the map is the higher of two: the
+   * commander's ground (`distance`) and the other climate with the same relief (`alternate`). `scale` is what the higher
+   * values were multiplied by so that the total is 1 again. The zone is our own estimate. Null outside the zone.
+   */
+  transition: z
+    .object({
+      alternate: DistanceTableBasis,
+      scale: z.number().min(0).max(1),
+      zone: z.object({ origin: z.literal('estimate'), reason: z.string() }),
+    })
+    .nullable()
+    .default(null),
   terrain: z.object({
     status: z.enum(['ready', 'missing']),
     classes: z.record(

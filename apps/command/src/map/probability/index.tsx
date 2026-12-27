@@ -4,6 +4,7 @@ import { BasisPanel } from './BasisPanel';
 import type { ProbabilityInfo } from './info';
 import { ProbabilityLegend } from './ProbabilityLegend';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
+import { TransitionNotice } from './TransitionNotice';
 import { useProbabilityTooltip } from './useProbabilityTooltip';
 import type { ProbabilityView } from '@trace/map';
 
@@ -25,6 +26,7 @@ export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOve
     <>
       <ProbabilityLegend info={info} heat={view.heat} onBasis={() => setBasisOpen(true)} />
       {basisOpen && info.hasMap && <BasisPanel info={info} onClose={() => setBasisOpen(false)} />}
+      {info.hasMap && <TransitionNotice basis={info.basis?.basis} />}
       {cell && <ProbabilityTooltip cell={cell} info={info} />}
     </>
   );

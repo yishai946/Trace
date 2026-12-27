@@ -154,9 +154,14 @@ async function publishCoverageUpdate(deps: ServiceDeps, missionId: string): Prom
  * for an ended mission (its last map stays, read-only, decision 53) or while the LKP or the category is missing. When
  * the terrain is not loaded the map is made without it, says so, and is made again when the terrain is ready. A
  * failure is recorded and leaves the earlier map as the one shown; an input that changed during the calculation makes
- * the result stale and it is dropped, since the change queued its own calculation.
+ * the result stale and it is dropped, since the change queued its own calculation. `force` calculates even when no
+ * input changed, for a map made with older parameters (`refreshOutdatedMaps`).
  */
-export async function refreshProbability(deps: ServiceDeps, missionId: string): Promise<RefreshOutcome> {
+export async function refreshProbability(
+  deps: ServiceDeps,
+  missionId: string,
+  options: { force?: boolean } = {},
+): Promise<RefreshOutcome> {
   const { db, realtime, log } = deps;
   const inputs = await readInputs(db, missionId);
   if (!inputs || inputs.ended || missingOf(inputs).length > 0 || !inputs.lkp || !inputs.categoryId) return 'skipped';
@@ -166,7 +171,7 @@ export async function refreshProbability(deps: ServiceDeps, missionId: string): 
     .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
-  if (lastMap?.key === inputsKeyOf(inputs)) return publishCoverageUpdate(deps, missionId); // only the search moved
+  if (!options.force && lastMap?.key === inputsKeyOf(inputs)) return publishCoverageUpdate(deps, missionId); // only the search moved
   const started = Date.now();
   try {
     const terrainReady = inputs.terrainStatus === 'ready';

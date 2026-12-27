@@ -8,6 +8,7 @@ import { percentOf } from '../percent';
 import { LIMITS } from './names';
 import { Distance } from './Distance';
 import { Terrain } from './Terrain';
+import { Transition } from './Transition';
 import styles from './BasisPanel.module.css';
 
 interface BasisPanelProps {
@@ -44,6 +45,7 @@ export function BasisPanel({ info, onClose }: BasisPanelProps) {
           <p className={styles.text}>נראה לאחרונה: {dateTimeLabel(basis.lkp.observedAt)}</p>
           <h3 className={styles.heading}>מרחק מהנקודה, לפי הספר</h3>
           <Distance distance={distance} />
+          <Transition basis={basis} />
           <h3 className={styles.heading}>מכפילי שטח</h3>
           <Terrain terrain={basis.terrain} />
           {basis.clues.length > 0 && (

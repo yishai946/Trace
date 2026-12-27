@@ -6,7 +6,7 @@ import { escalateGpsLoss } from './modules/gpsLoss';
 import { updatePolygonCoverage } from './modules/polygons/polygons.coverage';
 import { loadMissionTerrain } from './modules/terrain/terrain.onDemand';
 import { productionTerrainSources } from './modules/terrain/terrain.sources.production';
-import { refreshProbability, requestProbability } from './modules/probability';
+import { refreshOutdatedMaps, refreshProbability, requestProbability } from './modules/probability';
 import { alertLostContact } from './modules/lostContact';
 import { flushMonitoring, reportError } from './monitoring';
 
@@ -49,6 +49,8 @@ try {
     app.log,
   );
   await app.listen({ host: env.HOST, port: env.PORT });
+  // Maps made with older parameters are made again in the background; the server does not wait for them.
+  void refreshOutdatedMaps(deps).catch((error: unknown) => app.log.warn({ err: error }, 'Outdated maps not refreshed'));
 } catch (error) {
   app.log.fatal(error);
   reportError(error, { requestId: 'startup' });

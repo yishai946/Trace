@@ -4,6 +4,7 @@ import {
   combineLayers,
   distanceModel,
   selectDistanceTable,
+  envelopeOf,
   type TableSelection,
   type ClueStrength,
   type DistanceTuning,
@@ -15,6 +16,7 @@ import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell
 import { PROBABILITY_LEVELS, type ProbabilityContainment } from '@trace/schemas';
 import type { TerrainPoint } from '../terrain';
 import type { ClueInput } from './probability.inputs';
+import { transitionAlternate } from './probability.transition';
 
 /** What the terrain layers say about the middle of each cell, in the order given; null when the terrain is not loaded. */
 export interface CellTerrain {
@@ -67,6 +69,8 @@ export interface ComputedProbability {
   selection: TableSelection;
   requested: { climate: string; terrain: string | null } | null;
   terrain: CellTerrain | null;
+  /** In the transition zone: the second table, and the factor that brought the higher of the two maps back to a total of 1. */
+  transition: { alternate: LpbDistanceTable; alternateSelection: TableSelection; scale: number } | null;
 }
 
 /** The smallest sets of cells that hold 25, 50, 75 and 95% of all the probability (the rest of the world included). */
@@ -92,8 +96,8 @@ export function containmentOf(cells: readonly { p: number }[]): ProbabilityConta
 export async function computeProbability(input: ProbabilityInput): Promise<ComputedProbability | null> {
   const picked = selectDistanceTable(input.categoryId, input.terrainType);
   if (!picked) return null;
-  const model = distanceModel(input.categoryId, picked.selector, input.tuning);
-  const radius95Meters = (picked.table.p95 ?? 0) * 1000;
+  const alternate = transitionAlternate(input.origin, input.categoryId, input.terrainType, picked);
+  const radius95Meters = Math.max(picked.table.p95 ?? 0, alternate?.table.p95 ?? 0) * 1000;
   const grid = buildProbabilityGrid(input.origin, radius95Meters, input.tuning?.reachMargin);
   const centers = grid.cells.map((cell) => hexCenter(grid.origin, cell, grid.size));
   const terrain = input.terrainOf
@@ -102,19 +106,26 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
         grid.size,
       )
     : null;
-  const combined = combineLayers(
-    centers.map((center, index) => ({
-      distanceMeters: distanceMeters(input.origin, center),
-      areaSquareMeters: grid.cellAreaSquareMeters,
-      weight: terrain?.cellWeights[index] ?? 1,
-    })),
-    model,
-  );
+  const layerCells = centers.map((center, index) => ({
+    distanceMeters: distanceMeters(input.origin, center),
+    areaSquareMeters: grid.cellAreaSquareMeters,
+    weight: terrain?.cellWeights[index] ?? 1,
+  }));
+  const layerOf = (selected: typeof picked) =>
+    combineLayers(layerCells, distanceModel(input.categoryId, selected.selector, input.tuning));
+  const own = layerOf(picked);
+  const second = alternate ? layerOf(alternate) : null;
+  const combined = second
+    ? envelopeOf(
+        { probabilities: own.probabilities, row: own.rowProbability },
+        { probabilities: second.probabilities, row: second.rowProbability },
+      )
+    : { probabilities: own.probabilities, row: own.rowProbability, scale: 1 };
   const clueStrengths = input.tuning?.clueStrengths ?? CLUE_STRENGTHS;
   const strengths = (input.clues ?? []).map((clue) => ({ clue, ...clueStrengths[clue.source] }));
   const withClues = addClues(
     centers.map((center, index) => ({ center, p: combined.probabilities[index] ?? 0 })),
-    combined.rowProbability,
+    combined.row,
     strengths.map(({ clue, mass, spreadMeters }) => ({ position: clue.position, mass, spreadMeters })),
     { cellRadiusMeters: grid.size, maxTotalMass: input.tuning?.maxCluesMass ?? MAX_CLUES_MASS },
   );
@@ -140,5 +151,8 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     selection: picked.selection,
     requested: picked.requested,
     terrain,
+    transition: alternate
+      ? { alternate: alternate.table, alternateSelection: alternate.selection, scale: combined.scale }
+      : null,
   };
 }

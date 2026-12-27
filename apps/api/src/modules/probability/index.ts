@@ -5,6 +5,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { readBasis, readProbability } from './probability.read';
 
 export { requestProbability } from './probability.request';
+export { refreshOutdatedMaps } from './probability.outdated';
 export { refreshProbability } from './probability.service';
 export type { ProbabilityScheduler } from './probability.scheduler';
 
