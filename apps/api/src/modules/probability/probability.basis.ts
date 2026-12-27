@@ -5,7 +5,7 @@ import type { DirectionLayer } from './probability.direction';
 import type { ProbabilityInputs } from './probability.inputs';
 
 /** Bumped when a parameter of the calculation changes, so a version says which parameters made it. */
-export const PARAMETERS_VERSION = 'v1-2026-12c';
+export const PARAMETERS_VERSION = 'v1-2026-12d';
 
 type TerrainBasis = ProbabilityBasis['terrain'];
 
@@ -82,6 +82,11 @@ function distanceBasisOf(computed: ComputedProbability): ProbabilityBasis['dista
   };
 }
 
+function elapsedMinutesOf(inputs: ProbabilityInputs): number {
+  const observed = inputs.lkp?.observedAt;
+  return observed ? Math.max(0, Math.round((inputs.now.getTime() - observed.getTime()) / 60000)) : 0;
+}
+
 /** The snapshot stored with a map: what it was calculated from, for "what is this based on" (UC-C24). */
 export function basisOf(inputs: ProbabilityInputs, computed: ComputedProbability): ProbabilityBasis {
   const [lng = 0, lat = 0] = inputs.lkp?.position ?? [];
@@ -92,6 +97,9 @@ export function basisOf(inputs: ProbabilityInputs, computed: ComputedProbability
     distance: distanceBasisOf(computed),
     transition: transitionBasisOf(computed),
     direction: directionBasisOf(computed),
+    timeLimit: computed.timeLimit
+      ? { ...computed.timeLimit, elapsedMinutes: elapsedMinutesOf(inputs), origin: 'estimate' as const }
+      : null,
     terrain: terrainBasisOf(computed.terrain),
     clues: computed.clues.map((clue) => ({
       sightingId: clue.id,

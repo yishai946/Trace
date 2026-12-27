@@ -65,6 +65,8 @@ describe('the envelope of two maps in the transition zone (UC-C24, #884)', () =>
       categoryId: 'hiker',
       terrainType: 'temperate-mountain',
       heading: null,
+      reach: null,
+      now: new Date('2026-12-27T09:00:00Z'),
       terrainStatus: 'none',
     });
     const inZone = inputsAt(BEERSHEBA);

@@ -4,7 +4,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, sightings } from '../../db/schema';
-import type { SightingSource } from '@trace/domain';
+import { MIN_REACH_METERS, reachSince, type Reach, type SightingSource } from '@trace/domain';
 import { inferredGround } from '../terrain/terrain.ground';
 import { terrainStatusOf } from '../terrain/terrain.mission';
 import { headingFrom, headingKey, type Heading } from './probability.direction';
@@ -27,16 +27,41 @@ export interface ProbabilityInputs {
   terrainType: string | null;
   /** The direction the person is known to have gone in, from the mission's profile; null when none was given. */
   heading: Heading | null;
+  /** How far the person can have walked since the last known point; null when time gives no limit. */
+  reach: Reach | null;
+  /** The moment the inputs were read at; the reach is as of then. */
+  now: Date;
   terrainStatus: 'none' | 'pending' | 'ready' | 'failed';
 }
 
-export async function readInputs(db: Db | Tx, missionId: string): Promise<ProbabilityInputs | null> {
+/** A reach this wide is past every map's range, so it counts as no limit and the key stops changing with time. */
+const OPEN_REACH_METERS = 150_000;
+const KEY_STEP = 1.15;
+
+function reachOf(category: string | null, mobility: string | null, observedAt: Date | null, now: Date): Reach | null {
+  if (!category || !observedAt) return null;
+  const reach = reachSince({ categoryId: category, mobility, elapsedMs: now.getTime() - observedAt.getTime() });
+  return reach && reach.meters < OPEN_REACH_METERS ? reach : null;
+}
+
+/** The reach in steps of about 15%, so the map is made again when the limit has moved enough to show, not every minute. */
+function reachKey(reach: Reach | null): string {
+  if (!reach) return 'open';
+  return String(Math.floor(Math.log(reach.meters / MIN_REACH_METERS) / Math.log(KEY_STEP)));
+}
+
+export async function readInputs(
+  db: Db | Tx,
+  missionId: string,
+  now: Date = new Date(),
+): Promise<ProbabilityInputs | null> {
   const [mission] = await db
     .select({
       status: missions.status,
       category: missions.lpbCategory,
       terrainType: missions.terrainType,
       travelDirection: missions.travelDirection,
+      mobility: missions.mobility,
       destinationPosition: asGeoJson(missions.destinationPosition),
     })
     .from(missions)
@@ -73,6 +98,8 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
         : null,
       origin: lkp ? PointGeometry.parse(JSON.parse(lkp.position)).coordinates : null,
     }),
+    reach: reachOf(mission.category, mission.mobility, lkp?.observedAt ?? null, now),
+    now,
     terrainStatus: (await terrainStatusOf(db, missionId)).status,
   };
 }
@@ -82,7 +109,7 @@ export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
   return [...(inputs.lkp ? [] : (['lkp'] as const)), ...(inputs.categoryId ? [] : (['category'] as const))];
 }
 
-/** A change of any of these makes the stored map out of date. The direction is among them; mobility and the destination text are not. */
+/** A change of any of these makes the stored map out of date. The direction is among them; the time limit is, in steps; the destination text is not. */
 export function inputsKeyOf(inputs: ProbabilityInputs): string {
   const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
   const heading = headingKey(inputs.heading);
@@ -93,6 +120,7 @@ export function inputsKeyOf(inputs: ProbabilityInputs): string {
     inputs.categoryId,
     inputs.terrainType,
     heading,
+    reachKey(inputs.reach),
     terrain,
     clues,
   ].join('|');

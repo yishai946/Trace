@@ -9,6 +9,7 @@ import { productionTerrainSources } from './modules/terrain/terrain.sources.prod
 import {
   RECONCILE_EVERY_MS,
   refreshOutdatedMaps,
+  refreshTimeLimitedMaps,
   refreshProbability,
   requestMissingMaps,
   requestProbability,
@@ -58,7 +59,9 @@ try {
   // Maps made with older parameters are made again in the background; the server does not wait for them.
   // Then, now and every few minutes, a mission whose request was lost gets its map asked for again.
   const checkMaps = () =>
-    requestMissingMaps(deps).catch((error: unknown) => app.log.warn({ err: error }, 'Missing maps not requested'));
+    requestMissingMaps(deps)
+      .then(() => refreshTimeLimitedMaps(deps))
+      .catch((error: unknown) => app.log.warn({ err: error }, 'Missing or time-limited maps not refreshed'));
   void refreshOutdatedMaps(deps)
     .catch((error: unknown) => app.log.warn({ err: error }, 'Outdated maps not refreshed'))
     .then(checkMaps);
