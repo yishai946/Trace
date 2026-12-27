@@ -7,8 +7,6 @@ interface ProbabilityToolsProps {
   inspecting: boolean;
   /** The heat is off: there is nothing to inspect. */
   inspectDisabled?: boolean;
-  /** The heat is off: there is nothing to inspect. */
-  inspectDisabled?: boolean;
   onInspectingChange: (inspecting: boolean) => void;
   /** The panel with what the map was calculated from is open. */
   detailsOpen: boolean;
