@@ -14,6 +14,9 @@ export const SessionUser = z.object({
 /** /api/auth/get-session: the current session, or null when nobody is signed in. */
 export const AuthSession = z.object({ user: SessionUser }).nullable();
 
+/** The shortest password an email account may have (decision 123). The API enforces it; Command checks it first. */
+export const MIN_PASSWORD_LENGTH = 12;
+
 export const SignInBody = z.object({ email: z.email(), password: z.string().min(1) });
 
 export type SessionUser = z.infer<typeof SessionUser>;

@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { bearer, phoneNumber } from 'better-auth/plugins';
-import { OTP_LENGTH } from '@trace/schemas';
+import { MIN_PASSWORD_LENGTH, OTP_LENGTH } from '@trace/schemas';
 import { asc, eq, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, otpRequests, sessions, users, verifications } from '../db/schema';
@@ -100,7 +100,7 @@ export function createAuth({ env, db, sendOtp, log }: AuthOptions) {
       },
     },
     // Commander accounts are created by an operator (UC-C01 precondition), never by signing up.
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/phone-number/send-otp') return;

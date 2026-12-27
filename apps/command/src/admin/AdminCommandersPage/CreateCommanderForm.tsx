@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from '@trace/schemas';
 import { useState, type FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 import { ApiRequestError } from '../../api';
@@ -5,8 +6,6 @@ import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { useCreateCommander } from '../adminQueries';
 import styles from './AdminCommandersPage.module.css';
-
-const MIN_PASSWORD = 12;
 
 /** The reason a commander account was not created, in words for the admin. */
 function failureText(error: unknown): string {
@@ -45,15 +44,15 @@ export function CreateCommanderForm() {
         type="text"
         ltr
         isRequired
-        minLength={MIN_PASSWORD}
-        description={`לפחות ${MIN_PASSWORD} תווים. מוסרים למנהל המסע ידנית.`}
+        minLength={MIN_PASSWORD_LENGTH}
+        description={`לפחות ${MIN_PASSWORD_LENGTH} תווים. מוסרים למנהל המסע ידנית.`}
         value={password}
         onChange={setPassword}
       />
       <Button
         type="submit"
         variant="primary"
-        isDisabled={create.isPending || !name.trim() || !email.trim() || password.length < MIN_PASSWORD}
+        isDisabled={create.isPending || !name.trim() || !email.trim() || password.length < MIN_PASSWORD_LENGTH}
       >
         {create.isPending ? 'יוצר…' : 'צור חשבון'}
       </Button>
