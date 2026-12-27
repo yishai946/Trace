@@ -62,4 +62,27 @@ describe('AdminCommandersPage (UC-C31)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('כבר קיים חשבון'));
   });
+
+  it('gives a commander who forgot their password a new one, shown once', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) =>
+        init?.method === 'PUT' ? new Response(null, { status: 204 }) : reply(200, [ronit]),
+      );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AdminCommandersPage />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'איפוס סיסמה' }));
+    const field = screen.getByRole('textbox', { name: /^סיסמה חדשה/ });
+    fireEvent.change(field, { target: { value: 'short' } });
+    expect(screen.getByRole('button', { name: 'איפוס' })).toBeDisabled();
+    fireEvent.change(field, { target: { value: 'a-brand-new-passphrase' } });
+    fireEvent.click(screen.getByRole('button', { name: 'איפוס' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('a-brand-new-passphrase');
+    const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(put?.[0]).toBe('/api/admin/commanders/c1/password');
+    expect(put?.[1]?.body).toBe(JSON.stringify({ password: 'a-brand-new-passphrase' }));
+  });
 });

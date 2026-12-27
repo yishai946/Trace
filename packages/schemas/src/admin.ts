@@ -44,6 +44,13 @@ export const CreateCommanderBody = z.object({
 });
 export type CreateCommanderBody = z.infer<typeof CreateCommanderBody>;
 
+/** PUT /api/admin/commanders/:commanderId/password: the new password an admin hands a commander who forgot theirs. */
+export const ResetCommanderPasswordBody = z.object({
+  password: z.string().min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters').max(200),
+});
+export type ResetCommanderPasswordBody = z.infer<typeof ResetCommanderPasswordBody>;
+export const AdminCommanderParams = z.object({ commanderId: z.uuid() });
+
 /** A commander as the admin picks them when assigning a mission. */
 export const AdminCommander = z
   .object({ id: z.string(), name: z.string(), email: z.string(), activeMissions: z.number().int().min(0) })

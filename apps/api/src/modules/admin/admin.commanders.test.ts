@@ -1,5 +1,7 @@
 import { AdminCommander, AdminCommanderList } from '@trace/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { users } from '../../db/schema';
 import {
   createTestApp,
   injectAs,
@@ -76,5 +78,44 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
         (await ctx.app.inject({ method: 'POST', url: '/api/admin/commanders', headers, payload: body })).statusCode,
       ).toBe(403);
     }
+  });
+
+  describe('password reset', () => {
+    const signIn = (email: string, password: string) =>
+      ctx.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', payload: { email, password } });
+
+    it('gives a commander a new password and signs them out everywhere', async () => {
+      const admin = await signInAdmin(ctx);
+      const commander = await signInCommander(ctx);
+      const res = await injectAs(
+        ctx,
+        admin,
+      )({
+        method: 'PUT',
+        url: `/api/admin/commanders/${commander.userId}/password`,
+        payload: { password: 'a-brand-new-passphrase' },
+      });
+      expect(res.statusCode).toBe(204);
+      const [{ email = '' } = {}] = await ctx.db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, commander.userId));
+      expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(401);
+      expect((await signIn(email, 'a-brand-new-passphrase')).statusCode).toBe(200);
+      const old = await ctx.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: commander.headers });
+      expect(old.json()).toBeNull();
+    });
+
+    it('refuses a short password, an admin, an unknown id, commanders and searchers', async () => {
+      const admin = await signInAdmin(ctx);
+      const commander = await signInCommander(ctx);
+      const put = (who: Parameters<typeof injectAs>[1], id: string, password = 'a-brand-new-passphrase') =>
+        injectAs(ctx, who)({ method: 'PUT', url: `/api/admin/commanders/${id}/password`, payload: { password } });
+      expect((await put(admin, commander.userId, 'short')).statusCode).toBe(400);
+      expect((await put(admin, admin.userId)).statusCode).toBe(404);
+      expect((await put(admin, '00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+      expect((await put(commander, commander.userId)).statusCode).toBe(403);
+      expect((await put(await signInSearcher(ctx), commander.userId)).statusCode).toBe(403);
+    });
   });
 });
