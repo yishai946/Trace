@@ -27,9 +27,9 @@ export interface ProbabilityInfo {
   rangeRadiusMeters: number | null;
   /** The probability outside the map. */
   rowProbability: number | null;
-  /** The smallest cell probability inside the 50, 75 and 95% Containment, for the tiers of the legend. */
+  /** The smallest cell probability inside the 50, 75 and 95% Containment, for the priority of an area. */
   tierMinimums: { veryHigh: number | null; high: number | null; medium: number | null };
-  /** What the map was calculated from, for "what is this based on" (UC-C24). */
+  /** What the map was calculated from, for the details of the calculation (UC-C24). */
   basis: ProbabilityBasisResponse | null;
   /** When the map was calculated and when its probabilities last changed. */
   calculatedAt: string | null;

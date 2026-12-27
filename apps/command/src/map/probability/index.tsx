@@ -42,6 +42,7 @@ export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOve
         {info.hasMap && (
           <ProbabilityTools
             inspecting={available && inspecting}
+            inspectDisabled={!view.heat}
             onInspectingChange={setInspecting}
             detailsOpen={detailsOpen}
             onDetailsChange={setDetailsOpen}

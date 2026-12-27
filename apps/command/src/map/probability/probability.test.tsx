@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProbabilityInfo } from './info';
+import { ProbabilityOverlay } from './index';
 import { ProbabilityNotices } from './ProbabilityNotices';
 import { ProbabilityTools } from './ProbabilityTools';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
@@ -65,5 +66,31 @@ describe('ProbabilityTooltip', () => {
   it('puts a cell below the 95% area in the lowest priority', () => {
     render(<ProbabilityTooltip cell={{ ...cell, p: 0 }} info={info} />);
     expect(screen.getByText('עדיפות נמוכה')).toBeInTheDocument();
+  });
+});
+
+describe('ProbabilityOverlay', () => {
+  const view = { heat: true, containment: true, opacity: 0.8 };
+  const overlay = (heat: boolean) => (
+    <ProbabilityOverlay mapRef={{ current: null }} ready={false} info={info} view={{ ...view, heat }} />
+  );
+
+  it('keeps inspecting off until asked, ends it with Escape, and disables it while the heat is off', () => {
+    const { rerender } = render(overlay(true));
+    const inspect = screen.getByRole('button', { name: 'בדיקת אזור' });
+    fireEvent.click(inspect);
+    expect(inspect).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(inspect).toHaveAttribute('aria-pressed', 'false');
+    rerender(overlay(false));
+    expect(screen.getByRole('button', { name: 'בדיקת אזור' })).toBeDisabled();
+  });
+
+  it('opens and closes the details', () => {
+    render(overlay(true));
+    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
+    expect(screen.getByRole('region', { name: 'פרטי החישוב' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(screen.queryByRole('region', { name: 'פרטי החישוב' })).toBeNull();
   });
 });
