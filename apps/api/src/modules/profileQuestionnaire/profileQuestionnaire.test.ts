@@ -90,9 +90,9 @@ describe('the profile questionnaire (UC-C22)', () => {
       { questionId: 'direction', optionId: 'ne' },
       { questionId: 'destination', text: 'בית הוריו' },
     ];
-    const body = ProfileQuestionnaire.parse((await step({ answers })).json());
+    const body = ProfileQuestionnaire.parse((await step({ answers, finish: true })).json());
     expect(body.next).toBeNull();
-    expect(body.stopReason).toBe('confident');
+    expect(body.stopReason).toBe('stopped');
     expect(body.facts).toEqual({ mobility: 'limited', travelDirection: 'ne', destination: 'בית הוריו' });
     expect(ctx.classifier.requests[0]?.text).not.toContain('בית הוריו');
     const timeline = TimelineEventList.parse(
@@ -101,6 +101,17 @@ describe('the profile questionnaire (UC-C22)', () => {
     const events = timeline.filter((event) => event.type === 'mission.profile_suggested');
     expect(events.map((event) => event.details)).toEqual([{ fields: ['lpbCategory', 'mobility'] }]);
     expect(JSON.stringify(events)).not.toContain('נועם');
+  });
+
+  it('records the run only when finished, not on every step', async () => {
+    await step({ answers: [{ questionId: 'activity', optionId: 'hike' }] });
+    const events = async () =>
+      TimelineEventList.parse(
+        (await inject({ method: 'GET', url: `/api/missions/${missionId}/timeline` })).json(),
+      ).filter((event) => event.type === 'mission.profile_suggested');
+    expect(await events()).toHaveLength(0);
+    await step({ answers: [{ questionId: 'activity', optionId: 'hike' }], finish: true });
+    expect(await events()).toHaveLength(1);
   });
 
   it('judges nothing when there is too little to go on', async () => {

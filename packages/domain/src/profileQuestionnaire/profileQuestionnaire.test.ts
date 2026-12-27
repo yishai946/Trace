@@ -8,6 +8,8 @@ import {
   factsOf,
   questionById,
   questionnaireState,
+  answerLikelihood,
+  expectedGainBits,
   MAX_QUESTIONS,
 } from '.';
 
@@ -113,4 +115,20 @@ describe('factsOf and answersAsText', () => {
     expect(text).not.toContain('הכפר');
   });
   it('knows the questions', () => expect(questionById('mobility')?.kind).toBe('choice'));
+});
+
+describe('answerLikelihood and expectedGainBits', () => {
+  const activity = QUESTION_BANK.find((question) => question.id === 'activity');
+  it('is even for a category the question does not tell apart, and favours the option it points to', () => {
+    const age = QUESTION_BANK.find((question) => question.id === 'mobility');
+    if (!age || !activity) throw new Error('bank changed');
+    expect(answerLikelihood(age, 'full', 'hiker')).toBeCloseTo(1 / 3, 5);
+    expect(answerLikelihood(activity, 'hike', 'hiker')).toBeGreaterThan(answerLikelihood(activity, 'run', 'hiker'));
+  });
+  it('gives no gain for a question without options, and none once the category is certain', () => {
+    const text = QUESTION_BANK.find((question) => question.kind === 'text');
+    if (!text || !activity) throw new Error('bank changed');
+    expect(expectedGainBits(text, categoriesFromAnswers([]))).toBe(0);
+    expect(expectedGainBits(activity, [{ value: 'hiker', probability: 1 }])).toBeCloseTo(0, 5);
+  });
 });

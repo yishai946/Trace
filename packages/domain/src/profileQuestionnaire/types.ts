@@ -29,7 +29,7 @@ export interface QuestionnaireAnswer {
   text?: string | null;
 }
 
-export type StopReason = 'confident' | 'no-more-questions' | 'limit';
+export type StopReason = 'confident' | 'no-more-questions' | 'limit' | 'stopped';
 
 export interface CategoryProbability {
   value: string;

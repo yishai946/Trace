@@ -15,6 +15,8 @@ export const QuestionnaireAnswerBody = z.object({
 export const ProfileQuestionnaireBody = z.object({
   answers: z.array(QuestionnaireAnswerBody).max(20).default([]),
   text: z.string().max(MAX_SUGGESTION_TEXT_LENGTH).nullable().default(null),
+  /** The commander ends the questionnaire now ("סיים עכשיו" or approving the result): no further question, and the run is recorded on the Timeline once. */
+  finish: z.boolean().default(false),
 });
 
 export const QuestionnaireQuestion = z.object({
@@ -30,7 +32,7 @@ export const ProfileQuestionnaire = z
     categories: z.array(z.object({ value: z.string(), probability: z.number().min(0).max(1) })).max(3),
     /** The next question, or null when the questionnaire is over. */
     next: QuestionnaireQuestion.nullable(),
-    stopReason: z.enum(['confident', 'no-more-questions', 'limit']).nullable(),
+    stopReason: z.enum(['confident', 'no-more-questions', 'limit', 'stopped']).nullable(),
     /** Whether any category was judged at all: false while there is too little to go on. */
     judged: z.boolean(),
     facts: z.object({

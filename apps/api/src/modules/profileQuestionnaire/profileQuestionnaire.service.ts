@@ -37,7 +37,7 @@ export function checkedProbabilities(raw: Record<string, number>): CategoryProba
 function checkedAnswers(given: z.output<typeof ProfileQuestionnaireBody>['answers']): QuestionnaireAnswer[] {
   const seen = new Set<string>();
   return given.map((answer) => {
-    const question = questionById(answer.questionId ?? '');
+    const question = questionById(answer.questionId);
     if (!question) throw invalid(`Unknown question ${answer.questionId}`);
     if (seen.has(question.id)) throw invalid(`Question ${question.id} was answered twice`);
     seen.add(question.id);
@@ -80,7 +80,7 @@ async function classified(
 /**
  * One step of the profile questionnaire (UC-C22): from the answers so far, the category probabilities and the next
  * question. The case text (without the name and contacts) and the answers go to the classifier; the age of the mission
- * answers the age question. Nothing is saved, and when the questionnaire ends the Timeline records that it was run.
+ * answers the age question. Nothing is saved, and when the commander finishes it (`finish`) the Timeline records, once, that it was run.
  * A classifier that is missing, down or slow gives 503 and the commander picks the profile by hand.
  */
 export async function questionnaireStep(
@@ -99,9 +99,10 @@ export async function questionnaireStep(
   const answered = answersAsText(answers);
   const judged = hasEnoughText(text) || answers.some(({ questionId, optionId }) => questionId !== 'age' && optionId);
   const probabilities = judged ? await classified(deps, { missionId: input.missionId, text, answered, answers }) : [];
-  const state = questionnaireState(answers, probabilities.length ? probabilities : categoriesFromAnswers([]));
+  const asked = questionnaireState(answers, probabilities.length ? probabilities : categoriesFromAnswers([]));
+  const state = input.body.finish ? { ...asked, next: null, stopReason: 'stopped' as const } : asked;
   const facts = factsOf(answers);
-  if (state.next === null && probabilities.length > 0) {
+  if (input.body.finish && probabilities.length > 0) {
     const fields = facts.mobility ? (['lpbCategory', 'mobility'] as const) : (['lpbCategory'] as const);
     await recordSuggestion(deps, { mission, actor: input.actor, fields: [...fields] });
   }
