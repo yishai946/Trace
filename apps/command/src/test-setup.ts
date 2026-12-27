@@ -6,4 +6,5 @@ afterEach(() => {
   cleanup();
   // What a test marked as seen must not reach the next one.
   localStorage.clear();
+  sessionStorage.clear();
 });

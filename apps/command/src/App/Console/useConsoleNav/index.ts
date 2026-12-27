@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { readOpenMission, writeOpenMission } from '../openMissionMemory';
 import type { SightingRequest } from '../../MissionWorkspace/useSightingRequest';
 import type { MissionView } from '../../../mission/MissionNav';
 
@@ -12,8 +13,13 @@ const asPanel = (view: MissionView): ConsolePanel | null =>
   view === 'join' || view === 'details' || view === 'control' ? view : null;
 
 /** Where the commander is in the console: which mission, which of its views, and which panel is open over it. */
-export function useConsoleNav() {
-  const [openId, setOpenId] = useState<string | null>(null);
+export function useConsoleNav(userId = '') {
+  // A refresh keeps the mission open; the console clears it if the mission can no longer be opened.
+  const [openId, setOpenIdState] = useState<string | null>(() => readOpenMission(userId));
+  const setOpenId = (id: string | null) => {
+    setOpenIdState(id);
+    writeOpenMission(userId, id);
+  };
   const [creating, setCreating] = useState(false);
   const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */

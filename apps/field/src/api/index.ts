@@ -1,10 +1,14 @@
 import { ApiRequestError, request, requestBytes, type BytesResponse } from '@trace/api-client';
 import type { z } from 'zod';
+import { resolveApiBaseUrl } from './baseUrl';
 
 export { ApiRequestError };
 
-/** The TRACE API address, e.g. `http://192.168.1.20:3001` in development. Set in `apps/field/.env.local`. */
-export const apiBaseUrl: string | undefined = process.env.EXPO_PUBLIC_API_URL?.trim() || undefined;
+/**
+ * The TRACE API address, e.g. `http://192.168.1.20:3001` in development. Set in `apps/field/.env.local`. A release
+ * build takes https only (#900).
+ */
+export const apiBaseUrl: string | undefined = resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
 /** How long a request may take before it counts as a network failure, so a stalled connection cannot hang a caller. */
 export const REQUEST_TIMEOUT_MS = 15_000;

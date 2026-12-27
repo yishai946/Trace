@@ -131,6 +131,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     for (const name of ['DATABASE_URL', 'API_URL', 'AUTH_SECRET', ...BUCKET_VARIABLES]) {
       if (!source[name]) throw new Error(`Invalid environment variables:\n${name} is required in production`);
     }
+    // Coordinates travel over TLS only (#900): the addresses clients are given and the origin cookies are for are https.
+    for (const name of ['API_URL', 'WEB_ORIGIN'] as const) {
+      if (new URL(result.data[name]).protocol !== 'https:') {
+        throw new Error(`Invalid environment variables:\n${name} must be an https address in production`);
+      }
+    }
   }
   return result.data;
 }

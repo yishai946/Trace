@@ -28,6 +28,17 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 - משתנים: `VITE_API_PROXY` (הכתובת הציבורית של ה-API), `VITE_JOIN_LINK_BASE` (הכתובת הציבורית של Command), `ANDROID_CERT_SHA256` (ראו "קישורי הצטרפות"), `MAPTILER_API_KEY` (נצרב בבנייה; בלי זה אין מפה, ואחרי הוספה צריך לבנות מחדש).
 - `vite preview` אינו שרת פרודקשן. זה מספיק ל-POC; בהמשך אפשר להחליף בשרת סטטי עם proxy.
 
+## תעבורה מוצפנת בלבד (HTTPS ו-WSS)
+
+קואורדינטות של מחפשים עוברות רק ב-TLS (#900, אפיק #898). מה נבדק ומה נאכף:
+
+- **ה-API:** Railway מסיים את ה-TLS לפני ה-API. בפרודקשן `API_URL` ו-`WEB_ORIGIN` חייבים להיות `https` (אחרת השרת לא עולה), והתשובות נושאות `Strict-Transport-Security: max-age=31536000; includeSubDomains`, כך שדפדפן שפתח פעם כתובת https לא חוזר ל-http. אין `preload`: הדומיין `*.up.railway.app` אינו שלנו.
+- **WebSocket:** Socket.IO עולה על אותו origin כמו ה-REST, ולכן `https` הופך אוטומטית ל-`wss`. אין כתובת נפרדת לקבוע.
+- **Command:** `vite preview` מעביר את `/api` (כולל WebSocket) אל `VITE_API_PROXY`. ההפעלה נכשלת אם הכתובת אינה `https`; כתובת loopback (`http://127.0.0.1:3001`) מותרת לבדיקת הבנייה על מחשב אחד. `vite dev` ממשיך לעבוד ב-`http`.
+- **Field:** אפליקציה שאינה בנייה לפיתוח (`__DEV__` שקר) מקבלת רק כתובת `https` ב-`EXPO_PUBLIC_API_URL`; כתובת `http` נחשבת כאילו לא הוגדרה, והמפה אומרת שה-API לא מוגדר. בנייה ב-CI או ב-EAS (פרט לפרופיל `development`) נכשלת כש-`EXPO_PUBLIC_API_URL` אינו `https`, גם ב-workflow של ה-APK וגם של ה-IPA. בפיתוח מקומי `http` לכתובת IP של המחשב ממשיך לעבוד.
+- **לוגים ו-Sentry:** אין קואורדינטות ב-query string באף נתיב (המיקומים נשלחים בגוף הבקשה), ושדות `lat`, `lng`, `latitude`, `longitude` ו-`coordinates` מוסתרים בלוגים (pino redact) ובדיווחי Sentry של השרת, של Command ושל Field (`SENSITIVE_KEYS` ב-`@trace/monitoring`, עם בדיקות).
+- **לא נאכף בקוד:** הפניית `http` ל-`https` בקצה של Railway. היא ברירת המחדל של דומיינים ציבוריים שם, אבל לא נבדקה מהסביבה הזו; בדיקה ידנית: `curl -I http://<כתובת ה-API>/api/health`.
+
 ## קישורי הצטרפות (App Links ב-Android)
 
 הקישור וה-QR של מסע הם `https://<כתובת Command>/j/<קוד>`. ב-Android עם Field מותקן הם פותחים את האפליקציה במסך ההצטרפות; בלי האפליקציה, וב-iOS (אין Universal Links בחתימה חינמית), נפתח ב-Command עמוד נחיתה בלי כניסה, עם הקוד, הסבר התקנה וכפתור שפותח `trace-field://j/<קוד>`.
