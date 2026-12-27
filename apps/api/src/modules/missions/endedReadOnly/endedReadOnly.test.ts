@@ -71,6 +71,7 @@ const REFUSED: Array<[string, string, object]> = [
   ['POST', '/pause', {}],
   ['POST', '/terrain/retry', {}],
   ['POST', '/profile-suggestion', {}],
+  ['POST', '/profile-questionnaire', {}],
   ['POST', '/resume', {}],
   ['POST', '/polygons', { name: 'A', geometry: { type: 'Polygon', coordinates: [ring] } }],
   ['POST', '/messages', { target: { kind: 'mission' }, urgency: 'normal', body: 'חזרו לכינוס' }],
