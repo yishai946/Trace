@@ -95,8 +95,9 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-4);
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-5);
   padding: var(--space-4) var(--space-5);
 }
 
@@ -105,24 +106,21 @@
 }
 
 .row dt {
-  grid-column: 1;
   color: var(--ink-secondary);
   font: var(--text-meta);
 }
 
 .row dd {
-  grid-column: 1;
   margin: 0;
   font: var(--text-body);
+  text-align: end;
 }
 
 .edit {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
   border: 0;
   background: none;
   color: var(--accent);
   cursor: pointer;
   font: var(--text-meta);
+  text-decoration: underline;
 }
