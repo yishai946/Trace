@@ -60,6 +60,9 @@ const MISSING_TEXT = {
   distance_table: 'אין מפת הסתברות: אין בספר טבלה לקטגוריה הזאת.',
 } as const;
 
+/** The legend's line for a point in the transition zone (UC-C24, #884). */
+const TRANSITION_NOTICE = 'הנקודה באזור מעבר בין אקלים ממוזג ליבש: המפה משלבת את שתי הטבלאות.';
+
 const minimumAt = (response: ProbabilityResponse, level: number) =>
   response.map?.containment.find((line) => line.level === level)?.minProbability ?? null;
 
@@ -88,7 +91,11 @@ export function tierOf(p: number, minimums: ProbabilityInfo['tierMinimums']): Pr
 }
 
 /** What to tell about the state of the map, as a notice each (decision 93 for the offline one). */
-function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityNotice[] {
+function noticesOf(
+  response: ProbabilityResponse,
+  online: boolean,
+  basis: ProbabilityBasisResponse | undefined,
+): ProbabilityNotice[] {
   const { map, status } = response;
   const notices: ProbabilityNotice[] = response.missing.map((missing) => ({
     kind: 'info',
@@ -101,6 +108,7 @@ function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityN
   if (map?.terrain === 'missing') {
     notices.push({ kind: 'warning', text: 'המפה חושבה בלי נתוני תבליט וכיסוי קרקע, ולכן היא לפי המרחק בלבד.' });
   }
+  if (basis?.basis.transition) notices.push({ kind: 'info', text: TRANSITION_NOTICE });
   if (map && !online) notices.push({ kind: 'warning', text: 'אין חיבור: מוצגת הגרסה האחרונה, לא Live.' });
   return notices;
 }
@@ -120,7 +128,7 @@ export function probabilityInfoOf(
   const matching = map && basis?.version === map.version ? basis : undefined;
   return {
     hasMap: !!map,
-    notices: noticesOf(response, online),
+    notices: noticesOf(response, online, matching),
     radius95Meters: map?.radius95Meters ?? null,
     rangeRadiusMeters: map?.rangeRadiusMeters ?? null,
     rowProbability: map?.rowProbability ?? null,

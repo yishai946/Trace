@@ -72,6 +72,16 @@ describe('probabilityInfoOf', () => {
   });
 });
 
+describe('the transition zone notice', () => {
+  it('adds a line to the legend only when the basis of the map shown has a transition', () => {
+    const zone = { basis: { terrain: { cases: 1 }, transition: { scale: 0.8 } } } as ProbabilityBasisResponse;
+    expect(probabilityInfoOf(ready, { ...zone, version: 2 }, true).notices.map((n) => n.text)).toEqual([
+      'הנקודה באזור מעבר בין אקלים ממוזג ליבש: המפה משלבת את שתי הטבלאות.',
+    ]);
+    expect(probabilityInfoOf(ready, { ...zone, version: 3 }, true).notices).toEqual([]);
+  });
+});
+
 describe('tierOf', () => {
   const minimums = { veryHigh: 0.005, high: 0.002, medium: 0.0005 };
 

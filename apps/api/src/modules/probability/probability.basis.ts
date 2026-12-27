@@ -1,10 +1,10 @@
-import { ISRAEL_FIT_OF } from '@trace/domain';
+import { ISRAEL_FIT_OF, TRANSITION_ZONE } from '@trace/domain';
 import type { ProbabilityBasis } from '@trace/schemas';
 import type { ComputedProbability } from './probability.compute';
 import type { ProbabilityInputs } from './probability.inputs';
 
 /** Bumped when a parameter of the calculation changes, so a version says which parameters made it. */
-export const PARAMETERS_VERSION = 'v1-2026-12';
+export const PARAMETERS_VERSION = 'v1-2026-12b';
 
 type TerrainBasis = ProbabilityBasis['terrain'];
 
@@ -27,8 +27,9 @@ function terrainBasisOf(terrain: ComputedProbability['terrain']): TerrainBasis {
   };
 }
 
-function distanceBasisOf(computed: ComputedProbability): ProbabilityBasis['distance'] {
-  const { table, selection, requested } = computed;
+function tableBasisOf(
+  table: ComputedProbability['table'],
+): Omit<ProbabilityBasis['distance'], 'selection' | 'requested' | 'israelFit'> {
   return {
     climate: table.climate,
     terrain: table.terrain,
@@ -36,6 +37,22 @@ function distanceBasisOf(computed: ComputedProbability): ProbabilityBasis['dista
     cases: table.n,
     percentilesKm: [table.p25 ?? 0, table.p50 ?? 0, table.p75 ?? 0, table.p95 ?? 0],
     source: table.source,
+  };
+}
+
+function transitionBasisOf(computed: ComputedProbability): ProbabilityBasis['transition'] {
+  if (!computed.transition) return null;
+  return {
+    alternate: tableBasisOf(computed.transition.alternate),
+    scale: computed.transition.scale,
+    zone: { origin: TRANSITION_ZONE.origin, reason: TRANSITION_ZONE.reason },
+  };
+}
+
+function distanceBasisOf(computed: ComputedProbability): ProbabilityBasis['distance'] {
+  const { table, selection, requested } = computed;
+  return {
+    ...tableBasisOf(table),
     selection,
     requested,
     israelFit: ISRAEL_FIT_OF[selection],
@@ -50,6 +67,7 @@ export function basisOf(inputs: ProbabilityInputs, computed: ComputedProbability
     terrainType: inputs.terrainType,
     lkp: { position: [lng, lat], observedAt: (inputs.lkp?.observedAt ?? new Date(0)).toISOString() },
     distance: distanceBasisOf(computed),
+    transition: transitionBasisOf(computed),
     terrain: terrainBasisOf(computed.terrain),
     clues: computed.clues.map((clue) => ({
       sightingId: clue.id,
