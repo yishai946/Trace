@@ -1,5 +1,4 @@
 import {
-  LPB_CATEGORIES,
   MOBILITY_LABELS,
   MOBILITY_LEVELS,
   TRAVEL_DIRECTIONS,
@@ -9,6 +8,7 @@ import {
 import type { ProfileQuestionnaire } from '@trace/schemas';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { CATEGORY_OPTIONS } from '../categoryOptions';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
 import { TextField } from '../../components/TextField';
@@ -18,9 +18,6 @@ import styles from './ProfileQuestionnaire.module.css';
 export const NOT_IN_MAP_NOTE = 'כיוון הליכה ויעד ידוע מוצגים למנהל ואינם נכנסים לחישוב מפת ההסתברות.';
 export const REVIEW_NOTE = 'זו הצעה, לא עובדה. מידע ממשפחה עלול להיות שגוי. תקנו מה שצריך; רק מה שתאשרו ייכנס לטופס.';
 
-const CATEGORY_OPTIONS = LPB_CATEGORIES.map(({ id, nameHe }) => ({ id, label: nameHe })).sort((a, b) =>
-  a.label.localeCompare(b.label, 'he'),
-);
 const MOBILITY_OPTIONS = MOBILITY_LEVELS.map((id) => ({ id, label: MOBILITY_LABELS[id] }));
 const DIRECTION_OPTIONS = TRAVEL_DIRECTIONS.map((id) => ({ id, label: TRAVEL_DIRECTION_LABELS[id] }));
 
