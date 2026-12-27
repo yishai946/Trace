@@ -1,11 +1,17 @@
-import { AdminMissionPage, type AdminMissionsQuery } from '@trace/schemas';
-import { useQuery } from '@tanstack/react-query';
+import {
+  AdminCommanderList,
+  AdminMissionPage,
+  AdminMissionRef,
+  type CreateMissionBody,
+  type AdminMissionsQuery,
+} from '@trace/schemas';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api';
 
 /** How often an admin's list is read again while it is open: a mission of another commander has no live event for them. */
 const REFRESH_MS = 30_000;
 
-export const adminKeys = { missions: ['admin', 'missions'] as const };
+export const adminKeys = { missions: ['admin', 'missions'] as const, commanders: ['admin', 'commanders'] as const };
 
 const queryString = (query: Partial<AdminMissionsQuery>) => {
   const params = new URLSearchParams();
@@ -20,5 +26,34 @@ export function useAdminMissions(query: Partial<AdminMissionsQuery>) {
     queryKey: [...adminKeys.missions, query],
     queryFn: ({ signal }) => apiRequest(`/admin/missions${queryString(query)}`, { schema: AdminMissionPage, signal }),
     refetchInterval: REFRESH_MS,
+  });
+}
+
+/** The commanders a mission can be given to (UC-C02). */
+export function useAdminCommanders() {
+  return useQuery({
+    queryKey: adminKeys.commanders,
+    queryFn: ({ signal }) => apiRequest('/admin/commanders', { schema: AdminCommanderList, signal }),
+  });
+}
+
+/**
+ * Creates a mission for a commander (UC-C02), then sends the missing person's photo when there is one. The mission
+ * stands even if the photo fails; `photoFailed` tells the caller to say so.
+ */
+export function useAdminCreateMission() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ body, photo }: { body: CreateMissionBody & { commanderId: string }; photo: File | null }) => {
+      const mission = await apiRequest('/admin/missions', { method: 'POST', body, schema: AdminMissionRef });
+      if (!photo) return { mission, photoFailed: false };
+      try {
+        await apiRequest(`/admin/missions/${mission.id}/photo`, { method: 'PUT', body: photo });
+        return { mission, photoFailed: false };
+      } catch {
+        return { mission, photoFailed: true };
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
   });
 }

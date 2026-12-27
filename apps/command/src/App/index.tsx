@@ -38,7 +38,9 @@ export function App() {
     );
   }
 
-  // An admin (מנהל כוח) has no mission to open, so no map either (decisions 118, 119).
-  if (session.data.user.role === 'admin') return <AdminConsole user={session.data.user} />;
+  // An admin (מנהל כוח) has no mission to open (decisions 118, 119); the map is only for placing a new mission's points.
+  if (session.data.user.role === 'admin') {
+    return <AdminConsole user={session.data.user} provider={provider} themeId={theme} />;
+  }
   return <Console provider={provider} user={session.data.user} />;
 }
