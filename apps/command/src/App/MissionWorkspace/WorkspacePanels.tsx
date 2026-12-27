@@ -81,6 +81,8 @@ export function WorkspacePanels({
           levels={recommended.levels}
           level={recommended.level}
           onLevel={recommended.setLevel}
+          includeInner={recommended.includeInner}
+          onIncludeInner={recommended.setIncludeInner}
           pieces={recommended.pieces}
           index={recommended.index}
           onIndex={recommended.setIndex}

@@ -66,7 +66,7 @@ describe('probability layers', () => {
 
 describe('the recommended area draft', () => {
   it('is one polygon when there is a draft, and nothing without', () => {
-    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: ring })[SOURCE.draftArea];
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring] })[SOURCE.draftArea];
     expect(draft.features).toHaveLength(1);
     expect(toMissionSources(emptyMissionMapData)[SOURCE.draftArea].features).toEqual([]);
   });

@@ -15,7 +15,7 @@ function setup(ring: [number, number][] | null = square) {
   const canvas = document.createElement('canvas');
   document.body.append(canvas);
   const map = { getCanvas: () => canvas, project: ([x, y]: [number, number]) => ({ x, y }) } as unknown as MapLibreMap;
-  const dispose = finishFlickDrag(map, () => ring);
+  const dispose = finishFlickDrag(map, () => (ring ? [ring] : null));
   // What Terra Draw sees: its own listeners run after ours.
   const seen: { type: string; x: number }[] = [];
   for (const type of ['pointerdown', 'pointermove', 'pointerup']) {

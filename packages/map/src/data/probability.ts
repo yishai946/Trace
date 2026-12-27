@@ -55,10 +55,10 @@ export function containmentFeatures(probability: MapProbability | null | undefin
   };
 }
 
-/** The recommended area waiting to be saved, as one polygon. */
-export function draftAreaFeatures(ring: LngLat[] | null | undefined): FeatureCollection {
+/** The area waiting to be saved, as one polygon: its outer ring, then the rings of its holes. */
+export function draftAreaFeatures(rings: LngLat[][] | null | undefined): FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: ring ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [],
+    features: rings ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: {} }] : [],
   };
 }

@@ -72,14 +72,14 @@ export function createDraw(map: MapLibreMap, themeId: ThemeId, refs: DrawRefs): 
   });
   draw.start();
   // The map stays still while a vertex of the polygon being reshaped is dragged (the map is removed with its listeners).
-  const editedRing = () => {
+  const editedRings = () => {
     const id = editFeatureRef.current;
     const geometry = id ? draw.getSnapshotFeature(id)?.geometry : undefined;
-    return geometry?.type === 'Polygon' ? toPoints(geometry.coordinates[0]?.slice(0, -1) ?? []) : null;
+    return geometry?.type === 'Polygon' ? geometry.coordinates.map((ring) => toPoints(ring.slice(0, -1))) : null;
   };
-  guardVertexDrag(map, editedRing);
+  guardVertexDrag(map, editedRings);
   // A drag of a single pointer move (a flick) still ends where the pointer was lifted.
-  finishFlickDrag(map, editedRing);
+  finishFlickDrag(map, editedRings);
   // The line being drawn ends in the pointer's position; once finished (Enter or a double click) it does not.
   const measure = { finished: false };
   draw.on('change', (ids, type) => {

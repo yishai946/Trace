@@ -23,7 +23,7 @@ const ICONS = {
 export function AddMenu({ onSearchArea, onSighting, onMeasure, onRecommended }: AddMenuProps) {
   const actions: { id: keyof typeof ICONS; label: string; run: (() => void) | undefined }[] = [
     { id: 'searchArea', label: 'הוסף אזור חיפוש', run: onSearchArea },
-    { id: 'recommended', label: 'צור אזור חיפוש מאזור מומלץ', run: onRecommended },
+    { id: 'recommended', label: 'יצירת אזור על בסיס פילוג הסתברות', run: onRecommended },
     { id: 'sighting', label: 'תצפית חדשה', run: onSighting },
     { id: 'measure', label: 'הוסף מד מרחק', run: onMeasure },
   ];

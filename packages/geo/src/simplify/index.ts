@@ -44,16 +44,32 @@ export function simplifyRing(ring: readonly LngLat[], toleranceMeters: number): 
   return simplified.length >= 4 ? simplified : [...ring];
 }
 
+/** What a search area may be made of beyond its outer ring. */
+export interface PolygonOptions {
+  /** Rings of the holes the area leaves out. */
+  holes?: readonly (readonly LngLat[])[];
+  /** Refuses a simplified area that is not good enough (for example one that cuts off part of what it must hold). */
+  accept?: (polygon: LngLatPolygon) => boolean;
+}
+
 /**
- * A search area from a closed ring, with as few points as stays valid (no crossing): simplified by the tolerance, and
- * by half of it again each time that crosses itself, until the ring itself is used. Null when even that is not valid.
+ * A search area from a closed ring (and the rings of its holes), with as few points as stays valid (no crossing) and
+ * accepted: simplified by the tolerance, and by half of it again each time that fails, until the rings themselves are
+ * used. Null when even that is not valid.
  */
-export function simplifiedPolygon(ring: readonly LngLat[], toleranceMeters: number): LngLatPolygon | null {
+export function simplifiedPolygon(
+  ring: readonly LngLat[],
+  toleranceMeters: number,
+  { holes = [], accept = () => true }: PolygonOptions = {},
+): LngLatPolygon | null {
   for (let tolerance = toleranceMeters; tolerance > 0.5; tolerance /= 2) {
-    const polygon: LngLatPolygon = { type: 'Polygon', coordinates: [simplifyRing(ring, tolerance)] };
-    if (isValidPolygon(polygon)) return polygon;
+    const polygon: LngLatPolygon = {
+      type: 'Polygon',
+      coordinates: [simplifyRing(ring, tolerance), ...holes.map((hole) => simplifyRing(hole, tolerance))],
+    };
+    if (isValidPolygon(polygon) && accept(polygon)) return polygon;
   }
-  const whole: LngLatPolygon = { type: 'Polygon', coordinates: [[...ring]] };
+  const whole: LngLatPolygon = { type: 'Polygon', coordinates: [[...ring], ...holes.map((hole) => [...hole])] };
   return isValidPolygon(whole) ? whole : null;
 }
 
