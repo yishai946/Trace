@@ -210,7 +210,6 @@ describe('NewMissionPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'שם הנעדר' }), { target: { value: 'נועם אברהם' } });
     fireEvent.click(profile.getByRole('button', { name: /ניידות/ }));
     fireEvent.click(screen.getByRole('option', { name: 'מוגבלת' }));
-    fireEvent.change(profile.getByRole('textbox', { name: 'יעד ידוע' }), { target: { value: 'המעיין' } });
     placeLkpOnMap();
     placeRallyOnMap();
     fireEvent.click(createButton());
@@ -218,7 +217,7 @@ describe('NewMissionPage', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const body: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
     expect(body).toMatchObject({
-      missingPerson: { profile: { lpbCategory: null, mobility: 'limited', destination: 'המעיין' } },
+      missingPerson: { profile: { lpbCategory: null, mobility: 'limited', destination: null } },
     });
   });
 

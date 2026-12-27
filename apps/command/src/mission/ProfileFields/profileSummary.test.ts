@@ -18,6 +18,6 @@ describe('profileSummary', () => {
 
   it('says there is no category when none is set', () => {
     expect(profileSummary(EMPTY_MISSION_PROFILE)).toBe('הקטגוריה לא ידועה');
-    expect(profileSummary({ ...EMPTY_MISSION_PROFILE, experience: 'some' })).toBe('הקטגוריה לא ידועה · ניסיון בסיסי');
+    expect(profileSummary({ ...EMPTY_MISSION_PROFILE, experience: 'some' })).toBe('הקטגוריה לא ידועה');
   });
 });

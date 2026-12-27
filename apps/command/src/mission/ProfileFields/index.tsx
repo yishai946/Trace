@@ -1,6 +1,4 @@
 import {
-  EXPERIENCE_LABELS,
-  EXPERIENCE_LEVELS,
   LPB_CATEGORIES,
   MAX_DESTINATION_LENGTH,
   MOBILITY_LABELS,
@@ -24,7 +22,6 @@ const CATEGORY_OPTIONS = LPB_CATEGORIES.map(({ id, nameHe }) => ({ id, label: na
 const optionsOf = <T extends string>(ids: readonly T[], labels: Record<T, string>) =>
   ids.map((id) => ({ id, label: labels[id] }));
 const TERRAIN_OPTIONS = optionsOf(TERRAIN_TYPES, TERRAIN_TYPE_LABELS);
-const EXPERIENCE_OPTIONS = optionsOf(EXPERIENCE_LEVELS, EXPERIENCE_LABELS);
 const MOBILITY_OPTIONS = optionsOf(MOBILITY_LEVELS, MOBILITY_LABELS);
 const DIRECTION_OPTIONS = optionsOf(TRAVEL_DIRECTIONS, TRAVEL_DIRECTION_LABELS);
 
@@ -37,7 +34,8 @@ interface ProfileFieldsProps {
 
 /**
  * The behavioural profile of the missing person (UC-C21): the category from the book, with search, the kind of
- * ground, experience and mobility, and a known destination or direction. All optional; without a category the
+ * ground and mobility. The known direction and destination come from the questionnaire (UC-C22) and show here only
+ * once set, so a saved value can still be corrected or cleared by hand. All optional; without a category the
  * system makes no recommendation and says so.
  */
 export function ProfileFields({ values, onChange, readOnly = false }: ProfileFieldsProps) {
@@ -66,15 +64,6 @@ export function ProfileFields({ values, onChange, readOnly = false }: ProfileFie
         isReadOnly={readOnly}
       />
       <SelectField
-        label="ניסיון"
-        value={values.experience}
-        onChange={(experience) => onChange({ experience })}
-        options={EXPERIENCE_OPTIONS}
-        noneLabel="לא צוין"
-        description="מוצג למנהל, ואינו נכנס לחישוב."
-        isReadOnly={readOnly}
-      />
-      <SelectField
         label="ניידות"
         value={values.mobility}
         onChange={(mobility) => onChange({ mobility })}
@@ -82,22 +71,27 @@ export function ProfileFields({ values, onChange, readOnly = false }: ProfileFie
         noneLabel="לא צוין"
         isReadOnly={readOnly}
       />
-      <SelectField
-        label="כיוון הליכה ידוע"
-        value={values.travelDirection}
-        onChange={(travelDirection) => onChange({ travelDirection })}
-        options={DIRECTION_OPTIONS}
-        noneLabel="לא ידוע"
-        isReadOnly={readOnly}
-      />
-      <TextField
-        className={styles.wide}
-        label="יעד ידוע"
-        maxLength={MAX_DESTINATION_LENGTH}
-        isReadOnly={readOnly}
-        value={values.destination}
-        onChange={(destination) => onChange({ destination })}
-      />
+      {values.travelDirection && (
+        <SelectField
+          label="כיוון הליכה ידוע"
+          value={values.travelDirection}
+          onChange={(travelDirection) => onChange({ travelDirection })}
+          options={DIRECTION_OPTIONS}
+          noneLabel="לא ידוע"
+          description="מגיע מהשאלון; אינו נכנס לחישוב."
+          isReadOnly={readOnly}
+        />
+      )}
+      {values.destination && (
+        <TextField
+          className={styles.wide}
+          label="יעד ידוע"
+          maxLength={MAX_DESTINATION_LENGTH}
+          isReadOnly={readOnly}
+          value={values.destination}
+          onChange={(destination) => onChange({ destination })}
+        />
+      )}
     </div>
   );
 }

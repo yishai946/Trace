@@ -3,8 +3,7 @@ import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { ProfileFields } from '../../mission/ProfileFields';
 import { profileSummary } from '../../mission/ProfileFields/profileSummary';
-import { ProfileSuggestionPanel } from '../../mission/ProfileSuggestion';
-import { useProfileSuggestion } from '../../mission/ProfileSuggestion/useProfileSuggestion';
+import { ProfileQuestionnairePanel, useQuestionnaire } from '../../mission/ProfileQuestionnaire';
 import type { ProfileFormFields } from '../../mission/missingPersonForm';
 import type { MissionDetailsForm } from './missionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
@@ -14,20 +13,24 @@ interface ProfileCardProps {
   form: MissionDetailsForm;
   readOnly: boolean;
   online: boolean;
-  /** The description and extra information as typed now, saved or not: what the suggestion reads. */
+  /** The description and extra information as typed now, saved or not: what the questionnaire reads. */
   caseText: string;
   update: (changes: Partial<MissionDetailsForm>) => void;
 }
 
 /**
- * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, its fields and a button that suggests values from
- * the description. Shown, not editable, once the mission ended.
+ * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, its fields and a button that starts the questionnaire. Shown, not editable, once the mission ended.
  */
 export function ProfileCard({ mission, form, readOnly, online, caseText, update }: ProfileCardProps) {
   const heading = useId();
-  const { suggestion, pending, failure, request, dismiss } = useProfileSuggestion(mission.id);
-  const adopt = (changes: Partial<ProfileFormFields>) =>
-    update({ ...changes, adopted: { ...form.adopted, ...changes } });
+  const run = useQuestionnaire(mission.id, caseText);
+  const adopt = (changes: Partial<ProfileFormFields>) => {
+    // Only what the questionnaire actually set is reported to the Timeline as taken from it.
+    const taken = Object.fromEntries(
+      (['lpbCategory', 'mobility'] as const).flatMap((field) => (changes[field] ? [[field, changes[field]]] : [])),
+    );
+    update({ ...changes, adopted: { ...form.adopted, ...taken } });
+  };
   return (
     <section className={styles.profile} role="group" aria-labelledby={heading}>
       <div className={styles.profileHead}>
@@ -35,18 +38,18 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update 
           פרופיל התנהגותי
         </h2>
         {!readOnly && (
-          <Button size="sm" isDisabled={!online || pending} onPress={() => request(caseText)}>
-            {pending ? 'מכין הצעה…' : 'הצע פרופיל'}
+          <Button size="sm" isDisabled={!online || run.pending || run.phase !== 'idle'} onPress={run.start}>
+            {run.pending ? 'מכין שאלה…' : 'שאלון פרופיל'}
           </Button>
         )}
       </div>
       <p className={styles.profileSummary}>{profileSummary(mission.missingPerson.profile)}</p>
-      {failure && (
+      {run.failure && (
         <p className={styles.error} role="alert">
-          {failure}
+          {run.failure}
         </p>
       )}
-      {suggestion && <ProfileSuggestionPanel suggestion={suggestion} onAdopt={adopt} onDismiss={dismiss} />}
+      <ProfileQuestionnairePanel run={run} onAdopt={adopt} current={form} />
       <ProfileFields values={form} onChange={update} readOnly={readOnly} />
     </section>
   );

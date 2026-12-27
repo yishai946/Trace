@@ -53,35 +53,33 @@ describe('ProfileFields (UC-C21)', () => {
     expect(screen.getByRole('note')).toBeInTheDocument();
   });
 
-  it('chooses the ground, experience, mobility and direction, and takes a destination', async () => {
+  it('chooses the ground and mobility; direction, destination and experience are not asked here', async () => {
     render(<Harness />);
     const choose = async (label: string, option: string) => {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
       fireEvent.click(await screen.findByRole('option', { name: option }));
     };
     await choose('סוג שטח', 'אקלים יבש, הררי');
-    await choose('ניסיון', 'מנוסה');
     await choose('ניידות', 'מוגבלת');
-    await choose('כיוון הליכה ידוע', 'צפון־מזרח');
-    fireEvent.change(screen.getByRole('textbox', { name: 'יעד ידוע' }), { target: { value: 'המעיין' } });
-    expect(latest()).toMatchObject({
-      terrainType: 'dry-mountain',
-      experience: 'experienced',
-      mobility: 'limited',
-      travelDirection: 'ne',
-      destination: 'המעיין',
-    });
+    expect(latest()).toMatchObject({ terrainType: 'dry-mountain', mobility: 'limited' });
+    for (const name of ['ניסיון', 'כיוון הליכה ידוע', 'יעד ידוע']) {
+      expect(screen.queryByRole('button', { name: new RegExp(name) })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name })).not.toBeInTheDocument();
+    }
   });
 
-  it('says experience is shown to the commander only', () => {
-    render(<Harness />);
-    expect(screen.getByText('מוצג למנהל, ואינו נכנס לחישוב.')).toBeInTheDocument();
+  it('shows a saved direction and destination so they can be corrected, and nothing when they are not set', () => {
+    const { unmount } = render(
+      <Harness initial={{ ...emptyProfileFields, travelDirection: 'ne', destination: 'המעיין' }} />,
+    );
+    expect(screen.getByRole('textbox', { name: 'יעד ידוע' })).toHaveValue('המעיין');
+    expect(screen.getByRole('button', { name: /כיוון הליכה ידוע/ })).toBeInTheDocument();
+    unmount();
   });
 
   it('shows the profile of an ended mission without letting it change', () => {
     render(<Harness readOnly initial={{ ...emptyProfileFields, lpbCategory: 'hiker', destination: 'המעיין' }} />);
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
-    expect(screen.getByRole('textbox', { name: 'יעד ידוע' })).toHaveAttribute('readonly');
   });
 });
