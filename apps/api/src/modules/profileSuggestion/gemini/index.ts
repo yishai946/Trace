@@ -107,3 +107,8 @@ export function createGeminiProvider({
     },
   };
 }
+
+/** Gemini when the key is set; without it the suggestion is off and the commander fills the profile by hand. */
+export function suggestionProviderFromEnv(env: { GEMINI_API_KEY?: string; GEMINI_MODEL: string }) {
+  return env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined;
+}

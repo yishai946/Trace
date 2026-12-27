@@ -22,7 +22,7 @@ import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
-import { createGeminiProvider } from '../modules/profileSuggestion/gemini';
+import { suggestionProviderFromEnv } from '../modules/profileSuggestion/gemini';
 import { classifierFromEnv } from '../modules/profileQuestionnaire/decision2';
 import { profileQuestionnaireRoutes } from '../modules/profileQuestionnaire';
 import type { CategoryClassifier } from '../modules/profileQuestionnaire/classifier';
@@ -162,9 +162,7 @@ export async function buildApp({
     coverageScheduler,
     terrainScheduler,
     probabilityScheduler,
-    profileSuggestions:
-      profileSuggestions ??
-      (env.GEMINI_API_KEY ? createGeminiProvider({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }) : undefined),
+    profileSuggestions: profileSuggestions ?? suggestionProviderFromEnv(env),
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
