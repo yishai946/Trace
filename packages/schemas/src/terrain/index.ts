@@ -15,16 +15,16 @@ export const TerrainStatus = z
   .meta({ id: 'TerrainStatus' });
 export type TerrainStatus = z.output<typeof TerrainStatus>;
 
-/**
- * The ground type worked out from the mission's last known point (decision 127), or null while the terrain is not
- * loaded or says too little. It applies when the commander has not chosen a ground type.
- */
 /** GET /api/admin/ground-type: the point whose ground type is asked for, before there is a mission. */
 export const GroundTypeQuery = z.object({
   lng: z.coerce.number().min(-180).max(180),
   lat: z.coerce.number().min(-90).max(90),
 });
 
+/**
+ * The ground type worked out from the mission's last known point (decision 127), or null while the terrain is not
+ * loaded or says too little. It applies when the commander has not chosen a ground type.
+ */
 export const GroundType = z
   .object({
     inferred: z.enum(TERRAIN_TYPES).nullable(),
