@@ -1,4 +1,11 @@
-import { combineLayers, distanceModel, envelopeOf, type CombineCell, type DistanceTuning } from '@trace/domain';
+import {
+  combineLayers,
+  distanceModel,
+  envelopeOf,
+  limitedToReach,
+  type CombineCell,
+  type DistanceTuning,
+} from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { selectDistanceTable } from '@trace/domain';
 import { directionLayer, withDirection, type DirectionLayer, type Heading } from './probability.direction';
@@ -16,6 +23,8 @@ export interface DistanceLayersInput {
   /** The second table of the transition zone (#884); null elsewhere. */
   alternate: Picked | null;
   heading: Heading | null;
+  /** How far the person can have walked since the last known point (decision 132); null for no limit. */
+  reachMeters?: number | null;
   tuning?: DistanceTuning;
 }
 
@@ -26,6 +35,8 @@ export interface DistanceLayers {
   scale: number;
   /** The direction layer of each map; null with no direction or no book table for the category. */
   directions: { own: DirectionLayer | null; alternate: DirectionLayer | null };
+  /** True when the reach cut the map: it was shorter than the range of the book's table. */
+  limited: boolean;
 }
 
 /**
@@ -45,16 +56,24 @@ export function distanceLayers(input: DistanceLayersInput): DistanceLayers {
           climate: selected.table.climate,
         })
       : null;
-    const model = distanceModel(input.categoryId, selected.selector, input.tuning);
-    return { direction, ...combineLayers(withDirection(input.cells, direction), model) };
+    const full = distanceModel(input.categoryId, selected.selector, input.tuning);
+    const model = input.reachMeters == null ? full : limitedToReach(full, input.reachMeters);
+    return { direction, limited: model !== full, ...combineLayers(withDirection(input.cells, direction), model) };
   };
   const own = layerOf(input.picked);
   const second = input.alternate ? layerOf(input.alternate) : null;
   const directions = { own: own.direction, alternate: second?.direction ?? null };
-  if (!second) return { probabilities: own.probabilities, row: own.rowProbability, scale: 1, directions };
+  if (!second)
+    return { probabilities: own.probabilities, row: own.rowProbability, scale: 1, directions, limited: own.limited };
   const envelope = envelopeOf(
     { probabilities: own.probabilities, row: own.rowProbability },
     { probabilities: second.probabilities, row: second.rowProbability },
   );
-  return { probabilities: [...envelope.probabilities], row: envelope.row, scale: envelope.scale, directions };
+  return {
+    probabilities: [...envelope.probabilities],
+    row: envelope.row,
+    scale: envelope.scale,
+    directions,
+    limited: own.limited || second.limited,
+  };
 }

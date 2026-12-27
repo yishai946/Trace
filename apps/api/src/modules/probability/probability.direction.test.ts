@@ -110,6 +110,8 @@ describe('what the basis says about the direction', () => {
     categoryId,
     terrainType: 'temperate-mountain',
     heading,
+    reach: null,
+    now: new Date('2026-12-27T09:00:00Z'),
     terrainStatus: 'none',
   });
 

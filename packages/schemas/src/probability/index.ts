@@ -114,6 +114,21 @@ export const ProbabilityBasis = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * The limit time put on the map (decision 132): places the person could not have reached on foot since the last
+   * known point carry no probability. Null for a category that does not walk, or an unknown time. `active` is false
+   * once the reach passes the range of the map, so the limit no longer cuts anything. The speed is our own estimate.
+   */
+  timeLimit: z
+    .object({
+      reachMeters: z.number(),
+      speedKmh: z.number(),
+      elapsedMinutes: z.number(),
+      active: z.boolean(),
+      origin: z.literal('estimate'),
+    })
+    .nullable()
+    .default(null),
   terrain: z.object({
     status: z.enum(['ready', 'missing']),
     classes: z.record(

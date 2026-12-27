@@ -8,6 +8,7 @@ import {
   type LpbDistanceTable,
   type SightingSource,
   type TerrainWeights,
+  type Reach,
 } from '@trace/domain';
 import { addClues, buildProbabilityGrid, distanceMeters, hexCenter, type HexCell, type LngLat } from '@trace/geo';
 import { PROBABILITY_LEVELS, type ProbabilityContainment } from '@trace/schemas';
@@ -38,6 +39,8 @@ export interface ProbabilityInput {
   clues?: readonly ClueInput[];
   /** The direction of travel the commander knows; it shapes the map for the categories the book has a table for (#944). */
   heading?: Heading | null;
+  /** What time since the last known point allows (decision 132); absent means no limit. */
+  reach?: Reach | null;
   /** Replaces our own estimates for a sensitivity run; absent means the defaults. */
   tuning?: ProbabilityTuning;
   /** The terrain weight of each point; absent (or null) means the terrain is missing and every weight is 1. */
@@ -74,6 +77,29 @@ export interface ComputedProbability {
   transition: { alternate: LpbDistanceTable; alternateSelection: TableSelection; scale: number } | null;
   /** The direction the map was shaped by: null with no direction; `own` is null when the book has no table (not applied). */
   direction: { heading: Heading; own: DirectionLayer | null; alternate: DirectionLayer | null } | null;
+  /** The limit time put on the map: `active` when it cut the map, false once it passed the range. Null without one. */
+  timeLimit: { reachMeters: number; speedKmh: number; active: boolean } | null;
+}
+
+function applyClues(
+  input: ProbabilityInput,
+  centers: readonly LngLat[],
+  combined: { probabilities: number[]; row: number },
+  cellRadiusMeters: number,
+) {
+  const clueStrengths = input.tuning?.clueStrengths ?? CLUE_STRENGTHS;
+  const strengths = (input.clues ?? []).map((clue) => ({ clue, ...clueStrengths[clue.source] }));
+  const withClues = addClues(
+    centers.map((center, index) => ({ center, p: combined.probabilities[index] ?? 0 })),
+    combined.row,
+    strengths.map(({ clue, mass, spreadMeters }) => ({ position: clue.position, mass, spreadMeters })),
+    { cellRadiusMeters, maxTotalMass: input.tuning?.maxCluesMass ?? MAX_CLUES_MASS },
+  );
+  return { strengths, withClues };
+}
+
+function timeLimitOf(reach: Reach | null, active: boolean): ComputedProbability['timeLimit'] {
+  return reach ? { reachMeters: reach.meters, speedKmh: reach.speedKmh, active } : null;
 }
 
 /** The smallest sets of cells that hold 25, 50, 75 and 95% of all the probability (the rest of the world included). */
@@ -124,16 +150,10 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
     picked,
     alternate,
     heading,
+    reachMeters: input.reach?.meters,
     tuning: input.tuning,
   });
-  const clueStrengths = input.tuning?.clueStrengths ?? CLUE_STRENGTHS;
-  const strengths = (input.clues ?? []).map((clue) => ({ clue, ...clueStrengths[clue.source] }));
-  const withClues = addClues(
-    centers.map((center, index) => ({ center, p: combined.probabilities[index] ?? 0 })),
-    combined.row,
-    strengths.map(({ clue, mass, spreadMeters }) => ({ position: clue.position, mass, spreadMeters })),
-    { cellRadiusMeters: grid.size, maxTotalMass: input.tuning?.maxCluesMass ?? MAX_CLUES_MASS },
-  );
+  const { strengths, withClues } = applyClues(input, centers, combined, grid.size);
   const cells = grid.cells.map((cell, index) => ({
     cell,
     p: withClues.probabilities[index] ?? 0,
@@ -160,5 +180,6 @@ export async function computeProbability(input: ProbabilityInput): Promise<Compu
       ? { alternate: alternate.table, alternateSelection: alternate.selection, scale: combined.scale }
       : null,
     direction: heading ? { heading, ...combined.directions } : null,
+    timeLimit: timeLimitOf(input.reach ?? null, combined.limited),
   };
 }

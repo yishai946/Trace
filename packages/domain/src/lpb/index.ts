@@ -127,6 +127,7 @@ export function lpbScenarioTables(categoryId: string): LpbScenarioTable[] {
 }
 export * from './distance';
 export * from './dispersion';
+export * from './reach';
 
 /**
  * The widest 95% distance from the last known point, in km, over the ground tables of a category; null when the
