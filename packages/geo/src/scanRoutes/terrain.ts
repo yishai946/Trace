@@ -101,3 +101,28 @@ export function nearestSample(frame: ScanFrame, samples: readonly TerrainSample[
 export function toblerSpeed(grade: number): number {
   return (6 * Math.exp(-3.5 * Math.abs(grade + 0.05)) * 1000) / 3600;
 }
+
+/**
+ * Ground a scan route must not cross: water, and a slope from this many degrees up. Not in the spec: our cautious
+ * estimate, so a route never leads a searcher into a lake or onto a face to climb (30 degrees is where hiking turns
+ * to scrambling for most people). Meters of slope are read from the terrain layers (#974).
+ */
+export const BLOCKED_SLOPE_DEGREES = 30;
+
+/** Whether the ground at a sample is not for walking. `null` (no sample near) is not blocked: it is unknown. */
+export function isBlocked(sample: TerrainSample | null): boolean {
+  if (!sample) return false;
+  return sample.landCover === 'water' || (sample.slopeDeg !== null && sample.slopeDeg >= BLOCKED_SLOPE_DEGREES);
+}
+
+/**
+ * What the commander must know about the ground under a draft: the share of the polygon that gets no stripe because
+ * it is blocked, and the share the terrain layers say nothing about, where nothing was checked. Samples lie on an
+ * even grid in the polygon, so their shares are the shares of its area. With no samples at all, all is unknown.
+ */
+export function terrainSummary(samples: readonly TerrainSample[]): { blockedShare: number; unknownShare: number } {
+  if (samples.length === 0) return { blockedShare: 0, unknownShare: 1 };
+  const blocked = samples.filter((s) => isBlocked(s)).length;
+  const unknown = samples.filter((s) => s.landCover === null && s.slopeDeg === null).length;
+  return { blockedShare: blocked / samples.length, unknownShare: unknown / samples.length };
+}
