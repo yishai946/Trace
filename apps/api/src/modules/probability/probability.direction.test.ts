@@ -86,11 +86,12 @@ describe('the direction of travel shapes the map (#944)', () => {
     expect(none.direction).toBeNull();
   });
 
-  it('leaves the map as it was for a category the book has no dispersion table for (autistic)', async () => {
+  it('shapes the map of a category with no table of its own by the general table (autistic)', async () => {
     const east = await mapOf(EAST, 'autistic');
     const none = await mapOf(null, 'autistic');
-    expect(east.cells.map((cell) => cell.p)).toEqual(none.cells.map((cell) => cell.p));
-    expect(east.direction).toMatchObject({ heading: EAST, own: null });
+    expect(sum(east)).toBeCloseTo(1, 9);
+    expect(towards(east, MODIIN, 90, 45)).toBeGreaterThan(towards(none, MODIIN, 90, 45));
+    expect(east.direction?.own).toMatchObject({ selection: 'general', table: { n: 519 } });
   });
 
   it('uses each map own climate table in the transition zone and still totals 1', async () => {
@@ -124,9 +125,12 @@ describe('what the basis says about the direction', () => {
     expect(basis.direction?.table?.source.printedPage).toBeGreaterThan(0);
   });
 
-  it('records a direction that did not touch the map: no table', async () => {
+  it('marks the general table as general for a category with none of its own', async () => {
     const basis = basisOf(inputsOf(EAST, 'autistic'), await mapOf(EAST, 'autistic'));
-    expect(basis.direction).toMatchObject({ table: null, selection: null });
+    expect(basis.direction).toMatchObject({
+      selection: 'general',
+      table: { cases: 519, anglesDegrees: [2, 30, 76, 140] },
+    });
   });
 
   it('is null without a direction, and shows both tables in the transition zone', async () => {

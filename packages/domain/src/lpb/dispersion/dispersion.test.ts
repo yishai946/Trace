@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { lpbDispersionTables } from '../index';
+import { LPB_CATEGORIES, lpbDispersionTables, lpbGeneralDispersionTables } from '../index';
 import { compassBearing, directionWeight, dispersionModel, selectDispersionTable, type DispersionModel } from './index';
 
 function hikerModel(climate = 'temperate'): DispersionModel {
   const picked = selectDispersionTable('hiker', climate);
-  if (!picked) throw new Error('hiker has a table');
   return dispersionModel(picked.table);
 }
 
@@ -15,13 +14,45 @@ describe('the book tables', () => {
     expect(tables.find((t) => t.climate === 'dry')).toMatchObject({ n: 28, p25: 20, p50: 47, p75: 124, p95: 175 });
   });
 
-  it('has no table for a category the book gives none (autistic)', () => {
+  it('has no table of its own for a category the book gives none (autistic)', () => {
     expect(lpbDispersionTables('autistic')).toEqual([]);
-    expect(selectDispersionTable('autistic', 'temperate')).toBeNull();
+  });
+
+  it('keeps the book general table of all subjects, page 81', () => {
+    const general = lpbGeneralDispersionTables();
+    expect(general.find((t) => t.climate === 'temperate')).toMatchObject({
+      n: 519,
+      p25: 2,
+      p50: 30,
+      p75: 76,
+      p95: 140,
+    });
+    expect(general.find((t) => t.climate === 'dry')).toMatchObject({ n: 88, p25: 20, p50: 48, p75: 95, p95: 171 });
   });
 });
 
 describe('selectDispersionTable', () => {
+  it('gives a category with no table of its own the general one of the climate, marked general', () => {
+    expect(selectDispersionTable('autistic', 'dry')).toMatchObject({
+      selection: 'general',
+      table: { climate: 'dry', n: 88 },
+    });
+    expect(selectDispersionTable('autistic', 'temperate')).toMatchObject({ selection: 'general', table: { n: 519 } });
+    expect(selectDispersionTable('autistic', 'urban')).toMatchObject({
+      selection: 'general',
+      table: { climate: 'temperate' },
+    });
+  });
+
+  it('gives the general table only to categories without any table of their own', () => {
+    const own = ['hiker', 'angler', 'aircraft', 'mountain-biker', 'climber'];
+    for (const id of own) expect(selectDispersionTable(id, 'dry').selection).not.toBe('general');
+    for (const category of LPB_CATEGORIES) {
+      const hasOwn = lpbDispersionTables(category.id).length > 0;
+      expect(selectDispersionTable(category.id, 'temperate').selection === 'general').toBe(!hasOwn);
+    }
+  });
+
   it('takes the table of the same climate', () => {
     expect(selectDispersionTable('hiker', 'dry')).toMatchObject({ selection: 'exact', table: { climate: 'dry' } });
   });
@@ -62,7 +93,6 @@ describe('dispersionModel', () => {
 
   it('survives zeros the book prints (despondent: 0, 0, 3, 30)', () => {
     const picked = selectDispersionTable('despondent', 'temperate');
-    if (!picked) throw new Error('despondent has a table');
     const model = dispersionModel(picked.table);
     let last = 0;
     for (let degrees = 0; degrees <= 180; degrees += 1) {
@@ -75,7 +105,6 @@ describe('dispersionModel', () => {
 
   it('keeps a curve when the book prints points near 180 degrees', () => {
     const picked = selectDispersionTable('hiker', 'dry');
-    if (!picked) throw new Error('hiker has a table');
     const model = dispersionModel({ ...picked.table, p25: 170, p50: 175, p75: 179, p95: 179 });
     let last = 0;
     for (let degrees = 0; degrees <= 180; degrees += 0.5) {
@@ -89,7 +118,6 @@ describe('dispersionModel', () => {
   it('trusts a column by how many cases it rests on', () => {
     expect(hikerModel().trust).toBeGreaterThan(0.8);
     const climber = selectDispersionTable('climber', 'dry');
-    if (!climber) throw new Error('climber has a table');
     expect(dispersionModel(climber.table).trust).toBeLessThan(0.3);
   });
 });
@@ -112,7 +140,6 @@ describe('directionWeight', () => {
 
   it('is nearly flat for a column with few cases', () => {
     const climber = selectDispersionTable('climber', 'dry');
-    if (!climber) throw new Error('climber has a table');
     // 25% of the cases lie within 5 degrees, so an even spread would put 5/180 of them there: the raw ratio is 9.
     const weight = directionWeight(dispersionModel(climber.table), 0, 5);
     expect(weight).toBeCloseTo(1 + (9 - 1) * (6 / 26), 9);

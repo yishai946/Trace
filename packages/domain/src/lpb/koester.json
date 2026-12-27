@@ -3800,5 +3800,39 @@
       },
       "raw": {}
     }
+  ],
+  "dispersionAngleGeneral": [
+    {
+      "category": "all",
+      "subgroup": "all subjects pooled (page 81, general table)",
+      "climate": "temperate",
+      "terrain": null,
+      "printedPage": 81,
+      "pdfPage": 101,
+      "values": {
+        "n": 519.0,
+        "25%": 2.0,
+        "50%": 30.0,
+        "75%": 76.0,
+        "95%": 140.0
+      },
+      "raw": {}
+    },
+    {
+      "category": "all",
+      "subgroup": "all subjects pooled (page 81, general table)",
+      "climate": "dry",
+      "terrain": null,
+      "printedPage": 81,
+      "pdfPage": 101,
+      "values": {
+        "n": 88.0,
+        "25%": 20.0,
+        "50%": 48.0,
+        "75%": 95.0,
+        "95%": 171.0
+      },
+      "raw": {}
+    }
   ]
 }
