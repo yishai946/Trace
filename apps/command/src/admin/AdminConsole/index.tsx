@@ -9,12 +9,14 @@ import { useOnline } from '../../hooks/useOnline';
 import { NewMissionPage } from '../../pages/NewMissionPage';
 import { AdminCommandersPage } from '../AdminCommandersPage';
 import { AdminStatsPage } from '../AdminStatsPage';
+import { AdminMapPage } from '../AdminMapPage';
 import { AdminMissionsPage } from '../AdminMissionsPage';
 import styles from './AdminConsole.module.css';
 
 /** The admin's screens. Each is a tab of the bar; more are added with the screens that need them. */
 const VIEWS = [
   { id: 'missions', label: 'מסעות' },
+  { id: 'map', label: 'מפה' },
   { id: 'stats', label: 'סטטיסטיקות' },
   { id: 'commanders', label: 'מנהלי מסע' },
 ] as const;
@@ -63,6 +65,7 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
       </header>
       <main className={styles.content}>
         {view === 'missions' && <AdminMissionsPage canCreate={online} onNew={() => setCreating(true)} />}
+        {view === 'map' && <AdminMapPage provider={provider} themeId={themeId} />}
         {view === 'stats' && <AdminStatsPage />}
         {view === 'commanders' && <AdminCommandersPage />}
       </main>

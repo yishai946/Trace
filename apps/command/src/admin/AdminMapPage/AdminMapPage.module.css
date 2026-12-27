@@ -1,0 +1,71 @@
+.page {
+  position: relative;
+  height: calc(100vh - var(--header-h) - var(--space-6) * 2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--map-ground);
+  box-shadow: var(--shadow-panel);
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.notice {
+  position: absolute;
+  inset-block-start: var(--space-6);
+  inset-inline-start: var(--space-6);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+}
+
+.card {
+  position: absolute;
+  inset-block-end: var(--space-6);
+  inset-inline-start: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+  font: var(--text-body);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dot,
+.mapDot {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-xl);
+  background-color: var(--ink-muted);
+}
+
+.mapDot {
+  padding: 0;
+  border: 2px solid var(--surface);
+  cursor: pointer;
+}
+
+.dot[data-tone='ok'],
+.mapDot[data-tone='ok'] {
+  background-color: var(--success);
+}
+
+.dot[data-tone='warn'],
+.mapDot[data-tone='warn'] {
+  background-color: var(--warning);
+}
