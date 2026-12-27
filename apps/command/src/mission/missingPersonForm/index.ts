@@ -1,11 +1,4 @@
-import {
-  EXPERIENCE_LEVELS,
-  MOBILITY_LEVELS,
-  TERRAIN_TYPES,
-  TRAVEL_DIRECTIONS,
-  hasLpbCategory,
-  israelDateTimeToIso,
-} from '@trace/domain';
+import { MOBILITY_LEVELS, TERRAIN_TYPES, TRAVEL_DIRECTIONS, hasLpbCategory, israelDateTimeToIso } from '@trace/domain';
 import type { MissionProfile, UpdateMissionDetailsBody } from '@trace/schemas';
 import { choose } from '../../choose';
 
@@ -13,7 +6,6 @@ import { choose } from '../../choose';
 export interface ProfileFormFields {
   lpbCategory: string;
   terrainType: string;
-  experience: string;
   mobility: string;
   destination: string;
   travelDirection: string;
@@ -22,7 +14,6 @@ export interface ProfileFormFields {
 export const emptyProfileFields: ProfileFormFields = {
   lpbCategory: '',
   terrainType: '',
-  experience: '',
   mobility: '',
   destination: '',
   travelDirection: '',
@@ -33,7 +24,6 @@ export function profileFields(profile: MissionProfile): ProfileFormFields {
   return {
     lpbCategory: profile.lpbCategory ?? '',
     terrainType: profile.terrainType ?? '',
-    experience: profile.experience ?? '',
     mobility: profile.mobility ?? '',
     destination: profile.destination ?? '',
     travelDirection: profile.travelDirection ?? '',
@@ -48,7 +38,6 @@ export function toProfile(form: ProfileFormFields): UpdateMissionDetailsBody['mi
   return {
     lpbCategory: hasCategory(form) ? form.lpbCategory : null,
     terrainType: choose(TERRAIN_TYPES, form.terrainType, null),
-    experience: choose(EXPERIENCE_LEVELS, form.experience, null),
     mobility: choose(MOBILITY_LEVELS, form.mobility, null),
     destination: form.destination.trim() || null,
     travelDirection: choose(TRAVEL_DIRECTIONS, form.travelDirection, null),

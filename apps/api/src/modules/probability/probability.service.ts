@@ -138,7 +138,7 @@ export async function recordFailure(
 /** The coverage searched since the map was made lowers the cells it went through, and the commander is told once (UC-S06). */
 async function publishCoverageUpdate(deps: ServiceDeps, missionId: string): Promise<RefreshOutcome> {
   const updated = await updateForSearch(deps, missionId);
-  if (!updated) return 'skipped'; // nothing that matters changed (experience, for one)
+  if (!updated) return 'skipped'; // nothing that matters changed (mobility, for one)
   deps.realtime.publish({
     type: 'probability.updated',
     missionId,

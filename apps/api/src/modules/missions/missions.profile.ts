@@ -17,7 +17,6 @@ import { recordEvent } from '../timeline/timeline.service';
 const profileColumns = {
   lpbCategory: missions.lpbCategory,
   terrainType: missions.terrainType,
-  experience: missions.experience,
   mobility: missions.mobility,
   destination: missions.destination,
   travelDirection: missions.travelDirection,

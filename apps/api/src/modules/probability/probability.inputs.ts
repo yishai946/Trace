@@ -66,7 +66,7 @@ export function missingOf(inputs: ProbabilityInputs): MissingInput[] {
   return [...(inputs.lkp ? [] : (['lkp'] as const)), ...(inputs.categoryId ? [] : (['category'] as const))];
 }
 
-/** A change of any of these makes the stored map out of date. Experience and mobility are not among them. */
+/** A change of any of these makes the stored map out of date. Mobility, direction and destination are not among them. */
 export function inputsKeyOf(inputs: ProbabilityInputs): string {
   const terrain = inputs.terrainStatus === 'ready' ? 'terrain' : 'no-terrain';
   const clues = inputs.clues.map((clue) => `${clue.id}@${clue.position.join(',')}`).join(';');

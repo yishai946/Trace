@@ -23,12 +23,9 @@ import { mapRoutes } from '../modules/map/routes';
 import { createExpoPushSender } from '../modules/notifications/expoPushSender';
 import { notificationRoutes } from '../modules/notifications';
 import { createPushNotifier } from '../modules/notifications/notifications.service';
-import { suggestionProviderFromEnv } from '../modules/profileSuggestion/gemini';
 import { classifierFromEnv } from '../modules/profileQuestionnaire/decision2';
 import { profileQuestionnaireRoutes } from '../modules/profileQuestionnaire';
 import type { CategoryClassifier } from '../modules/profileQuestionnaire/classifier';
-import { profileSuggestionRoutes } from '../modules/profileSuggestion';
-import type { ProfileSuggestionProvider } from '../modules/profileSuggestion/provider';
 import type { PushSender } from '../modules/notifications/pushSender';
 import { missionRoutes } from '../modules/missions';
 import type { GpsLossScheduler } from '../modules/gpsLoss';
@@ -81,7 +78,6 @@ interface AppOptions {
   /** Calculates probability maps in the background; without it the calculation runs right away. */
   probabilityScheduler?: ProbabilityScheduler;
   /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
-  profileSuggestions?: ProfileSuggestionProvider;
   /** Decides the category from the questionnaire. Defaults to Gemini Decision 2 when `GEMINI_API_KEY` is set; tests pass a fake. */
   categoryClassifier?: CategoryClassifier;
 }
@@ -100,7 +96,6 @@ export async function buildApp({
   coverageScheduler,
   terrainScheduler,
   probabilityScheduler,
-  profileSuggestions,
   categoryClassifier,
 }: AppOptions) {
   const app = Fastify({
@@ -163,7 +158,6 @@ export async function buildApp({
     coverageScheduler,
     terrainScheduler,
     probabilityScheduler,
-    profileSuggestions: profileSuggestions ?? suggestionProviderFromEnv(env),
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
@@ -195,7 +189,6 @@ export async function buildApp({
         requireSignIn(signedIn, { auth, db });
         await signedIn.register(missionRoutes, deps);
         await signedIn.register(polygonRoutes, deps);
-        await signedIn.register(profileSuggestionRoutes, deps);
         await signedIn.register(profileQuestionnaireRoutes, deps);
         await signedIn.register(terrainRoutes, deps);
         await signedIn.register(sightingRoutes, deps);

@@ -9,7 +9,6 @@ import type { GpsLossJob } from '../modules/gpsLoss';
 import type { PushMessage, PushSender } from '../modules/notifications/pushSender';
 import { loadEnv } from '../env';
 import { createFakeClassifier } from './fakeClassifier';
-import { createFakeSuggestionProvider } from './fakeSuggestions';
 import { createMemoryStorage } from '../storage/memory';
 import { participations, searchers, users } from '../db/schema';
 import { TEST_DATABASE_URL } from './testing.config';
@@ -57,8 +56,6 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
   /** Set `down` to make queueing a GPS-loss check fail. */
   const gpsLossQueue = { down: false };
   const gpsLossJobs: Array<{ job: GpsLossJob; afterSeconds: number }> = [];
-  /** What the profile suggestion calls instead of Gemini; set `answer` or `fail`, and read `requests`. */
-  const suggestions = createFakeSuggestionProvider();
   /** What the profile questionnaire calls instead of Decision 2; set `answer` or `fail`, and read `requests`. */
   const classifier = createFakeClassifier();
   const { app, auth, realtime, push, deps } = await buildApp({
@@ -67,7 +64,6 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
     realtimeRevalidateMs: 100,
     pushSender: pushSender.sender,
     photoStorage: photos,
-    profileSuggestions: suggestions.provider,
     categoryClassifier: classifier.classifier,
     gpsLossScheduler: {
       schedule: async (job, afterSeconds) => {
@@ -91,7 +87,6 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
     gpsLossJobs,
     gpsLossQueue,
     pushSender,
-    suggestions,
     classifier,
     /** The photo storage the app writes to: memory, so a test can look at what was saved. */
     photos,

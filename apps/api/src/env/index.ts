@@ -56,8 +56,6 @@ const EnvInput = z.object({
   TEST_OTP_CODE: optional(z.string().regex(new RegExp(String.raw`^\d{${OTP_LENGTH}}$`), `${OTP_LENGTH} digits`)),
   /** Server side only. Without it the profile suggestion (UC-C22) is off and the commander fills the profile by hand. */
   GEMINI_API_KEY: optional(z.string().min(1)),
-  /** The Gemini model that reads the case description. */
-  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
   /** The Decisions API model that decides the missing person's category from the questionnaire (UC-C22). */
   GEMINI_DECISION_MODEL: z.string().min(1).default('gemini-decision-2'),
   /** Local runs only: decide the category from the answers alone, with no service. Ignored in production. */

@@ -160,7 +160,6 @@ describe('MissionDetailsPage', () => {
         profile: {
           lpbCategory: null,
           terrainType: null,
-          experience: null,
           mobility: null,
           destination: null,
           travelDirection: null,
