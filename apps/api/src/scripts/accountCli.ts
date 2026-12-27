@@ -7,7 +7,7 @@ import { createDb } from '../db';
 import { loadEnv } from '../env';
 
 // What auth:create-commander and auth:create-admin share: neither account type has a public sign-up (UC-C01,
-// decision 117). Asks for whatever was not passed as --email, --name or --password.
+// decision 118). Asks for whatever was not passed as --email, --name or --password.
 
 const Args = z.object({
   email: z.email(),

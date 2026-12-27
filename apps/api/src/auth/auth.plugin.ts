@@ -12,7 +12,7 @@ export type Actor =
   /** `searcherId` is null until the searcher has a profile (name entered on first sign-in, UC-F01). */
   | { role: 'searcher'; userId: string; searcherId: string | null };
 
-/** The signed-in admin (מנהל כוח, decision 117). Admins use only /api/admin; every other route refuses them. */
+/** The signed-in admin (מנהל כוח, decision 118). Admins use only /api/admin; every other route refuses them. */
 export type AdminActor = { role: 'admin'; userId: string };
 
 declare module 'fastify' {
@@ -113,7 +113,7 @@ export function requireSignIn(app: FastifyInstance, options: { auth: Auth; db: D
   app.addHook('onRequest', async (request) => {
     const session = await resolveAny(options, fromNodeHeaders(request.headers));
     if (!session) throw unauthenticated();
-    // An admin has no part in any mission (decision 118): the mission routes are not theirs.
+    // An admin has no part in any mission (decision 119): the mission routes are not theirs.
     if (session.actor.role === 'admin') throw forbidden();
     request.actor = session.actor;
     request.sessionId = session.sessionId;

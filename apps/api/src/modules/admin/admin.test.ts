@@ -12,7 +12,7 @@ import {
   type TestContext,
 } from '../../testing';
 
-describe('the admin role (decisions 117 and 118)', () => {
+describe('the admin role (decisions 118 and 119)', () => {
   let ctx: TestContext;
 
   beforeAll(async () => {

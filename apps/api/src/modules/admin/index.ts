@@ -6,7 +6,7 @@ import type { Db } from '../../db';
 import { getAdminMe } from './admin.service';
 
 /**
- * The routes only an admin (מנהל כוח) may call, under /api/admin (decisions 117 and 118). The sign-in hook refuses
+ * The routes only an admin (מנהל כוח) may call, under /api/admin (decisions 118 and 119). The sign-in hook refuses
  * everyone else, so a route here needs no role check of its own. Mission routes refuse admins in turn.
  */
 export const adminRoutes: FastifyPluginAsyncZod<{ auth: Auth; db: Db }> = async (app, { auth, db }) => {

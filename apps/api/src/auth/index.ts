@@ -151,7 +151,7 @@ export function createCommander(auth: Auth, input: AccountInput): Promise<string
   return createStaff(auth, 'commander', input);
 }
 
-/** Creates an admin (מנהל כוח, decision 117). Only the `auth:create-admin` command calls it: no route does. */
+/** Creates an admin (מנהל כוח, decision 118). Only the `auth:create-admin` command calls it: no route does. */
 export function createAdmin(auth: Auth, input: AccountInput): Promise<string> {
   return createStaff(auth, 'admin', input);
 }
