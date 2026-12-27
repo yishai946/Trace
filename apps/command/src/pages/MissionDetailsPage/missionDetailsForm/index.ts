@@ -82,7 +82,6 @@ const normalise = (form: MissionDetailsForm): MissionDetailsForm => ({
   additionalInfo: form.additionalInfo.trim(),
   lpbCategory: form.lpbCategory,
   terrainType: form.terrainType,
-  experience: form.experience,
   mobility: form.mobility,
   destination: form.destination.trim(),
   travelDirection: form.travelDirection,

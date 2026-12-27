@@ -63,7 +63,6 @@ describe('the behavioural profile (UC-C21)', () => {
   const filled = {
     lpbCategory: 'hiker',
     terrainType: 'dry-mountain',
-    experience: 'some',
     mobility: 'limited',
     destination: ' המעיין ',
     travelDirection: 'ne',
@@ -77,7 +76,6 @@ describe('the behavioural profile (UC-C21)', () => {
     expect(toProfile(emptyProfileFields)).toEqual({
       lpbCategory: null,
       terrainType: null,
-      experience: null,
       mobility: null,
       destination: null,
       travelDirection: null,
@@ -94,7 +92,6 @@ describe('the behavioural profile (UC-C21)', () => {
       lpbCategory: 'hiker',
       destination: 'המעיין',
       terrainType: 'dry-mountain' as const,
-      experience: 'some' as const,
       travelDirection: 'ne' as const,
     };
     expect(profileFields(profile)).toEqual({ ...filled, destination: 'המעיין', mobility: '' });

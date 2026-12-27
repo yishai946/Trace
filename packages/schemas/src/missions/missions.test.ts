@@ -34,7 +34,6 @@ describe('CreateMissionBody', () => {
       profile: {
         lpbCategory: null,
         terrainType: null,
-        experience: null,
         mobility: null,
         destination: null,
         travelDirection: null,
@@ -45,7 +44,7 @@ describe('CreateMissionBody', () => {
   it('accepts a behavioural profile and refuses a category the book does not have (UC-C21)', () => {
     const create = (profile: object) =>
       CreateMissionBody.safeParse({ name: 'מסע', rallyPoint, lkp, missingPerson: { profile } });
-    const ok = create({ lpbCategory: 'hiker', terrainType: 'dry-mountain', experience: 'some', travelDirection: 'ne' });
+    const ok = create({ lpbCategory: 'hiker', terrainType: 'dry-mountain', travelDirection: 'ne' });
     expect(ok.success).toBe(true);
     expect(create({ lpbCategory: 'not-a-category' }).success).toBe(false);
     expect(create({ terrainType: 'swamp' }).success).toBe(false);

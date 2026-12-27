@@ -26,7 +26,6 @@ export const missions = pgTable('missions', {
    */
   lpbCategory: text('lpb_category'),
   terrainType: text('terrain_type'),
-  experience: text(),
   mobility: text(),
   destination: text(),
   travelDirection: text('travel_direction'),

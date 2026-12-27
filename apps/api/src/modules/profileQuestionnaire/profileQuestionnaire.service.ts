@@ -20,7 +20,7 @@ import { AppError, missionEnded } from '../../errors';
 import { logAndReport } from '../../monitoring';
 import { getMission } from '../missions/missions.read';
 import type { ServiceDeps } from '../serviceDeps';
-import { recordSuggestion } from '../profileSuggestion/profileSuggestion.record';
+import { recordSuggestion } from './profileQuestionnaire.record';
 import { ClassifierError } from './classifier';
 
 const unavailable = (message: string) => new AppError(503, 'SERVICE_UNAVAILABLE', message);
