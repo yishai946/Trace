@@ -1,4 +1,4 @@
-import { ProbabilityBasisResponse, ProbabilityResponse } from '@trace/schemas';
+import { GroundType, ProbabilityBasisResponse, ProbabilityResponse } from '@trace/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../api';
 import { missionKeys } from './keys';
@@ -19,5 +19,17 @@ export function useProbabilityBasis(missionId: string | undefined, version: numb
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/probability/basis`, { schema: ProbabilityBasisResponse, signal }),
     enabled: !!missionId && version !== undefined,
+  });
+}
+
+/**
+ * The ground type worked out from the last known point. It sits under the probability key, so a new map (a moved last
+ * known point, loaded terrain) reads it again.
+ */
+export function useGroundType(missionId: string | undefined) {
+  return useQuery({
+    queryKey: [...missionKeys.probability(missionId ?? ''), 'ground-type'],
+    queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/ground-type`, { schema: GroundType, signal }),
+    enabled: !!missionId,
   });
 }

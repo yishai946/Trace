@@ -8,6 +8,7 @@ export * from './joinCode';
 export * from './localTime';
 export * from './lpb';
 export * from './lpb/terrainWeights';
+export * from './groundType';
 export * from './lpb/transition';
 export * from './gpsLoss';
 export * from './lostContact';

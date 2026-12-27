@@ -10,9 +10,11 @@ const latest = () => onValues.mock.lastCall?.[0];
 function Harness({
   initial = emptyProfileFields,
   readOnly = false,
+  inferredGround = null,
 }: {
   initial?: ProfileFormFields;
   readOnly?: boolean;
+  inferredGround?: string | null;
 }) {
   const [values, setValues] = useState(initial);
   const change = (changes: Partial<ProfileFormFields>) => {
@@ -20,7 +22,7 @@ function Harness({
     setValues(next);
     onValues(next);
   };
-  return <ProfileFields values={values} onChange={change} readOnly={readOnly} />;
+  return <ProfileFields values={values} onChange={change} readOnly={readOnly} inferredGround={inferredGround} />;
 }
 
 describe('ProfileFields (UC-C21)', () => {
@@ -66,6 +68,12 @@ describe('ProfileFields (UC-C21)', () => {
       expect(screen.queryByRole('button', { name: new RegExp(name) })).not.toBeInTheDocument();
       expect(screen.queryByRole('textbox', { name })).not.toBeInTheDocument();
     }
+  });
+
+  it('says the ground type comes from the last known point while none is chosen', () => {
+    render(<Harness inferredGround="אקלים ממוזג, הררי (הפרש גובה 240 מ׳ בסביבה)" />);
+    expect(screen.getByText('לפי ה־LKP: אקלים ממוזג, הררי (הפרש גובה 240 מ׳ בסביבה)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /סוג שטח/ })).toHaveTextContent('אוטומטי לפי ה־LKP');
   });
 
   it('shows a saved direction and destination so they can be corrected, and nothing when they are not set', () => {

@@ -1,6 +1,6 @@
 import { hexCenter, landCoverOfCode, type HexCell, type LandCover, type LngLat } from '@trace/geo';
 import { sql } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { SRID } from '../../db/geometry';
 import type { TERRAIN_LAYERS } from '../../db/schema';
 import { rasterFromWkb, sampleRaster, type RasterTile } from './terrain.raster';
@@ -26,7 +26,7 @@ const NO_TERRAIN: Terrain = { elevationM: null, slopeDeg: null, landCover: null 
  * pixels are looked up here: asking PostGIS for each point costs about 100 µs a point and layer (it unpacks the tile
  * every time), which is 3 s for 10,000 cells, while this costs one read per tile however many points fall in it.
  */
-export async function terrainAtPoints(db: Db, points: readonly LngLat[]): Promise<Terrain[]> {
+export async function terrainAtPoints(db: Db | Tx, points: readonly LngLat[]): Promise<Terrain[]> {
   if (points.length === 0) return [];
   const input = JSON.stringify(points.map(([lng, lat]) => ({ lng, lat })));
   const rows = await db.execute<TileRow>(sql`
