@@ -2,6 +2,7 @@ import { TimelineEvent, type TimelineSubject } from '@trace/schemas';
 import { asc, eq, and } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { participations, searchers, timelineEvents, users } from '../../db/schema';
+import { readStoredEvent } from './timeline.legacy';
 
 type EventBody = TimelineEvent extends infer E
   ? E extends TimelineEvent
@@ -44,8 +45,8 @@ async function snapshotOf(db: Db | Tx, missionId: string, actor: EventActor | 's
 type EventRow = typeof timelineEvents.$inferSelect;
 
 /** Persisted data is validated before it leaves the service. */
-function toEvent(row: EventRow): TimelineEvent {
-  return TimelineEvent.parse({
+function eventCandidate(row: EventRow) {
+  return {
     id: row.id,
     missionId: row.missionId,
     type: row.type,
@@ -53,7 +54,11 @@ function toEvent(row: EventRow): TimelineEvent {
     actor: row.actor,
     subject: row.subject,
     details: row.details,
-  });
+  };
+}
+
+function toEvent(row: EventRow): TimelineEvent {
+  return TimelineEvent.parse(eventCandidate(row));
 }
 
 /**
@@ -84,5 +89,8 @@ export async function listTimeline(db: Db, missionId: string): Promise<TimelineE
     .from(timelineEvents)
     .where(eq(timelineEvents.missionId, missionId))
     .orderBy(asc(timelineEvents.occurredAt), asc(timelineEvents.seq));
-  return rows.map(toEvent);
+  return rows.flatMap((row) => {
+    const event = readStoredEvent(eventCandidate(row));
+    return event ? [event] : [];
+  });
 }
