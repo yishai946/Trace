@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MissionDetailsPage, type MissionDetailsPageProps } from '.';
+import { NOT_IN_MAP_NOTE } from '../../mission/ProfileQuestionnaire';
 import { eventSamples, lkpMovedEvent, mission as baseMission } from '../../mission/fixtures';
 import { formatEventTime } from '../../mission/timelineEvent';
 import { DETAILS_MESSAGES, PHOTO_SAVE_FAILED } from './missionDetailsForm';
@@ -185,46 +186,83 @@ describe('MissionDetailsPage', () => {
     });
   });
 
-  describe('suggesting a profile (UC-C22)', () => {
-    const suggestion = {
-      enoughInformation: true,
-      lpbCategory: [{ value: 'hiker', probability: 0.9 }],
-      terrainType: [],
-      mobility: [{ value: 'limited', probability: 0.8 }],
+  describe('the profile questionnaire (UC-C22)', () => {
+    const facts = { mobility: null, travelDirection: null, destination: null };
+    const asking = {
+      categories: [{ value: 'hiker', probability: 0.4 }],
+      next: {
+        id: 'activity',
+        text: 'מה הנעדר עשה כשנעלם?',
+        kind: 'choice',
+        options: [{ id: 'hike', label: 'טיול רגלי' }],
+      },
+      stopReason: null,
+      judged: true,
+      facts,
     };
-    const ask = () => fireEvent.click(screen.getByRole('button', { name: 'הצע פרופיל' }));
+    const done = { ...asking, categories: [{ value: 'hiker', probability: 0.9 }], next: null, stopReason: 'confident' };
+    const start = () => fireEvent.click(screen.getByRole('button', { name: 'שאלון פרופיל' }));
+    const bodies = (fetch: { mock: { calls: unknown[][] } }) =>
+      fetch.mock.calls.map(
+        (call) =>
+          JSON.parse(String((call[1] as RequestInit | undefined)?.body ?? '{}')) as {
+            answers?: unknown[];
+            finish?: boolean;
+            text?: string;
+          },
+      );
+    const answerOnServer = (finish: boolean) =>
+      vi.spyOn(globalThis, 'fetch').mockImplementation((url: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(url).endsWith('/profile-questionnaire')) return Promise.resolve(json(mission));
+        const body = JSON.parse(String(init?.body)) as { answers: unknown[] };
+        return Promise.resolve(json(body.answers.length === 0 && !finish ? asking : done));
+      });
 
-    it('sends the typed description, shows the suggestion, and adopting fills the form without saving', async () => {
-      const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(suggestion));
+    it('asks a question, takes the answer, and approving the result fills the form without saving', async () => {
+      const fetch = answerOnServer(false);
       renderPage();
       type('תיאור ולבוש', 'מטייל מנוסה בן שבעים עם תרמיל קטן');
-      ask();
+      start();
 
-      const panel = within(await screen.findByRole('group', { name: 'הצעת פרופיל' }));
-      const [url, init] = fetch.mock.calls[0] ?? [];
-      expect(url).toBe(`/api/missions/${mission.id}/profile-suggestion`);
-      expect(JSON.parse(String(init?.body))).toEqual({ text: 'מטייל מנוסה בן שבעים עם תרמיל קטן' });
-      fireEvent.click(panel.getByRole('button', { name: 'אמץ קטגוריה: מטייל' }));
+      const panel = within(await screen.findByRole('group', { name: 'שאלון פרופיל' }));
+      expect(panel.getByText('מה הנעדר עשה כשנעלם?')).toBeInTheDocument();
+      expect(bodies(fetch)[0]).toEqual({
+        answers: [],
+        text: 'מטייל מנוסה בן שבעים עם תרמיל קטן',
+        finish: false,
+      });
+      fireEvent.click(panel.getByRole('button', { name: 'טיול רגלי' }));
+      expect(await panel.findByRole('button', { name: 'אשר והוסף לטופס' })).toBeInTheDocument();
+      expect(bodies(fetch)[1]?.answers).toEqual([{ questionId: 'activity', optionId: 'hike' }]);
+      fireEvent.click(panel.getByRole('button', { name: 'אשר והוסף לטופס' }));
       expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
-      expect(fetch).toHaveBeenCalledTimes(1);
       expect(saveButton()).toBeEnabled();
+      await waitFor(() => expect(bodies(fetch).at(-1)?.finish).toBe(true));
+    });
+
+    it('stops with "סיים עכשיו" and shows what there is, saying direction and destination are not in the map', async () => {
+      answerOnServer(false);
+      renderPage();
+      start();
+      const panel = within(await screen.findByRole('group', { name: 'שאלון פרופיל' }));
+      fireEvent.click(panel.getByRole('button', { name: 'סיים עכשיו' }));
+      expect(panel.getByText(NOT_IN_MAP_NOTE)).toBeInTheDocument();
+      fireEvent.click(panel.getByRole('button', { name: 'בטל' }));
+      expect(screen.queryByRole('group', { name: 'שאלון פרופיל' })).not.toBeInTheDocument();
     });
 
     it('reports an adopted value with the save that takes it, and not with a later one', async () => {
-      const fetch = vi
-        .spyOn(globalThis, 'fetch')
-        .mockImplementation((url) =>
-          Promise.resolve(json(String(url).endsWith('/profile-suggestion') ? suggestion : mission)),
-        );
+      const fetch = answerOnServer(false);
       renderPage();
       const sent = () => JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body)) as { fromSuggestion?: string[] };
       const save = async () => {
         fireEvent.click(saveButton());
         await screen.findByText('השינויים נשמרו.');
       };
-      ask();
-      const panel = within(await screen.findByRole('group', { name: 'הצעת פרופיל' }));
-      fireEvent.click(panel.getByRole('button', { name: 'אמץ קטגוריה: מטייל' }));
+      start();
+      const panel = within(await screen.findByRole('group', { name: 'שאלון פרופיל' }));
+      fireEvent.click(panel.getByRole('button', { name: 'סיים עכשיו' }));
+      fireEvent.click(panel.getByRole('button', { name: 'אשר והוסף לטופס' }));
       await save();
       expect(sent().fromSuggestion).toEqual(['lpbCategory']);
 
@@ -236,21 +274,21 @@ describe('MissionDetailsPage', () => {
     it('says so when the service is down, and the manual way still works', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(apiError(503, 'SERVICE_UNAVAILABLE'));
       renderPage();
-      ask();
-      expect(await screen.findByRole('alert')).toHaveTextContent('שירות ההצעות לא זמין כרגע');
+      start();
+      expect(await screen.findByRole('alert')).toHaveTextContent('שירות השאלון לא זמין כרגע');
       fireEvent.click(screen.getByRole('button', { name: /סוג שטח/ }));
       fireEvent.click(screen.getByRole('option', { name: 'עירוני' }));
       expect(saveButton()).toBeEnabled();
     });
 
-    it('is off while offline and for an ended mission', () => {
+    it('is off while offline and not offered for an ended mission', () => {
       renderPage({ online: false });
-      expect(screen.getByRole('button', { name: 'הצע פרופיל' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'שאלון פרופיל' })).toBeDisabled();
     });
 
     it('is not offered for an ended mission', () => {
       renderPage({ mission: { ...mission, status: 'ended_stopped' } });
-      expect(screen.queryByRole('button', { name: 'הצע פרופיל' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'שאלון פרופיל' })).not.toBeInTheDocument();
     });
   });
 

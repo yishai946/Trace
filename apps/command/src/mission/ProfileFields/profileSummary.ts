@@ -1,5 +1,4 @@
 import {
-  EXPERIENCE_LABELS,
   MOBILITY_LABELS,
   TERRAIN_TYPE_LABELS,
   TRAVEL_DIRECTION_LABELS,
@@ -13,7 +12,6 @@ export function profileSummary(profile: MissionProfileValues): string {
   const parts = [
     category?.nameHe ?? 'הקטגוריה לא ידועה',
     profile.terrainType && TERRAIN_TYPE_LABELS[profile.terrainType],
-    profile.experience && EXPERIENCE_LABELS[profile.experience],
     profile.mobility && `ניידות ${MOBILITY_LABELS[profile.mobility]}`,
     profile.destination && `יעד: ${profile.destination}`,
     profile.travelDirection && `כיוון: ${TRAVEL_DIRECTION_LABELS[profile.travelDirection]}`,
