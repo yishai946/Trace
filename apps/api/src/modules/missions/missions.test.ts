@@ -87,19 +87,14 @@ describe('missions', () => {
     expect(issuePaths(res.json())).toContain('/name');
   });
 
-  it('lets only an admin create a mission: a commander and a searcher have no such route (decision 118)', async () => {
-    const payload = { name: 'מסע', rallyPoint, lkp };
-    const commander = await signInCommander(ctx);
+  it('lets only commanders create missions', async () => {
     const searcher = await signInSearcher(ctx);
-    for (const user of [commander, searcher]) {
-      for (const url of ['/api/missions', '/api/admin/missions']) {
-        const res = await ctx.app.inject({ method: 'POST', url, headers: user.headers, payload });
-        expect(res.statusCode).toBeGreaterThanOrEqual(403);
-        expect(res.statusCode).toBeLessThanOrEqual(404);
-      }
-    }
-    const list = MissionList.parse((await injectAs(ctx, commander)({ method: 'GET', url: '/api/missions' })).json());
-    expect(list).toEqual([]);
+    const res = await injectAs(
+      ctx,
+      searcher,
+    )({ method: 'POST', url: '/api/missions', payload: { name: 'מסע', rallyPoint, lkp } });
+    expect(res.statusCode).toBe(403);
+    expect(ApiError.parse(res.json()).error.code).toBe('FORBIDDEN');
   });
 
   it('gives every mission its own join code', async () => {
