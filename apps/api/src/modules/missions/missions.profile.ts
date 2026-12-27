@@ -6,10 +6,11 @@ import {
   type MissionProfileValues,
   type SuggestedProfileField,
 } from '@trace/domain';
-import { MissionProfile, type TimelineEvent, type UpdateMissionDetailsBody } from '@trace/schemas';
+import { MissionProfile, PointGeometry, type TimelineEvent, type UpdateMissionDetailsBody } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Tx } from '../../db';
+import { asGeoJson } from '../../db/geometry';
 import { missions } from '../../db/schema';
 import { notFound } from '../../errors';
 import { recordEvent } from '../timeline/timeline.service';
@@ -19,14 +20,31 @@ const profileColumns = {
   terrainType: missions.terrainType,
   mobility: missions.mobility,
   destination: missions.destination,
+  destinationPosition: asGeoJson(missions.destinationPosition),
   travelDirection: missions.travelDirection,
 };
+
+/** The columns a profile is stored in: the destination position is a point, the profile holds it as longitude and latitude. */
+export function profileRow(profile: MissionProfileValues) {
+  const { destinationPosition, ...rest } = profile;
+  return {
+    ...rest,
+    destinationPosition: destinationPosition
+      ? PointGeometry.parse({ type: 'Point', coordinates: destinationPosition })
+      : null,
+  };
+}
 
 /** The stored profile of the (locked) mission. */
 async function storedProfile(tx: Tx, missionId: string): Promise<MissionProfileValues> {
   const [row] = await tx.select(profileColumns).from(missions).where(eq(missions.id, missionId));
   if (!row) throw notFound('Mission');
-  return MissionProfile.parse(row);
+  return MissionProfile.parse({
+    ...row,
+    destinationPosition: row.destinationPosition
+      ? PointGeometry.parse(JSON.parse(row.destinationPosition)).coordinates
+      : null,
+  });
 }
 
 /** The changed values that came from a suggestion; absent when none did. */
@@ -59,7 +77,7 @@ export async function saveProfile(
   const profile = MissionProfile.parse(input.profile);
   const fields = changedProfileFields(await storedProfile(tx, missionId), profile);
   if (fields.length === 0) return null;
-  await tx.update(missions).set(profile).where(eq(missions.id, missionId));
+  await tx.update(missions).set(profileRow(profile)).where(eq(missions.id, missionId));
   return recordEvent(tx, {
     missionId,
     actor,

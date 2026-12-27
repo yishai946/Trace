@@ -146,6 +146,24 @@ describe('the probability map of a mission (UC-S05)', { timeout: 30_000 }, () =>
     expect((await read()).map?.version).toBe(2);
   });
 
+  it('shapes the map by the line to a destination that has a location, and says it is our derivation (#945)', async () => {
+    const base = { lpbCategory: 'hiker', terrainType: 'temperate-mountain' };
+    await setProfile(base);
+    await setProfile({ ...base, destination: 'המעיין', destinationPosition: [35.4, lkp.position.coordinates[1]] });
+    expect((await read()).map?.version).toBe(2);
+    const basisOf = async () =>
+      ProbabilityBasisResponse.parse(
+        (await inject({ method: 'GET', url: `/api/missions/${missionId}/probability/basis` })).json(),
+      ).basis.direction;
+    expect(await basisOf()).toMatchObject({ source: 'destination', table: { cases: expect.any(Number) } });
+    // The commander's own direction wins over the destination.
+    await setProfile({ ...base, destination: 'המעיין', destinationPosition: [35.4, 31.8], travelDirection: 'w' });
+    expect(await basisOf()).toMatchObject({ source: 'travel_direction', bearingDegrees: 270 });
+    // A destination with no location is information only.
+    await setProfile({ ...base, destination: 'המעיין' });
+    expect(await basisOf()).toBeNull();
+  });
+
   it('reads the basis of a map made before directions were kept as having none', async () => {
     await setProfile({ lpbCategory: 'hiker', terrainType: 'dry-mountain' });
     await ctx.db

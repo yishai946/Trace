@@ -7,10 +7,12 @@ import {
   TRAVEL_DIRECTIONS,
   TRAVEL_DIRECTION_LABELS,
 } from '@trace/domain';
+import type { MapProvider } from '@trace/map';
 import { CATEGORY_OPTIONS } from '../categoryOptions';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
 import { TextField } from '../../components/TextField';
+import { DestinationPoint } from './DestinationPoint';
 import { hasCategory, type ProfileFormFields } from '../missingPersonForm';
 import styles from './ProfileFields.module.css';
 
@@ -29,6 +31,8 @@ interface ProfileFieldsProps {
   readOnly?: boolean;
   /** Why the ground type is set from the last known point while none is chosen; null or missing before it is known. */
   inferredGround?: string | null;
+  /** With a map provider the commander can place the known destination, so it acts as a direction (#945). */
+  provider?: MapProvider;
 }
 
 /**
@@ -37,7 +41,13 @@ interface ProfileFieldsProps {
  * once set, so a saved value can still be corrected or cleared by hand. All optional; without a category the
  * system makes no recommendation and says so.
  */
-export function ProfileFields({ values, onChange, readOnly = false, inferredGround = null }: ProfileFieldsProps) {
+export function ProfileFields({
+  values,
+  onChange,
+  readOnly = false,
+  inferredGround = null,
+  provider,
+}: ProfileFieldsProps) {
   return (
     <div className={styles.fields}>
       <ComboField
@@ -78,7 +88,7 @@ export function ProfileFields({ values, onChange, readOnly = false, inferredGrou
           onChange={(travelDirection) => onChange({ travelDirection })}
           options={DIRECTION_OPTIONS}
           noneLabel="לא ידוע"
-          description="משפיע על מפת ההסתברות בקטגוריות שיש להן בספר טבלת זווית פיזור."
+          description="משפיע על מפת ההסתברות בקטגוריות שיש להן בספר טבלת זווית פיזור. גובר על מיקום היעד."
           isReadOnly={readOnly}
         />
       )}
@@ -90,6 +100,14 @@ export function ProfileFields({ values, onChange, readOnly = false, inferredGrou
           isReadOnly={readOnly}
           value={values.destination}
           onChange={(destination) => onChange({ destination })}
+        />
+      )}
+      {provider && (values.destination || values.destinationPosition) && (
+        <DestinationPoint
+          provider={provider}
+          point={values.destinationPosition}
+          onChange={(destinationPosition) => onChange({ destinationPosition })}
+          readOnly={readOnly}
         />
       )}
     </div>

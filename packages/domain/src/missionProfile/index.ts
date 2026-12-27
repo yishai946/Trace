@@ -6,6 +6,7 @@ export const MISSION_PROFILE_FIELDS = [
   'terrainType',
   'mobility',
   'destination',
+  'destinationPosition',
   'travelDirection',
 ] as const;
 export type MissionProfileField = (typeof MISSION_PROFILE_FIELDS)[number];
@@ -54,6 +55,8 @@ export interface MissionProfileValues {
   terrainType: TerrainType | null;
   mobility: MobilityLevel | null;
   destination: string | null;
+  /** Where the known destination is, as longitude and latitude; without it the destination is information only (#945). */
+  destinationPosition: [number, number] | null;
   travelDirection: TravelDirection | null;
 }
 
@@ -62,6 +65,7 @@ export const MISSION_PROFILE_FIELD_LABELS: Record<MissionProfileField, string> =
   terrainType: 'סוג שטח',
   mobility: 'ניידות',
   destination: 'יעד ידוע',
+  destinationPosition: 'מיקום היעד',
   travelDirection: 'כיוון הליכה',
 };
 
@@ -72,7 +76,7 @@ export function hasLpbCategory(id: string | null): boolean {
 
 /** The fields whose value changed, in MISSION_PROFILE_FIELDS order. */
 export function changedProfileFields(before: MissionProfileValues, after: MissionProfileValues): MissionProfileField[] {
-  return MISSION_PROFILE_FIELDS.filter((field) => before[field] !== after[field]);
+  return MISSION_PROFILE_FIELDS.filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
 }
 
 /** The profile fields a suggestion can fill (UC-C22). */
@@ -118,5 +122,6 @@ export const EMPTY_MISSION_PROFILE: MissionProfileValues = {
   terrainType: null,
   mobility: null,
   destination: null,
+  destinationPosition: null,
   travelDirection: null,
 };

@@ -10,7 +10,7 @@ import {
 } from '@trace/domain';
 import { z } from 'zod';
 import { IsoDateTime, NotInTheFuture } from '../datetime';
-import { PointGeometry } from '../geo';
+import { LngLat, PointGeometry } from '../geo';
 
 export const MissionStatus = z.enum(MISSION_STATUSES).meta({ id: 'MissionStatus' });
 
@@ -38,6 +38,7 @@ export const MissionProfileInput = z.object({
   terrainType: optionalChoice(TERRAIN_TYPES),
   mobility: optionalChoice(MOBILITY_LEVELS),
   destination: optionalText(MAX_DESTINATION_LENGTH),
+  destinationPosition: LngLat.nullable().default(null),
   travelDirection: optionalChoice(TRAVEL_DIRECTIONS),
 });
 
@@ -47,6 +48,7 @@ export const MissionProfile = z
     terrainType: z.enum(TERRAIN_TYPES).nullable(),
     mobility: z.enum(MOBILITY_LEVELS).nullable(),
     destination: z.string().nullable(),
+    destinationPosition: LngLat.nullable(),
     travelDirection: z.enum(TRAVEL_DIRECTIONS).nullable(),
   })
   .meta({ id: 'MissionProfile' });

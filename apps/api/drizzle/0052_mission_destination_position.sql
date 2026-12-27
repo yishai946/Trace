@@ -1,0 +1,1 @@
+ALTER TABLE "missions" ADD COLUMN "destination_position" geometry(Point,4326);

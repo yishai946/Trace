@@ -23,3 +23,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.destination {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.destinationTitle {
+  margin: 0;
+  color: var(--ink);
+  font: var(--text-body-strong);
+}
+
+.destinationValue {
+  margin: 0;
+  color: var(--ink);
+  font: var(--text-body);
+  direction: ltr;
+  text-align: start;
+}
+
+.destinationNote {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}

@@ -162,6 +162,7 @@ describe('MissionDetailsPage', () => {
           terrainType: null,
           mobility: null,
           destination: null,
+          destinationPosition: null,
           travelDirection: null,
         },
       },

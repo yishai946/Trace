@@ -4,10 +4,10 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { lkpPoints, missions, sightings } from '../../db/schema';
-import { TRAVEL_DIRECTIONS, compassBearing, type SightingSource } from '@trace/domain';
+import type { SightingSource } from '@trace/domain';
 import { inferredGround } from '../terrain/terrain.ground';
 import { terrainStatusOf } from '../terrain/terrain.mission';
-import { headingKey, type Heading } from './probability.direction';
+import { headingFrom, headingKey, type Heading } from './probability.direction';
 
 export type MissingInput = 'lkp' | 'category' | 'distance_table';
 
@@ -30,12 +30,6 @@ export interface ProbabilityInputs {
   terrainStatus: 'none' | 'pending' | 'ready' | 'failed';
 }
 
-/** The commander's compass point as a bearing; a stored value that is not one of the eight is ignored. */
-function headingOf(travelDirection: string | null): Heading | null {
-  const direction = TRAVEL_DIRECTIONS.find((candidate) => candidate === travelDirection);
-  return direction ? { source: 'travel_direction', bearingDegrees: compassBearing(direction) } : null;
-}
-
 export async function readInputs(db: Db | Tx, missionId: string): Promise<ProbabilityInputs | null> {
   const [mission] = await db
     .select({
@@ -43,6 +37,7 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
       category: missions.lpbCategory,
       terrainType: missions.terrainType,
       travelDirection: missions.travelDirection,
+      destinationPosition: asGeoJson(missions.destinationPosition),
     })
     .from(missions)
     .where(eq(missions.id, missionId));
@@ -71,7 +66,13 @@ export async function readInputs(db: Db | Tx, missionId: string): Promise<Probab
     categoryId: mission.category,
     // The commander's choice wins; without one the ground comes from the last known point (decision 127).
     terrainType: mission.terrainType ?? (await inferredGround(db, missionId))?.type ?? null,
-    heading: headingOf(mission.travelDirection),
+    heading: headingFrom({
+      travelDirection: mission.travelDirection,
+      destination: mission.destinationPosition
+        ? PointGeometry.parse(JSON.parse(mission.destinationPosition)).coordinates
+        : null,
+      origin: lkp ? PointGeometry.parse(JSON.parse(lkp.position)).coordinates : null,
+    }),
     terrainStatus: (await terrainStatusOf(db, missionId)).status,
   };
 }

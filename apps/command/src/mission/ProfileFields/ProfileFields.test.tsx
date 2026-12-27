@@ -1,3 +1,4 @@
+import type { MapProvider } from '@trace/map';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,10 +12,12 @@ function Harness({
   initial = emptyProfileFields,
   readOnly = false,
   inferredGround = null,
+  provider,
 }: {
   initial?: ProfileFormFields;
   readOnly?: boolean;
   inferredGround?: string | null;
+  provider?: MapProvider;
 }) {
   const [values, setValues] = useState(initial);
   const change = (changes: Partial<ProfileFormFields>) => {
@@ -22,7 +25,15 @@ function Harness({
     setValues(next);
     onValues(next);
   };
-  return <ProfileFields values={values} onChange={change} readOnly={readOnly} inferredGround={inferredGround} />;
+  return (
+    <ProfileFields
+      values={values}
+      onChange={change}
+      readOnly={readOnly}
+      inferredGround={inferredGround}
+      provider={provider}
+    />
+  );
 }
 
 describe('ProfileFields (UC-C21)', () => {
@@ -89,5 +100,43 @@ describe('ProfileFields (UC-C21)', () => {
     render(<Harness readOnly initial={{ ...emptyProfileFields, lpbCategory: 'hiker', destination: 'המעיין' }} />);
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
+  });
+
+  describe('the destination location (#945)', () => {
+    const provider = {} as MapProvider;
+    const named = { ...emptyProfileFields, destination: 'המעיין' };
+
+    it('offers no location without a map provider or a destination', () => {
+      const { unmount } = render(<Harness initial={named} />);
+      expect(screen.queryByRole('region', { name: 'מיקום היעד' })).not.toBeInTheDocument();
+      unmount();
+      render(<Harness provider={provider} />);
+      expect(screen.queryByRole('region', { name: 'מיקום היעד' })).not.toBeInTheDocument();
+    });
+
+    it('says the destination has no location yet, and that a location makes it a direction, our estimate', () => {
+      render(<Harness initial={named} provider={provider} />);
+      const region = screen.getByRole('region', { name: 'מיקום היעד' });
+      expect(region).toHaveTextContent('לא נקבע');
+      expect(region).toHaveTextContent('הגזירה היא הערכה שלנו');
+    });
+
+    it('sets the location from typed coordinates and removes it', () => {
+      render(<Harness initial={named} provider={provider} />);
+      fireEvent.click(screen.getByRole('tab', { name: 'קואורדינטות' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'קו רוחב' }), { target: { value: '31.7' } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'קו אורך' }), { target: { value: '35.2' } });
+      fireEvent.blur(screen.getByRole('textbox', { name: 'קו אורך' }));
+      expect(latest()?.destinationPosition).toEqual([35.2, 31.7]);
+      fireEvent.click(screen.getByRole('button', { name: 'הסר את מיקום היעד' }));
+      expect(latest()?.destinationPosition).toBeNull();
+    });
+
+    it('shows a saved location of an ended mission without letting it change', () => {
+      render(<Harness readOnly initial={{ ...named, destinationPosition: [35.2, 31.7] }} provider={provider} />);
+      expect(screen.getByRole('region', { name: 'מיקום היעד' })).toHaveTextContent('31.7');
+      expect(screen.queryByRole('button', { name: 'הסר את מיקום היעד' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'קואורדינטות' })).not.toBeInTheDocument();
+    });
   });
 });

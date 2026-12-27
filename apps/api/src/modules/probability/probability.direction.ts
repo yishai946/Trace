@@ -6,6 +6,7 @@ import {
   type PickedDispersion,
 } from '@trace/domain';
 import { bearingDegrees, distanceMeters, type LngLat } from '@trace/geo';
+import { TRAVEL_DIRECTIONS, compassBearing } from '@trace/domain';
 
 /** The direction the missing person is known to have gone in, from the last known point (#944, #945). */
 export interface Heading {
@@ -70,4 +71,24 @@ export function withDirection<Cell extends { weight: number }>(
 /** A stable text for a heading, to tell whether the direction changed between two maps. */
 export function headingKey(heading: Pick<Heading, 'source' | 'bearingDegrees'> | null): string {
   return heading ? `${heading.source}:${heading.bearingDegrees.toFixed(1)}` : 'no-heading';
+}
+
+/** A destination nearer than this to the last known point gives no direction: the line would be noise (#945). Our estimate. */
+export const MIN_DESTINATION_METERS = 200;
+
+/**
+ * The direction the map is shaped by: the compass point the commander gave, which wins because it is their statement of
+ * where the person went; else the line from the last known point to a known destination with a location (#945), which
+ * is our own derivation. A destination without a location, or too close to the last known point, gives none.
+ */
+export function headingFrom(input: {
+  travelDirection: string | null;
+  destination: LngLat | null;
+  origin: LngLat | null;
+}): Heading | null {
+  const direction = TRAVEL_DIRECTIONS.find((candidate) => candidate === input.travelDirection);
+  if (direction) return { source: 'travel_direction', bearingDegrees: compassBearing(direction) };
+  const { origin, destination } = input;
+  if (!origin || !destination || distanceMeters(origin, destination) < MIN_DESTINATION_METERS) return null;
+  return { source: 'destination', bearingDegrees: bearingDegrees(origin, destination) };
 }

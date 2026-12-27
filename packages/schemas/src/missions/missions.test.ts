@@ -36,6 +36,7 @@ describe('CreateMissionBody', () => {
         terrainType: null,
         mobility: null,
         destination: null,
+        destinationPosition: null,
         travelDirection: null,
       },
     });
