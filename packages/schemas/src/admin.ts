@@ -32,3 +32,18 @@ export type AdminMissionRef = z.infer<typeof AdminMissionRef>;
 /** PUT /api/admin/missions/:missionId/commander: the commander who takes the mission over. */
 export const ReplaceCommanderBody = z.object({ commanderId: z.uuid() });
 export type ReplaceCommanderBody = z.infer<typeof ReplaceCommanderBody>;
+
+/** POST /api/admin/commanders (UC-C31): a new commander account with the first password the admin hands over (decision 123). */
+export const CreateCommanderBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.email().max(254),
+  password: z.string().min(12, 'Use a password of at least 12 characters').max(200),
+});
+export type CreateCommanderBody = z.infer<typeof CreateCommanderBody>;
+
+/** A commander as the admin picks them when assigning a mission. */
+export const AdminCommander = z
+  .object({ id: z.string(), name: z.string(), email: z.string(), activeMissions: z.number().int().min(0) })
+  .meta({ id: 'AdminCommander' });
+export type AdminCommander = z.infer<typeof AdminCommander>;
+export const AdminCommanderList = z.array(AdminCommander).meta({ id: 'AdminCommanderList' });

@@ -35,6 +35,7 @@ export const sosActive = (searchers: Array<{ callsign: number; name: string }>) 
 export const unsupportedPhoto = (message = 'The photo must be a JPEG, PNG or WebP image') =>
   new AppError(415, 'UNSUPPORTED_PHOTO', message);
 
+export const emailInUse = () => new AppError(409, 'EMAIL_IN_USE', 'This email belongs to another account');
 export const phoneInUse = () => new AppError(409, 'PHONE_IN_USE', 'This phone number belongs to another account');
 
 const body = (code: ErrorCode, message: string, details?: unknown): ApiError => ({
