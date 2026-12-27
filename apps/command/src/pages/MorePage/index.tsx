@@ -1,5 +1,6 @@
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import { ChevronIcon, MissionsListIcon, SignOutIcon } from '../../components/icons';
+import { PasswordSection } from '../../components/PasswordSection';
 import { PhoneSection } from '../../components/PhoneSection';
 import { ROLE_LABELS, initials, type ProfileMenuProps } from '../../components/ProfileMenu';
 import { ThemeSelect } from '../../components/ThemeSelect';
@@ -67,6 +68,10 @@ export function MorePage({
 
         <div className={styles.row}>
           <PhoneSection phoneNumber={user.phoneNumber} />
+        </div>
+
+        <div className={styles.row}>
+          <PasswordSection />
         </div>
 
         <div className={styles.row}>

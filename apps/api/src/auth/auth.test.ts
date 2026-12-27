@@ -11,6 +11,7 @@ import {
   requestOtp,
   resetDb,
   signInByPhone,
+  signInAdmin,
   signInCommander,
   signInSearcher,
   type TestContext,
@@ -269,6 +270,65 @@ describe('auth', () => {
       expect((await inject({ method: 'GET', url: '/api/missions' })).statusCode).toBe(200);
       await inject({ method: 'POST', url: '/api/auth/sign-out', payload: {} });
       expect((await inject({ method: 'GET', url: '/api/missions' })).statusCode).toBe(401);
+    });
+  });
+
+  describe('change password', () => {
+    const change = (user: TestUser, payload: object) =>
+      injectAs(ctx, user)({ method: 'POST', url: '/api/auth/change-password', payload });
+    const signIn = (email: string, password: string) =>
+      ctx.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', payload: { email, password } });
+    const emailOf = async (user: TestUser) => {
+      const [row] = await ctx.db.select({ email: users.email }).from(users).where(eq(users.id, user.userId));
+      return row?.email ?? '';
+    };
+
+    it.each([
+      ['a commander', signInCommander],
+      ['an admin', signInAdmin],
+    ])(
+      'lets %s change their own password: the old one stops working, other sessions are signed out',
+      async (_, make) => {
+        const user = await make(ctx);
+        const email = await emailOf(user);
+        const other = await signIn(email, 'correct-horse-battery');
+        const otherCookie = { cookie: String(other.headers['set-cookie']).split(';')[0] ?? '' };
+
+        const res = await change(user, {
+          currentPassword: 'correct-horse-battery',
+          newPassword: 'a-brand-new-passphrase',
+          revokeOtherSessions: true,
+        });
+        expect(res.statusCode).toBe(200);
+
+        expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(401);
+        expect((await signIn(email, 'a-brand-new-passphrase')).statusCode).toBe(200);
+        // Better Auth replaces the current session with a fresh one and sets its cookie in the answer.
+        const fresh = { cookie: String(res.headers['set-cookie']).split(';')[0] ?? '' };
+        const stillIn = await ctx.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: fresh });
+        expect(stillIn.json()).not.toBeNull();
+        const kicked = await ctx.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: otherCookie });
+        expect(kicked.json()).toBeNull();
+      },
+    );
+
+    it('refuses a wrong current password and a new one under 12 characters', async () => {
+      const user = await signInCommander(ctx);
+      const email = await emailOf(user);
+      const wrong = await change(user, { currentPassword: 'not-the-password', newPassword: 'a-brand-new-passphrase' });
+      expect(wrong.statusCode).toBe(400);
+      const short = await change(user, { currentPassword: 'correct-horse-battery', newPassword: 'elevenchars' });
+      expect(short.statusCode).toBe(400);
+      expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(200);
+    });
+
+    it('needs a session', async () => {
+      const res = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/auth/change-password',
+        payload: { currentPassword: 'correct-horse-battery', newPassword: 'a-brand-new-passphrase' },
+      });
+      expect(res.statusCode).toBe(401);
     });
   });
 

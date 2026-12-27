@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MIN_PASSWORD_LENGTH } from './auth';
 import { PointGeometry } from './geo';
 import { IsoDateTime } from './datetime';
 import { CreateMissionBody, MissionStatus } from './missions';
@@ -39,7 +40,7 @@ export type ReplaceCommanderBody = z.infer<typeof ReplaceCommanderBody>;
 export const CreateCommanderBody = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.email().max(254),
-  password: z.string().min(12, 'Use a password of at least 12 characters').max(200),
+  password: z.string().min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters').max(200),
 });
 export type CreateCommanderBody = z.infer<typeof CreateCommanderBody>;
 
