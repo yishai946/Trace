@@ -125,3 +125,16 @@ describe('useConsoleNav panels', () => {
     expect(result.current.sightingRequest).toBeNull();
   });
 });
+
+describe('useConsoleNav open mission memory', () => {
+  it('reopens the mission after a refresh and forgets it on the mission list', () => {
+    sessionStorage.clear();
+    const first = renderHook(() => useConsoleNav('u1'));
+    act(() => first.result.current.openMission('m1'));
+    first.unmount();
+    const second = renderHook(() => useConsoleNav('u1'));
+    expect(second.result.current.openId).toBe('m1');
+    act(() => second.result.current.openMission(null));
+    expect(renderHook(() => useConsoleNav('u1')).result.current.openId).toBeNull();
+  });
+});

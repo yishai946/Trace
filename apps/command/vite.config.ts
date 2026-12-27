@@ -5,6 +5,7 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import packageJson from './package.json' with { type: 'json' };
 import { assetLinksPlugin } from './config/assetLinks';
+import { secureApiTarget } from './config/secureApiTarget';
 import { sourceMapUploadOptions } from './config/sourceMapUpload';
 
 const port = Number(process.env.WEB_PORT ?? 5173);
@@ -13,7 +14,7 @@ const apiTarget = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:3001';
 
 const distDir = fileURLToPath(new URL('./dist', import.meta.url));
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isPreview }) => ({
   plugins: [
     react(),
     // Lets Android open join links in Field (/.well-known/assetlinks.json, from ANDROID_CERT_SHA256).
@@ -40,7 +41,8 @@ export default defineConfig(({ mode }) => ({
     port,
     strictPort: true,
     allowedHosts: true,
-    proxy: { '/api': { target: apiTarget, ws: true, changeOrigin: true } },
+    // The deployed Command forwards to the API over https only (#900); `vite dev` may use plain http locally.
+    proxy: { '/api': { target: isPreview ? secureApiTarget(apiTarget) : apiTarget, ws: true, changeOrigin: true } },
   },
   test: {
     environment: 'jsdom',
