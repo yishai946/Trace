@@ -88,3 +88,25 @@ export const AdminMissionPage = z
   .object({ items: z.array(AdminMissionItem), total: z.number().int().min(0) })
   .meta({ id: 'AdminMissionPage' });
 export type AdminMissionPage = z.infer<typeof AdminMissionPage>;
+/** GET /api/admin/stats: the missions opened between `from` and `to` (both optional). */
+export const AdminStatsQuery = z.object({ from: IsoDateTime.optional(), to: IsoDateTime.optional() });
+export type AdminStatsQuery = z.infer<typeof AdminStatsQuery>;
+
+/** UC-C30: the summary numbers. No names, positions or messages: counts and averages only (decision 121). */
+export const AdminStats = z
+  .object({
+    total: z.number().int().min(0),
+    byStatus: z.object({
+      active: z.number().int().min(0),
+      paused: z.number().int().min(0),
+      ended_located: z.number().int().min(0),
+      ended_stopped: z.number().int().min(0),
+    }),
+    averageDurationMinutes: z.number().nullable(),
+    averageSearchers: z.number().nullable(),
+    averageCoverage: z.number().nullable(),
+    sosAlerts: z.number().int().min(0),
+    categories: z.array(z.object({ category: z.string().nullable(), count: z.number().int().min(1) })),
+  })
+  .meta({ id: 'AdminStats' });
+export type AdminStats = z.infer<typeof AdminStats>;
