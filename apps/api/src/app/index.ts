@@ -51,6 +51,9 @@ import { createPhotoStorage, type PhotoStorage } from '../storage';
 import { VERSION } from '../version';
 import { fixTestPhoneCode } from '../auth/testPhones';
 
+/** One year, with subdomains. No `preload`: that is a commitment on a shared `*.up.railway.app` domain we do not own. */
+const HSTS_VALUE = 'max-age=31536000; includeSubDomains';
+
 interface AppOptions {
   env: Env;
   db: Db;
@@ -129,6 +132,8 @@ export async function buildApp({
   // The id in every log line (`reqId`) and Sentry tag (`request_id`), so a client or a report leads to its logs.
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);
+    // Browsers keep to https for this host (#900), so Command never talks to the API in the clear, even after a typed http link.
+    if (env.NODE_ENV === 'production') reply.header('strict-transport-security', HSTS_VALUE);
   });
   const realtime = createRealtime({ app, auth, db, env, revalidateMs: realtimeRevalidateMs });
 

@@ -29,6 +29,7 @@ import {
   useSightingActions,
   useSosActions,
 } from './useMissionActions';
+import { useForgetMissingMission } from './useForgetMissingMission';
 import { useMissionData } from './useMissionData';
 
 /** The signed-in console: the mission list, a new mission, or the live map of the mission the commander opened. */
@@ -38,16 +39,16 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const phone = usePhoneLayout();
   const signOut = useSignOut();
   const network = useNetwork();
-  const { connected } = network;
   const missions = useMissions();
-  const nav = useConsoleNav();
+  const nav = useConsoleNav(user.id);
   const mission = missions.data?.find((m) => m.id === nav.openId);
+  useForgetMissingMission(user.id, nav, missions.data);
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
   useSettleExits(data.timeline.data, notifications.settleAll);
   const live = useMissionLive(missionId, notifications.onEvent);
-  const operational = isOperational(connected, mission, live);
+  const operational = isOperational(network.connected, mission, live);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const reportActions = useReportActions(mission, operational);
   const searcherActions = useSearcherActions(mission, operational);
@@ -112,7 +113,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           messageSending={messageSending}
           onOpenPolygon={openPolygon}
           account={{
-            canSignOut: connected,
+            canSignOut: network.connected,
             signingOut: signOut.isPending,
             signOutFailed: signOut.isError,
             onSignOut: () => signOut.mutate(),
@@ -126,7 +127,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           missions={missions.data}
           missionsFailed={missions.isError}
           workspace={workspace}
-          connected={connected}
+          connected={network.connected}
           operational={operational}
           phone={phone}
           onOpenPolygon={openPolygon}
@@ -136,7 +137,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
           profileMenu={
             <ProfileMenu
               user={user}
-              canSignOut={connected}
+              canSignOut={network.connected}
               signingOut={signOut.isPending}
               signOutFailed={signOut.isError}
               onSignOut={() => signOut.mutate()}
