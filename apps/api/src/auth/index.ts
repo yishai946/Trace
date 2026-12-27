@@ -1,4 +1,4 @@
-import { USER_ROLES, type UserRole } from '@trace/domain';
+import { USER_ROLES } from '@trace/domain';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
@@ -95,7 +95,7 @@ export function createAuth({ env, db, sendOtp, log }: AuthOptions) {
     rateLimit: { enabled: env.NODE_ENV === 'production' },
     user: {
       additionalFields: {
-        // Set only on the server: by the create-commander script, or `searcher` for anyone who signs up by phone.
+        // Set only on the server: by the create-commander and create-admin scripts, or `searcher` for anyone who signs up by phone.
         role: { type: [...USER_ROLES], required: true, defaultValue: 'searcher', input: false },
       },
     },
@@ -124,16 +124,15 @@ export function createAuth({ env, db, sendOtp, log }: AuthOptions) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-interface CommanderInput {
+interface AccountInput {
   email: string;
   password: string;
   name: string;
 }
 
-/** Creates a commander who can sign in to Command with email and password. Returns the user id. */
-export async function createCommander(auth: Auth, { email, password, name }: CommanderInput): Promise<string> {
+/** Creates a Command account that signs in with email and password. Returns the user id. */
+async function createStaff(auth: Auth, role: 'admin' | 'commander', { email, password, name }: AccountInput) {
   const ctx = await auth.$context;
-  const role: UserRole = 'commander';
   const user = await ctx.internalAdapter.createUser(
     { email: email.toLowerCase(), name, emailVerified: true, role },
     { method: 'admin' },
@@ -145,4 +144,14 @@ export async function createCommander(auth: Auth, { email, password, name }: Com
     password: await ctx.password.hash(password),
   });
   return user.id;
+}
+
+/** Creates a commander who can sign in to Command with email and password. Returns the user id. */
+export function createCommander(auth: Auth, input: AccountInput): Promise<string> {
+  return createStaff(auth, 'commander', input);
+}
+
+/** Creates an admin (מנהל כוח, decision 118). Only the `auth:create-admin` command calls it: no route does. */
+export function createAdmin(auth: Auth, input: AccountInput): Promise<string> {
+  return createStaff(auth, 'admin', input);
 }
