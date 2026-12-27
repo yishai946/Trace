@@ -28,6 +28,9 @@ jobs:
 
       - name: Generate the native iOS project
         working-directory: apps/field
+        env:
+          # Checked by app.config.ts: a build with an http API address fails (#900).
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
         run: npx expo prebuild --platform ios --no-install
 
       - name: Install pods
