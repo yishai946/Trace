@@ -3,7 +3,7 @@ import { SearcherProfile } from '@trace/schemas';
 import type { InjectOptions } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { buildApp } from '../app';
-import { createCommander } from '../auth';
+import { createAdmin, createCommander } from '../auth';
 import { createDb, type Db } from '../db';
 import type { GpsLossJob } from '../modules/gpsLoss';
 import type { PushMessage, PushSender } from '../modules/notifications/pushSender';
@@ -133,6 +133,16 @@ export async function signInCommander(ctx: TestContext): Promise<TestUser> {
   const userId = await createCommander(ctx.auth, { email, password, name: 'מנהל' });
   const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', payload: { email, password } });
   if (res.statusCode !== 200) throw new Error(`Commander sign-in failed: ${res.statusCode} ${res.body}`);
+  return { userId, headers: { cookie: cookiesFrom(res.headers['set-cookie']) } };
+}
+
+/** Creates an admin (מנהל כוח) and signs in with email and password, as Command does. */
+export async function signInAdmin(ctx: TestContext): Promise<TestUser> {
+  const email = `admin${next()}@trace.test`;
+  const password = 'correct-horse-battery';
+  const userId = await createAdmin(ctx.auth, { email, password, name: 'מנהל כוח' });
+  const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/sign-in/email', payload: { email, password } });
+  if (res.statusCode !== 200) throw new Error(`Admin sign-in failed: ${res.statusCode} ${res.body}`);
   return { userId, headers: { cookie: cookiesFrom(res.headers['set-cookie']) } };
 }
 
