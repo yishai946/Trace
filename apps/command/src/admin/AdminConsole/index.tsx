@@ -1,9 +1,12 @@
+import type { ThemeId } from '@trace/design';
+import type { MapProvider } from '@trace/map';
 import type { SessionUser } from '@trace/schemas';
 import { useState } from 'react';
 import { useSignOut } from '../../auth';
 import { ProfileMenu } from '../../components/ProfileMenu';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { useOnline } from '../../hooks/useOnline';
+import { NewMissionPage } from '../../pages/NewMissionPage';
 import { AdminMissionsPage } from '../AdminMissionsPage';
 import styles from './AdminConsole.module.css';
 
@@ -12,8 +15,16 @@ const VIEWS = [{ id: 'missions', label: 'מסעות' }] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
 /** What an admin (מנהל כוח) sees after signing in: all missions and the summary of them, never a mission's own screen. */
-export function AdminConsole({ user }: { user: SessionUser }) {
+interface AdminConsoleProps {
+  user: SessionUser;
+  /** The map a new mission's points are placed on. */
+  provider: MapProvider;
+  themeId: ThemeId;
+}
+
+export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
   const [view, setView] = useState<ViewId>('missions');
+  const [creating, setCreating] = useState(false);
   const signOut = useSignOut();
   const online = useOnline();
   return (
@@ -44,7 +55,21 @@ export function AdminConsole({ user }: { user: SessionUser }) {
           />
         </div>
       </header>
-      <main className={styles.content}>{view === 'missions' && <AdminMissionsPage />}</main>
+      <main className={styles.content}>
+        {view === 'missions' && <AdminMissionsPage canCreate={online} onNew={() => setCreating(true)} />}
+      </main>
+      {creating && (
+        <div className={styles.creating}>
+          <NewMissionPage
+            admin
+            provider={provider}
+            themeId={themeId}
+            online={online}
+            onCancel={() => setCreating(false)}
+            onCreated={() => setCreating(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -9,6 +9,13 @@
   box-shadow: var(--shadow-panel);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
 .title {
   margin: 0;
   font: var(--text-title);

@@ -24,7 +24,7 @@ function show(answer: () => Response) {
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer());
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AdminMissionsPage />
+      <AdminMissionsPage canCreate onNew={() => {}} />
     </QueryClientProvider>,
   );
   return fetch;
@@ -52,7 +52,7 @@ describe('AdminMissionsPage (UC-C30)', () => {
     expect(within(rows[1]!).getByText('58%')).toBeTruthy();
     expect(within(rows[1]!).getByText('31.7690, 35.1370')).toBeTruthy();
     expect(within(rows[2]!).getAllByText('—').length).toBeGreaterThan(1);
-    expect(screen.queryByRole('button', { name: /מסע חדש|פתח/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /פתח/ })).toBeNull();
   });
 
   it('asks the server for the chosen state and says so when nothing matches', async () => {

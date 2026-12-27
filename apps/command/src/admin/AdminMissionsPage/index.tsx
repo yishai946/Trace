@@ -1,5 +1,6 @@
 import type { AdminMissionsQuery } from '@trace/schemas';
 import { useState } from 'react';
+import { Button } from '../../components/Button';
 import { ListState } from '../../components/ListState';
 import { useAdminMissions } from '../adminQueries';
 import { AdminMissionTable } from './AdminMissionTable';
@@ -17,14 +18,19 @@ const toQuery = ({ status, from, to }: Filters, offset: number): Partial<AdminMi
 });
 
 /** Every mission of every commander, view only (UC-C30): who runs it, its state, times, searchers, coverage and LKP. */
-export function AdminMissionsPage() {
+export function AdminMissionsPage({ canCreate, onNew }: { canCreate: boolean; onNew: () => void }) {
   const [filters, setFilters] = useState<Filters>({ status: '', from: '', to: '' });
   const [offset, setOffset] = useState(0);
   const missions = useAdminMissions(toQuery(filters, offset));
   const total = missions.data?.total ?? 0;
   return (
     <section className={styles.page} aria-label="כל המסעות">
-      <h1 className={styles.title}>כל המסעות</h1>
+      <div className={styles.head}>
+        <h1 className={styles.title}>כל המסעות</h1>
+        <Button variant="primary" onPress={onNew} isDisabled={!canCreate}>
+          מסע חדש
+        </Button>
+      </div>
       <MissionFilters
         filters={filters}
         onChange={(next) => {
