@@ -25,14 +25,12 @@ export interface NewMissionPageProps {
   /** Without a connection the mission cannot be created (UC-C01). */
   online: boolean;
   onCancel: () => void;
-  /** An admin creates the mission and picks its commander (UC-C02). */
-  admin?: boolean;
   /** The mission was created. `photoFailed` when it was created without the chosen photo. */
   onCreated: (mission: { id: string }, photoFailed: boolean) => void;
 }
 
 /** The new-mission screen (UC-C02, wireframe Cd03): mission and missing-person details, LKP and rally point. */
-export function NewMissionPage({ provider, themeId, online, admin = false, onCancel, onCreated }: NewMissionPageProps) {
+export function NewMissionPage({ provider, themeId, online, onCancel, onCreated }: NewMissionPageProps) {
   const {
     form,
     commanderId,
@@ -52,7 +50,7 @@ export function NewMissionPage({ provider, themeId, online, admin = false, onCan
     setMode,
     setPoint,
     submit,
-  } = useNewMissionForm({ online, admin, onCreated });
+  } = useNewMissionForm({ online, onCreated });
   return (
     <>
       <MissionMap
@@ -76,7 +74,7 @@ export function NewMissionPage({ provider, themeId, online, admin = false, onCan
         </div>
 
         <div className={styles.scroll}>
-          {admin && <AssignCommander value={commanderId} onChange={setCommanderId} />}
+          <AssignCommander value={commanderId} onChange={setCommanderId} />
           <MissingPersonFields form={form} errors={errors} photo={photo} onPhoto={setPhoto} onChange={update} />
           <ProfileSection form={form} onChange={update} />
           <div className={styles.points} aria-label="נראה לאחרונה ונקודת כינוס" role="group">
@@ -124,7 +122,7 @@ export function NewMissionPage({ provider, themeId, online, admin = false, onCan
         <CreateFooter
           form={form}
           errors={errors}
-          needsCommander={admin && !commanderId}
+          needsCommander={!commanderId}
           online={online}
           failure={failure}
           creating={creating}

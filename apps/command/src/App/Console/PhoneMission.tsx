@@ -115,7 +115,7 @@ export function PhoneMission({
       onShowAll={() => nav.openMission(null)}
       joinOpen={nav.panel === 'join'}
       onJoinOpenChange={(open) => nav.setPanelOpen('join', open)}
-      notice={nav.createdNotice}
+      notice={null}
       participants={data.participants.data}
       participantsFailed={data.participants.isError}
       polygons={polygons}

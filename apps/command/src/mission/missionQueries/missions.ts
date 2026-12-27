@@ -3,7 +3,6 @@ import {
   Mission,
   MissionList,
   MissionOverviewList,
-  type CreateMissionBody,
   type EndMissionLocatedBody,
   type StopMissionBody,
   type UpdateMissionDetailsBody,
@@ -44,23 +43,6 @@ async function withPhoto(saved: Mission, photo: File | null): Promise<{ mission:
   } catch {
     return { mission: saved, photoFailed: true };
   }
-}
-
-/**
- * Creates a mission (UC-C02), then uploads the missing person's photo when there is one. The mission exists even if
- * the photo fails; `photoFailed` tells the caller to say so.
- */
-export function useCreateMission() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ body, photo }: { body: CreateMissionBody; photo: File | null }) =>
-      withPhoto(await apiRequest('/missions', { method: 'POST', body, schema: Mission }), photo),
-    onSuccess: ({ mission }) => {
-      // The new mission opens at once, before the list is fetched again.
-      queryClient.setQueryData<Mission[]>(missionKeys.all, (list) => [mission, ...(list ?? [])]);
-      return queryClient.invalidateQueries({ queryKey: missionKeys.all });
-    },
-  });
 }
 
 /**

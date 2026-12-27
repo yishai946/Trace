@@ -245,10 +245,6 @@
   padding: var(--space-6);
 }
 
-.newMission {
-  width: 100%;
-}
-
 .search.phoneSearch {
   flex: none;
   width: 100%;

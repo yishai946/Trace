@@ -11,7 +11,6 @@ import { lkp, rallyPoint } from '../fixtures';
  * one of the two lists, so it is decided on purpose.
  */
 const OPEN_AFTER_END: Record<string, string> = {
-  'POST /api/missions': 'creates a new mission, not a change to the ended one',
   'POST /api/admin/missions': 'creates a new mission, not a change to the ended one',
   'POST /api/admin/commanders': 'creates an account, not mission data',
   'PUT /api/searchers/me': 'the searcher profile, not mission data',

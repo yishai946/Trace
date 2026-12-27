@@ -20,8 +20,6 @@ export function useConsoleNav(userId = '') {
     setOpenIdState(id);
     writeOpenMission(userId, id);
   };
-  const [creating, setCreating] = useState(false);
-  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
   /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */
   const [view, setViewState] = useState<MissionView>('map');
   /** The view the notifications were opened over: closing them goes back to it. */
@@ -52,9 +50,7 @@ export function useConsoleNav(userId = '') {
 
   return {
     openId,
-    creating,
     panel,
-    createdNotice,
     view,
     selectedReportId,
     addSightingRequested,
@@ -66,7 +62,6 @@ export function useConsoleNav(userId = '') {
     setSelectedSearcherId,
     setView,
     setSelectedReportId,
-    setCreating,
     /** Opens a mission on its map, or the mission list with `null`. */
     openMission: (id: string | null) => {
       setOpenId(id);
@@ -77,14 +72,6 @@ export function useConsoleNav(userId = '') {
       setBoundaryEditRequestId(null);
       setAddSightingRequested(false);
       setSightingRequest(null);
-      setCreatedNotice(null);
-    },
-    /** A mission just created opens with its join code showing (UC-C02 step 4). */
-    openCreated: (id: string, notice: string | null) => {
-      setCreating(false);
-      setOpenId(id);
-      setViewState('join');
-      setCreatedNotice(notice);
     },
     /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) =>

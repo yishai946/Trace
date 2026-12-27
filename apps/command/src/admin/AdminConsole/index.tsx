@@ -72,7 +72,6 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
       {creating && (
         <div className={styles.creating}>
           <NewMissionPage
-            admin
             provider={provider}
             themeId={themeId}
             online={online}

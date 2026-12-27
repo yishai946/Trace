@@ -2,7 +2,6 @@ import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { ReactNode } from 'react';
-import styles from '../App.module.css';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import type { MapFocus } from '../../map/MissionMap';
@@ -29,8 +28,6 @@ interface DesktopProps {
   data: MissionData;
   /** The open mission's map and what floats on it, in the map view. */
   workspace: ReactNode;
-  /** A network and a reachable server: missions can be created and the commander can sign out (UC-C01). */
-  connected: boolean;
   /** Connected, and the open mission is live: new operational actions are allowed. */
   operational: boolean;
   connection: Connection;
@@ -64,7 +61,6 @@ export function Desktop({
   missionsFailed,
   data,
   workspace,
-  connected,
   operational,
   connection,
   profileMenu,
@@ -87,7 +83,6 @@ export function Desktop({
           {...shared}
           missions={missions}
           loadFailed={missionsFailed}
-          connected={connected}
           phone={phone}
           phoneBar={
             <>
@@ -112,13 +107,7 @@ export function Desktop({
         />
       )}
 
-      {mission && nav.createdNotice && (
-        <p className={styles.notice} role="alert">
-          {nav.createdNotice}
-        </p>
-      )}
-
-      {(!phone || nav.creating) && (
+      {!phone && (
         <AppBar
           {...shared}
           mission={mission}
