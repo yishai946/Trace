@@ -1,0 +1,67 @@
+/* Trace Console Steps (.tc-steps): a marker and a name per step, a line between steps. */
+.steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.item:last-child {
+  flex: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font: var(--text-meta);
+  white-space: nowrap;
+}
+
+.marker {
+  display: flex;
+  width: var(--step-marker);
+  height: var(--step-marker);
+  align-items: center;
+  justify-content: center;
+  border: var(--stroke-field) solid var(--ink-muted);
+  border-radius: calc(var(--step-marker) / 2);
+  font: var(--text-callsign);
+}
+
+.marker svg {
+  width: var(--check-icon);
+  height: var(--check-icon);
+}
+
+[data-state='on'] .step {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+[data-state='on'] .marker {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--surface);
+}
+
+[data-state='done'] .marker {
+  border-color: var(--ink-secondary);
+  color: var(--ink-secondary);
+}
+
+.sep {
+  flex: 1;
+  height: var(--stroke-hairline);
+  background-color: var(--border-field);
+}

@@ -1,0 +1,35 @@
+.row {
+  display: grid;
+  grid-template-columns: 1fr var(--photo-w);
+  gap: var(--space-4);
+}
+
+.name,
+.age {
+  min-width: 0;
+}
+
+.more > summary {
+  display: inline-flex;
+  min-height: var(--control-h-sm);
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  font: var(--text-meta);
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary::before {
+  content: '+';
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.more[open] > summary::before {
+  content: '–';
+}

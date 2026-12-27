@@ -13,7 +13,7 @@ import {
   type CategoryProbability,
   type QuestionnaireAnswer,
 } from '@trace/domain';
-import type { ProfileQuestionnaire, ProfileQuestionnaireBody } from '@trace/schemas';
+import type { AdminProfileQuestionnaireBody, ProfileQuestionnaire, ProfileQuestionnaireBody } from '@trace/schemas';
 import type { z } from 'zod';
 import type { Actor } from '../../auth/auth.plugin';
 import { AppError, missionEnded } from '../../errors';
@@ -77,6 +77,44 @@ async function classified(
   }
 }
 
+interface Case {
+  /** What the classifier is told about the case besides the answers; empty when only the answers go. */
+  text: string;
+  age: number | null;
+  /** Only for the log of a failure. */
+  logId: string;
+}
+
+/** The steps both routes share: the answers checked, the age answered, the classifier asked, the next question chosen. */
+async function stepOf(
+  deps: ServiceDeps,
+  { text, age, logId }: Case,
+  body: { answers: z.output<typeof ProfileQuestionnaireBody>['answers']; finish: boolean },
+) {
+  const given = checkedAnswers(body.answers);
+  const auto = given.some(({ questionId }) => questionId === 'age') ? null : ageAnswer(age);
+  const answers = auto ? [auto, ...given] : given;
+  const answered = answersAsText(answers);
+  const judged = hasEnoughText(text) || answers.some(({ questionId, optionId }) => questionId !== 'age' && optionId);
+  const probabilities = judged ? await classified(deps, { missionId: logId, text, answered, answers }) : [];
+  const asked = questionnaireState(answers, probabilities.length ? probabilities : categoriesFromAnswers([]));
+  const state = body.finish ? { ...asked, next: null, stopReason: 'stopped' as const } : asked;
+  const facts = factsOf(answers);
+  const response: ProfileQuestionnaire = {
+    categories: probabilities.length ? state.categories : [],
+    next: state.next && {
+      id: state.next.id,
+      text: state.next.text,
+      kind: state.next.kind,
+      options: state.next.options.map(({ id, label }) => ({ id, label })),
+    },
+    stopReason: state.stopReason,
+    judged: probabilities.length > 0,
+    facts,
+  };
+  return { response, facts, judged: probabilities.length > 0 };
+}
+
 /**
  * One step of the profile questionnaire (UC-C22): from the answers so far, the category probabilities and the next
  * question. The case text (without the name and contacts) and the answers go to the classifier; the age of the mission
@@ -89,33 +127,31 @@ export async function questionnaireStep(
 ): Promise<ProfileQuestionnaire> {
   const mission = await getMission(deps.db, input.missionId);
   if (!canEditMissionDetails(mission.status)) throw missionEnded('An ended mission gets no questionnaire');
-  const given = checkedAnswers(input.body.answers);
-  const auto = given.some(({ questionId }) => questionId === 'age') ? null : ageAnswer(mission.missingPerson.age);
-  const answers = auto ? [auto, ...given] : given;
   const description =
     input.body.text ??
     [mission.missingPerson.description, mission.missingPerson.additionalInfo].filter(Boolean).join('\n');
   const text = redactContacts(redactName(description, mission.missingPerson.name)).trim();
-  const answered = answersAsText(answers);
-  const judged = hasEnoughText(text) || answers.some(({ questionId, optionId }) => questionId !== 'age' && optionId);
-  const probabilities = judged ? await classified(deps, { missionId: input.missionId, text, answered, answers }) : [];
-  const asked = questionnaireState(answers, probabilities.length ? probabilities : categoriesFromAnswers([]));
-  const state = input.body.finish ? { ...asked, next: null, stopReason: 'stopped' as const } : asked;
-  const facts = factsOf(answers);
-  if (input.body.finish && probabilities.length > 0) {
+  const { response, facts, judged } = await stepOf(
+    deps,
+    { text, age: mission.missingPerson.age, logId: input.missionId },
+    input.body,
+  );
+  if (input.body.finish && judged) {
     const fields = facts.mobility ? (['lpbCategory', 'mobility'] as const) : (['lpbCategory'] as const);
     await recordSuggestion(deps, { mission, actor: input.actor, fields: [...fields] });
   }
-  return {
-    categories: probabilities.length ? state.categories : [],
-    next: state.next && {
-      id: state.next.id,
-      text: state.next.text,
-      kind: state.next.kind,
-      options: state.next.options.map(({ id, label }) => ({ id, label })),
-    },
-    stopReason: state.stopReason,
-    judged: probabilities.length > 0,
-    facts,
-  };
+  return response;
+}
+
+/**
+ * The questionnaire an admin runs while opening a mission (UC-C02), before it exists. Only the answers and the age
+ * answer go to the classifier: no description, name or contact, since there is no mission to take them from and the
+ * admin's typing is not sent. Nothing is saved or recorded.
+ */
+export async function adminQuestionnaireStep(
+  deps: ServiceDeps,
+  body: z.output<typeof AdminProfileQuestionnaireBody>,
+): Promise<ProfileQuestionnaire> {
+  return (await stepOf(deps, { text: '', age: body.age, logId: 'admin' }, { answers: body.answers, finish: false }))
+    .response;
 }

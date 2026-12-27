@@ -1,35 +1,29 @@
 import type { LngLat } from '@trace/geo';
-import { isIsraelDateTimeInFuture, israelDateTimeToIso } from '@trace/domain';
+import { isIsraelDateTimeInFuture, israelDateTimeOf, israelDateTimeToIso } from '@trace/domain';
 import type { CreateMissionBody } from '@trace/schemas';
 import {
   AGE_MESSAGE,
   ageError,
-  DISAPPEARED_AT_FUTURE_MESSAGE,
-  DISAPPEARED_AT_HALF_MESSAGE,
   emptyProfileFields,
-  isHalfFilled,
   toMissingPerson,
   type ProfileFormFields,
 } from '../../../mission/missingPersonForm';
 
-/** What the commander typed on the new-mission screen, as the inputs hold it. */
+/** What the admin typed on the new-mission screen, as the inputs hold it. */
 export interface NewMissionForm extends ProfileFormFields {
-  /** The mission's name when typed by hand; empty while it follows the missing person's name. */
-  name: string;
   personName: string;
   age: string;
-  /** `YYYY-MM-DDTHH:mm` from a datetime-local input, in the commander's time zone. Empty when unknown. */
+  /** Not asked on this screen (the time of the last sighting stands in for it); kept empty for the API's shape. */
   disappearedAt: string;
   description: string;
   additionalInfo: string;
   lkp: LngLat | null;
-  /** `YYYY-MM-DDTHH:mm` from a datetime-local input: when the missing person was at the LKP. */
+  /** `YYYY-MM-DDTHH:mm` in Israel: when the missing person was at the LKP. */
   lkpObservedAt: string;
   rally: LngLat | null;
 }
 
 export const emptyForm: NewMissionForm = {
-  name: '',
   personName: '',
   age: '',
   disappearedAt: '',
@@ -41,60 +35,58 @@ export const emptyForm: NewMissionForm = {
   rally: null,
 };
 
-export type FormErrors = Partial<
-  Record<'personName' | 'age' | 'disappearedAt' | 'lkp' | 'lkpObservedAt' | 'rally', string>
->;
-
 export const MESSAGES = {
-  personName: 'חסר שם הנעדר. הוא גם שם המסע, ואפשר לשנות אותו בכותרת.',
   age: AGE_MESSAGE,
-  disappearedAtFuture: DISAPPEARED_AT_FUTURE_MESSAGE,
-  disappearedAtHalf: DISAPPEARED_AT_HALF_MESSAGE,
-  lkp: 'חסר נראה לאחרונה — חובה לפני יצירת המסע.',
-  lkpObservedAt: 'חסרים התאריך והשעה שבהם נראה לאחרונה.',
   lkpObservedAtFuture: 'זמן הנראה לאחרונה לא יכול להיות בעתיד.',
-  rally: 'חסרה נקודת כינוס — חובה לפני יצירת המסע.',
 } as const;
 
-const FIELD_LABELS: [keyof FormErrors, string][] = [
-  ['personName', 'שם הנעדר'],
-  ['age', 'גיל'],
-  ['disappearedAt', 'זמן היעלמות'],
-  ['lkp', 'LKP'],
-  ['lkpObservedAt', 'תאריך ושעה שבהם נראה'],
-  ['rally', 'נקודת כינוס'],
-];
+/** The three steps of the screen, in the order they are done. */
+export const STEP_NAMES = ['מיקום', 'הנעדר', 'פתיחה'] as const;
 
-/** One line, shown beside the create button, naming the fields to fix; null when there is nothing to fix. */
-export function errorsSummary(errors: FormErrors): string | null {
-  const labels = FIELD_LABELS.filter(([key]) => errors[key]).map(([, label]) => label);
-  return labels.length > 0 ? `יש להשלים או לתקן: ${labels.join(', ')}.` : null;
+/** What stops the mission from opening, by the name the footer shows (UC-C02): the points, the time and the commander. */
+export function missingItems(form: NewMissionForm, commanderId: string, now = new Date()): string[] {
+  const missing: string[] = [];
+  if (!form.lkp) missing.push('נקודת נראה לאחרונה');
+  else if (!form.lkpObservedAt) missing.push('שעת הנראה לאחרונה');
+  else if (isIsraelDateTimeInFuture(form.lkpObservedAt, now)) missing.push('שעת הנראה לאחרונה (לא בעתיד)');
+  if (!form.rally) missing.push('נקודת כינוס');
+  if (!commanderId) missing.push('מנהל מסע');
+  return missing;
 }
 
-/** The mission's name: the one typed in the title, or else the missing person's name. */
-export const missionName = (form: Pick<NewMissionForm, 'name' | 'personName'>) =>
-  form.name.trim() || form.personName.trim();
+/** What stops the first step from being finished: the part of `missingItems` that is not the commander. */
+export const locationMissing = (form: NewMissionForm, now = new Date()) => missingItems(form, 'chosen', now);
 
-/** The fields to fix before the mission can be created (UC-C02): a name, the LKP with its time, the rally point. */
-export function validate(form: NewMissionForm, now = new Date()): FormErrors {
-  const errors: FormErrors = {};
-  if (!missionName(form)) errors.personName = MESSAGES.personName;
-  const age = ageError(form.age);
-  if (age) errors.age = age;
-  if (isHalfFilled(form.disappearedAt)) errors.disappearedAt = MESSAGES.disappearedAtHalf;
-  else if (isIsraelDateTimeInFuture(form.disappearedAt, now)) errors.disappearedAt = MESSAGES.disappearedAtFuture;
-  if (!form.lkp) errors.lkp = MESSAGES.lkp;
-  else if (!form.lkpObservedAt) errors.lkpObservedAt = MESSAGES.lkpObservedAt;
-  else if (isIsraelDateTimeInFuture(form.lkpObservedAt, now)) errors.lkpObservedAt = MESSAGES.lkpObservedAtFuture;
-  if (!form.rally) errors.rally = MESSAGES.rally;
-  return errors;
+/** Whether anything about the missing person or the profile was filled, so the second step has more than "skip". */
+export const hasPersonDetails = (form: NewMissionForm, photo: File | null) =>
+  Boolean(
+    form.personName.trim() ||
+    form.age.trim() ||
+    form.description.trim() ||
+    form.additionalInfo.trim() ||
+    form.lpbCategory ||
+    photo,
+  );
+
+/** The name of a mission opened without the missing person's name: "מסע 27/12 21:30". */
+export function defaultMissionName(now = new Date()): string {
+  const [date = '', time = ''] = israelDateTimeOf(now).split('T');
+  const [, month = '', day = ''] = date.split('-');
+  return `מסע ${day}/${month} ${time}`;
 }
 
-/** The API request for a valid form. Call `validate` first. */
-export function toCreateBody(form: NewMissionForm): CreateMissionBody {
+/** The mission's name: the missing person's, or else one made from the date and time. */
+export const missionName = (form: Pick<NewMissionForm, 'personName'>, now = new Date()) =>
+  form.personName.trim() || defaultMissionName(now);
+
+/** The age message while the age typed is not a whole number 0–130. */
+export const formAgeError = (form: Pick<NewMissionForm, 'age'>) => ageError(form.age);
+
+/** The API request for a form with its points and time. Call `missingItems` first. */
+export function toCreateBody(form: NewMissionForm, now = new Date()): CreateMissionBody {
   if (!form.rally || !form.lkp) throw new Error('A mission needs a rally point and an LKP');
   return {
-    name: missionName(form),
+    name: missionName(form, now),
     missingPerson: toMissingPerson(form),
     rallyPoint: { type: 'Point', coordinates: form.rally },
     lkp: { position: { type: 'Point', coordinates: form.lkp }, observedAt: israelDateTimeToIso(form.lkpObservedAt) },

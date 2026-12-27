@@ -22,7 +22,14 @@ export async function inferredGround(db: Db | Tx, missionId: string): Promise<In
     .limit(1);
   if (!lkp) return null;
   const [lng = 0, lat = 0] = PointGeometry.parse(JSON.parse(lkp.position)).coordinates;
-  const center: LngLat = [lng, lat];
+  return inferredGroundAt(db, [lng, lat]);
+}
+
+/**
+ * The ground around a point, from the terrain that is stored. An admin asks it before the mission exists, so it
+ * reads whatever is loaded (the terrain of the mission is requested only when it is created): null where none is.
+ */
+export async function inferredGroundAt(db: Db | Tx, center: LngLat): Promise<InferredGround | null> {
   const samples = await terrainAtPoints(db, groundSamplePoints(center));
   return inferGroundType(center, samples);
 }

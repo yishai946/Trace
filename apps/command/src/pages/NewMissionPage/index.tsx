@@ -1,20 +1,19 @@
 import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
-import { Form } from 'react-aria-components';
 import { Button } from '../../components/Button';
-import { DateTimeField } from '../../components/DateTimeField';
 import { BackIcon } from '../../components/icons';
+import { Steps } from '../../components/Steps';
+import { useAdminCommanders } from '../../admin/adminQueries';
 import { MissionMap } from '../../map/MissionMap';
+import { CreatedPanel } from './CreatedPanel';
+import { LocationStep } from './LocationStep';
 import styles from './NewMissionPage.module.css';
-import { missionName } from './newMissionForm';
-import { AssignCommander } from './AssignCommander';
-import { CreateFooter } from './CreateFooter';
-import { MissingPersonFields } from './MissingPersonFields';
+import { OpenStep } from './OpenStep';
+import { PanelFooter } from './PanelFooter';
+import { PersonStep } from './PersonStep';
+import { STEP_NAMES, hasPersonDetails, locationMissing, missionName } from './newMissionForm';
 import { useNewMissionForm } from './useNewMissionForm';
-import { MissionNameTitle } from './MissionNameTitle';
-import { PointPicker } from './PointPicker';
-import { ProfileSection } from './ProfileSection';
 
 /** Where the map opens before a point is placed: Jerusalem. */
 const DEFAULT_CENTER: LngLat = [35.2137, 31.7683];
@@ -25,110 +24,101 @@ export interface NewMissionPageProps {
   /** Without a connection the mission cannot be created (UC-C01). */
   online: boolean;
   onCancel: () => void;
-  /** The mission was created. `photoFailed` when it was created without the chosen photo. */
+  /** The admin is done with the created mission and goes back to the list. */
   onCreated: (mission: { id: string }, photoFailed: boolean) => void;
 }
 
-/** The new-mission screen (UC-C02, wireframe Cd03): mission and missing-person details, LKP and rally point. */
+/** The new-mission screen (UC-C02): three steps, where, who, and who runs it, over the map. */
 export function NewMissionPage({ provider, themeId, online, onCancel, onCreated }: NewMissionPageProps) {
-  const {
-    form,
-    commanderId,
-    setCommanderId,
-    photo,
-    setPhoto,
-    errors,
-    modes,
-    focus,
-    setFocus,
-    placing,
-    activateMap,
-    mapData,
-    failure,
-    creating,
-    update,
-    setMode,
-    setPoint,
-    submit,
-  } = useNewMissionForm({ online, onCreated });
+  const flow = useNewMissionForm({ online });
+  const commanders = useAdminCommanders();
+  const { form, step, created } = flow;
+  const placing = step === 1 ? flow.active : null;
+  const commanderName = commanders.data?.find((c) => c.id === flow.commanderId)?.name ?? '';
+  const stepMissing = locationMissing(form);
   return (
     <>
       <MissionMap
         provider={provider}
         themeId={themeId}
-        data={mapData}
+        data={flow.mapData}
         initialView={{ center: DEFAULT_CENTER, zoom: 12 }}
-        focus={focus}
-        onMapClick={placing ? (point) => setPoint(placing, point) : undefined}
+        focus={flow.focus}
+        onMapClick={placing ? (point) => flow.setPoint(placing, point) : undefined}
       />
-
-      <Form className={styles.details} aria-label="פרטי מסע חדש" onSubmit={submit} validationBehavior="aria">
+      <section className={styles.panel} aria-label="מסע חדש">
         <div className={styles.head}>
-          <Button variant="icon" aria-label="חזרה לרשימת המסעות" onPress={onCancel}>
+          <Button
+            variant="icon"
+            aria-label="חזרה לרשימת המסעות"
+            onPress={created ? () => onCreated(created.mission, created.photoFailed) : onCancel}
+          >
             <BackIcon />
           </Button>
-          <MissionNameTitle
-            name={missionName(form)}
-            onRename={(name) => update({ name: name === form.personName.trim() ? '' : name })}
-          />
+          <h2 className={styles.title}>
+            מסע חדש
+            {form.personName.trim() && <span className={styles.titleName}> · {form.personName.trim()}</span>}
+          </h2>
         </div>
-
-        <div className={styles.scroll}>
-          <AssignCommander value={commanderId} onChange={setCommanderId} />
-          <MissingPersonFields form={form} errors={errors} photo={photo} onPhoto={setPhoto} onChange={update} />
-          <ProfileSection form={form} onChange={update} />
-          <div className={styles.points} aria-label="נראה לאחרונה ונקודת כינוס" role="group">
-            <PointPicker
-              provider={provider}
-              title="נראה לאחרונה"
-              pointName="נקודת הנראה לאחרונה"
-              point={form.lkp}
-              status={form.lkp ? { label: 'הוגדר', tone: 'ok' } : { label: 'חובה, לא הוגדר', tone: 'warn' }}
-              mode={modes.lkp}
-              mapActive={placing === 'lkp'}
-              onActivateMap={() => activateMap('lkp')}
-              onModeChange={(mode) => setMode('lkp', mode)}
-              onChange={(point) => setPoint('lkp', point)}
-              onPlaceFound={(place) => setFocus({ center: place.center })}
-              error={errors.lkp}
-            >
-              {form.lkp && (
-                <DateTimeField
-                  label="תאריך ושעה שבהם נראה (חובה)"
-                  value={form.lkpObservedAt}
-                  onChange={(lkpObservedAt) => update({ lkpObservedAt })}
-                  isInvalid={!!errors.lkpObservedAt}
-                  errorMessage={errors.lkpObservedAt}
+        {created ? (
+          <CreatedPanel
+            name={missionName(form)}
+            joinCode={created.mission.joinCode}
+            commanderName={commanderName}
+            photoFailed={created.photoFailed}
+            onDone={() => onCreated(created.mission, created.photoFailed)}
+          />
+        ) : (
+          <>
+            <div className={styles.stepsBar}>
+              <Steps steps={STEP_NAMES} current={step} label="שלבי יצירת מסע" />
+            </div>
+            <div className={styles.body}>
+              {step === 1 && (
+                <LocationStep
+                  provider={provider}
+                  form={form}
+                  active={flow.active}
+                  onActivate={flow.setActive}
+                  onPoint={flow.setPoint}
+                  onPlaceFound={(place) => flow.setFocus({ center: place.center })}
+                  onTime={(lkpObservedAt) => flow.update({ lkpObservedAt })}
                 />
               )}
-            </PointPicker>
-            <PointPicker
-              provider={provider}
-              title="נקודת כינוס"
-              pointName="נקודת הכינוס"
-              point={form.rally}
-              status={form.rally ? { label: 'הוגדרה', tone: 'ok' } : { label: 'חובה, לא הוגדרה', tone: 'warn' }}
-              mode={modes.rally}
-              mapActive={placing === 'rally'}
-              onActivateMap={() => activateMap('rally')}
-              onModeChange={(mode) => setMode('rally', mode)}
-              onChange={(point) => setPoint('rally', point)}
-              onPlaceFound={(place) => setFocus({ center: place.center })}
-              error={errors.rally}
+              {step === 2 && (
+                <PersonStep
+                  form={form}
+                  photo={flow.photo}
+                  lkp={form.lkp}
+                  onChange={flow.update}
+                  onPhoto={flow.setPhoto}
+                />
+              )}
+              {step === 3 && (
+                <OpenStep
+                  form={form}
+                  photo={flow.photo}
+                  commanderId={flow.commanderId}
+                  onCommander={flow.setCommanderId}
+                  onEdit={flow.goTo}
+                />
+              )}
+            </div>
+            <PanelFooter
+              step={step}
+              missing={flow.missing}
+              locationMissing={stepMissing}
+              hasDetails={hasPersonDetails(form, flow.photo)}
+              online={online}
+              creating={flow.creating}
+              failure={flow.failure}
+              onBack={() => flow.goTo(step === 3 ? 2 : 1)}
+              onNext={() => flow.goTo(step === 1 ? 2 : 3)}
+              onCreate={flow.submit}
             />
-          </div>
-        </div>
-
-        <CreateFooter
-          form={form}
-          errors={errors}
-          needsCommander={!commanderId}
-          online={online}
-          failure={failure}
-          creating={creating}
-          onCancel={onCancel}
-        />
-      </Form>
+          </>
+        )}
+      </section>
     </>
   );
 }

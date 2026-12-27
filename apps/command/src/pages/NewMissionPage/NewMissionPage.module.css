@@ -1,5 +1,5 @@
-/* One floating panel over the map, below the app bar: the details, the LKP and the rally point. */
-.details {
+/* One floating panel over the map: three steps, what to do now at the head of each and what is missing at its foot. */
+.panel {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -7,17 +7,12 @@
   border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
-  top: calc(var(--space-6) * 2 + var(--header-h));
+  top: var(--space-6);
   bottom: var(--space-6);
   inset-inline-start: var(--space-6);
-  width: var(--panel-start-w);
+  /* About 30% of the screen: 432px on a laptop and 480px, the widest, on a large screen. */
+  width: clamp(var(--report-list-w), 30vw, calc(var(--report-list-w) * 1.2));
   min-height: 0;
-}
-
-.points {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-7);
 }
 
 .head {
@@ -33,84 +28,126 @@
   flex: 1;
   min-width: 0;
   margin: 0;
+  overflow: hidden;
   font: var(--text-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The mission name: it follows the missing person's name, and a click turns it into a field. */
-.titleButton {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-1);
-  padding-inline: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: text;
-  text-align: start;
-  overflow-wrap: anywhere;
+.titleName {
+  color: var(--ink-secondary);
+  font-weight: 400;
 }
 
-.titleButton svg {
-  flex: none;
-  width: var(--space-7);
-  height: var(--space-7);
-  color: var(--ink-muted);
+.stepsBar {
+  padding-block: var(--space-5);
+  padding-inline: var(--space-7);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.titleButton[data-hovered] {
-  background-color: var(--surface-hover);
-}
-
-.titleButton[data-focus-visible],
-.titleInput[data-focused] {
-  outline: var(--stroke-strong) solid var(--focus);
-  outline-offset: var(--stroke-strong);
-}
-
-.titleField {
-  flex: 1;
-  min-width: 0;
-}
-
-.titleInput {
-  width: 100%;
-  height: var(--control-h);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--border-field);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
-  color: var(--ink);
-  font: var(--text-title);
-  outline: none;
-}
-
-.scroll {
+.body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-7);
+  gap: var(--space-6);
   min-height: 0;
   padding: var(--space-7);
   overflow-y: auto;
 }
 
-.group {
+.foot {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-7);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.footRow {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.grow {
+  flex: 1;
+}
+
+.missing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.missing svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.missing[data-ok] {
+  color: var(--success);
+}
+
+.missing[data-warn] svg {
+  color: var(--warning);
+}
+
+.error {
+  margin: 0;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  font: var(--text-meta);
+}
+
+/* The "now" line at the head of a step. */
+.now {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-5);
-  min-width: 0;
+  padding-block: var(--space-5);
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+}
+
+.nowBadge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--chip);
+  color: var(--accent);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+.nowText {
+  margin: 0;
+  font: var(--text-body-strong);
+}
+
+.nowDetail {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.group + .group {
-  padding-top: var(--space-7);
-  border-top: 1px solid var(--border-subtle);
 }
 
 .sectionTitle {
@@ -119,133 +156,44 @@
   font: var(--text-title);
 }
 
-.group > .sectionTitle {
-  margin-bottom: var(--space-5);
-}
-
-.nameAge {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-5);
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-}
-
-.age {
-  flex: none;
-  width: calc(var(--control-h) * 2);
-}
-
-.photoRow {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-5);
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-
-/* The description fills the height of the photo box next to it. */
-.photoRow > .grow textarea {
-  flex: 1;
-  resize: none;
-}
-
-.footer {
+/* The created mission: its code, and what the admin no longer sees. */
+.done {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-block: var(--space-5);
-  padding-inline: var(--space-6);
-  border-top: 1px solid var(--border-subtle);
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-7);
+  text-align: center;
+}
+
+.doneMark {
+  display: flex;
+  width: var(--login-mark);
+  height: var(--login-mark);
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--login-mark) / 2);
+  background-color: var(--surface-raised);
+  color: var(--success);
+}
+
+.doneMark svg {
+  width: var(--glyph);
+  height: var(--glyph);
+}
+
+.code {
+  padding-block: var(--space-4);
+  padding-inline: var(--space-7);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-sunken);
+  direction: ltr;
+  font: var(--text-code);
 }
 
 .meta {
   margin: 0;
   color: var(--ink-secondary);
   font: var(--text-meta);
-}
-
-.caption {
-  margin: 0;
-  color: var(--ink-muted);
-  font: var(--text-caption);
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-4);
-}
-
-.cancel {
-  flex: 0 0 calc(var(--control-h) * 2.8);
-}
-
-.fieldError {
-  margin: 0;
-  padding-block: var(--space-4);
-  padding-inline: var(--space-5);
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-md);
-  color: var(--ink);
-  font: var(--text-meta);
-}
-
-.pointSection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.pointSection + .pointSection {
-  padding-top: var(--space-7);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.pointHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.pointHead .sectionTitle {
-  flex: 1;
-}
-
-/* The point's state in a word, with a dot in its state colour. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--ink-secondary);
-  font: var(--text-meta);
-  white-space: nowrap;
-}
-
-.badgeDot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-sm);
-  background-color: var(--ink-faint);
-}
-
-.badge[data-tone='ok'] .badgeDot {
-  background-color: var(--success);
-}
-
-.badge[data-tone='warn'] .badgeDot {
-  background-color: var(--warning);
-}
-
-.coordsRead {
-  margin: 0;
-  color: var(--ink-secondary);
-  font: var(--text-meta);
-  font-variant-numeric: tabular-nums;
-  text-align: end;
 }
