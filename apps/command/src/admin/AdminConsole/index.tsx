@@ -7,11 +7,15 @@ import { ProfileMenu } from '../../components/ProfileMenu';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { useOnline } from '../../hooks/useOnline';
 import { NewMissionPage } from '../../pages/NewMissionPage';
+import { AdminCommandersPage } from '../AdminCommandersPage';
 import { AdminMissionsPage } from '../AdminMissionsPage';
 import styles from './AdminConsole.module.css';
 
 /** The admin's screens. Each is a tab of the bar; more are added with the screens that need them. */
-const VIEWS = [{ id: 'missions', label: 'מסעות' }] as const;
+const VIEWS = [
+  { id: 'missions', label: 'מסעות' },
+  { id: 'commanders', label: 'מנהלי מסע' },
+] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
 /** What an admin (מנהל כוח) sees after signing in: all missions and the summary of them, never a mission's own screen. */
@@ -57,6 +61,7 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
       </header>
       <main className={styles.content}>
         {view === 'missions' && <AdminMissionsPage canCreate={online} onNew={() => setCreating(true)} />}
+        {view === 'commanders' && <AdminCommandersPage />}
       </main>
       {creating && (
         <div className={styles.creating}>
