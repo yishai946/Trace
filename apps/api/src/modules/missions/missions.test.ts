@@ -87,12 +87,16 @@ describe('missions', () => {
     expect(issuePaths(res.json())).toContain('/name');
   });
 
-  it('lets only commanders create missions', async () => {
+  it('lets only an admin create missions', async () => {
     const searcher = await signInSearcher(ctx);
     const res = await injectAs(
       ctx,
       searcher,
-    )({ method: 'POST', url: '/api/missions', payload: { name: 'מסע', rallyPoint, lkp } });
+    )({
+      method: 'POST',
+      url: '/api/admin/missions',
+      payload: { name: 'מסע', rallyPoint, lkp, commanderId: searcher.userId },
+    });
     expect(res.statusCode).toBe(403);
     expect(ApiError.parse(res.json()).error.code).toBe('FORBIDDEN');
   });
