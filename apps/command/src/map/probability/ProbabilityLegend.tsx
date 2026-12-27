@@ -1,5 +1,5 @@
 import { Button } from '../../components/Button';
-import { TIER_NAMES, type ProbabilityInfo } from './info';
+import { AREA_OF_TIER, TIER_NAMES, type ProbabilityInfo } from './info';
 import { percentOf } from './percent';
 import styles from './probability.module.css';
 
@@ -30,6 +30,11 @@ export function ProbabilityLegend({ info, heat, onBasis }: ProbabilityLegendProp
             <span>{TIER_NAMES.high}</span>
             <span>{TIER_NAMES.veryHigh}</span>
           </div>
+          <p className={styles.explain}>
+            הצבע לפי קווי ה־Containment: {TIER_NAMES.veryHigh} {AREA_OF_TIER.veryHigh}, {TIER_NAMES.high}{' '}
+            {AREA_OF_TIER.high}, {TIER_NAMES.medium} {AREA_OF_TIER.medium}. כל קו סוגר את האזור הקטן ביותר שמחזיק את
+            אותו חלק מההסתברות.
+          </p>
           <p className={styles.explain}>
             המלצה לפי נתוני הספר ולא מיקום הנעדר.
             {info.rowProbability !== null && ` מחוץ למפה (ROW): ${percentOf(info.rowProbability)}.`}

@@ -60,6 +60,7 @@ describe('probability layers', () => {
     const visibility = (id: string) => layers.find((l) => l.id === id)?.layout?.visibility;
     expect(visibility(PROBABILITY_LAYER.heat)).toBe('none');
     expect(visibility(PROBABILITY_LAYER.containment)).toBe('visible');
+    expect(visibility(PROBABILITY_LAYER.containmentCasing)).toBe('visible');
   });
 });
 

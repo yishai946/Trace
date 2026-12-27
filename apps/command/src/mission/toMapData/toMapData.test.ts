@@ -76,6 +76,12 @@ describe('toMapData', () => {
     expect(data.polygons.map((p) => [p.name, p.selected])).toEqual([['ואדי צפוני', true]]);
   });
 
+  it('gives a polygon the share of the probability map it holds, for its label', () => {
+    const priorities = new Map([[polygonA.id, { initial: 0.3, current: 0.25, density: 0.1 }]]);
+    const data = toMapData({ ...base, priorities });
+    expect(data.polygons.map((p) => p.chance)).toEqual(['25%', undefined]);
+  });
+
   it('shows past LKPs with their time, and the current one apart', () => {
     const data = toMapData({ ...base, lkps });
     expect(data.lkp).toMatchObject({ time: '13:05' });

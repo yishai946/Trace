@@ -11,6 +11,14 @@ describe('mission sources', () => {
     expect(sources[SOURCE.lkp].features[0]?.properties?.label).toBe('נראה לאחרונה 13:05');
   });
 
+  it('adds the share of the probability map to a polygon label when it is known', () => {
+    const [polygon] = sampleData.polygons;
+    if (!polygon) throw new Error('fixture has a polygon');
+    const label = toMissionSources({ ...sampleData, polygons: [{ ...polygon, chance: '4.5%' }] })[SOURCE.polygons]
+      .features[0]?.properties?.label;
+    expect(label).toBe('ואדי צפוני\n82%\nסיכוי 4.5%');
+  });
+
   it('gives each polygon one point for its name, so a polygon across map tiles is named once', () => {
     const sources = toMissionSources(sampleData);
     expect(sources[SOURCE.polygonLabels].features.map((f) => f.geometry.type)).toEqual(

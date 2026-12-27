@@ -25,8 +25,8 @@ function nameRoomZoom(geometry: MapPolygon['geometry']): number {
 }
 
 /**
- * The polygons with their area and a two-line label: the name (and "שלי" for the viewer's own), then the coverage or
- * the state under it.
+ * The polygons with their area and a label: the name (and "שלי" for the viewer's own), then the coverage or the state
+ * under it, then the share of the probability map the polygon holds when it is known.
  */
 export function polygonFeatures(polygons: readonly MapPolygon[]): FeatureCollection {
   const anyMine = polygons.some((p) => p.mine);
@@ -51,6 +51,7 @@ export function polygonFeatures(polygons: readonly MapPolygon[]): FeatureCollect
             : p.status === 'unassigned'
               ? 'לא משובץ'
               : `${Math.round(p.coverage ?? 0)}%`,
+          ...(p.chance ? [`סיכוי ${p.chance}`] : []),
         ].join('\n'),
       },
     })),

@@ -20,6 +20,8 @@ export interface MapPolygon {
   status: PolygonStatus;
   /** Coverage estimate in percent, or null before any searching. */
   coverage: number | null;
+  /** The part of the probability map the polygon holds, as text for its label (Command); absent without a map. */
+  chance?: string;
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
