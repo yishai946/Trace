@@ -36,6 +36,7 @@ import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
 import { terrainRoutes } from '../modules/terrain/terrain.routes';
 import type { TerrainScheduler } from '../modules/terrain/terrain.scheduler';
+import type { TerrainSources } from '../modules/terrain/terrain.onDemand';
 import { sightingRoutes } from '../modules/sightings';
 import { sosRoutes } from '../modules/sos';
 import { scanRouteRoutes } from '../modules/scanRoutes';
@@ -75,6 +76,7 @@ interface AppOptions {
   coverageScheduler?: CoverageScheduler;
   /** Loads the terrain of a mission's area in the background; without it nothing is loaded. */
   terrainScheduler?: TerrainScheduler;
+  terrainSources?: TerrainSources;
   /** Calculates probability maps in the background; without it the calculation runs right away. */
   probabilityScheduler?: ProbabilityScheduler;
   /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
@@ -95,6 +97,7 @@ export async function buildApp({
   gpsLossScheduler,
   coverageScheduler,
   terrainScheduler,
+  terrainSources,
   probabilityScheduler,
   categoryClassifier,
 }: AppOptions) {
@@ -157,6 +160,7 @@ export async function buildApp({
         : undefined,
     coverageScheduler,
     terrainScheduler,
+    terrainSources,
     probabilityScheduler,
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,

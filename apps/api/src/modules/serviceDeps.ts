@@ -8,6 +8,7 @@ import type { PushNotifier } from './notifications/notifications.service';
 import type { CoverageScheduler } from './polygons/polygons.coverage';
 import type { ProbabilityScheduler } from './probability/probability.scheduler';
 import type { CategoryClassifier } from './profileQuestionnaire/classifier';
+import type { TerrainSources } from './terrain/terrain.onDemand';
 import type { TerrainScheduler } from './terrain/terrain.scheduler';
 
 /** What a write service needs to publish after its transaction commits: realtime events, push, photo storage and the logger. */
@@ -30,6 +31,8 @@ export interface ServiceDeps {
   coverageScheduler?: CoverageScheduler;
   /** Loads a mission's terrain in the background (#855). Without it nothing is loaded: the status stays `pending`. */
   terrainScheduler?: TerrainScheduler;
+  /** Where terrain comes from, to load the ground around a point before its mission exists (UC-C02). Without it only stored terrain is read. */
+  terrainSources?: TerrainSources;
   /** Calculates a mission's probability map in the background (#593). Without it the calculation runs right away. */
   probabilityScheduler?: ProbabilityScheduler;
   /** Suggests a profile from the case description (UC-C22). Without it the suggestion answers 503 and the profile is filled by hand. */

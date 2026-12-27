@@ -9,7 +9,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { adminQuestionnaireStep } from '../profileQuestionnaire/profileQuestionnaire.service';
 import type { ServiceDeps } from '../serviceDeps';
-import { inferredGroundAt } from '../terrain/terrain.ground';
+import { previewGround } from '../terrain/terrain.preview';
 
 /** What an admin needs while opening a mission, before it exists: the ground of the last known point and the questionnaire (UC-C02). */
 export const adminProfileRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
@@ -20,15 +20,17 @@ export const adminProfileRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app
         tags: ['admin'],
         summary: 'The ground type of a point, worked out from the terrain around it (decision 127)',
         description:
-          'Like the mission route, for a point with no mission yet. It reads the terrain that is stored: null where ' +
-          'none is loaded, which the mission then gets once it is created.',
+          'Like the mission route, for a point with no mission yet. Where no terrain is stored it loads the tiles around ' +
+          'the point (a few seconds at most): null if that is not done in time, or fails. The mission then reuses them.',
         querystring: GroundTypeQuery,
         response: { 200: GroundType, 400: ApiError, 401: ApiError, 403: ApiError },
       },
     },
     async (request) => {
       const { lng, lat } = request.query;
-      const ground = await inferredGroundAt(deps.db, [lng, lat]);
+      const ground = await previewGround(deps.db, deps.terrainSources, [lng, lat], {
+        log: (error) => request.log.warn({ err: error }, 'Terrain around a point not loaded'),
+      });
       return { inferred: ground?.type ?? null, reason: ground ? groundReason(ground) : null };
     },
   );
