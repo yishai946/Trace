@@ -66,24 +66,24 @@ describe('MissionDetailsPage', () => {
   it('groups the mission and missing person fields under their own heading, with the photo beside them', () => {
     renderPage();
     const group = screen.getByRole('group', { name: 'פרטי הנעדר' });
-    for (const name of ['שם המסע', 'שם הנעדר', 'גיל', 'תיאור ולבוש', 'מידע רלוונטי']) {
+    for (const name of ['שם המסע', 'שם הנעדר', 'גיל']) {
       expect(within(group).getByRole('textbox', { name })).toBeInTheDocument();
     }
+    // The free-text fields are a tile of their own.
+    const description = within(screen.getByRole('group', { name: 'תיאור' }));
+    for (const name of ['תיאור ולבוש', 'מידע רלוונטי'])
+      expect(description.getByRole('textbox', { name })).toBeInTheDocument();
     // Age, disappearance date and time each have their own label.
     expect(within(group).getByRole('group', { name: 'תאריך היעלמות' })).toBeInTheDocument();
     expect(within(group).getByRole('group', { name: 'שעה' })).toBeInTheDocument();
     const photo = within(group).getByRole('group', { name: 'תמונה' });
     expect(within(photo).getByRole('button', { name: 'הוסף תמונה' })).toBeInTheDocument();
-    expect(photo).toHaveTextContent('התמונה מוצגת למחפשים בשטח.');
+    expect(photo).toHaveAttribute('title', 'התמונה מוצגת למחפשים בשטח.');
   });
 
-  it('heads the page with its state, what saving does, and the summary of the mission', () => {
+  it('heads the page with its title, and the strip below it has the state and the summary of the mission', () => {
     renderPage();
-    const heading = screen.getByRole('heading', { level: 1, name: /פרטי מסע ונעדר/ });
-    expect(heading).toHaveTextContent('פעיל');
-    expect(
-      screen.getByText('השינויים נשמרים ונשלחים לאפליקציית השטח, ואפשר לבחור אם להתריע למחפשים.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'פרטי מסע ונעדר' })).toBeInTheDocument();
     const summary = screen.getByRole('region', { name: 'תקציר מסע' });
     const facts: [string, string][] = [
       ['מצב', 'פעיל'],
@@ -177,6 +177,9 @@ describe('MissionDetailsPage', () => {
     renderPage({ mission: withProfile });
     const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
     expect(card.getByText('מטייל · ניידות מוגבלת')).toBeInTheDocument();
+    // The fields open with "עריכה"; a profile with a category starts as its line.
+    expect(card.queryByRole('combobox', { name: 'קטגוריית נעדר' })).not.toBeInTheDocument();
+    fireEvent.click(card.getByRole('button', { name: 'עריכה' }));
     expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
     expect(card.queryByRole('note')).not.toBeInTheDocument();
 
@@ -326,8 +329,9 @@ describe('MissionDetailsPage', () => {
       mission: { ...mission, status: 'ended_stopped', missingPerson: { ...mission.missingPerson, profile } },
     });
     const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
-    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
-    expect(card.getByRole('button', { name: /סוג שטח/ })).toBeDisabled();
+    expect(card.getByText('מטייל')).toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'עריכה' })).not.toBeInTheDocument();
+    expect(card.queryByRole('combobox', { name: 'קטגוריית נעדר' })).not.toBeInTheDocument();
   });
 
   it('says there are unsaved changes only while there are', () => {
@@ -449,12 +453,12 @@ describe('MissionDetailsPage', () => {
   describe('notifying the searchers', () => {
     const notify = () => screen.getByRole('checkbox', { name: 'עדכן את המחפשים בשטח' });
 
-    it('offers it checked by default, a row of its own under the form, saying what saving does', () => {
+    it('offers it checked by default, in the head beside the save, saying what saving does', () => {
       renderPage();
       expect(notify()).toBeChecked();
       expect(within(screen.getByRole('group', { name: 'פרטי הנעדר' })).queryByRole('checkbox')).toBeNull();
       expect(notify()).toHaveAccessibleDescription('לאחר השמירה תישלח התראה לכל המחפשים, והשינוי יירשם בציר הזמן.');
-      expect(screen.getByText('מסונכרן עם TRACE Field בשמירה')).toBeInTheDocument();
+      expect(notify().closest('[title]')).toHaveAttribute('title', expect.stringContaining('תישלח התראה'));
     });
 
     it('says what unchecking it does', () => {

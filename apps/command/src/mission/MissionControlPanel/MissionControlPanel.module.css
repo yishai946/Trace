@@ -336,3 +336,55 @@
   background-color: var(--accent);
   background-clip: content-box;
 }
+
+/* In the details strip (the approved bento): no frame and no head, the actions in a row; what the head and the question said is in the strip and the dialogs. */
+.panel[data-in-details] {
+  width: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.panel[data-in-details] .head {
+  position: absolute;
+  inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+}
+
+.panel[data-in-details] .body {
+  flex-flow: row wrap;
+  align-items: center;
+  padding: 0;
+}
+
+.panel[data-in-details] .pause {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.panel[data-in-details] .ending > .label {
+  position: absolute;
+  inline-size: 0;
+  overflow: hidden;
+}
+
+.panel[data-in-details] .endButtons {
+  flex-wrap: wrap;
+}
+
+.panel[data-in-details] .endButton {
+  flex: none;
+}
+
+@media (width <= 768px) {
+  .panel[data-in-details] .body,
+  .panel[data-in-details] .pause,
+  .panel[data-in-details] .ending,
+  .panel[data-in-details] .endButtons {
+    flex: 1 1 100%;
+  }
+}

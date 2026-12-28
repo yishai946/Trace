@@ -1,10 +1,8 @@
-import type { MissionStatus } from '@trace/domain';
 import { Button } from '../../components/Button';
-import { MissionStatusBadge } from '../../mission/MissionStatusBadge';
+import { NotifyRow } from './NotifyRow';
 import styles from './MissionDetailsPage.module.css';
 
 interface DetailsHeadProps {
-  status: MissionStatus;
   readOnly: boolean;
   canSave: boolean;
   saving: boolean;
@@ -12,28 +10,23 @@ interface DetailsHeadProps {
   changed: boolean;
   /** "בטל שינויים": back to the mission as saved. */
   onReset: () => void;
+  notify: boolean;
+  onNotify: (notify: boolean) => void;
 }
 
-/** The page's head: its title with the mission's state, what saving does, whether there are unsaved changes, cancel and save. */
-export function DetailsHead({ status, readOnly, canSave, saving, changed, onReset }: DetailsHeadProps) {
+/** The page's head: its title, whether there are unsaved changes, and, at the end, "עדכן את המחפשים בשטח", cancel and save. */
+export function DetailsHead({ readOnly, canSave, saving, changed, onReset, notify, onNotify }: DetailsHeadProps) {
   return (
     <div className={styles.head}>
-      <div className={styles.headText}>
-        <h1 className={styles.title}>
-          פרטי מסע ונעדר <MissionStatusBadge status={status} />
-        </h1>
-        <p className={styles.explain}>
-          {readOnly
-            ? 'המסע הסתיים. הפרטים לקריאה בלבד.'
-            : 'השינויים נשמרים ונשלחים לאפליקציית השטח, ואפשר לבחור אם להתריע למחפשים.'}
-        </p>
-      </div>
+      <h1 className={styles.title}>פרטי מסע ונעדר</h1>
+      {readOnly && <p className={styles.explain}>המסע הסתיים. הפרטים לקריאה בלבד.</p>}
       {!readOnly && (
         <>
           <span className={changed ? styles.unsaved : styles.hidden} role="status">
             {changed ? 'יש שינויים שלא נשמרו' : ''}
           </span>
           <span className={styles.headActions}>
+            <NotifyRow notify={notify} onChange={onNotify} disabled={saving} />
             <Button onPress={onReset} isDisabled={!changed || saving}>
               בטל שינויים
             </Button>

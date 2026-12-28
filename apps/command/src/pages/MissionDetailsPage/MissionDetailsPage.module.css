@@ -1,10 +1,9 @@
-/* The approved proposal ("פרטי מסע ונעדר: ניתוח והצעה"): the main column (head, then cards that scroll) and the side panel. */
+/* The approved proposal ("פרטי מסע ונעדר: bento"): a head, a strip with the state and the control, then three columns of tiles. */
 .details {
   /* The containing block of the page's visually hidden inputs (checkbox, select): inside it they are clipped with the scroll areas, not left at the bottom of the document. */
   position: relative;
   display: flex;
   flex: 1;
-  gap: var(--space-7);
   min-width: 0;
   min-height: 0;
 }
@@ -18,41 +17,46 @@
   min-height: 0;
 }
 
-/* The head sits on the page ground, not in a card. */
+/* The head sits on the page ground, not in a card; the save and its options are at its end. */
 .head {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6);
-}
-
-.headText {
-  flex: 1 1 calc(var(--panel-end-w) * 1.5);
-  min-width: 0;
+  gap: var(--space-4) var(--space-6);
 }
 
 .title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
   margin: 0;
   font: var(--text-title);
 }
 
 .explain {
-  margin: var(--space-2) 0 0;
+  flex: 1;
+  margin: 0;
   color: var(--ink-muted);
   font: var(--text-meta);
 }
 
 .headActions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4);
+  margin-inline-start: auto;
+}
+
+.notify {
+  display: inline-flex;
+  align-items: center;
+}
+
+.notifyTitle {
+  font: var(--text-body);
 }
 
 .save {
-  min-width: calc(var(--control-h) * 4);
+  min-width: calc(var(--control-h) * 3.5);
 }
 
 .save svg {
@@ -121,33 +125,42 @@
 
 /* Every block of the page is a Trace Console panel: surface, border, radius-xl, shadow-panel. */
 .facts,
-.person,
-.profile,
-.notify {
+.tile {
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
 }
 
-/* The summary in one compact card: four cells, each label right above its value. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7);
+}
+
+/* The strip: the state, three facts, and the mission control at the end. */
 .facts {
-  padding-block: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-7);
+  padding: var(--space-5) var(--space-7);
 }
 
 .factsList {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) calc(var(--space-7) * 2);
+  min-width: 0;
   margin: 0;
 }
 
 .factsList > div {
   min-width: 0;
-  padding-inline: var(--space-7);
-}
-
-.factsList > div + div {
-  border-inline-start: 1px solid var(--border);
 }
 
 .factsList dt {
@@ -156,11 +169,25 @@
 }
 
 .factsList dd {
-  margin: var(--space-2) 0 0;
-  overflow: hidden;
-  font: var(--text-title);
-  text-overflow: ellipsis;
+  margin: 0;
+  font: var(--text-body-strong);
   white-space: nowrap;
+}
+
+/* The state leads the strip, larger, apart from the facts by a line. */
+.stateFact {
+  padding-inline-end: var(--space-7);
+  border-inline-end: 1px solid var(--border);
+}
+
+.stateFact dd {
+  font: var(--text-title);
+}
+
+.control {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .num {
@@ -199,19 +226,45 @@
   font: var(--text-title);
 }
 
-/* "פרופיל התנהגותי": the saved profile in a line, then its fields. */
-.profile {
+/* Three columns sized 5 : 4 : 3; the last tile of a column takes what its column has left. */
+.bento {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: var(--space-6);
+}
+
+.col {
   display: flex;
   flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* The cards and panels set their own widths (a floating panel's); in a column they take its width. Doubled class so this wins whatever order the styles load in. */
+.bento .col > *,
+.bento .col > div > * {
+  width: 100%;
+  max-width: none;
+}
+
+.col > :last-child {
+  flex: 1;
+}
+
+/* "פרופיל התנהגותי": the saved profile in a line, then its fields. */
+.profile {
   gap: var(--space-5);
-  padding: var(--space-7);
 }
 
 .profileHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
+}
+
+.profileHead h2 {
+  flex: 1;
 }
 
 .profileSummary {
@@ -220,54 +273,62 @@
   font: var(--text-body);
 }
 
-/* "פרטי הנעדר": the fields and, beside them, the photo column. */
-.person {
+/* "פרטי הנעדר": the photo, and beside it the fields, each as wide as its content. */
+.personBody {
   display: flex;
-  gap: calc(var(--space-7) * 2);
-  padding: var(--space-7);
+  gap: var(--space-7);
+  align-items: flex-start;
 }
 
-.personFields {
-  display: flex;
+.personGrid {
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr) calc(var(--fact-label-w) - var(--space-6));
+  gap: var(--space-5);
   min-width: 0;
 }
 
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-7);
-}
-
-/* Age, date and time: each takes the width of its content (about 84, 150 and 96px), not the row's. */
-.when {
-  --date-w: calc(var(--fact-label-w) * 1.5 + var(--space-3));
-  --time-w: var(--fact-label-w);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.whenRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-6);
+.span {
+  grid-column: 1 / -1;
 }
 
 .age {
-  flex: none;
-  width: calc(var(--fact-label-w) - var(--space-6));
+  min-width: 0;
+}
+
+/* Date and time: each takes the width of its content (about 150 and 96px), not the row's. */
+.when {
+  --date-w: calc(var(--fact-label-w) * 1.5 + var(--space-3));
+  --time-w: var(--fact-label-w);
+}
+
+.descs {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.descs > * {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The tile takes what its column has left, and the text boxes with it. */
+.descs textarea {
+  flex: 1;
+}
+
+.descriptionTile {
+  flex: 1;
 }
 
 .photoColumn {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--space-5);
-  width: calc(var(--control-h) * 6);
+  gap: var(--space-4);
+  width: calc(var(--control-h) * 3.5);
 }
 
 .photoFrame {
@@ -297,75 +358,6 @@
   justify-content: center;
   color: var(--ink-muted);
   font: var(--text-meta);
-}
-
-.photoHint {
-  margin: 0;
-  color: var(--ink-muted);
-  font: var(--text-caption);
-}
-
-/* "עדכן את המחפשים בשטח": a row of its own under the form; the sentence under the title says what saving does. */
-.notify {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-6);
-  padding-block: var(--space-6);
-  padding-inline: var(--space-7);
-}
-
-.notifyCheck {
-  justify-self: start;
-  min-width: 0;
-}
-
-.notifyTitle {
-  font: var(--text-body-strong);
-}
-
-.notifyHint {
-  grid-column: 1;
-  margin: 0;
-  /* Under the title: past the checkbox's own inset, its box and its gap. */
-  padding-inline-start: calc(var(--space-2) + var(--checkbox) + var(--space-4));
-  color: var(--ink-muted);
-  font: var(--text-meta);
-}
-
-.syncBadge {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  display: inline-flex;
-  align-items: center;
-  height: var(--badge-h);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--chip);
-  color: var(--ink-secondary);
-  font: var(--text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* The side panel: its cards take its width; it scrolls only when the window is too short for all of them. */
-.side {
-  display: flex;
-  flex: none;
-  /* After the form beside it; a narrow window puts it back first. */
-  order: 1;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: calc(var(--panel-start-w) + var(--space-6) * 2);
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* Doubled class: the cards set their own widths, and this must win whatever order the styles load in. */
-.details .side > * {
-  flex-shrink: 0;
-  width: 100%;
 }
 
 .changes {
@@ -477,7 +469,7 @@
   margin: 0;
 }
 
-/* A narrow window: the side panel goes above the details and the page scrolls, so nothing is hidden. */
+/* A narrow window: the columns pair up (the last one under both) and the page scrolls, so nothing is hidden. */
 @media (width <= 1100px) {
   .details {
     flex-direction: column;
@@ -492,66 +484,58 @@
     overflow-y: visible;
   }
 
-  /* The mission control (pause, end) comes first: under the fold it would be hidden when it matters most. */
-  .side {
-    flex: none;
-    order: 0;
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: auto;
-    overflow-y: visible;
-  }
-
-  .details .side > * {
-    flex: 1 1 var(--panel-start-w);
-    width: auto;
-    max-width: none;
-  }
-
-  .factsList {
+  .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--space-6);
   }
 
-  .factsList > div:nth-child(3) {
-    border-inline-start: 0;
+  .col:nth-child(3) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  .col:nth-child(3) > * {
+    flex: 1;
   }
 }
 
-/* Phone width: one column; the head wraps its actions under the title, the photo goes under the fields (Cm05). */
+/* Phone width: one column; the head wraps its actions under the title, the strip stacks (Cm05). */
 @media (width <= 768px) {
   .headActions {
     flex: 1 0 100%;
+    margin-inline-start: 0;
   }
 
   .headActions > * {
     flex: 1;
   }
 
-  .person {
-    flex-direction: column;
-    gap: var(--space-7);
-  }
-
-  .photoColumn {
-    width: auto;
-  }
-
-  .photoFrame {
-    width: calc(var(--control-h) * 5);
-  }
-
-  .pair {
-    grid-template-columns: 1fr;
-  }
-
-  .notify {
+  .bento {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .syncBadge {
-    grid-row: auto;
-    grid-column: 1;
-    justify-self: start;
+  .col:nth-child(3) {
+    flex-direction: column;
+  }
+
+  .personBody {
+    flex-direction: column;
+  }
+
+  .personGrid {
+    width: 100%;
+  }
+
+  .descs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stateFact {
+    flex: 1 0 100%;
+    padding-inline-end: 0;
+    border-inline-end: 0;
+  }
+
+  .control {
+    flex: 1 0 100%;
   }
 }
