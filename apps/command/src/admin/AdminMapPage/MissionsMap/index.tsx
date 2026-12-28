@@ -64,7 +64,9 @@ export function MissionsMap({ provider, themeId, missions, onSelect }: MissionsM
       dot.setAttribute('aria-label', mission.name);
       // Keyboard only (no click count): a pointer's click reaches the map, which picks the closest dot.
       dot.addEventListener('click', (event) => {
-        if (event.detail === 0) onSelect(mission);
+        if (event.detail !== 0) return;
+        event.stopPropagation();
+        onSelect(mission);
       });
       return [new Marker({ element: dot }).setLngLat([point[0], point[1]]).addTo(map)];
     });

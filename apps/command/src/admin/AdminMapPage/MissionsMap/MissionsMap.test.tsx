@@ -79,6 +79,16 @@ describe('MissionsMap', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('keeps a keyboard press from reaching the map, which would read it as a tap in a corner', () => {
+    show();
+    const reachedMap = vi.fn();
+    const canvas = document.createElement('div');
+    canvas.addEventListener('click', reachedMap);
+    canvas.append(...fake.dots);
+    fake.dots[0]?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true }));
+    expect(reachedMap).not.toHaveBeenCalled();
+  });
+
   it('opens a dot from the keyboard, and leaves a pointer click on it to the map', () => {
     show();
     fake.dots[1]?.dispatchEvent(new MouseEvent('click', { detail: 1 }));
