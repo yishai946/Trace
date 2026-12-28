@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellKey, type HexCell } from '../hexGrid';
-import { edgeKey, splitIntoAreas, type SplitCell } from './index';
+import { STEPS } from './graph';
+import { barrierKey, splitIntoAreas, type SplitCell } from './index';
 
 const disc = (radius: number): HexCell[] => {
   const cells: HexCell[] = [];
@@ -12,15 +13,6 @@ const disc = (radius: number): HexCell[] => {
 
 const uniform = (cells: HexCell[], probability = 1): SplitCell[] =>
   cells.map((cell) => ({ cell, probability, cost: 1 }));
-
-const STEPS: HexCell[] = [
-  { q: 1, r: 0 },
-  { q: 0, r: 1 },
-  { q: -1, r: 1 },
-  { q: -1, r: 0 },
-  { q: 0, r: -1 },
-  { q: 1, r: -1 },
-];
 
 const connected = (cells: HexCell[]): boolean => {
   const keys = new Set(cells.map(cellKey));
@@ -67,7 +59,7 @@ describe('splitIntoAreas', () => {
 
   it('splits a region into the two sides of a wall', () => {
     const cells = [...Array(10).keys()].flatMap((q) => [{ q, r: 0 }]);
-    const barriers = new Set([edgeKey({ q: 4, r: 0 }, { q: 5, r: 0 })]);
+    const barriers = new Set([barrierKey({ q: 4, r: 0 }, { q: 5, r: 0 })]);
     const areas = splitIntoAreas(uniform(cells), { maxCost: 1000, barriers });
     expect(areas).toHaveLength(2);
     for (const area of areas) {
@@ -88,19 +80,67 @@ describe('splitIntoAreas', () => {
 
   it('uses the team count to size the areas', () => {
     const areas = splitIntoAreas(uniform(disc(10)), { maxCost: 10_000, teams: 4 });
-    expect(areas.length).toBeGreaterThanOrEqual(4);
-    expect(areas.length).toBeLessThanOrEqual(6);
+    expect(areas.length).toBeGreaterThanOrEqual(3);
+    expect(areas.length).toBeLessThanOrEqual(4);
   });
 
-  it('leaves out nothing it was given and returns nothing for no cells', () => {
+  it('handles twenty thousand cells with a large cap', () => {
+    const started = Date.now();
+    const areas = splitIntoAreas(uniform(disc(81)), { maxCost: 5000 });
+    expect(areas.length).toBeGreaterThanOrEqual(4);
+    expect(areas.length).toBeLessThanOrEqual(8);
+    expect(Date.now() - started).toBeLessThan(8000);
+  });
+
+  it('keeps two separate islands apart', () => {
+    const near = disc(3);
+    const far = disc(3).map((cell) => ({ q: cell.q + 40, r: cell.r }));
+    const areas = splitIntoAreas(uniform([...near, ...far]), { maxCost: 1000 });
+    expect(areas).toHaveLength(2);
+    for (const area of areas) expect(connected(area.cells)).toBe(true);
+  });
+
+  it('is the same when the input is in another order', () => {
+    const input = uniform(disc(9), 1);
+    const shuffled = [...input].sort(
+      (a, b) => ((a.cell.q * 31 + a.cell.r * 17) % 7) - ((b.cell.q * 31 + b.cell.r * 17) % 7),
+    );
+    const key = (areas: ReturnType<typeof splitIntoAreas>) =>
+      areas.map((area) => area.cells.map(cellKey).sort().join(';')).sort();
+    expect(key(splitIntoAreas(shuffled, { maxCost: 30 }))).toEqual(key(splitIntoAreas(input, { maxCost: 30 })));
+  });
+
+  it('seeds from the peaks of the heat map', () => {
+    const cells = [...Array(30).keys()].map((q) => ({
+      cell: { q, r: 0 },
+      probability: q === 5 || q === 24 ? 50 : 1,
+      cost: 1,
+    }));
+    const areas = splitIntoAreas(cells, { maxCost: 15 });
+    expect(areas).toHaveLength(2);
+    const hasPeak = (area: { cells: HexCell[] }, q: number) => area.cells.some((cell) => cell.q === q);
+    expect(areas.some((area) => hasPeak(area, 5) && !hasPeak(area, 24))).toBe(true);
+  });
+
+  it('joins a small left-over piece to a neighbor under the cap when one fits', () => {
+    const areas = splitIntoAreas(uniform(disc(5)), { maxCost: 60 });
+    for (const area of areas) expect(area.cost).toBeLessThanOrEqual(60);
+  });
+
+  it('copes with costs of zero, a cell dearer than the cap, and values that are not numbers', () => {
+    const cells: SplitCell[] = [
+      ...disc(3).map((cell) => ({ cell, probability: 0, cost: 0 })),
+      { cell: { q: 10, r: 0 }, probability: 1, cost: 500 },
+      { cell: { q: 11, r: 0 }, probability: Number.NaN, cost: 1 },
+      { cell: { q: 12, r: 0 }, probability: 1, cost: -4 },
+    ];
+    const areas = splitIntoAreas(cells, { maxCost: 10 });
+    expect(areas.flatMap((area) => area.cells)).toHaveLength(disc(3).length + 1);
+    expect(areas.some((area) => area.cost === 500)).toBe(true);
+  });
+
+  it('gives nothing for no cells or a cap of zero', () => {
     expect(splitIntoAreas([], { maxCost: 10 })).toEqual([]);
     expect(splitIntoAreas(uniform(disc(2)), { maxCost: 0 })).toEqual([]);
-  });
-
-  it('handles several thousand cells quickly', () => {
-    const started = Date.now();
-    const areas = splitIntoAreas(uniform(disc(45)), { maxCost: 400 });
-    expect(areas.length).toBeGreaterThan(10);
-    expect(Date.now() - started).toBeLessThan(5000);
   });
 });
