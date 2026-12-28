@@ -1,7 +1,7 @@
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NewMissionPage, type NewMissionPageProps } from '.';
 
@@ -194,6 +194,55 @@ describe('NewMissionPage', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onCreated).toHaveBeenCalledOnce();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('sends one create request for two clicks before the button has changed', async () => {
+    const fetch = mockApi().mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') return new Promise<Response>(() => {});
+      return String(url).includes('ground-type') ? reply({ inferred: null, reason: null }) : reply([ronit]);
+    });
+    renderPage();
+    placePointsAndTime();
+    press(/הבא: הנעדר/);
+    press(/דלג לשיבוץ ופתיחה/);
+    fireEvent.click(await screen.findByRole('radio', { name: /רונית לוי/ }));
+    act(() => {
+      press('צור מסע ופתח');
+      press('צור מסע ופתח');
+    });
+    await screen.findByRole('button', { name: 'יוצר מסע…' });
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+  });
+
+  /** Whether the browser would ask before reloading or closing the tab now. */
+  const warnsOnUnload = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  it('warns before a reload once something was filled', () => {
+    renderPage();
+    expect(warnsOnUnload()).toBe(false);
+    fireEvent.click(map());
+    expect(warnsOnUnload()).toBe(true);
+  });
+
+  it('counts questionnaire answers that were not approved yet as changes', async () => {
+    const asking = {
+      categories: [{ value: 'hiker', probability: 0.4 }],
+      next: { id: 'activity', text: 'מה הנעדר עשה?', kind: 'choice', options: [{ id: 'hike', label: 'טיול רגלי' }] },
+      stopReason: null,
+      judged: true,
+      facts: { mobility: null, travelDirection: null, destination: null },
+    };
+    mockApi().mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') return reply(asking);
+      return String(url).includes('ground-type') ? reply({ inferred: null, reason: null }) : reply([ronit]);
+    });
+    renderPage();
+    placePointsAndTime();
+    press(/הבא: הנעדר/);
+    press('התחלת שאלון');
+    fireEvent.click(await screen.findByRole('button', { name: 'טיול רגלי' }));
+    await screen.findByText(/שאלה 2|מה הנעדר עשה/);
+    await vi.waitFor(() => expect(warnsOnUnload()).toBe(true));
   });
 
   it('cannot open without a connection', async () => {

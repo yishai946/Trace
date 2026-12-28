@@ -27,6 +27,16 @@ export const MissionPolygon = z
 
 export const MissionPolygonList = z.array(MissionPolygon).meta({ id: 'MissionPolygonList' });
 
+/** The polygons to delete together. */
+export const DeletePolygonsBody = z
+  .object({ polygonIds: z.array(z.uuid()).min(1).max(500) })
+  .meta({ id: 'DeletePolygonsBody' });
+
+/** What a group delete did: a polygon with active searchers is kept. */
+export const DeletePolygonsResponse = z
+  .object({ deletedIds: z.array(z.uuid()), keptIds: z.array(z.uuid()) })
+  .meta({ id: 'DeletePolygonsResponse' });
+
 /** The ground searched so far in one polygon, cut to the polygon's boundary (UC-S02), for the map to draw. */
 /**
  * A cell of a polygon's hex grid (axial coordinates), how many different searchers covered it, and which: each searcher
@@ -152,3 +162,5 @@ export type SearcherOfflineDetails = z.infer<typeof SearcherOfflineDetails>;
 export type SearchersOutsideDetails = z.infer<typeof SearchersOutsideDetails>;
 export type SetPolygonStatusBody = z.input<typeof SetPolygonStatusBody>;
 export type ActiveSearchersDetails = z.infer<typeof ActiveSearchersDetails>;
+export type DeletePolygonsBody = z.infer<typeof DeletePolygonsBody>;
+export type DeletePolygonsResponse = z.infer<typeof DeletePolygonsResponse>;

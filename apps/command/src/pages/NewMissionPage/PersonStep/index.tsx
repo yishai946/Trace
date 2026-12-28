@@ -13,13 +13,14 @@ interface PersonStepProps {
   lkp: LngLat | null;
   onChange: (changes: Partial<NewMissionForm>) => void;
   onPhoto: (photo: File | null) => void;
+  onUnconfirmedProfile: (unconfirmed: boolean) => void;
 }
 
 /**
  * Step 2: the missing person. Nothing here is needed to open the mission: the commander completes it later. The admin
  * does not see these details again after the mission is created (decision 119), so the last step shows them once.
  */
-export function PersonStep({ form, photo, lkp, onChange, onPhoto }: PersonStepProps) {
+export function PersonStep({ form, photo, lkp, onChange, onPhoto, onUnconfirmedProfile }: PersonStepProps) {
   const age = form.age.trim() && !ageError(form.age) ? Number(form.age) : null;
   return (
     <>
@@ -58,7 +59,7 @@ export function PersonStep({ form, photo, lkp, onChange, onPhoto }: PersonStepPr
           onChange={(additionalInfo) => onChange({ additionalInfo })}
         />
       </details>
-      <ProfileCard profile={form} age={age} lkp={lkp} onChange={onChange} />
+      <ProfileCard profile={form} age={age} lkp={lkp} onChange={onChange} onUnconfirmed={onUnconfirmedProfile} />
     </>
   );
 }

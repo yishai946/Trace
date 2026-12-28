@@ -48,7 +48,7 @@ try {
     {
       refreshCoverage: (polygonId) => updatePolygonCoverage(deps, polygonId),
       loadTerrain: async (missionId) => {
-        await loadMissionTerrain(database.db, productionTerrainSources(), missionId, {
+        await loadMissionTerrain(database.db, productionTerrainSources({ keepBlocks: true }), missionId, {
           maxDatabaseBytes: databaseLimitBytes(env.NODE_ENV, env.TERRAIN_MAX_DATABASE_MB),
         });
         // The terrain is there now: the map made without it is made again with it.

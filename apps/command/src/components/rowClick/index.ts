@@ -4,6 +4,6 @@ export function isRowClick(event: React.MouseEvent<HTMLElement>): boolean {
   return (
     target instanceof Element &&
     currentTarget.contains(target) &&
-    !target.closest('button, a, input, [role="menu"], [role="dialog"]')
+    !target.closest('button, a, input, label, [role="menu"], [role="dialog"]')
   );
 }
