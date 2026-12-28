@@ -1,5 +1,5 @@
 import { cellSamplePoints } from './areaSplit.samples';
-import { hexCenter, isInsidePolygon, type LngLat } from '@trace/geo';
+import { hexCenter, type LngLat } from '@trace/geo';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { polygons, probabilityCells } from '../../db/schema';
@@ -7,6 +7,7 @@ import { selectPolygons, toPolygon } from '../polygons/polygons.read';
 import { coverOf, slopeOf } from '../probability/features';
 import { terrainAtPoints, type Terrain } from '../terrain';
 import type { ProposalCell } from './areaSplit.propose';
+import { cellTouches } from './areaSplit.touch';
 
 /** Roads and rivers that are a barrier: a team does not cross a motorway or a river to reach the next cell. */
 const BARRIER_ROADS = ['motorway', 'motorway_link', 'trunk', 'trunk_link'];
@@ -40,10 +41,7 @@ export async function freeCells(
 ): Promise<{ free: MapCell[]; held: number }> {
   const rows = await selectPolygons(db).where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)));
   const areas = rows.map((row) => toPolygon(row).geometry);
-  const free = cells.filter((cell) => {
-    const center = hexCenter(origin, cell, size);
-    return !areas.some((area) => isInsidePolygon(center, area));
-  });
+  const free = cells.filter((cell) => !areas.some((area) => cellTouches(area, origin, cell, size)));
   return { free, held: cells.length - free.length };
 }
 

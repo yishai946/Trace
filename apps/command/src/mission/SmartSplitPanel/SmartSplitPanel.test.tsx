@@ -19,23 +19,35 @@ const area = (priority: number, extra: Partial<AreaSplitArea> = {}): AreaSplitAr
 
 type Split = ReturnType<typeof useSmartSplit>;
 
-const render_ = (overrides: Partial<Split> = {}, props: { offline?: boolean; error?: string | null } = {}) => {
+const render_ = (
+  overrides: Partial<Split> = {},
+  props: { offline?: boolean; error?: string | null; saved?: number; onUndo?: () => void } = {},
+) => {
   const split: Split = {
     open: true,
-    params: { level: 0.75, hours: 3, teams: null },
     loading: false,
     failed: false,
     response: { status: 'ready', areas: [area(1), area(2)], leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 } },
     kept: [area(1), area(2)],
     start: vi.fn(),
     close: vi.fn(),
-    change: vi.fn(),
     remove: vi.fn(),
     retry: vi.fn(),
     ...overrides,
   };
   const onSave = vi.fn();
-  render(<SmartSplitPanel split={split} busy={false} offline={false} error={null} onSave={onSave} {...props} />);
+  render(
+    <SmartSplitPanel
+      split={split}
+      busy={false}
+      offline={false}
+      error={null}
+      onSave={onSave}
+      saved={0}
+      onUndo={vi.fn()}
+      {...props}
+    />,
+  );
   return { split, onSave };
 };
 
@@ -46,14 +58,6 @@ describe('SmartSplitPanel', () => {
     expect(screen.getAllByText(/2\.4 קמ״ר/)).toHaveLength(2);
     expect(screen.getAllByText(/צפון־מזרח, 1\.2 ק״מ/)).toHaveLength(2);
     expect(screen.getByText(/תלול · ארוך מהמבוקש/)).toBeTruthy();
-  });
-
-  it('asks again with a changed choice', () => {
-    const { split } = render_();
-    fireEvent.click(screen.getByRole('radio', { name: '95%' }));
-    expect(split.change).toHaveBeenCalledWith({ level: 0.95 });
-    fireEvent.click(screen.getByRole('radio', { name: '4' }));
-    expect(split.change).toHaveBeenCalledWith({ teams: 4 });
   });
 
   it('drops an area, and saves what is left', () => {
@@ -76,6 +80,14 @@ describe('SmartSplitPanel', () => {
       kept: [],
     });
     expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
-    expect(screen.getByText('אין שטח לחלק ברמה הזאת.')).toBeTruthy();
+    expect(screen.getByText('אין שטח לחלק.')).toBeTruthy();
+  });
+
+  it('after saving, offers to take the whole split back', () => {
+    const onUndo = vi.fn();
+    render_({ kept: [] }, { saved: 3, onUndo });
+    expect(screen.getByText('נשמרו 3 אזורים.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול היצירה' }));
+    expect(onUndo).toHaveBeenCalled();
   });
 });

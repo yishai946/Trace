@@ -36,6 +36,9 @@ export interface ProposalInput {
   inAreasCells: number;
 }
 
+/** An area holds at least about this many cells, so a coarse grid still joins cells into one area a team can search. */
+const MIN_CELLS_PER_AREA = 6;
+
 /** From this mean slope a cell counts as steep, for the warning on an area. */
 const STEEP_DEGREES = 20;
 
@@ -44,6 +47,13 @@ function mainPolygon(polygons: readonly LngLatPolygon[]): LngLatPolygon | null {
   let best: LngLatPolygon | null = null;
   for (const polygon of polygons) if (!best || areaSquareMeters(polygon) > areaSquareMeters(best)) best = polygon;
   return best;
+}
+
+/** The most minutes an area may take: what was asked, or room for `MIN_CELLS_PER_AREA` typical cells if that is more. */
+function capOf(maxMinutes: number, costs: readonly number[]): number {
+  const sorted = [...costs].sort((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  return Math.max(maxMinutes, typical * MIN_CELLS_PER_AREA);
 }
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
@@ -67,7 +77,11 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
     if (cost === null) unsearchable += 1;
     else searchable.push({ cell: { q: cell.q, r: cell.r }, probability: cell.p, cost });
   }
-  const split = splitIntoAreas(searchable, { maxCost: input.maxMinutes, teams: input.teams, barriers: input.barriers });
+  const cap = capOf(
+    input.maxMinutes,
+    searchable.map((cell) => cell.cost),
+  );
+  const split = splitIntoAreas(searchable, { maxCost: cap, teams: input.teams, barriers: input.barriers });
   const areas = split.flatMap((area): AreaSplitArea[] => {
     const polygon = mainPolygon(hexRegionPolygons(input.origin, area.cells, input.cellSizeMeters));
     if (!polygon) return [];
@@ -82,7 +96,7 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
         bearingDegrees: bearingDegrees(input.origin, labelPoint(polygon)),
         distanceMeters: Math.round(distanceMeters(input.origin, labelPoint(polygon))),
         steepShare: round(steep.length / area.cells.length, 2),
-        oversized: area.cost > input.maxMinutes * 1.001,
+        oversized: area.cost > cap * 1.001,
       },
     ];
   });

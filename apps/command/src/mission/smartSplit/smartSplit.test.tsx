@@ -33,14 +33,12 @@ describe('useSmartSplit', () => {
     });
   });
 
-  it('asks for the default level and time when it opens, and again when a choice changes', async () => {
+  it('asks the server for a proposal when it opens, with nothing to choose', async () => {
     const { result } = renderHook(() => useSmartSplit('m1'), { wrapper });
     expect(request).not.toHaveBeenCalled();
     act(() => result.current.start());
     await waitFor(() => expect(result.current.kept).toHaveLength(3));
-    expect(request.mock.calls[0]?.[1]).toMatchObject({ body: { level: 0.75, maxMinutes: 180 } });
-    act(() => result.current.change({ hours: 2, teams: 3 }));
-    await waitFor(() => expect(request.mock.calls[1]?.[1]).toMatchObject({ body: { maxMinutes: 120, teams: 3 } }));
+    expect(request.mock.calls[0]?.[1]).toMatchObject({ body: { level: 0.75 } });
   });
 
   it('keeps every area removed in a row, even in one go', async () => {
