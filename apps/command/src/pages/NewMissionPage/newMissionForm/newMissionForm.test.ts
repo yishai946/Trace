@@ -10,6 +10,7 @@ import {
   missionName,
   parseLatLng,
   toCreateBody,
+  hasUnsavedChanges,
 } from '.';
 
 const rally: [number, number] = [35.1335, 31.7835];
@@ -82,5 +83,18 @@ describe('coordinates', () => {
   it('shows five decimals at most', () => {
     expect(formatCoordinate(31.78351234)).toBe('31.78351');
     expect(formatCoordinate(35)).toBe('35');
+  });
+});
+
+describe('hasUnsavedChanges', () => {
+  it('is false for an untouched screen', () => {
+    expect(hasUnsavedChanges(emptyForm, null, '')).toBe(false);
+  });
+
+  it('is true once anything was filled or chosen', () => {
+    expect(hasUnsavedChanges({ ...emptyForm, personName: 'נועם' }, null, '')).toBe(true);
+    expect(hasUnsavedChanges({ ...emptyForm, lkp: [35, 31] }, null, '')).toBe(true);
+    expect(hasUnsavedChanges(emptyForm, new File(['x'], 'a.jpg'), '')).toBe(true);
+    expect(hasUnsavedChanges(emptyForm, null, 'commander')).toBe(true);
   });
 });

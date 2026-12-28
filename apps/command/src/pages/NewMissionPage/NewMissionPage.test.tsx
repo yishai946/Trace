@@ -109,6 +109,70 @@ describe('NewMissionPage', () => {
     expect(screen.getByLabelText('שם הנעדר')).toBeInTheDocument();
   });
 
+  const type = (label: string, value: string) => {
+    const field = screen.getByLabelText(label);
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  };
+
+  it('sets a typed point only from the values typed for it', () => {
+    renderPage();
+    type('קו רוחב', '31.7');
+    type('קו אורך', '35.1');
+    expect(screen.getByLabelText('קו רוחב')).toHaveValue('');
+    expect(screen.getByLabelText('קו אורך')).toHaveValue('');
+    type('קו רוחב', '31.9');
+    expect(screen.getByRole('region', { name: 'נקודת כינוס' })).not.toHaveTextContent('35.1');
+    expect(screen.getByText(/נקודת כינוס$/, { selector: '[role="status"]' })).toBeInTheDocument();
+    type('קו אורך', '35.3');
+    expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toHaveTextContent('31.9, 35.3');
+  });
+
+  it('empties the coordinate fields and their error when another point is chosen', () => {
+    renderPage();
+    type('קו רוחב', '100');
+    type('קו אורך', '35.1');
+    expect(screen.getByRole('alert')).toHaveTextContent('קואורדינטות לא תקינות');
+    press(/^נקודת כינוס/);
+    expect(screen.getByLabelText('קו רוחב')).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the point the search sets, and says when it only moves the map', () => {
+    renderPage();
+    expect(screen.getByRole('combobox', { name: 'חיפוש מקום לנקודת הנראה לאחרונה' })).toBeInTheDocument();
+    fireEvent.click(map());
+    expect(screen.getByRole('combobox', { name: 'חיפוש מקום לנקודת הכינוס' })).toBeInTheDocument();
+    fireEvent.click(map());
+    expect(screen.getByRole('combobox', { name: 'חיפוש מקום או כתובת' })).toBeInTheDocument();
+    expect(screen.getByText('חיפוש מקום או כתובת (יזיז את המפה בלבד)')).toBeInTheDocument();
+  });
+
+  it('leaves at once when nothing was filled', () => {
+    const onCancel = vi.fn();
+    renderPage({ onCancel });
+    press('חזרה לרשימת המסעות');
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('asks before leaving a form with changes, and stays or leaves by the answer', () => {
+    const onCancel = vi.fn();
+    renderPage({ onCancel });
+    fireEvent.click(map());
+    press('חזרה לרשימת המסעות');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('לצאת בלי ליצור את המסע?');
+    press('המשך מילוי');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+    press('חזרה לרשימת המסעות');
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    press('חזרה לרשימת המסעות');
+    press('צא ומחק');
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it('cannot open without a connection', async () => {
     renderPage({ online: false });
     expect(screen.getByText(/אין חיבור לשרת/)).toBeInTheDocument();

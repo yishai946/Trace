@@ -1,18 +1,17 @@
 import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
-import { Button } from '../../components/Button';
-import { BackIcon } from '../../components/icons';
 import { Steps } from '../../components/Steps';
 import { useAdminCommanders } from '../../admin/adminQueries';
 import { MissionMap } from '../../map/MissionMap';
 import { CreatedPanel } from './CreatedPanel';
+import { LeaveButton } from './LeaveButton';
 import { LocationStep } from './LocationStep';
 import styles from './NewMissionPage.module.css';
 import { OpenStep } from './OpenStep';
 import { PanelFooter } from './PanelFooter';
 import { PersonStep } from './PersonStep';
-import { STEP_NAMES, hasPersonDetails, locationMissing, missionName } from './newMissionForm';
+import { STEP_NAMES, hasPersonDetails, hasUnsavedChanges, locationMissing, missionName } from './newMissionForm';
 import { useNewMissionForm } from './useNewMissionForm';
 
 /** Where the map opens before a point is placed: Jerusalem. */
@@ -48,13 +47,10 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
       />
       <section className={styles.panel} aria-label="מסע חדש">
         <div className={styles.head}>
-          <Button
-            variant="icon"
-            aria-label="חזרה לרשימת המסעות"
-            onPress={created ? () => onCreated(created.mission, created.photoFailed) : onCancel}
-          >
-            <BackIcon />
-          </Button>
+          <LeaveButton
+            confirm={!created && hasUnsavedChanges(form, flow.photo, flow.commanderId)}
+            onLeave={created ? () => onCreated(created.mission, created.photoFailed) : onCancel}
+          />
           <h2 className={styles.title}>
             מסע חדש
             {form.personName.trim() && <span className={styles.titleName}> · {form.personName.trim()}</span>}
