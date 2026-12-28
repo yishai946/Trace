@@ -1,19 +1,18 @@
-import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { CloseIcon } from '../../components/icons';
-import { dismissNotice, isNoticeDismissed } from './dismissedNotices';
 import type { ProbabilityInfo } from './info';
 import styles from './probability.module.css';
+import { useDismissedNotices } from './useDismissedNotices';
+
+/** The map takes the focus of a button that goes away, so the keyboard stays where the commander was looking. */
+const focusMap = () => document.querySelector<HTMLElement>('.maplibregl-canvas')?.focus();
 
 /**
  * What is wrong with the probability map, or going on with it: why there is none, a calculation, a stale or offline map.
- * A message can be closed, so it does not stay over the map; a warning cannot, it stays while it holds.
+ * The message about a missing input can be closed, so it does not stay over the map; the others stay while they hold.
  */
 export function ProbabilityNotices({ info }: { info: ProbabilityInfo }) {
-  // Closing changes a store outside React; the count renders the list again.
-  const [, setClosed] = useState(0);
-  const keyOf = (text: string) => `${info.missionId ?? ''}:${text}`;
-  const shown = info.notices.filter((notice) => notice.kind === 'warning' || !isNoticeDismissed(keyOf(notice.text)));
+  const { shown, close } = useDismissedNotices(info);
   if (shown.length === 0) return null;
   return (
     <ul className={styles.notices} aria-label="מצב מפת ההסתברות">
@@ -22,15 +21,15 @@ export function ProbabilityNotices({ info }: { info: ProbabilityInfo }) {
           <span className={styles.noticeText} role="status">
             {notice.text}
           </span>
-          {notice.kind === 'info' && (
+          {notice.closable && (
             <Button
               className={styles.close}
               variant="icon"
               size="sm"
               aria-label="סגור הודעה"
               onPress={() => {
-                dismissNotice(keyOf(notice.text));
-                setClosed((count) => count + 1);
+                focusMap();
+                close(notice.text);
               }}
             >
               <CloseIcon />

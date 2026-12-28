@@ -33,7 +33,7 @@ describe('ProbabilityNotices', () => {
 });
 
 describe('closing a probability notice', () => {
-  const missing = { kind: 'info', text: 'אין מפת הסתברות: חסר פרופיל הנעדר.' } as const;
+  const missing = { kind: 'info', text: 'אין מפת הסתברות: חסר פרופיל הנעדר.', closable: true } as const;
   const stale = { kind: 'warning', text: 'המפה לא עדכנית' } as const;
   const notices = (missionId: string, ...list: ProbabilityInfo['notices']) => (
     <ProbabilityNotices info={{ ...info, missionId, notices: list }} />
@@ -56,15 +56,35 @@ describe('closing a probability notice', () => {
     expect(screen.getByRole('status')).toHaveTextContent(missing.text);
   });
 
+  it('shows the message again when its reason comes back', () => {
+    const { rerender } = render(notices('mission-f', missing));
+    fireEvent.click(close());
+    rerender(notices('mission-f'));
+    rerender(notices('mission-f', missing));
+    expect(screen.getByRole('status')).toHaveTextContent(missing.text);
+  });
+
+  it('moves the focus to the map', () => {
+    render(
+      <>
+        <canvas className="maplibregl-canvas" tabIndex={0} data-testid="map" />
+        {notices('mission-g', missing)}
+      </>,
+    );
+    close().focus();
+    fireEvent.click(close());
+    expect(screen.getByTestId('map')).toHaveFocus();
+  });
+
   it('shows a different message of the same mission', () => {
     const { rerender } = render(notices('mission-d', missing));
     fireEvent.click(close());
-    rerender(notices('mission-d', { kind: 'info', text: 'מחשב את מפת ההסתברות…' }));
+    rerender(notices('mission-d', missing, { kind: 'info', text: 'מחשב את מפת ההסתברות…' }));
     expect(screen.getByRole('status')).toHaveTextContent('מחשב את מפת ההסתברות…');
   });
 
-  it('has no close button on a warning, which stays while it holds', () => {
-    render(notices('mission-e', stale));
+  it('has no close button on a warning or on a calculation going on', () => {
+    render(notices('mission-e', stale, { kind: 'info', text: 'מחשב את מפת ההסתברות…' }));
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

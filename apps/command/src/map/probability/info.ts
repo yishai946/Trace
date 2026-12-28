@@ -14,6 +14,8 @@ export interface ProbabilityNotice {
   /** `warning` for what makes the map less reliable than it looks. */
   kind: 'info' | 'warning';
   text: string;
+  /** The commander can take it off the map: it asks for something, and nothing is going on behind it. */
+  closable?: boolean;
 }
 
 /** What the map's notices, tooltip and details say about the probability map (UC-C23). */
@@ -92,6 +94,7 @@ function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityN
   const notices: ProbabilityNotice[] = response.missing.map((missing) => ({
     kind: 'info',
     text: MISSING_TEXT[missing],
+    closable: true,
   }));
   if (status === 'pending') {
     notices.push({ kind: 'info', text: map ? 'מחשב מפה מעודכנת. מוצגת הגרסה הקודמת.' : 'מחשב את מפת ההסתברות…' });

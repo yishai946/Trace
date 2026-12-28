@@ -80,8 +80,9 @@
 }
 
 /*
- * On a phone the dock's two parts are placed apart: the messages under the app bar at the inline end, clear of the map
- * tools at the inline start and of the controls above the bottom sheet; the tools above the layers tile.
+ * On a phone the dock's two parts are placed apart: the messages under the app bar at the inline end, clear of the
+ * navigation column at the inline start and of the controls above the bottom sheet; the tools above the layers tile.
+ * While drawing or measuring, the map's toolbar and its instructions take that place and the messages step aside.
  */
 @media (width <= 768px) {
   .dock {
@@ -98,14 +99,21 @@
     overflow-y: auto;
   }
 
+  :global([data-tool]:not([data-tool='select'])) ~ .dock .notices {
+    display: none;
+  }
+
   .tools {
     position: absolute;
     inset-inline-start: var(--space-6);
     bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 3 + var(--map-thumb));
   }
+}
 
-  .close {
-    width: var(--touch-target);
-    height: var(--touch-target);
+/* A short phone has no room for the messages above the "+" button, so they stand beside it. */
+@media (width <= 768px) and (height <= 600px) {
+  .notices {
+    inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target));
+    max-width: calc(100% - var(--space-6) * 4 - var(--touch-target) * 2 - var(--space-4));
   }
 }
