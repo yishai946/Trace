@@ -1,6 +1,6 @@
 .page {
   position: relative;
-  height: calc(100vh - var(--header-h) - var(--space-6) * 2);
+  height: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -13,10 +13,33 @@
   inset: 0;
 }
 
-.notice {
+.top {
   position: absolute;
   inset-block-start: var(--space-6);
-  inset-inline-start: var(--space-6);
+  inset-inline: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  /* The strip itself must not swallow drags on the map. */
+  pointer-events: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+  list-style: none;
+}
+
+.notice {
   margin: 0;
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);

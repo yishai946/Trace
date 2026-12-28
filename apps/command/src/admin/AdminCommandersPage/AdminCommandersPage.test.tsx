@@ -41,6 +41,30 @@ describe('AdminCommandersPage (UC-C31)', () => {
     expect(screen.getByRole('button', { name: 'צור חשבון' })).toBeDisabled();
   });
 
+  it('refuses a password of spaces only and says so at the field', async () => {
+    const fetch = show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill(' '.repeat(12));
+    expect(screen.getByRole('alert')).toHaveTextContent('רווחים בלבד');
+    expect(screen.getByRole('textbox', { name: /^סיסמה ראשונה/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'צור חשבון' })).toBeDisabled();
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('says at the email field that the address is not valid, and sends nothing', async () => {
+    const fetch = show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    const email = screen.getByRole('textbox', { name: /^אימייל/ });
+    fireEvent.change(email, { target: { value: 'dan@x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('כתובת אימייל לא תקינה');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    fireEvent.change(email, { target: { value: 'dan@x.il' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('creates the account and shows the first password once', async () => {
     const fetch = show(() => reply(201, { ...ronit, id: 'c2', name: 'דן כהן', email: 'dan@x.il', activeMissions: 0 }));
     await screen.findByRole('rowheader', { name: 'רונית לוי' });
@@ -77,6 +101,9 @@ describe('AdminCommandersPage (UC-C31)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'איפוס סיסמה' }));
     const field = screen.getByRole('textbox', { name: /^סיסמה חדשה/ });
     fireEvent.change(field, { target: { value: 'short' } });
+    expect(screen.getByRole('button', { name: 'איפוס' })).toBeDisabled();
+    fireEvent.change(field, { target: { value: ' '.repeat(12) } });
+    expect(screen.getByRole('alert')).toHaveTextContent('רווחים בלבד');
     expect(screen.getByRole('button', { name: 'איפוס' })).toBeDisabled();
     fireEvent.change(field, { target: { value: 'a-brand-new-passphrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'איפוס' }));

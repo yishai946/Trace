@@ -20,12 +20,9 @@
   gap: var(--space-6);
 }
 
+/* The same date field as the missions list, so the two screens cannot drift apart. */
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  color: var(--ink-secondary);
-  font: var(--text-meta);
+  composes: field from '../AdminMissionsPage/AdminMissionsPage.module.css';
 }
 
 .notice {

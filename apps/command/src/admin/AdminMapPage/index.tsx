@@ -4,10 +4,11 @@ import type { AdminMissionItem } from '@trace/schemas';
 import { useState } from 'react';
 import { MISSION_STATUS_LABELS, formatOpened } from '../../mission/missionStatus';
 import { useAdminMissions } from '../adminQueries';
+import { MapLegend } from './MapLegend';
 import { MissionsMap } from './MissionsMap';
 import styles from './AdminMapPage.module.css';
 
-/** The most missions the list answers with at once. */
+/** The most missions the list answers with at once, newest first. */
 const MAP_LIMIT = 100;
 
 interface AdminMapPageProps {
@@ -27,14 +28,22 @@ export function AdminMapPage({ provider, themeId }: AdminMapPageProps) {
   return (
     <section className={styles.page} aria-label="מפת מסעות">
       <MissionsMap key={themeId} provider={provider} themeId={themeId} missions={withPoint} onSelect={setSelected} />
-      {missions.isError && (
-        <p className={styles.notice} role="alert">
-          לא ניתן לטעון מסעות מהשרת.
-        </p>
-      )}
-      {missions.isSuccess && withPoint.length === 0 && (
-        <p className={styles.notice}>אין מסעות עם נקודת נראה לאחרונה.</p>
-      )}
+      <div className={styles.top}>
+        <MapLegend />
+        {missions.isError && (
+          <p className={styles.notice} role="alert">
+            לא ניתן לטעון מסעות מהשרת.
+          </p>
+        )}
+        {missions.isSuccess && withPoint.length === 0 && (
+          <p className={styles.notice}>אין מסעות עם נקודת נראה לאחרונה.</p>
+        )}
+        {missions.data && missions.data.total > items.length && (
+          <p className={styles.notice}>
+            מוצגים המסעות האחרונים בלבד: {items.length} מתוך {missions.data.total}.
+          </p>
+        )}
+      </div>
       {selected && (
         <aside className={styles.card} aria-label="המסע שנבחר">
           <strong>{selected.name}</strong>

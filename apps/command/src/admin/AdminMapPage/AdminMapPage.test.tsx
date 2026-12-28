@@ -38,10 +38,10 @@ vi.mock('./MissionsMap', () => ({
   ),
 }));
 
-function show(items: AdminMissionItem[]) {
+function show(items: AdminMissionItem[], total = items.length) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(
     async () =>
-      new Response(JSON.stringify({ items, total: items.length, limit: 100, offset: 0 }), {
+      new Response(JSON.stringify({ items, total, limit: 100, offset: 0 }), {
         headers: { 'content-type': 'application/json' },
       }),
   );
@@ -61,6 +61,25 @@ describe('AdminMapPage (UC-C30)', () => {
     expect(screen.queryByRole('button', { name: 'ללא נקודה' })).toBeNull();
     expect(screen.getByRole('complementary', { name: 'המסע שנבחר' })).toHaveTextContent('רונית לוי');
     expect(screen.getByRole('complementary', { name: 'המסע שנבחר' })).toHaveTextContent('12 מחפשים');
+  });
+
+  it('explains the dot colours in a legend', () => {
+    show([]);
+    const legend = screen.getByRole('list', { name: 'מקרא' });
+    expect(legend).toHaveTextContent('פעיל');
+    expect(legend).toHaveTextContent('מושהה');
+    expect(legend).toHaveTextContent('הסתיים');
+  });
+
+  it('says when only the newest missions are shown', async () => {
+    show([ronit({})], 130);
+    expect(await screen.findByText('מוצגים המסעות האחרונים בלבד: 1 מתוך 130.')).toBeInTheDocument();
+  });
+
+  it('says nothing about a limit when every mission is shown', async () => {
+    show([ronit({})]);
+    await screen.findByRole('button', { name: 'מסע 0412' });
+    expect(screen.queryByText(/מוצגים/)).toBeNull();
   });
 
   it('says when no mission has a point', async () => {
