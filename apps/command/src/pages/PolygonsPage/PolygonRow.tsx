@@ -9,6 +9,8 @@ import type { PolygonPriority } from '../../mission/polygonPriority';
 import { Density } from './Density';
 import { Poa } from './Poa';
 import { RowActions, type PolygonRowActions } from './RowActions';
+import { SelectBox } from './SelectBox';
+import type { Selection } from './useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonRowProps {
@@ -20,10 +22,12 @@ interface PolygonRowProps {
   priority?: PolygonPriority;
   /** The probability map columns are shown. */
   showPriority?: boolean;
+  /** The marks for a group delete; missing once the polygons can no longer change. */
+  selection?: Selection;
 }
 
 /** One search area in the table: its coverage, who searches it now, who is assigned and its actions. The row opens it on the map. */
-export function PolygonRow({ row, onOpen, actions, priority, showPriority }: PolygonRowProps) {
+export function PolygonRow({ row, onOpen, actions, priority, showPriority, selection }: PolygonRowProps) {
   const { polygon, status } = row;
   return (
     <tr
@@ -32,6 +36,11 @@ export function PolygonRow({ row, onOpen, actions, priority, showPriority }: Pol
         if (isRowClick(event)) onOpen(polygon);
       }}
     >
+      {selection && (
+        <td>
+          <SelectBox polygon={polygon} selection={selection} />
+        </td>
+      )}
       <td>
         <span className={styles.who}>
           <PolygonMark status={status} />

@@ -1,8 +1,9 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
-import { PolygonCard } from './PolygonCard';
-import { PolygonRow } from './PolygonRow';
+import { PolygonList } from './PolygonList';
+import { DeleteSelected } from './DeleteSelected';
+import { useSelection } from './useSelection';
 import type { PolygonRowActions } from './RowActions';
 import { countOf } from '../../plural';
 import { SelectField } from '../../components/SelectField';
@@ -52,11 +53,13 @@ export function PolygonsPage({
   const showPriority = priorities.size > 0;
   const roster = polygons && participants ? polygonRoster(polygons, participants) : undefined;
   const rows = roster && sortByPriority(roster, showPriority ? sort : 'status', priorities);
+  const selection = useSelection(rows?.map((row) => row.polygon.id) ?? []);
   return (
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
       <div className={styles.section}>
         <h1 className={styles.title}>אזורי חיפוש</h1>
         {rows && <span className={styles.meta}>{countOf(rows.length, 'אזור אחד', 'אזורים')}</span>}
+        {actions && <DeleteSelected rows={rows ?? []} selection={selection} actions={actions} />}
       </div>
       <div className={styles.body}>
         {showPriority && (
@@ -90,53 +93,16 @@ export function PolygonsPage({
             empty: 'עוד אין אזורי חיפוש. ציירו פוליגון במפה.',
           }}
         >
-          {(rows) =>
-            phone ? (
-              <ul className={styles.cards} aria-label="רשימת אזורי חיפוש">
-                {rows.map((row) => (
-                  <PolygonCard
-                    key={row.polygon.id}
-                    row={row}
-                    onOpen={onOpen}
-                    actions={actions}
-                    priority={priorities.get(row.polygon.id)}
-                    showPriority={showPriority}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">אזור</th>
-                    <th scope="col">סטטוס</th>
-                    <th scope="col">כיסוי</th>
-                    {showPriority && (
-                      <>
-                        <th scope="col">הסתברות (POA)</th>
-                        <th scope="col">צפיפות</th>
-                      </>
-                    )}
-                    <th scope="col">מחפשים עכשיו</th>
-                    <th scope="col">משובצים</th>
-                    {actions && <th scope="col">פעולות</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <PolygonRow
-                      key={row.polygon.id}
-                      row={row}
-                      onOpen={onOpen}
-                      actions={actions}
-                      priority={priorities.get(row.polygon.id)}
-                      showPriority={showPriority}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            )
-          }
+          {(rows) => (
+            <PolygonList
+              rows={rows}
+              phone={phone}
+              onOpen={onOpen}
+              actions={actions}
+              priorities={priorities}
+              selection={actions ? selection : undefined}
+            />
+          )}
         </ListState>
       </div>
     </section>

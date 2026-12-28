@@ -55,6 +55,7 @@ const REFUSED_ELSEWHERE = [
   'PATCH /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'DELETE /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/status (polygons.status.test)',
+  'POST /api/missions/:missionId/polygons/delete (polygons.delete.test)',
   'POST /api/missions/:missionId/polygons/:polygonId/scan-routes/proposal (scanRoutes.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/scan-routes (scanRoutes.test)',
 ].map((entry) => entry.replace(/ \(.*\)$/, ''));
