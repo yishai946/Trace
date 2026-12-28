@@ -49,6 +49,7 @@ export function DestinationPoint({ provider, themeId, name, point, onChange, rea
               themeId={themeId}
               point={point ?? near}
               pointName="היעד"
+              marker="plain"
               onPick={(destinationPosition) => onChange({ destinationPosition })}
             />
             {(point || name) && (

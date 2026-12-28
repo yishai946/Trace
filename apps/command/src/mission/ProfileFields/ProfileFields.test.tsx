@@ -119,7 +119,7 @@ describe('ProfileFields (UC-C21)', () => {
       render(<Harness provider={provider} />);
       expect(region()).toHaveTextContent('לא נקבע');
       expect(region()).not.toHaveTextContent('מכוון את המפה');
-      expect(screen.getByRole('button', { name: 'בחירה על המפה' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'בחירת היעד על המפה' })).toBeInTheDocument();
     });
 
     it('keeps a name saved as text, and offers it as the search text', () => {
@@ -143,7 +143,7 @@ describe('ProfileFields (UC-C21)', () => {
       render(<Harness readOnly initial={{ ...named, destinationPosition: [35.2, 31.7] }} provider={provider} />);
       expect(region()).toHaveTextContent('31.7');
       expect(screen.queryByRole('button', { name: 'הסר את היעד' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'בחירה על המפה' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'בחירת היעד על המפה' })).not.toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'קואורדינטות' })).not.toBeInTheDocument();
     });
   });
