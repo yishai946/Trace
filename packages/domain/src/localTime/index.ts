@@ -57,3 +57,25 @@ export function isIsraelDateTimeInFuture(value: string, now = new Date()): boole
     return false;
   }
 }
+
+/** The `YYYY-MM-DD` after the given one, by the calendar alone. */
+const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** Midnight in Israel at the start of a `YYYY-MM-DD` day, as a time in milliseconds; undefined when it is not a day. */
+function israelMidnight(day: () => string): number | undefined {
+  try {
+    return Date.parse(israelDateTimeToIso(`${day()}T00:00`));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The instants that bound the days `from` to `to` (both `YYYY-MM-DD`) on Israel's calendar, both included. An empty or unreadable day sets no bound. */
+export function israelDayRange(from: string, to: string): { from?: string; to?: string } {
+  const start = israelMidnight(() => from);
+  const end = israelMidnight(() => dayAfter(to));
+  return {
+    from: start === undefined ? undefined : new Date(start).toISOString(),
+    to: end === undefined ? undefined : new Date(end - 1).toISOString(),
+  };
+}

@@ -83,3 +83,18 @@ export function useAdminStats(query: Partial<AdminStatsQuery>) {
     queryFn: ({ signal }) => apiRequest(`/admin/stats${queryString(query)}`, { schema: AdminStats, signal }),
   });
 }
+
+/** Hands a mission that has not ended to another commander; the previous one loses access at once (decision 122). */
+export function useReplaceCommander(missionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (commanderId: string) =>
+      apiRequest(`/admin/missions/${missionId}/commander`, {
+        method: 'PUT',
+        body: { commanderId },
+        schema: AdminMissionRef,
+      }),
+    // Also after a refusal: the mission may have ended since the list was read.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+  });
+}

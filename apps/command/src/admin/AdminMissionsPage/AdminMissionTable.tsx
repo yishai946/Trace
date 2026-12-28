@@ -1,5 +1,7 @@
+import { isMissionEnded } from '@trace/domain';
 import type { AdminMissionItem } from '@trace/schemas';
 import { MISSION_STATUS_LABELS, formatOpened } from '../../mission/missionStatus';
+import { ReplaceCommanderDialog } from './ReplaceCommanderDialog';
 import styles from './AdminMissionsPage.module.css';
 
 const coordinates = (item: AdminMissionItem) => {
@@ -7,8 +9,11 @@ const coordinates = (item: AdminMissionItem) => {
   return point ? `${point[1].toFixed(4)}, ${point[0].toFixed(4)}` : '—';
 };
 
-/** The missions as a table: view only, with nothing that identifies the missing person (decision 120). */
-export function AdminMissionTable({ missions }: { missions: AdminMissionItem[] }) {
+/**
+ * The missions as a table, with nothing that identifies the missing person (decision 120). The only action is replacing
+ * the commander of a mission that has not ended (decision 122).
+ */
+export function AdminMissionTable({ missions, online }: { missions: AdminMissionItem[]; online: boolean }) {
   return (
     <table className={styles.table}>
       <thead>
@@ -21,6 +26,7 @@ export function AdminMissionTable({ missions }: { missions: AdminMissionItem[] }
           <th scope="col">מחפשים</th>
           <th scope="col">כיסוי</th>
           <th scope="col">נראה לאחרונה</th>
+          <th scope="col">פעולות</th>
         </tr>
       </thead>
       <tbody>
@@ -41,6 +47,7 @@ export function AdminMissionTable({ missions }: { missions: AdminMissionItem[] }
               <td className={styles.number}>{m.searcherCount}</td>
               <td className={styles.number}>{m.coverage === null ? '—' : `${m.coverage}%`}</td>
               <td className={styles.number}>{coordinates(m)}</td>
+              <td>{!isMissionEnded(m.status) && <ReplaceCommanderDialog mission={m} isDisabled={!online} />}</td>
             </tr>
           );
         })}
