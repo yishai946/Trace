@@ -3,6 +3,8 @@ import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
 import { latestMap } from '../probability/probability.read';
 import { barrierEdgesOf } from './areaSplit.barriers';
+import { withWording } from './areaSplit.wording';
+import type { AreaDescriber } from './areaSplit.describe';
 import { barrierLines, freeCells, readLevelCells, terrainOfCells } from './areaSplit.load';
 import { proposeAreas } from './areaSplit.propose';
 
@@ -27,7 +29,12 @@ function boxOf(origin: LngLat, size: number, cells: readonly { q: number; r: num
  * The proposed split of a mission's level into search areas (decision 134). It reads the latest probability map, the
  * terrain and the barriers, and saves nothing: the commander edits the proposal and approves it area by area (UC-C06).
  */
-export async function proposeSplit(db: Db, missionId: string, request: AreaSplitRequest): Promise<AreaSplitResponse> {
+export async function proposeSplit(
+  db: Db,
+  missionId: string,
+  request: AreaSplitRequest,
+  describer?: AreaDescriber,
+): Promise<AreaSplitResponse> {
   const map = await latestMap(db, missionId, 'ready');
   if (!map) return EMPTY;
   const line = map.containment.find((item) => item.level === request.level);
@@ -45,7 +52,7 @@ export async function proposeSplit(db: Db, missionId: string, request: AreaSplit
     terrainOfCells(db, origin, size, free),
     barrierLines(db, boxOf(origin, size, free)),
   ]);
-  return proposeAreas({
+  const proposal = proposeAreas({
     origin,
     cellSizeMeters: size,
     cells,
@@ -54,4 +61,5 @@ export async function proposeSplit(db: Db, missionId: string, request: AreaSplit
     teams: request.teams,
     inAreasCells: held,
   });
+  return describer ? withWording(proposal, describer) : proposal;
 }

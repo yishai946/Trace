@@ -90,4 +90,10 @@ describe('SmartSplitPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ביטול היצירה' }));
     expect(onUndo).toHaveBeenCalled();
   });
+
+  it('shows the name and reason when the server could word them', () => {
+    render_({ kept: [area(1, { title: 'מזרח, 1.2 ק״מ', reason: 'הכי הרבה הסתברות לגודל' })] });
+    expect(screen.getByText('מזרח, 1.2 ק״מ')).toBeTruthy();
+    expect(screen.getByText('הכי הרבה הסתברות לגודל')).toBeTruthy();
+  });
 });

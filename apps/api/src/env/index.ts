@@ -58,6 +58,8 @@ const EnvInput = z.object({
   GEMINI_API_KEY: optional(z.string().min(1)),
   /** The Decisions API model that decides the missing person's category from the questionnaire (UC-C22). */
   GEMINI_DECISION_MODEL: z.string().min(1).default('gemini-decision-2'),
+  /** The model that words the name and reason of each area of the smart split (decision 134). */
+  GEMINI_TEXT_MODEL: z.string().min(1).default('gemini-2.5-flash'),
   /** Local runs only: decide the category from the answers alone, with no service. Ignored in production. */
   PROFILE_QUESTIONNAIRE_STAND_IN: z
     .enum(['true', 'false'])
