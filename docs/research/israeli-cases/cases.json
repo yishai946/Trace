@@ -210,7 +210,7 @@
       },
       { "url": "https://www.walla.co.il/news/israel/3472704", "publisher": "Walla", "publishedOn": "2021-11-22" }
     ],
-    "notes": "Left home in Kiryat Malachi around midday or in the afternoon (sources differ), searched for after a night away, found by police after midnight. Kikar and Walla say he was found in Kochav HaShachar, Walla adding that he was with friends and, citing the family, that a bus driver had seen him at a junction near home; Maariv says Kiryat Malachi. The found point follows the two, and is the settlement only. No opened source says how he got there.",
+    "notes": "Left home in Kiryat Malachi on the day (time differs by source), found after midnight by police. Kikar and Walla say in Kochav HaShachar (Walla: with friends), Maariv says Kiryat Malachi; the found point follows the two and is the settlement only. Per the family, via Walla, a bus driver saw him at a junction near home. No opened source says how he got there.",
     "id": "IL-007",
     "lastKnownPoint": {
       "lat": 31.73,
@@ -558,6 +558,6 @@
       { "url": "https://www.walla.co.il/news/israel/3143205", "publisher": "Walla", "publishedOn": "2018-03-16" },
       { "url": "https://www.walla.co.il/news/israel/3143278", "publisher": "Walla", "publishedOn": "2018-03-18" }
     ],
-    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. A later Walla report also says a police patrol found him in Sderot; an earlier one, from before the find, covers only the departure. Walla gives his age as 28 where Maariv says 31. Maariv says tens of kilometres; the two towns are closer than that. Points are the towns only."
+    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. A later Walla report agrees on Sderot (the earlier one predates the find). Walla says age 28, Maariv 31. Maariv says tens of kilometres; the towns are closer. Points are the towns only."
   }
 ]
