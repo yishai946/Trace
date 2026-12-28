@@ -68,3 +68,11 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Phone: the table scrolls inside its panel instead of widening the screen. */
+@media (width <= 768px) {
+  .table {
+    display: block;
+    overflow-x: auto;
+  }
+}

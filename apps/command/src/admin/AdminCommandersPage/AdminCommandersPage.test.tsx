@@ -65,6 +65,16 @@ describe('AdminCommandersPage (UC-C31)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('drops the earlier server error once the email is edited', async () => {
+    show(() => reply(409, { error: { code: 'EMAIL_IN_USE', message: 'in use' } }));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('כבר קיים חשבון'));
+    fireEvent.change(screen.getByRole('textbox', { name: /^אימייל/ }), { target: { value: 'bad@x' } });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
   it('creates the account and shows the first password once', async () => {
     const fetch = show(() => reply(201, { ...ronit, id: 'c2', name: 'דן כהן', email: 'dan@x.il', activeMissions: 0 }));
     await screen.findByRole('rowheader', { name: 'רונית לוי' });

@@ -20,6 +20,7 @@ const ronit = (patch: object): AdminMissionItem => ({
 });
 
 // The map needs WebGL; a stand-in shows one button per mission it was given.
+const given: AdminMissionItem[][] = [];
 vi.mock('./MissionsMap', () => ({
   MissionsMap: ({
     missions,
@@ -28,7 +29,7 @@ vi.mock('./MissionsMap', () => ({
     missions: AdminMissionItem[];
     onSelect: (mission: AdminMissionItem) => void;
   }) => (
-    <div>
+    <div ref={() => void given.push(missions)}>
       {missions.map((m) => (
         <button key={m.id} type="button" onClick={() => onSelect(m)}>
           {m.name}
@@ -80,6 +81,14 @@ describe('AdminMapPage (UC-C30)', () => {
     show([ronit({})]);
     await screen.findByRole('button', { name: 'מסע 0412' });
     expect(screen.queryByText(/מוצגים/)).toBeNull();
+  });
+
+  it('keeps the same dots when one is chosen, so keyboard focus stays on it', async () => {
+    show([ronit({})]);
+    const dot = await screen.findByRole('button', { name: 'מסע 0412' });
+    const before = given.at(-1);
+    fireEvent.click(dot);
+    expect(given.at(-1)).toBe(before);
   });
 
   it('says when no mission has a point', async () => {

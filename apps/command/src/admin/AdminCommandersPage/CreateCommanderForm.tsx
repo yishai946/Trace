@@ -53,6 +53,7 @@ export function CreateCommanderForm() {
         onChange={(value) => {
           setEmail(value);
           setEmailInvalid(false);
+          create.reset();
         }}
       />
       <NewPasswordField label="סיסמה ראשונה" isRequired value={password} onChange={setPassword} />

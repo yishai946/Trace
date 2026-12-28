@@ -25,6 +25,12 @@
   composes: field from '../AdminMissionsPage/AdminMissionsPage.module.css';
 }
 
+@media (width <= 768px) {
+  .filters .field input {
+    height: var(--touch-target);
+  }
+}
+
 .notice {
   margin: 0;
   color: var(--ink-secondary);
