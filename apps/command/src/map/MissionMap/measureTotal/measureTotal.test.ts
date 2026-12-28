@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMeasureTotal } from './index';
+
+// Read as text: Vitest does not load the CSS of a CSS module.
+const styles = readFileSync(join(import.meta.dirname, 'measureTotal.module.css'), 'utf8');
 
 function setup() {
   const onDelete = vi.fn();
@@ -102,6 +107,14 @@ describe('createMeasureTotal', () => {
     total.dispose();
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     expect(deleteButton()).toBeDefined();
+  });
+});
+
+describe('createMeasureTotal styles', () => {
+  it('leaves the position of the marker element to the map', () => {
+    const root = /\.root \{([^}]*)\}/.exec(styles)?.[1];
+    expect(root).toBeDefined();
+    expect(root).not.toMatch(/position/);
   });
 });
 
