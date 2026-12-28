@@ -1,5 +1,5 @@
 import { cellSamplePoints } from './areaSplit.samples';
-import { hexCenter, type LngLat } from '@trace/geo';
+import { hexCenter, type LngLat, type LngLatPolygon } from '@trace/geo';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { polygons, probabilityCells } from '../../db/schema';
@@ -21,6 +21,20 @@ interface LineKinds {
   waterways: readonly string[];
 }
 
+/** Roads and streams a team recognises as the edge of its area: the borders of an area are moved onto them. */
+const SNAP_ROADS = [
+  ...BARRIER_ROADS,
+  ...BORDER_ROADS,
+  'secondary',
+  'secondary_link',
+  'tertiary',
+  'tertiary_link',
+  'unclassified',
+  'residential',
+];
+const SNAP_WATERWAYS = [...BARRIER_WATERWAYS, ...BORDER_WATERWAYS];
+
+export const SNAP_LINES: LineKinds = { roads: SNAP_ROADS, waterways: SNAP_WATERWAYS };
 export const HARD_LINES: LineKinds = { roads: BARRIER_ROADS, waterways: BARRIER_WATERWAYS };
 export const SOFT_LINES: LineKinds = { roads: BORDER_ROADS, waterways: BORDER_WATERWAYS };
 
@@ -49,11 +63,11 @@ export async function freeCells(
   missionId: string,
   { origin, size }: { origin: LngLat; size: number },
   cells: readonly MapCell[],
-): Promise<{ free: MapCell[]; held: number }> {
+): Promise<{ free: MapCell[]; held: number; areas: LngLatPolygon[] }> {
   const rows = await selectPolygons(db).where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)));
   const areas = rows.map((row) => toPolygon(row).geometry);
   const free = cells.filter((cell) => !areas.some((area) => cellTouches(area, origin, cell, size)));
-  return { free, held: cells.length - free.length };
+  return { free, held: cells.length - free.length, areas };
 }
 
 /** The land cover and mean slope of each cell, from the middle of the cell and six points around it. */

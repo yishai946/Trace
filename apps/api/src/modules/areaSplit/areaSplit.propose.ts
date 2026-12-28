@@ -6,6 +6,7 @@ import {
   labelPoint,
   probabilityCellArea,
   scanMinutesOf,
+  snapAreas,
   splitIntoAreas,
   type LandCover,
   type LngLat,
@@ -32,6 +33,10 @@ export interface ProposalInput {
   barriers: ReadonlySet<string>;
   /** Edges an area does not grow over but may be joined across (`barrierKey`): main roads and streams. */
   borders?: ReadonlySet<string>;
+  /** Roads and streams the borders of the areas are moved onto, in longitude and latitude. */
+  snapLines?: readonly LngLat[][];
+  /** Areas the mission already has: a snapped border does not reach into them. */
+  held?: readonly LngLatPolygon[];
   maxMinutes: number;
   teams?: number;
   /** How many cells of the level were left out because an area already holds them. */
@@ -63,6 +68,12 @@ function groundOf(landCover: LandCover | null): string {
   if (landCover === 'built') return 'built';
   return landCover === 'tree' || landCover === 'shrub' || landCover === 'mangrove' ? 'wooded' : 'open';
 }
+
+/** How far a border may move onto a road or stream, and how finely it is cut to do so: in step with the grid. */
+const snapOptions = (cellSizeMeters: number) => {
+  const tolerance = Math.min(120, Math.max(15, cellSizeMeters * 0.5));
+  return { tolerance, step: Math.min(40, Math.max(10, tolerance / 2)) };
+};
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -96,8 +107,12 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
     barriers: input.barriers,
     softBarriers: input.borders,
   });
-  const areas = split.flatMap((area): AreaSplitArea[] => {
-    const polygon = mainPolygon(hexRegionPolygons(input.origin, area.cells, input.cellSizeMeters));
+  const outlines = split.map((area) => mainPolygon(hexRegionPolygons(input.origin, area.cells, input.cellSizeMeters)));
+  const whole = outlines.flatMap((outline) => (outline ? [outline] : []));
+  const snapped = snapAreas(whole, input.snapLines ?? [], input.held ?? [], snapOptions(input.cellSizeMeters));
+  let next = 0;
+  const areas = split.flatMap((area, index): AreaSplitArea[] => {
+    const polygon = outlines[index] ? snapped[next++] : null;
     if (!polygon) return [];
     const steep = area.cells.filter((cell) => (byKey.get(`${cell.q},${cell.r}`)?.slopeMeanDeg ?? 0) >= STEEP_DEGREES);
     return [

@@ -5,7 +5,7 @@ import { latestMap } from '../probability/probability.read';
 import { barrierEdgesOf } from './areaSplit.barriers';
 import { withWording } from './areaSplit.wording';
 import type { AreaDescriber } from './areaSplit.describe';
-import { SOFT_LINES, barrierLines, freeCells, readLevelCells, terrainOfCells } from './areaSplit.load';
+import { SNAP_LINES, SOFT_LINES, barrierLines, freeCells, readLevelCells, terrainOfCells } from './areaSplit.load';
 import { proposeAreas } from './areaSplit.propose';
 
 /** More cells than this are not split: the terrain read and the split would take too long on the small server. */
@@ -43,16 +43,17 @@ export async function proposeSplit(
   const size = map.cellSizeMeters;
   const level = await readLevelCells(db, map.id, line.minProbability, MAX_CELLS + 1);
   if (level.length > MAX_CELLS) return { ...EMPTY, status: 'too_large' };
-  const { free, held } = await freeCells(db, missionId, { origin, size }, level);
+  const { free, held, areas: existing } = await freeCells(db, missionId, { origin, size }, level);
   if (free.length === 0) {
     const inAreasSquareKm = Math.round((held * probabilityCellArea(size)) / 1000) / 1000;
     return { status: 'ready', areas: [], leftOut: { inAreasSquareKm, unsearchableSquareKm: 0 } };
   }
   const box = boxOf(origin, size, free);
-  const [cells, lines, borders] = await Promise.all([
+  const [cells, lines, borders, snapLines] = await Promise.all([
     terrainOfCells(db, origin, size, free),
     barrierLines(db, box),
     barrierLines(db, box, SOFT_LINES),
+    barrierLines(db, box, SNAP_LINES),
   ]);
   const proposal = proposeAreas({
     origin,
@@ -60,6 +61,8 @@ export async function proposeSplit(
     cells,
     barriers: barrierEdgesOf(lines, origin, size),
     borders: barrierEdgesOf(borders, origin, size),
+    snapLines,
+    held: existing,
     maxMinutes: request.maxMinutes,
     teams: request.teams,
     inAreasCells: held,
