@@ -209,7 +209,7 @@
         "publishedOn": "2021-11-22"
       }
     ],
-    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar says in Kochav HaShachar; Maariv says Kiryat Malachi. The point follows Kikar, which gives the settlement. The found point is the settlement only.",
+    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar says in Kochav HaShachar; Maariv says Kiryat Malachi. The found point follows Kikar, which gives the settlement, and is the settlement only.",
     "id": "IL-007",
     "lastKnownPoint": {
       "lat": 31.73,
@@ -417,7 +417,7 @@
         "publishedOn": "2005-05-14"
       }
     ],
-    "notes": "Walked off after a parent from a family compound near Nevatim in the evening; found asleep in a wheat field at 08:30, 3.5 km from home. The source does not place the field."
+    "notes": "Walked off after a parent from a relatives' compound near Nevatim in the evening; found asleep in a wheat field at 08:30, 3.5 km away (the parent's figure, worded as from home). The source does not place the field."
   },
   {
     "id": "IL-015",
@@ -451,7 +451,7 @@
         "publishedOn": "2026-11-29"
       }
     ],
-    "notes": "Walked alone from Hura to Meitar across mostly open ground; found by police after more than two hours of searching. The sources say kilometres, with no figure. Points are the towns only."
+    "notes": "Walked alone from Hura to Meitar across mostly open ground. Both sources give about two hours or more of absence or searching, but the total time missing is unclear, so no duration is recorded. Walla says kilometres, with no figure. Points are the towns only."
   },
   {
     "id": "IL-016",
@@ -526,7 +526,7 @@
         "publishedOn": "2026-12-18"
       }
     ],
-    "notes": "Lost contact while hiking the lower part of Nahal Amud; found the same night by a police helicopter with bruises and cold injuries. The found place is not more exact than the stream."
+    "notes": "Lost contact while hiking the lower part of Nahal Amud; found the same night by a police helicopter with bruises and cold injuries. The found place is not more exact than the stream. The day is inferred from the report of that night."
   },
   {
     "id": "IL-019",
@@ -534,7 +534,7 @@
     "ageGroup": "adult-18-64",
     "ageYears": 31,
     "isridCategory": "mental-illness",
-    "terrain": "urban",
+    "terrain": "mixed",
     "lastKnownPoint": {
       "lat": 31.63,
       "lon": 34.67,
