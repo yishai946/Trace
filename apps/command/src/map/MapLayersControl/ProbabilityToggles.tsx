@@ -9,10 +9,10 @@ export interface ProbabilityControl {
 
 const LAYERS = [
   { key: 'heat', name: 'מפת הסתברות' },
-  { key: 'containment', name: 'קווי Containment' },
+  { key: 'containment', name: 'גבולות הסתברות' },
 ] as const;
 
-/** The probability map's own layers: the heat and its Containment lines, and how opaque the heat is (UC-C23). */
+/** The probability map's own layers: the heat and the lines around its areas, and how opaque the heat is (UC-C23). */
 export function ProbabilityToggles({ view, onChange }: ProbabilityControl) {
   const on = LAYERS.filter(({ key }) => view[key]).map(({ key }) => key);
   return (

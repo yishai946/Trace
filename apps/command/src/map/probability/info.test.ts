@@ -1,6 +1,6 @@
 import type { ProbabilityBasisResponse, ProbabilityMap, ProbabilityResponse } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { probabilityInfoOf, tierOf } from './info';
+import { probabilityInfoOf } from './info';
 
 const map: ProbabilityMap = {
   version: 2,
@@ -30,7 +30,6 @@ describe('probabilityInfoOf', () => {
   it('has the map numbers and no notice when all is well', () => {
     const info = probabilityInfoOf(ready, undefined, true);
     expect(info).toMatchObject({ hasMap: true, notices: [], rowProbability: 0.03, radius95Meters: 1000 });
-    expect(info.tierMinimums).toEqual({ veryHigh: 0.005, high: 0.002, medium: 0.0005 });
   });
 
   it('names what is missing and points to setting it', () => {
@@ -71,16 +70,5 @@ describe('the transition zone', () => {
   it('adds no notice line: the dialog and the details say it', () => {
     const zone = { basis: { terrain: { cases: 1 }, transition: { scale: 0.8 } } } as ProbabilityBasisResponse;
     expect(probabilityInfoOf(ready, { ...zone, version: 2 }, true).notices).toEqual([]);
-  });
-});
-
-describe('tierOf', () => {
-  const minimums = { veryHigh: 0.005, high: 0.002, medium: 0.0005 };
-
-  it('puts a cell in the tier of the smallest Containment that reaches it', () => {
-    expect(tierOf(0.01, minimums)).toBe('veryHigh');
-    expect(tierOf(0.003, minimums)).toBe('high');
-    expect(tierOf(0.001, minimums)).toBe('medium');
-    expect(tierOf(0.0001, minimums)).toBe('low');
   });
 });

@@ -48,7 +48,7 @@ export function RecommendedAreaPanel({
         value={level === null ? '' : String(level)}
         onChange={(next) => onLevel(Number(next))}
       >
-        <Label className={styles.label}>כמה מההסתברות לכלול (Containment)</Label>
+        <Label className={styles.label}>כמה מההסתברות לכלול</Label>
         <div className={styles.choices}>
           {levels.map((l) => (
             <Radio key={l} value={String(l)} className={styles.choice}>
