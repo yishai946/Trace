@@ -40,6 +40,13 @@ describe('proposeAreas', () => {
     expect(response.areas[0]?.bearingDegrees).toBeLessThan(135);
   });
 
+  it('joins coarse cells that each take longer than the time asked into areas of several cells', () => {
+    const cells = disc(8, () => ({ landCover: 'tree' }));
+    const response = proposeAreas(input(cells, { cellSizeMeters: 600, maxMinutes: 60 }));
+    expect(response.areas.length).toBeLessThan(cells.length / 3);
+    expect(response.areas.some((area) => area.squareKm > 3)).toBe(true);
+  });
+
   it('leaves out ground that cannot be searched on foot and says how much', () => {
     const response = proposeAreas(input(disc(6, (q) => (q > 3 ? { landCover: 'water' } : {}))));
     expect(response.leftOut.unsearchableSquareKm).toBeGreaterThan(0);
@@ -75,14 +82,8 @@ describe('proposeAreas', () => {
     expect(east[0]).toBeGreaterThan(ORIGIN[0]);
   });
 
-  it('marks an area that takes longer than asked and how steep it is', () => {
-    const response = proposeAreas(
-      input(
-        disc(3, () => ({ slopeMeanDeg: 30 })),
-        { maxMinutes: 1 },
-      ),
-    );
-    expect(response.areas.some((area) => area.oversized)).toBe(true);
+  it('says how steep an area is', () => {
+    const response = proposeAreas(input(disc(3, () => ({ slopeMeanDeg: 30 }))));
     expect(response.areas[0]?.steepShare).toBe(1);
   });
 

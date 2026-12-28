@@ -16,12 +16,14 @@ export const isProposalOpen = ({ recommended, smartSplit }: AreaProposals) => re
 export function ProposalPanel({ recommended, smartSplit, polygon, offline }: ProposalPanelProps) {
   if (smartSplit.open) {
     return (
-      <div className={styles.editBar}>
+      <div className={`${styles.inspector} ${styles.scrolling}`}>
         <SmartSplitPanel
           split={smartSplit}
           busy={smartSplit.saving}
           offline={offline}
           error={smartSplit.error}
+          saved={smartSplit.saved}
+          onUndo={smartSplit.undo}
           onSave={smartSplit.save}
         />
       </div>

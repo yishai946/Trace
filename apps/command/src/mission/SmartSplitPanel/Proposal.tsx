@@ -5,8 +5,8 @@ import styles from './SmartSplitPanel.module.css';
 
 const MESSAGES = {
   no_map: 'אין עדיין מפת הסתברות.',
-  level_unavailable: 'המפה לא מגיעה לרמה הזאת. בחרו רמה נמוכה יותר.',
-  too_large: 'השטח גדול מדי לחלוקה. בחרו רמה נמוכה יותר.',
+  level_unavailable: 'המפה לא מגיעה לרמה של חלוקה.',
+  too_large: 'השטח גדול מדי לחלוקה אוטומטית.',
 } as const;
 
 const squareKm = (value: number) => `${value < 10 ? value.toFixed(1) : Math.round(value)} קמ״ר`;
@@ -43,9 +43,7 @@ export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> })
         </p>
       )}
       {message && <p className={styles.note}>{message}</p>}
-      {response?.status === 'ready' && response.areas.length === 0 && (
-        <p className={styles.note}>אין שטח לחלק ברמה הזאת.</p>
-      )}
+      {response?.status === 'ready' && response.areas.length === 0 && <p className={styles.note}>אין שטח לחלק.</p>}
       {kept.length > 0 && (
         <ol className={styles.list}>
           {kept.map((area) => (

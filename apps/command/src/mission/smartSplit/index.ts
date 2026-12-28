@@ -3,25 +3,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { apiRequest } from '../../api';
 
-export const SPLIT_LEVELS = [0.5, 0.75, 0.95] as const;
-export const SPLIT_HOURS = [1, 2, 3, 4, 6] as const;
-export const SPLIT_TEAMS = [2, 3, 4, 5, 6] as const;
-const DEFAULT_LEVEL = 0.75;
-const DEFAULT_HOURS = 3;
-
-interface Params {
-  level: number;
-  hours: number;
-  teams: number | null;
-}
+/** What the split asks for: the middle containment level and the server's default time for one team to scan an area. */
+const REQUEST = { level: 0.75 } as const;
 
 /**
  * The "smart split" of the search into areas (decision 134): what the commander asked for and the server's proposal for
- * it. The proposal is asked again whenever a choice changes, and nothing is saved until the commander approves.
+ * it. There is nothing to choose: the server proposes areas of a size one team can scan, and nothing is saved until the
+ * commander approves.
  */
 export function useSmartSplit(missionId: string) {
-  const [params, setParams] = useState<Params | null>(null);
-  const key = params ? `${params.level}/${params.hours}/${params.teams}` : '';
+  const [open, setOpen] = useState(false);
+  const [run, setRun] = useState(0);
+  const key = open ? String(run) : '';
   const [removed, setRemoved] = useState<{ key: string; priorities: ReadonlySet<number> }>({
     key: '',
     priorities: new Set(),
@@ -31,15 +24,11 @@ export function useSmartSplit(missionId: string) {
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/area-split`, {
         method: 'POST',
-        body: {
-          level: params?.level,
-          maxMinutes: (params?.hours ?? DEFAULT_HOURS) * 60,
-          teams: params?.teams ?? undefined,
-        },
+        body: REQUEST,
         schema: AreaSplitResponse,
         signal,
       }),
-    enabled: params !== null,
+    enabled: open,
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -51,15 +40,16 @@ export function useSmartSplit(missionId: string) {
     [response, removedNow],
   );
   return {
-    open: params !== null,
-    params,
+    open,
     loading: query.isFetching,
     failed: query.isError,
     response,
     kept,
-    start: () => setParams({ level: DEFAULT_LEVEL, hours: DEFAULT_HOURS, teams: null }),
-    close: () => setParams(null),
-    change: (next: Partial<Params>) => setParams((p) => (p ? { ...p, ...next } : p)),
+    start: () => {
+      setRun((n) => n + 1);
+      setOpen(true);
+    },
+    close: () => setOpen(false),
     remove: (priority: number) =>
       setRemoved((prev) => ({ key, priorities: new Set([...(prev.key === key ? prev.priorities : []), priority]) })),
     retry: () => void query.refetch(),
