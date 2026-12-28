@@ -5,7 +5,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { proposeSplit } from './areaSplit.service';
 
 /** The smart split of the search into areas (decision 134). Only the mission's commander asks for it. */
-export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, { db }) => {
+export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, { db, areaDescriber }) => {
   app.post(
     '/missions/:missionId/area-split',
     {
@@ -21,6 +21,6 @@ export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, {
       },
       preHandler: missionAccess(db, 'commander'),
     },
-    (request) => proposeSplit(db, request.params.missionId, request.body),
+    (request) => proposeSplit(db, request.params.missionId, request.body, areaDescriber),
   );
 };
