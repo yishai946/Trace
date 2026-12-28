@@ -6,6 +6,7 @@ import { ApiRequestError } from '../../api';
 import type { OutsideSearcher } from '../../mission/BoundaryEditBar';
 import { errorMessage, statusErrorMessage } from '../../mission/errorMessage';
 import { usePolygonMutations } from '../../mission/missionQueries';
+import { keepHoles } from './keepHoles';
 
 interface BoundaryEdit {
   polygonId: string;
@@ -133,7 +134,7 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
       setEdit({ polygonId: selected.id, original: selected.geometry, draft: selected.geometry, serverOutside: null });
     },
     changeBoundary: (changed: Polygon) => {
-      const draft = PolygonGeometry.safeParse(changed);
+      const draft = PolygonGeometry.safeParse(edit ? keepHoles(changed, edit.original) : changed);
       if (draft.success) setEdit((e) => (e ? { ...e, draft: draft.data, serverOutside: null } : e));
     },
     cancelBoundaryEdit: () => {

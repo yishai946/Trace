@@ -8,7 +8,8 @@ export function drawStyles(themeId: ThemeId) {
   const c = themes[themeId].color;
   return {
     fillColor: c.accent,
-    fillOpacity: 0.12,
+    // A hole kept beside an edited area is only an outline.
+    fillOpacity: (feature: { properties: Record<string, unknown> }) => (feature.properties.hole ? 0 : 0.12),
     outlineColor: c.accent,
     outlineWidth: 2,
     closingPointColor: c.accent,
