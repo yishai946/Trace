@@ -30,22 +30,32 @@ describe('labels of shapes', () => {
     ]);
   });
 
-  it('writes a callsign once per route, on its longest run, and none on a walked part', () => {
+  it('keeps the label of an island inside a hole', () => {
+    const containment = [{ level: 0.5, rings: [square(0, 10), square(2, 6), square(4, 2)] }];
+    const found = containmentLabelFeatures({ cells: [], patches: [], containment });
+    expect(summary(found).map(([at]) => at)).toEqual([
+      [10, 10],
+      [6, 6],
+    ]);
+  });
+
+  it('writes a callsign once per route, halfway along its longest run, and none on a walked part', () => {
     const lines: LngLat[][] = [
       [
         [0, 0],
-        [1, 0],
+        [0.1, 0],
+        [0.2, 0],
+        [0.3, 0],
       ],
       [
-        [0, 1],
-        [1, 1],
-        [2, 1],
+        [0, 0],
+        [2, 0],
       ],
     ];
     const routes = [
       { participantId: 'p1', callsign: 4, lines },
       { participantId: 'p1', callsign: 4, lines, walked: true },
     ];
-    expect(summary(scanRouteLabelFeatures(routes))).toEqual([[[1, 1], '04']]);
+    expect(summary(scanRouteLabelFeatures(routes))).toEqual([[[1, 0], '04']]);
   });
 });

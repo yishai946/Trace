@@ -93,6 +93,32 @@ describe('the proposed split draft', () => {
   });
 });
 
+describe('changed draft and label sources', () => {
+  it('sends a proposed split and its numbers when only the proposals change', () => {
+    const next = { ...emptyMissionMapData, draftAreas: [{ priority: 1, rings: [ring] }] };
+    const changed = Object.keys(changedMissionSources(emptyMissionMapData, next));
+    expect(changed).toEqual([SOURCE.draftArea, SOURCE.draftAreaLabels]);
+  });
+
+  it('labels each shape from a point, never along the shape itself', () => {
+    const style = buildMapStyle({
+      themeId: 'night',
+      provider: maptilerProvider('test-key'),
+      terrain: { hillshade: false, contours: false, terrain3d: false },
+    });
+    const labelled = {
+      'mission-draft-area-label': SOURCE.draftAreaLabels,
+      [PROBABILITY_LAYER.label]: SOURCE.probabilityLabels,
+      'mission-scan-route-label': SOURCE.scanRouteLabels,
+    };
+    for (const [id, source] of Object.entries(labelled)) {
+      const layer = style.layers.find((l) => l.id === id);
+      expect(layer).toMatchObject({ source });
+      expect(layer?.layout).not.toHaveProperty('symbol-placement');
+    }
+  });
+});
+
 describe('the recommended area draft', () => {
   it('is one polygon when there is a draft, and nothing without', () => {
     const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring] })[SOURCE.draftArea];

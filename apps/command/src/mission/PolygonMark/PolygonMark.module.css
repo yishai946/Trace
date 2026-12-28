@@ -1,4 +1,4 @@
-/* The polygon icon, tinted by the polygon's display status (matches the map: accent, success, dashed warning). */
+/* The polygon icon, tinted by the polygon's display status (matches the map: accent, success, warning). */
 .mark {
   display: inline-grid;
   place-items: center;
@@ -18,7 +18,6 @@
 }
 
 .mark[data-status='unassigned'] {
-  border-style: dashed;
   border-color: var(--warning);
   color: var(--warning);
 }

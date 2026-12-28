@@ -1,6 +1,6 @@
 import { formatCallsign } from '@trace/domain';
 import type { LngLat, Polygon } from '@trace/geo';
-import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import { polygonFeatures, polygonLabelFeatures } from './polygons';
 import { coarseCoverageFeatures, coverageFeatures, focusFeatures, gridFeatures } from './coverage';
 import {
@@ -17,6 +17,7 @@ import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
 
 export type { MapScanRoute } from './scanRoutes';
 import { SOURCE } from './sources';
+import { collection, point } from './geojson';
 import { containmentLabelFeatures, draftAreaLabelFeatures, scanRouteLabelFeatures } from './shapeLabels';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
@@ -148,17 +149,6 @@ export { SOURCE } from './sources';
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
 
-const collection = <G extends Geometry>(features: Feature<G>[]): FeatureCollection<G> => ({
-  type: 'FeatureCollection',
-  features,
-});
-
-const point = (position: LngLat, properties: Record<string, unknown>): Feature => ({
-  type: 'Feature',
-  geometry: { type: 'Point', coordinates: position },
-  properties,
-});
-
 /** How each overlay source is built from the mission data. */
 const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = {
   [SOURCE.polygons]: (data) => polygonFeatures(data.polygons),
@@ -216,8 +206,8 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
 
-/** The field of the mission data each overlay source is built from. */
-const INPUT: Record<SourceId, keyof MissionMapData> = {
+/** The fields of the mission data each overlay source is built from. */
+const INPUT: Record<SourceId, keyof MissionMapData | (keyof MissionMapData)[]> = {
   [SOURCE.polygons]: 'polygons',
   [SOURCE.polygonLabels]: 'polygons',
   [SOURCE.coverage]: 'coverage',
@@ -236,7 +226,7 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.probability]: 'probability',
   [SOURCE.probabilityContainment]: 'probability',
   [SOURCE.probabilityPatches]: 'probability',
-  [SOURCE.draftArea]: 'draftArea',
+  [SOURCE.draftArea]: ['draftArea', 'draftAreas'],
   [SOURCE.highlight]: 'highlight',
   [SOURCE.draftAreaLabels]: 'draftAreas',
   [SOURCE.probabilityLabels]: 'probability',
@@ -283,6 +273,6 @@ export function changedMissionSources(
   previous: MissionMapData | null,
   data: MissionMapData,
 ): Partial<Record<SourceId, FeatureCollection>> {
-  const changed = SOURCE_IDS.filter((id) => !previous || previous[INPUT[id]] !== data[INPUT[id]]);
+  const changed = SOURCE_IDS.filter((id) => !previous || [INPUT[id]].flat().some((key) => previous[key] !== data[key]));
   return Object.fromEntries(changed.map((id) => [id, BUILDERS[id](data)]));
 }
