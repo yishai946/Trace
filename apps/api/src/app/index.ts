@@ -171,7 +171,7 @@ export async function buildApp({
     terrainSources,
     probabilityScheduler,
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
-    areaDescriber: areaDescriber ?? describerFromEnv(env),
+    areaDescriber: areaDescriber ?? describerFromEnv(env, (message) => app.log.warn(message)),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
