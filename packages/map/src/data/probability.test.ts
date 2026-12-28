@@ -82,8 +82,15 @@ describe('probability layers', () => {
 
 describe('the recommended area draft', () => {
   it('is one polygon when there is a draft, and nothing without', () => {
-    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: ring })[SOURCE.draftArea];
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring] })[SOURCE.draftArea];
     expect(draft.features).toHaveLength(1);
     expect(toMissionSources(emptyMissionMapData)[SOURCE.draftArea].features).toEqual([]);
+  });
+
+  it('keeps the rings of a hole in the polygon', () => {
+    const hole: [number, number][] = [ring[0] ?? [0, 0], ring[1] ?? [0, 0], ring[2] ?? [0, 0], ring[0] ?? [0, 0]];
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring, hole] })[SOURCE.draftArea];
+    const geometry = draft.features[0]?.geometry;
+    expect(geometry?.type === 'Polygon' ? geometry.coordinates : []).toHaveLength(2);
   });
 });

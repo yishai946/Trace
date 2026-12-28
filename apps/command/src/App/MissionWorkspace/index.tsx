@@ -115,7 +115,7 @@ export function MissionWorkspace({
     scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
     shownPointId: sighting.shownId,
-    draftArea: recommended.draftRing,
+    draftArea: recommended.draftRings,
   });
 
   const slot = useSlotSelection({

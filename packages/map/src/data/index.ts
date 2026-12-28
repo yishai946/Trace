@@ -123,7 +123,7 @@ export interface MissionMapData {
   /** The probability map and its Containment lines (UC-C23). */
   probability?: MapProbability | null;
   /** The outline of a search area TRACE recommends, not saved yet (UC-C25). */
-  draftArea?: LngLat[] | null;
+  draftArea?: LngLat[][] | null;
 }
 
 export const emptyMissionMapData: MissionMapData = {

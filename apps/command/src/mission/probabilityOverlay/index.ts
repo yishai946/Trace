@@ -65,11 +65,15 @@ export function probabilityOverlay(map: ProbabilityMap): MapProbability {
 }
 
 /**
- * The outline of the cells with at least `minProbability`, as closed rings. Its small holes (a cell the terrain
+ * The cells with at least `minProbability`, tidied the way the line is drawn: its small holes (a cell the terrain
  * lowered) are filled and its one- and two-cell islands left out, so the line reads as an area; the filled cells only
  * add to what the line encloses.
  */
+export function containmentRegion(map: ProbabilityMap, minProbability: number) {
+  return smoothHexRegion(map.cells.filter((cell) => cell.p >= minProbability));
+}
+
+/** The outline of `containmentRegion`, as closed rings. */
 export function containmentRings(map: ProbabilityMap, minProbability: number) {
-  const inside = map.cells.filter((cell) => cell.p >= minProbability);
-  return hexRegionRings(map.origin, smoothHexRegion(inside), map.cellSizeMeters);
+  return hexRegionRings(map.origin, containmentRegion(map, minProbability), map.cellSizeMeters);
 }

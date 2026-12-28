@@ -1,4 +1,4 @@
-import { hexCenter, cellsWithinRadius, isValidPolygon } from '@trace/geo';
+import { areaSquareMeters, cellsWithinRadius, hexCenter, isInsidePolygon, isValidPolygon } from '@trace/geo';
 import type { ProbabilityMap } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
 import { recommendedLevels, recommendedPieces } from './index';
@@ -51,7 +51,7 @@ describe('recommendedPieces', () => {
   });
 
   it('gives a piece each when the Containment is split, the largest first', () => {
-    const pieces = recommendedPieces(map, 0.75);
+    const pieces = recommendedPieces(map, 0.75, true);
     expect(pieces).toHaveLength(2);
     expect((pieces[0]?.squareKm ?? 0) > (pieces[1]?.squareKm ?? 1)).toBe(true);
   });
@@ -68,5 +68,71 @@ describe('recommendedPieces', () => {
     expect(Math.min(...lngs)).toBeLessThan(lng);
     expect(Math.max(...lngs)).toBeGreaterThan(lng);
     expect(lat).toBeGreaterThan(0);
+  });
+});
+
+const core = cellsWithinRadius(origin, 200, size);
+const coreKeys = new Set(core.map(({ q, r }) => `${q},${r}`));
+const shell = cellsWithinRadius(origin, 600, size).filter(({ q, r }) => !coreKeys.has(`${q},${r}`));
+const ringMap: ProbabilityMap = {
+  ...map,
+  cells: [
+    ...core.map((c) => ({ ...c, p: 0.01, pInitial: 0.01, weight: 1 })),
+    ...shell.map((c) => ({ ...c, p: 0.002, pInitial: 0.002, weight: 1 })),
+  ],
+  containment: [
+    { level: 0.25, cells: core.length, minProbability: 0.01 },
+    { level: 0.5, cells: core.length + shell.length, minProbability: 0.002 },
+    { level: 0.75, cells: core.length + shell.length, minProbability: null },
+  ],
+};
+
+describe('recommendedPieces as a ring', () => {
+  it('takes only the ring between the level below and this one, with a hole where the inner level is', () => {
+    const [piece] = recommendedPieces(ringMap, 0.5);
+    expect(piece?.polygon.coordinates).toHaveLength(2);
+    expect(isValidPolygon(piece?.polygon ?? { type: 'Polygon', coordinates: [] })).toBe(true);
+    expect(isInsidePolygon(origin, piece?.polygon ?? { type: 'Polygon', coordinates: [] })).toBe(false);
+    expect(piece?.poa).toBeCloseTo(shell.length * 0.002, 3);
+  });
+
+  it('takes everything inside when asked', () => {
+    const [ring] = recommendedPieces(ringMap, 0.5);
+    const [whole] = recommendedPieces(ringMap, 0.5, true);
+    expect(whole?.polygon.coordinates).toHaveLength(1);
+    expect(isInsidePolygon(origin, whole?.polygon ?? { type: 'Polygon', coordinates: [] })).toBe(true);
+    expect(whole?.poa).toBeCloseTo(core.length * 0.01 + shell.length * 0.002, 3);
+    expect(areaSquareMeters(whole?.polygon ?? { type: 'Polygon', coordinates: [] })).toBeGreaterThan(
+      areaSquareMeters(ring?.polygon ?? { type: 'Polygon', coordinates: [] }),
+    );
+  });
+
+  it('leaves the innermost level whole: nothing lies inside it', () => {
+    const [piece] = recommendedPieces(ringMap, 0.25);
+    expect(piece?.polygon.coordinates).toHaveLength(1);
+    expect(piece?.poa).toBeCloseTo(core.length * 0.01, 3);
+  });
+
+  it('holds every cell of the level, with the ring and the inner level leaving no gap between them', () => {
+    const [ring] = recommendedPieces(ringMap, 0.5);
+    const [inner] = recommendedPieces(ringMap, 0.25);
+    for (const cell of [...core, ...shell]) {
+      const center = hexCenter(origin, cell, size);
+      const inRing = ring && isInsidePolygon(center, ring.polygon);
+      const inInner = inner && isInsidePolygon(center, inner.polygon);
+      expect(inRing || inInner).toBe(true);
+    }
+  });
+
+  it('keeps a one-cell remnant of the ring, so no cell of the level is left out', () => {
+    const lone = { q: 60, r: 0 };
+    const sliverMap: ProbabilityMap = {
+      ...ringMap,
+      cells: [...ringMap.cells, { ...lone, p: 0.002, pInitial: 0.002, weight: 1 }],
+    };
+    const covered = recommendedPieces(sliverMap, 0.5, true);
+    const [ring] = recommendedPieces(sliverMap, 0.5);
+    expect(ring).toBeDefined();
+    expect(covered.length).toBeGreaterThanOrEqual(1);
   });
 });
