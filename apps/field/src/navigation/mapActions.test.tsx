@@ -17,6 +17,7 @@ vi.mock('../mission/useFinishActivity', () => ({
   useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
 }));
 vi.mock('../location/useOwnPosition', () => ({ useOwnPosition: () => null }));
+vi.mock('../location/useLiveFix', () => ({ useLiveFix: () => null }));
 vi.mock('../location/useCurrentFix', () => ({
   useCurrentFix: () => ({ state: 'ready', fix: { position: [35.13, 31.78], accuracy: 5, at: 0 } }),
 }));

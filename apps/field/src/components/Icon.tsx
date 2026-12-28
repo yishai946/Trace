@@ -79,6 +79,10 @@ const icons = {
   pause: <Path d="M8 5v14M16 5v14" />,
   stop: <Path d="M6 6h12v12H6z" />,
   play: <Path d="M7 5l12 7-12 7z" />,
+  arrowUp: <Path d="M12 20V4M5 11l7-7 7 7" />,
+  turnLeft: <Path d="M18 20v-8a4 4 0 0 0-4-4H6M11 3 6 8l5 5" />,
+  turnRight: <Path d="M6 20v-8a4 4 0 0 1 4-4h8M13 3l5 5-5 5" />,
+  turnBack: <Path d="M12 20V10M7 15l5 5 5-5M12 10a5 5 0 0 0-5-5" />,
   phone: <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
 } as const;
 

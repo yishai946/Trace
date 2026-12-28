@@ -11,6 +11,7 @@ export * from './trackFilter';
 export * from './terrain';
 export * from './types';
 export * from './scanRoutes';
+export * from './routeGuidance';
 export * from './routeProgress';
 export * from './labelPoint';
 export * from './hexRegion';
