@@ -1,17 +1,19 @@
 import { cellSamplePoints } from './areaSplit.samples';
 import { hexCenter, isInsidePolygon, type LngLat } from '@trace/geo';
-import { and, eq, gte, isNull } from 'drizzle-orm';
-import { sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { polygons, probabilityCells } from '../../db/schema';
 import { selectPolygons, toPolygon } from '../polygons/polygons.read';
 import { coverOf, slopeOf } from '../probability/features';
-import { terrainAtPoints } from '../terrain';
+import { terrainAtPoints, type Terrain } from '../terrain';
 import type { ProposalCell } from './areaSplit.propose';
 
 /** Roads and rivers that are a barrier: a team does not cross a motorway or a river to reach the next cell. */
 const BARRIER_ROADS = ['motorway', 'motorway_link', 'trunk', 'trunk_link'];
 const BARRIER_WATERWAYS = ['river', 'canal'];
+
+/** Points read from the terrain layers in one query, so a large level does not hold them all at once. */
+const TERRAIN_CHUNK = 20_000;
 
 interface MapCell {
   q: number;
@@ -20,11 +22,13 @@ interface MapCell {
 }
 
 /** The cells of a map whose probability now is at least `minProbability`: the level the commander picked. */
-export function readLevelCells(db: Db, mapId: string, minProbability: number): Promise<MapCell[]> {
+/** At most `limit` cells are read, so a level far too large is not loaded whole to be refused. */
+export function readLevelCells(db: Db, mapId: string, minProbability: number, limit: number): Promise<MapCell[]> {
   return db
     .select({ q: probabilityCells.q, r: probabilityCells.r, p: probabilityCells.pCurrent })
     .from(probabilityCells)
-    .where(and(eq(probabilityCells.mapId, mapId), gte(probabilityCells.pCurrent, minProbability)));
+    .where(and(eq(probabilityCells.mapId, mapId), gte(probabilityCells.pCurrent, minProbability)))
+    .limit(limit);
 }
 
 /** Splits the cells into those inside a search area the mission already has and the free ones. */
@@ -51,7 +55,11 @@ export async function terrainOfCells(
   cells: readonly MapCell[],
 ): Promise<ProposalCell[]> {
   const samples = cells.map((cell) => cellSamplePoints(hexCenter(origin, cell, size), size));
-  const terrain = await terrainAtPoints(db, samples.flat());
+  const points = samples.flat();
+  const terrain: Terrain[] = [];
+  for (let from = 0; from < points.length; from += TERRAIN_CHUNK) {
+    terrain.push(...(await terrainAtPoints(db, points.slice(from, from + TERRAIN_CHUNK))));
+  }
   let at = 0;
   return cells.map((cell, index) => {
     const count = samples[index]?.length ?? 1;

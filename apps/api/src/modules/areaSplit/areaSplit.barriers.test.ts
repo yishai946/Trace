@@ -4,21 +4,46 @@ import { barrierEdgesOf } from './areaSplit.barriers';
 
 const ORIGIN: LngLat = [35.1, 31.8];
 const SIZE = 24;
+const center = (q: number, r: number) => hexCenter(ORIGIN, { q, r }, SIZE);
 
 describe('barrierEdgesOf', () => {
-  it('marks the edges a line crosses between touching cells', () => {
-    const a = hexCenter(ORIGIN, { q: 0, r: 0 }, SIZE);
-    const b = hexCenter(ORIGIN, { q: 3, r: 0 }, SIZE);
-    const edges = barrierEdgesOf([[a, b]], ORIGIN, SIZE);
-    expect(edges.has(barrierKey({ q: 0, r: 0 }, { q: 1, r: 0 }))).toBe(true);
-    expect(edges.has(barrierKey({ q: 1, r: 0 }, { q: 2, r: 0 }))).toBe(true);
-    expect(edges.has(barrierKey({ q: 2, r: 0 }, { q: 3, r: 0 }))).toBe(true);
+  it('separates the two rows a line runs between, and not the cells along it', () => {
+    const upper = center(0, 0);
+    const lower = center(0, 1);
+    const lat = (upper[1] + lower[1]) / 2;
+    const edges = barrierEdgesOf(
+      [
+        [
+          [upper[0] - 0.002, lat],
+          [upper[0] + 0.002, lat],
+        ],
+      ],
+      ORIGIN,
+      SIZE,
+    );
+    expect(edges.has(barrierKey({ q: 0, r: 0 }, { q: 0, r: 1 }))).toBe(true);
+    expect(edges.has(barrierKey({ q: 0, r: 0 }, { q: -1, r: 1 }))).toBe(true);
+    expect(edges.has(barrierKey({ q: 0, r: 0 }, { q: 1, r: 0 }))).toBe(false);
   });
 
-  it('marks nothing for a line inside one cell, or for no line', () => {
-    const a = hexCenter(ORIGIN, { q: 0, r: 0 }, SIZE);
-    const near: LngLat = [a[0] + 0.00001, a[1]];
-    expect(barrierEdgesOf([[a, near]], ORIGIN, SIZE).size).toBe(0);
+  it('separates two side-by-side cells with a line between them', () => {
+    const left = center(0, 0);
+    const right = center(1, 0);
+    const lng = (left[0] + right[0]) / 2;
+    const edges = barrierEdgesOf(
+      [
+        [
+          [lng, left[1] - 0.001],
+          [lng, left[1] + 0.001],
+        ],
+      ],
+      ORIGIN,
+      SIZE,
+    );
+    expect(edges.has(barrierKey({ q: 0, r: 0 }, { q: 1, r: 0 }))).toBe(true);
+  });
+
+  it('marks nothing for no line', () => {
     expect(barrierEdgesOf([], ORIGIN, SIZE).size).toBe(0);
   });
 });

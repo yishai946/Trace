@@ -1,4 +1,4 @@
-import { boundsOf, hexCenter, type LngLat } from '@trace/geo';
+import { boundsOf, hexCenter, probabilityCellArea, type LngLat } from '@trace/geo';
 import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
 import { latestMap } from '../probability/probability.read';
@@ -34,10 +34,13 @@ export async function proposeSplit(db: Db, missionId: string, request: AreaSplit
   if (!line || line.minProbability === null) return { ...EMPTY, status: 'level_unavailable' };
   const origin: LngLat = [map.originLng, map.originLat];
   const size = map.cellSizeMeters;
-  const level = await readLevelCells(db, map.id, line.minProbability);
+  const level = await readLevelCells(db, map.id, line.minProbability, MAX_CELLS + 1);
   if (level.length > MAX_CELLS) return { ...EMPTY, status: 'too_large' };
   const { free, held } = await freeCells(db, missionId, { origin, size }, level);
-  if (free.length === 0) return { ...EMPTY, status: 'ready', leftOut: { ...EMPTY.leftOut } };
+  if (free.length === 0) {
+    const inAreasSquareKm = Math.round((held * probabilityCellArea(size)) / 1000) / 1000;
+    return { status: 'ready', areas: [], leftOut: { inAreasSquareKm, unsearchableSquareKm: 0 } };
+  }
   const [cells, lines] = await Promise.all([
     terrainOfCells(db, origin, size, free),
     barrierLines(db, boxOf(origin, size, free)),
