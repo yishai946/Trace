@@ -8,6 +8,9 @@ import { ProbabilityTooltip } from './ProbabilityTooltip';
 
 const info: ProbabilityInfo = {
   hasMap: true,
+  updating: false,
+  version: 1,
+  origin: [34.78, 32.08],
   notices: [],
   radius95Meters: 1000,
   rangeRadiusMeters: 1200,

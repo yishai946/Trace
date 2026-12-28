@@ -109,8 +109,7 @@ export function MissionMap({
     useMapTool(onPolygonDrawn, measureKey);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
-  const probabilityView = useProbabilityView(mapRef, ready);
-
+  const probabilityView = useProbabilityView(mapRef, ready, { themeId, data, info: probability });
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
     buildMapStyle({

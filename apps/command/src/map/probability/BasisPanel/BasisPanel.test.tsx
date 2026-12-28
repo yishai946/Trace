@@ -42,6 +42,9 @@ const basisResponse: ProbabilityBasisResponse = {
 
 const info: ProbabilityInfo = {
   hasMap: true,
+  updating: false,
+  version: 1,
+  origin: [34.78, 32.08],
   notices: [],
   radius95Meters: 9700,
   rangeRadiusMeters: 11640,

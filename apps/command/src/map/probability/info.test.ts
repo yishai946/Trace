@@ -42,12 +42,16 @@ describe('probabilityInfoOf', () => {
     expect(info.notices[0]?.text).toContain('נקודה אחרונה ידועה');
   });
 
-  it('says it is calculating, with or without an earlier map', () => {
+  it('says in words that the first map is being calculated', () => {
     const none = probabilityInfoOf({ status: 'pending', missing: [], terrain: 'pending', map: null }, undefined, true);
     expect(none.notices[0]?.text).toContain('מחשב');
+    expect(none.updating).toBe(false);
+  });
+
+  it('marks an earlier map as updating, with no words, and not while offline', () => {
     const earlier = probabilityInfoOf({ ...ready, status: 'pending' }, undefined, true);
-    expect(earlier.hasMap).toBe(true);
-    expect(earlier.notices[0]?.text).toContain('הגרסה הקודמת');
+    expect(earlier).toMatchObject({ hasMap: true, updating: true, notices: [] });
+    expect(probabilityInfoOf({ ...ready, status: 'pending' }, undefined, false).updating).toBe(false);
   });
 
   it('warns that the map is not up to date, that terrain is missing, and that Command is offline', () => {

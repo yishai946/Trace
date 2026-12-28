@@ -1,0 +1,65 @@
+/* The picture of the previous probability map, fading out over the new one. */
+.previous {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.previous[data-leaving='true'] {
+  animation: leave 900ms ease-in-out forwards;
+}
+
+/* Three hexagons lighting in turn: a newer probability map is on its way. */
+.mark {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.hex {
+  width: var(--space-4);
+  height: var(--space-4);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background-color: var(--warning);
+  animation: blink 1200ms ease-in-out infinite;
+}
+
+.hex:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.hex:nth-child(3) {
+  background-color: var(--danger);
+  animation-delay: 400ms;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hex {
+    animation: none;
+  }
+}
