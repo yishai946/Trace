@@ -2,8 +2,6 @@
 
 Issue #602, part of #581; run again on the 19 cases of the grown dataset (#1027). The question from the committee: "how will you know that V1 works?". This is a sanity check on a handful of published Israeli cases. **It is not a validation**, and it does not support any claim that one model is better than the other.
 
-The dataset has since grown from 13 to 19 cases (#623), and one older case gained a last known point. Every number and case count below is for the first 13 as they were; the run was not repeated. Running it again now also takes in new cases that have both points, so it needs more terrain areas and gives different counts.
-
 ## What was measured
 
 For each case in `docs/research/israeli-cases/cases.json` that has both a last known point (LKP) and a found point, the engine on `dev` was run twice from the LKP with the case's category and terrain type:
