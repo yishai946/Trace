@@ -16,6 +16,8 @@ export type { MapContainment, MapDraftArea, MapPatch, MapProbability, MapProbabi
 import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
 
 export type { MapScanRoute } from './scanRoutes';
+import { SOURCE } from './sources';
+import { containmentLabelFeatures, draftAreaLabelFeatures, scanRouteLabelFeatures } from './shapeLabels';
 
 export type PolygonStatus = 'unassigned' | 'active' | 'completed';
 export type UnitState = 'normal' | 'warning' | 'offline' | 'sos';
@@ -142,28 +144,7 @@ export const emptyMissionMapData: MissionMapData = {
   sos: [],
 };
 
-export const SOURCE = {
-  polygons: 'trace-polygons',
-  polygonLabels: 'trace-polygon-labels',
-  coverage: 'trace-coverage',
-  coverageCoarse: 'trace-coverage-coarse',
-  coverageFocus: 'trace-coverage-focus',
-  grid: 'trace-grid',
-  units: 'trace-units',
-  lkp: 'trace-lkp',
-  lkpHistory: 'trace-lkp-history',
-  sightings: 'trace-sightings',
-  rally: 'trace-rally',
-  reports: 'trace-reports',
-  sos: 'trace-sos',
-  sosTracks: 'trace-sos-tracks',
-  scanRoutes: 'trace-scan-routes',
-  probability: 'trace-probability',
-  probabilityContainment: 'trace-probability-containment',
-  probabilityPatches: 'trace-probability-patches',
-  draftArea: 'trace-draft-area',
-  highlight: 'trace-highlight',
-} as const;
+export { SOURCE } from './sources';
 
 type SourceId = (typeof SOURCE)[keyof typeof SOURCE];
 
@@ -228,6 +209,9 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
   [SOURCE.probabilityContainment]: ({ probability }) => containmentFeatures(probability),
   [SOURCE.probabilityPatches]: ({ probability }) => patchFeatures(probability),
   [SOURCE.draftArea]: ({ draftArea, draftAreas }) => draftAreaFeatures(draftArea, draftAreas),
+  [SOURCE.draftAreaLabels]: ({ draftAreas }) => draftAreaLabelFeatures(draftAreas),
+  [SOURCE.probabilityLabels]: ({ probability }) => containmentLabelFeatures(probability),
+  [SOURCE.scanRouteLabels]: ({ scanRoutes }) => scanRouteLabelFeatures(scanRoutes),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };
@@ -254,6 +238,9 @@ const INPUT: Record<SourceId, keyof MissionMapData> = {
   [SOURCE.probabilityPatches]: 'probability',
   [SOURCE.draftArea]: 'draftArea',
   [SOURCE.highlight]: 'highlight',
+  [SOURCE.draftAreaLabels]: 'draftAreas',
+  [SOURCE.probabilityLabels]: 'probability',
+  [SOURCE.scanRouteLabels]: 'scanRoutes',
 };
 
 const SOURCE_IDS = Object.values(SOURCE);
@@ -281,6 +268,9 @@ export function toMissionSources(data: MissionMapData): Record<SourceId, Feature
     [SOURCE.probabilityPatches]: BUILDERS[SOURCE.probabilityPatches](data),
     [SOURCE.draftArea]: BUILDERS[SOURCE.draftArea](data),
     [SOURCE.highlight]: BUILDERS[SOURCE.highlight](data),
+    [SOURCE.draftAreaLabels]: BUILDERS[SOURCE.draftAreaLabels](data),
+    [SOURCE.probabilityLabels]: BUILDERS[SOURCE.probabilityLabels](data),
+    [SOURCE.scanRouteLabels]: BUILDERS[SOURCE.scanRouteLabels](data),
   };
 }
 

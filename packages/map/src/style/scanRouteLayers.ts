@@ -8,7 +8,7 @@ const ahead: ExpressionSpecification = ['!', walked];
 
 /**
  * The scan routes of the open polygon (#605): an accent line on a halo casing, dashed while it is only a proposal,
- * with the searcher's callsign along it. The part a searcher already walked is muted, with no label (#606). Under the
+ * with the searcher's callsign on it once. The part a searcher already walked is muted, with no label (#606). Under the
  * units, so their dots stay readable.
  */
 export function scanRouteLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
@@ -56,11 +56,8 @@ export function scanRouteLayers(c: ThemeColors, boldFont: string[]): LayerSpecif
     {
       id: 'mission-scan-route-label',
       type: 'symbol',
-      source: SOURCE.scanRoutes,
-      filter: ahead,
+      source: SOURCE.scanRouteLabels,
       layout: {
-        'symbol-placement': 'line',
-        'symbol-spacing': 200,
         'text-field': ['get', 'label'],
         'text-font': boldFont,
         'text-size': typography.mapLabel.fontSize,

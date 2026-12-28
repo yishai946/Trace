@@ -35,15 +35,7 @@ function polygonFillLayer(c: ThemeColors): LayerSpecification {
         c.inkMuted,
         ['match', status, 'active', c.accent, 'completed', c.success, c.warning],
       ],
-      'fill-opacity': [
-        'match',
-        emphasis,
-        'mine',
-        0.28,
-        'other',
-        0.2,
-        ['match', status, 'active', 0.18, 'completed', 0.12, 0],
-      ],
+      'fill-opacity': ['match', emphasis, 'mine', 0.28, 'other', 0.2, ['match', status, 'completed', 0.12, 0.18]],
     },
   };
 }
@@ -109,9 +101,8 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
           4,
           'other',
           1.2,
-          ['case', ['get', 'selected'], 2.8, ['match', status, 'active', 2.2, 1.6]],
+          ['case', ['get', 'selected'], 2.8, ['match', status, 'completed', 1.6, 2.2]],
         ],
-        'line-dasharray': ['match', status, 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
       },
     },
     {
