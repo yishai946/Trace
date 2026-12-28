@@ -9,6 +9,7 @@ import type {
 } from '@trace/schemas';
 import type { QueryClient } from '@tanstack/react-query';
 import { refreshCoverageCells } from './coverageRefresh';
+import { upsertPolygonSoon } from './polygonBatch';
 import {
   addOnce,
   applySharedEvent,
@@ -84,7 +85,7 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
     queryClient.setQueryData<Participant[]>(missionKeys.participants(missionId), update);
   switch (event.type) {
     case 'polygon.saved':
-      queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), upsertById(event.polygon));
+      upsertPolygonSoon(queryClient, missionId, event.polygon);
       // The server sends the polygon again whenever its covered cells grew: draw the new cells.
       refreshCoverageCells(queryClient, missionId);
       // A new boundary marks its approved scan routes as not current (#605).

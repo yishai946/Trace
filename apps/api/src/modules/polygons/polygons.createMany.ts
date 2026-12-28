@@ -1,14 +1,14 @@
 import { nextPolygonName } from '@trace/domain';
 import type { CreatePolygonsBody, MissionPolygon } from '@trace/schemas';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Actor } from '../../auth/auth.plugin';
 import { polygons } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
-import { toPolygon } from './polygons.read';
-import { assertValid, findPolygon, lockActiveMission } from './polygons.service';
+import { selectPolygons, toPolygon } from './polygons.read';
+import { assertValid, lockActiveMission } from './polygons.service';
 
 type CreateManyInput = z.output<typeof CreatePolygonsBody>;
 
@@ -23,14 +23,14 @@ export async function createPolygons(
   actor: Actor,
 ): Promise<MissionPolygon[]> {
   const { db, realtime } = deps;
-  for (const { geometry } of input.polygons) await assertValid(db, geometry);
+  await Promise.all(input.polygons.map(({ geometry }) => assertValid(db, geometry)));
   const { created, events } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
     // Deleted polygons count, so a default name is never reused within the mission.
     const used = (await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.missionId, missionId))).map(
       (row) => row.name,
     );
-    const made: MissionPolygon[] = [];
+    const ids: string[] = [];
     const events = [];
     for (const polygon of input.polygons) {
       const name = polygon.name ?? nextPolygonName(used);
@@ -49,9 +49,11 @@ export async function createPolygons(
           details: {},
         }),
       );
-      made.push(toPolygon(await findPolygon(tx, missionId, row.id)));
+      ids.push(row.id);
     }
-    return { created: made, events };
+    const rows = await selectPolygons(tx).where(and(eq(polygons.missionId, missionId), inArray(polygons.id, ids)));
+    const byId = new Map(rows.map((row) => [row.id, toPolygon(row)]));
+    return { created: ids.flatMap((id) => byId.get(id) ?? []), events };
   });
   for (const polygon of created) realtime.publish({ type: 'polygon.saved', missionId, polygon });
   for (const event of events) realtime.publish({ type: 'timeline.recorded', missionId, event });

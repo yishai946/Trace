@@ -65,7 +65,14 @@ export function usePolygonMutations(missionId: string) {
     createMany: useMutation({
       mutationFn: (polygons: CreatePolygonBody[]) =>
         apiRequest(`${base}/batch`, { method: 'POST', body: { polygons }, schema: MissionPolygonList }),
-      onSuccess,
+      // All the new areas go into the list at once, without waiting for the read that follows.
+      onSuccess: (created) => {
+        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) => [
+          ...(list ?? []).filter((p) => !created.some((c) => c.id === p.id)),
+          ...created,
+        ]);
+        return onSuccess();
+      },
     }),
     update: useMutation({
       mutationFn: ({ polygonId, ...body }: UpdatePolygonBody & { polygonId: string }) =>
