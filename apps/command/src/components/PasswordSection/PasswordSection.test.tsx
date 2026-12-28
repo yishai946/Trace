@@ -61,6 +61,14 @@ describe('PasswordSection', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it('does not send a new password over 128 characters', () => {
+    vi.spyOn(globalThis, 'fetch');
+    renderSection();
+    fill('old-password-123', 'a'.repeat(129), 'a'.repeat(129));
+    expect(screen.getByText('הסיסמה החדשה יכולה להכיל עד 128 תווים.')).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
   it('does not send when the repeated password differs', () => {
     vi.spyOn(globalThis, 'fetch');
     renderSection();
