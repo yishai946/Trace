@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { missions, terrainLeases } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
 import { requestTerrainForMission } from './terrain.mission';
@@ -26,8 +26,8 @@ export async function requestMissingTerrain(deps: ServiceDeps, now = new Date())
         sql`${missions.status}::text not like 'ended%'`,
         or(
           isNull(terrainLeases.missionId),
-          and(eq(terrainLeases.status, 'failed'), sql`${terrainLeases.updatedAt} < ${failedBefore}`),
-          and(eq(terrainLeases.status, 'pending'), sql`${terrainLeases.updatedAt} < ${pendingBefore}`),
+          and(eq(terrainLeases.status, 'failed'), lt(terrainLeases.updatedAt, failedBefore)),
+          and(eq(terrainLeases.status, 'pending'), lt(terrainLeases.updatedAt, pendingBefore)),
         ),
       ),
     );
