@@ -125,3 +125,29 @@ describe('scanRoutes on blocked ground (#974)', () => {
     expect(at30.blockedShare).toBe(1);
   });
 });
+
+describe('scanRoutes over ground already searched (#1049)', () => {
+  const covered: LngLat[] = [];
+  // A band 40 m wide across the middle of the square, as hex centers every 6 m.
+  for (let e = 0; e <= 300; e += 6) for (let n = 130; n <= 170; n += 6) covered.push(at(e, n));
+
+  it('lays no stripe over covered ground, and still gives the rest', () => {
+    const routes = scanRoutes({
+      polygon: square,
+      searchers: [
+        { id: 'a', weight: 1 },
+        { id: 'b', weight: 1 },
+      ],
+      covered,
+      spacingMeters: 20,
+    });
+    expect(points(routes).length).toBeGreaterThan(0);
+    for (const point of points(routes)) expect(local(point).n > 134 && local(point).n < 166).toBe(false);
+  });
+
+  it('is unchanged without covered ground', () => {
+    const plain = scanRoutes({ polygon: square, searchers: [{ id: 'a', weight: 1 }], spacingMeters: 20 });
+    const empty = scanRoutes({ polygon: square, searchers: [{ id: 'a', weight: 1 }], spacingMeters: 20, covered: [] });
+    expect(empty.features[0]?.properties.lengthMeters).toBe(plain.features[0]?.properties.lengthMeters);
+  });
+});

@@ -90,7 +90,7 @@ export function MissionWorkspace({
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
-  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants);
+  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants, mission.status === 'active');
   const control = useEndLocated(mission, online);
   const searcherPanel = useSearcherPanel({
     missionId: mission.id,
