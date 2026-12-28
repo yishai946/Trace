@@ -3,7 +3,6 @@ import { Button } from '../../components/Button';
 import { ConnectionStatus, type Connection } from '../../components/ConnectionStatus';
 import { MissionSwitcher } from '../../components/MissionSwitcher';
 import { NotificationBell } from '../../components/NotificationBell';
-import { TraceMark } from '../../components/TraceMark';
 import styles from './PhoneMissionScreen.module.css';
 
 interface PhoneBarProps {
@@ -33,7 +32,8 @@ const icon = {
 
 /**
  * The compact top bar of the phone mission screen: the mission, the connection, the notifications, "עוד" and the mission
- * control. A phone has room for no more, so the join code, the place search and the details are rows of "עוד".
+ * control. A phone has room for no more, so the join code, the place search and the details are rows of "עוד", and the
+ * brand mark gives its room to the missing person's name.
  */
 export function PhoneBar({
   mission,
@@ -47,9 +47,6 @@ export function PhoneBar({
 }: PhoneBarProps) {
   return (
     <header className={styles.bar}>
-      <span className={styles.brand}>
-        <TraceMark size={18} />
-      </span>
       <div className={styles.mission}>
         <MissionSwitcher mission={mission} missions={missions} onSelect={onSelectMission} onShowAll={onShowAll} />
       </div>

@@ -82,8 +82,8 @@ export function useWorkspaceMapData({
   const probabilityMap = probabilityResponse?.map;
   const probability = useMemo(() => (probabilityMap ? probabilityOverlay(probabilityMap) : null), [probabilityMap]);
   const probabilityInfo = useMemo(
-    () => probabilityInfoOf(probabilityResponse, basis, online),
-    [probabilityResponse, basis, online],
+    () => ({ ...probabilityInfoOf(probabilityResponse, basis, online), missionId: mission.id }),
+    [probabilityResponse, basis, online, mission.id],
   );
 
   const priorities = usePolygonPriorities(mission.id, polygons);

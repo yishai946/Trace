@@ -18,6 +18,8 @@ export interface ProbabilityNotice {
 
 /** What the map's notices, tooltip and details say about the probability map (UC-C23). */
 export interface ProbabilityInfo {
+  /** The mission the map is of: a message closed on its map stays closed there. */
+  missionId?: string;
   /** There is a map to draw. */
   hasMap: boolean;
   /** What is wrong or going on with the map, if anything. */
