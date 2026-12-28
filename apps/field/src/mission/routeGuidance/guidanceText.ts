@@ -19,7 +19,14 @@ export interface GuidanceText {
   icon: GuidanceIcon;
 }
 
-const meters = (value: number) => `${ltr(value)} מ׳`;
+/** Distances in steps a position can back up: 5 m up to 100 m, then 10 m, so the number does not jitter. */
+export function roundDistance(value: number): number {
+  if (value <= 0) return 0;
+  if (value < 100) return Math.max(5, Math.round(value / 5) * 5);
+  return Math.round(value / 10) * 10;
+}
+
+const meters = (value: number) => `${ltr(roundDistance(value))} מ׳`;
 const turnPhrase = (turn: Turn) => (turn === 'straight' ? '' : `, ואז פנו ${TURN_WORD[turn]}`);
 
 /**
@@ -57,6 +64,7 @@ export function guidanceText(guidance: RouteGuidance): GuidanceText {
 /** The walked share and what is left: "38% מהמסלול · נשארו 1.9 ק״מ". */
 export function progressText({ doneShare, remainingMeters }: Pick<RouteGuidance, 'doneShare' | 'remainingMeters'>) {
   const left = remainingMeters >= 1000 ? `${ltr((remainingMeters / 1000).toFixed(1))} ק״מ` : meters(remainingMeters);
+  if (remainingMeters <= 0) return `${ltr('100%')} מהמסלול`;
   return `${ltr(`${Math.round(doneShare * 100)}%`)} מהמסלול · נשארו ${left}`;
 }
 

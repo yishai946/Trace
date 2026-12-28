@@ -22,7 +22,13 @@ function line(...corners: [number, number][]): LngLat[] {
 
 // East along n=0, up 30 m, back west along n=30.
 const stripes = line([0, 0], [200, 0], [200, 30], [0, 30]);
-const settings = { walkedRadiusMeters: 7, offRouteMeters: 60, breakMeters: 60, turnWithinMeters: 30 };
+const settings = {
+  walkedRadiusMeters: 7,
+  offRouteMeters: 60,
+  backOnRouteMeters: 30,
+  breakMeters: 60,
+  turnWithinMeters: 30,
+};
 const guide = (change: Partial<RouteGuidanceInput>) =>
   routeGuidance({ lines: [stripes], position: at(0, 0), walked: [], ...settings, ...change });
 const walkedTo = (e: number) => line([0, 0], [e, 0]);
@@ -73,5 +79,22 @@ describe('routeGuidance (#1032)', () => {
   it('counts a skipped stripe as still to walk', () => {
     const g = guide({ position: at(0, 30), walked: walkedTo(200).concat(line([200, 0], [200, 30])) });
     expect(g.remainingMeters).toBeGreaterThan(150);
+  });
+
+  it('stays off the route until back near it, not flipping at the edge', () => {
+    const near = { position: at(100, -45), walked: walkedTo(100) };
+    expect(guide(near).state).not.toBe('off');
+    expect(guide({ ...near, previous: 'off' })).toMatchObject({ state: 'off', distanceMeters: 45 });
+    expect(guide({ position: at(100, -20), walked: walkedTo(100), previous: 'off' }).state).not.toBe('off');
+  });
+
+  it('gives the point to show on the map when off the route or at a break', () => {
+    const off = guide({ position: at(100, -80), walked: walkedTo(100) });
+    expect(off.targetPoint).not.toBeNull();
+    const first = line([0, 0], [100, 0]);
+    const second = line([250, 0], [350, 0]);
+    const rest = guide({ lines: [first, second], position: at(100, 0), walked: first });
+    expect(rest.targetPoint?.[0]).toBeGreaterThan(at(100, 0)[0]);
+    expect(guide({ position: at(50, 0), walked: walkedTo(50) }).targetPoint).toBeNull();
   });
 });
