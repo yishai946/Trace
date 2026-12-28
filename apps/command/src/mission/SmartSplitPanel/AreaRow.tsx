@@ -32,6 +32,7 @@ export function AreaRow({ area, picked, onPick, onRemove }: AreaRowProps) {
           {compassName(area.bearingDegrees)}, {distanceName(area.distanceMeters)}
           {area.steepShare >= 0.3 && ' · תלול'}
           {area.oversized && ' · ארוך מהמבוקש'}
+          {area.unmappedShare > 0 && ' · חסרים נתוני שטח'}
         </span>
       </span>
       <Button variant="secondary" size="sm" onPress={onRemove} aria-label={`הסר אזור ${area.priority}`}>

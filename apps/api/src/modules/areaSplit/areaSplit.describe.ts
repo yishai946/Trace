@@ -13,6 +13,7 @@ export interface AreaFacts {
   bearingDegrees: number;
   distanceMeters: number;
   steepShare: number;
+  unmappedShare: number;
 }
 
 export interface AreaWording {
@@ -36,6 +37,7 @@ const INSTRUCTIONS =
   'You help a search-and-rescue commander in Israel. For each proposed search area write, in Hebrew, a short name ' +
   '(up to 4 words, by direction and distance from the last known point, e.g. "מזרח, 1.2 ק״מ") and one short sentence ' +
   'saying why it is worth searching in this order (probability, size, time, slope). Use only the numbers given. ' +
+  'Where unmappedShare is above 0 there is no terrain data for part of the area: say nothing about its slope or ground. ' +
   'Answer as JSON: a list of {priority, title, reason}, one for each area.';
 
 interface Options {

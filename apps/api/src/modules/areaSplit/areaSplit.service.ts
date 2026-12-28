@@ -1,6 +1,7 @@
 import { boundsOf, hexCenter, probabilityCellArea, type LngLat } from '@trace/geo';
 import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
+import { loadedTerrainBox } from '../terrain';
 import { latestMap } from '../probability/probability.read';
 import { barrierEdgesOf } from './areaSplit.barriers';
 import { withWording } from './areaSplit.wording';
@@ -48,8 +49,9 @@ export async function proposeSplit(
     const inAreasSquareKm = Math.round((held * probabilityCellArea(size)) / 1000) / 1000;
     return { status: 'ready', areas: [], leftOut: { inAreasSquareKm, unsearchableSquareKm: 0 } };
   }
+  const loaded = await loadedTerrainBox(db, missionId);
   const [cells, lines] = await Promise.all([
-    terrainOfCells(db, origin, size, free),
+    terrainOfCells(db, { origin, size, loaded }, free),
     barrierLines(db, boxOf(origin, size, free)),
   ]);
   const proposal = proposeAreas({
