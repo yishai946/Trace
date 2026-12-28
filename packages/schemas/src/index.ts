@@ -11,6 +11,7 @@ export * from './notifications';
 export * from './participants';
 export * from './polygons';
 export * from './probability';
+export * from './areaSplit';
 export * from './profileQuestionnaire';
 export * from './profileSuggestion';
 export * from './realtime';

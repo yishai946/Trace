@@ -2,7 +2,7 @@ import type { HexCell } from '../hexGrid';
 import { buildGraph, byCell, hexDistance, type SplitCell, type SplitNode } from './graph';
 import { growRegions, type GrowingRegion, type Owners } from './grow';
 
-export { barrierKey, type SplitCell } from './graph';
+export { barrierKey, hexDistance, type SplitCell } from './graph';
 
 export interface SplitOptions {
   /** The most search effort one area should hold: what one team finishes in a shift, in the unit of `cost`. */
@@ -151,3 +151,6 @@ export function splitIntoAreas(cells: readonly SplitCell[], options: SplitOption
   areas.sort((a, b) => density(b) - density(a) || byCell(minCell(a), minCell(b)));
   return areas.map((area, index) => ({ ...area, priority: index + 1 }));
 }
+
+export { hexRegionPolygons } from './polygons';
+export { IMPASSABLE_SLOPE_DEGREES, SEARCH_SPEED_METERS_PER_MINUTE, scanMinutesOf, slopeEffort } from './scanCost';
