@@ -100,7 +100,7 @@ export function MissionWorkspace({
     missionEnded: isMissionEnded(mission.status),
   });
   const access = useWorkspaceAccess(mission.status, online, polygon, sighting);
-  const { draft, ...proposals } = useAreaProposals(mission.id, polygon);
+  const { draft, ...proposals } = useAreaProposals(mission.id, polygon, onPlaceFound);
   const map = useWorkspaceMapData({
     mission,
     polygons,

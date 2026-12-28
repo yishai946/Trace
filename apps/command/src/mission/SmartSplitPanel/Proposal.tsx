@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '../../components/Button';
 import type { useSmartSplit } from '../smartSplit';
 import { AreaRow } from './AreaRow';
@@ -25,6 +26,18 @@ function leftOutOf(left: LeftOut | undefined): string[] {
 /** What the server proposed: the areas to review, what was left out, or why there is nothing to show. */
 export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> }) {
   const { response, kept } = split;
+  const [picked, setPicked] = useState<number[]>([]);
+  const [apart, setApart] = useState(false);
+  const pick = (priority: number) => {
+    setApart(false);
+    setPicked((now) => (now.includes(priority) ? now.filter((p) => p !== priority) : [...now.slice(-1), priority]));
+  };
+  const join = () => {
+    const [first, second] = picked;
+    if (first === undefined || second === undefined) return;
+    if (split.merge(first, second)) setPicked([]);
+    else setApart(true);
+  };
   const message = response && response.status !== 'ready' ? MESSAGES[response.status] : null;
   const leftOut = leftOutOf(response?.leftOut);
   return (
@@ -47,10 +60,25 @@ export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> })
       {kept.length > 0 && (
         <ol className={styles.list}>
           {kept.map((area) => (
-            <AreaRow key={area.priority} area={area} onRemove={() => split.remove(area.priority)} />
+            <AreaRow
+              key={area.priority}
+              area={area}
+              picked={picked.includes(area.priority)}
+              onPick={() => pick(area.priority)}
+              onRemove={() => {
+                setPicked((now) => now.filter((p) => p !== area.priority));
+                split.remove(area.priority);
+              }}
+            />
           ))}
         </ol>
       )}
+      {picked.length === 2 && (
+        <Button variant="secondary" size="sm" onPress={join}>
+          איחוד שני האזורים
+        </Button>
+      )}
+      {apart && <p className={styles.note}>האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.</p>}
       {leftOut.length > 0 && <p className={styles.note}>לא נכללו: {leftOut.join(', ')}</p>}
     </>
   );

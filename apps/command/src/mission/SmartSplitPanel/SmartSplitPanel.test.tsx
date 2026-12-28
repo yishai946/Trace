@@ -32,6 +32,7 @@ const render_ = (
     start: vi.fn(),
     close: vi.fn(),
     remove: vi.fn(),
+    merge: vi.fn(() => true),
     retry: vi.fn(),
     ...overrides,
   };
@@ -95,5 +96,16 @@ describe('SmartSplitPanel', () => {
     render_({ kept: [area(1, { title: 'מזרח, 1.2 ק״מ', reason: 'הכי הרבה הסתברות לגודל' })] });
     expect(screen.getByText('מזרח, 1.2 ק״מ')).toBeTruthy();
     expect(screen.getByText('הכי הרבה הסתברות לגודל')).toBeTruthy();
+  });
+
+  it('joins two chosen areas, and says when they do not touch', () => {
+    const merge = vi.fn(() => false);
+    render_({ merge });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 1 לאיחוד' }));
+    expect(screen.queryByRole('button', { name: 'איחוד שני האזורים' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 2 לאיחוד' }));
+    fireEvent.click(screen.getByRole('button', { name: 'איחוד שני האזורים' }));
+    expect(merge).toHaveBeenCalledWith(1, 2);
+    expect(screen.getByText('האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.')).toBeTruthy();
   });
 });
