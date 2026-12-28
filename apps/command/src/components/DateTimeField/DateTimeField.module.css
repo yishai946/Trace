@@ -268,6 +268,11 @@
     min-height: var(--touch-target);
   }
 
+  /* The slashes stay level with the taller segments. */
+  .input {
+    align-items: center;
+  }
+
   .segment {
     display: inline-flex;
     min-height: var(--touch-target);
@@ -283,5 +288,14 @@
 
   .timeOption {
     height: var(--touch-target);
+  }
+
+  .timeList {
+    min-width: var(--touch-target);
+  }
+
+  /* The taller clock button does not fit a fixed time column, so the time takes the width it needs. */
+  .splitTime {
+    width: auto;
   }
 }
