@@ -111,9 +111,19 @@ export async function proposeScanRoutes(
   });
   // A trail lays a few more stripes so they split evenly (#670): the spacing to the decimeter is enough to show.
   const spacing = routes.features[0]?.properties.spacingMeters;
+  // Water and steep ground take no stripe: a polygon with too little ground left cannot be split between everyone.
+  if (routes.features.length === 0 || routes.features.some((f) => f.geometry.coordinates.length === 0)) {
+    throw new AppError(
+      409,
+      'NO_WALKABLE_GROUND',
+      'The polygon has too little ground to walk (water or steep) to split into a route for every searcher',
+    );
+  }
   return {
     polygonId: input.polygonId,
     spacingMeters: spacing === undefined ? (input.spacingMeters ?? 0) : Math.round(spacing * 10) / 10,
+    blockedShare: routes.blockedShare,
+    unknownShare: routes.unknownShare,
     routes: routes.features.map(({ geometry, properties }) => ({
       participantId: properties.searcherId,
       route: {

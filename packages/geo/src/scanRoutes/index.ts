@@ -3,10 +3,18 @@ import type { LngLat, Polygon } from '../types';
 import { accessAngle, accessShares, accessStripeCount } from './access';
 import { cut, stepsOf } from './partition';
 import { distance, frameOf, fromFrame, ringsInFrame, toFrame, type Xy } from './planar';
-import { stripeLines, sweep } from './sweep';
-import { nearestSample, spacingOf, toblerSpeed, uphillOf, type TerrainSample } from './terrain';
+import { stripeLines, sweep, type Blocked } from './sweep';
+import {
+  isBlocked,
+  nearestSample,
+  spacingOf,
+  terrainSummary,
+  toblerSpeed,
+  uphillOf,
+  type TerrainSample,
+} from './terrain';
 
-export { STRIPE_SPACING_METERS, type TerrainSample } from './terrain';
+export { BLOCKED_SLOPE_DEGREES, STRIPE_SPACING_METERS, type TerrainSample } from './terrain';
 
 export interface ScanSearcher {
   id: string;
@@ -42,6 +50,15 @@ export interface ScanRouteProperties {
 }
 
 export type ScanRoute = Feature<MultiLineString, ScanRouteProperties>;
+
+/**
+ * The routes and what the ground under them is (#974): `blockedShare` of the polygon is water or too steep and gets no
+ * stripe, so it is not searched; `unknownShare` has no terrain data, so it was not checked.
+ */
+export interface ScanRoutesResult extends FeatureCollection<MultiLineString, ScanRouteProperties> {
+  blockedShare: number;
+  unknownShare: number;
+}
 
 /** The direction the stripes run: along the contours where the ground slopes, else along the polygon's long axis. */
 function stripeAngle(polygon: Polygon, terrain: readonly TerrainSample[]): number {
@@ -86,18 +103,15 @@ function stripeSpacing(input: {
  * instead, walked in pairs, so every route starts and ends there (#670); where the polygon's shape or size does not
  * allow that, the walk starts on the trail side. Every point of a route lies inside the polygon. Pure: no I/O.
  */
-export function scanRoutes(input: ScanRoutesInput): FeatureCollection<MultiLineString, ScanRouteProperties> {
+export function scanRoutes(input: ScanRoutesInput): ScanRoutesResult {
   const { polygon, searchers, terrain = [], accessPoints = [] } = input;
-  if (searchers.length === 0) return { type: 'FeatureCollection', features: [] };
+  const summary = terrainSummary(terrain);
+  if (searchers.length === 0) return { type: 'FeatureCollection', features: [], ...summary };
   const access = accessAngle(polygon, accessPoints);
   const paired = access === null ? null : routesAt({ ...input, angle: access, paired: true });
-  return paired ?? routesAt({ ...input, angle: stripeAngle(polygon, terrain), paired: false }) ?? empty();
+  const routes = paired ?? routesAt({ ...input, angle: stripeAngle(polygon, terrain), paired: false });
+  return { type: 'FeatureCollection', features: routes?.features ?? [], ...summary };
 }
-
-const empty = (): FeatureCollection<MultiLineString, ScanRouteProperties> => ({
-  type: 'FeatureCollection',
-  features: [],
-});
 
 /**
  * The routes with stripes at `angle`. Paired: walked in pairs from the trail edge, or null when the polygon does not
@@ -132,6 +146,10 @@ function routesAt({
   const sampleAt = nearestSample(frame, terrain);
   const cos = Math.cos(frame.angle);
   const sin = Math.sin(frame.angle);
+  // Nothing to check where no sample is blocked, which is most polygons: the stripes are then laid as before.
+  const blocked: Blocked | undefined = terrain.some((s) => isBlocked(s))
+    ? (p) => isBlocked(sampleAt({ e: p.x * cos - p.y * sin, n: p.x * sin + p.y * cos }))
+    : undefined;
   const gradeOf = (from: Xy, to: Xy) => {
     const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const local = { e: mid.x * cos - mid.y * sin, n: mid.x * sin + mid.y * cos };
@@ -148,8 +166,8 @@ function routesAt({
   const secondsOf = (from: Xy, to: Xy) => distance(from, to) / toblerSpeed(gradeOf(from, to));
   const weights = searchers.map((s) => s.weight);
   const shares = paired
-    ? accessShares({ rings, lines, entries, secondsOf, weights })
-    : cut(stepsOf(sweep(rings, lines), secondsOf), weights);
+    ? accessShares({ rings, lines, entries, secondsOf, weights, blocked })
+    : cut(stepsOf(sweep(rings, lines, blocked), secondsOf), weights);
   if (shares === null) return null;
   const features: ScanRoute[] = shares.map((share, i) => {
     const climb = share.steps.reduce(
