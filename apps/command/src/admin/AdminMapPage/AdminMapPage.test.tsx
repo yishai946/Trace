@@ -20,6 +20,7 @@ const ronit = (patch: object): AdminMissionItem => ({
 });
 
 // The map needs WebGL; a stand-in shows one button per mission it was given.
+const given: AdminMissionItem[][] = [];
 vi.mock('./MissionsMap', () => ({
   MissionsMap: ({
     missions,
@@ -28,7 +29,7 @@ vi.mock('./MissionsMap', () => ({
     missions: AdminMissionItem[];
     onSelect: (mission: AdminMissionItem) => void;
   }) => (
-    <div>
+    <div ref={() => void given.push(missions)}>
       {missions.map((m) => (
         <button key={m.id} type="button" onClick={() => onSelect(m)}>
           {m.name}
@@ -38,10 +39,10 @@ vi.mock('./MissionsMap', () => ({
   ),
 }));
 
-function show(items: AdminMissionItem[]) {
+function show(items: AdminMissionItem[], total = items.length) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(
     async () =>
-      new Response(JSON.stringify({ items, total: items.length, limit: 100, offset: 0 }), {
+      new Response(JSON.stringify({ items, total, limit: 100, offset: 0 }), {
         headers: { 'content-type': 'application/json' },
       }),
   );
@@ -61,6 +62,33 @@ describe('AdminMapPage (UC-C30)', () => {
     expect(screen.queryByRole('button', { name: 'ללא נקודה' })).toBeNull();
     expect(screen.getByRole('complementary', { name: 'המסע שנבחר' })).toHaveTextContent('רונית לוי');
     expect(screen.getByRole('complementary', { name: 'המסע שנבחר' })).toHaveTextContent('12 מחפשים');
+  });
+
+  it('explains the dot colours in a legend', () => {
+    show([]);
+    const legend = screen.getByRole('list', { name: 'מקרא' });
+    expect(legend).toHaveTextContent('פעיל');
+    expect(legend).toHaveTextContent('מושהה');
+    expect(legend).toHaveTextContent('הסתיים');
+  });
+
+  it('says when only the newest missions are shown', async () => {
+    show([ronit({})], 130);
+    expect(await screen.findByText('המפה כוללת את 1 המסעות האחרונים בלבד, מתוך 130.')).toBeInTheDocument();
+  });
+
+  it('says nothing about a limit when every mission is shown', async () => {
+    show([ronit({})]);
+    await screen.findByRole('button', { name: 'מסע 0412' });
+    expect(screen.queryByText(/המפה כוללת/)).toBeNull();
+  });
+
+  it('keeps the same dots when one is chosen, so keyboard focus stays on it', async () => {
+    show([ronit({})]);
+    const dot = await screen.findByRole('button', { name: 'מסע 0412' });
+    const before = given.at(-1);
+    fireEvent.click(dot);
+    expect(given.at(-1)).toBe(before);
   });
 
   it('says when no mission has a point', async () => {

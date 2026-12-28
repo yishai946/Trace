@@ -57,6 +57,12 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
       payload: { ...body, email: 'x@trace.test', password: 'short' },
     });
     expect(short.statusCode).toBe(400);
+    const spaces = await inject({
+      method: 'POST',
+      url: '/api/admin/commanders',
+      payload: { ...body, email: 'x@trace.test', password: ' '.repeat(12) },
+    });
+    expect(spaces.statusCode).toBe(400);
   });
 
   it('lists only commanders, with no password, and counts their running missions', async () => {
@@ -112,6 +118,7 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
       const put = (who: Parameters<typeof injectAs>[1], id: string, password = 'a-brand-new-passphrase') =>
         injectAs(ctx, who)({ method: 'PUT', url: `/api/admin/commanders/${id}/password`, payload: { password } });
       expect((await put(admin, commander.userId, 'short')).statusCode).toBe(400);
+      expect((await put(admin, commander.userId, ' '.repeat(12))).statusCode).toBe(400);
       expect((await put(admin, admin.userId)).statusCode).toBe(404);
       expect((await put(admin, '00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
       expect((await put(commander, commander.userId)).statusCode).toBe(403);

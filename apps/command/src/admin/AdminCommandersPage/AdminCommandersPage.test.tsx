@@ -41,6 +41,61 @@ describe('AdminCommandersPage (UC-C31)', () => {
     expect(screen.getByRole('button', { name: 'צור חשבון' })).toBeDisabled();
   });
 
+  it('refuses a password of spaces only and says so at the field', async () => {
+    const fetch = show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill(' '.repeat(12));
+    expect(screen.getByRole('alert')).toHaveTextContent('רווחים בלבד');
+    expect(screen.getByRole('textbox', { name: /^סיסמה ראשונה/ })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'צור חשבון' })).toBeDisabled();
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('says at the email field that the address is not valid, and sends nothing', async () => {
+    const fetch = show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    const email = screen.getByRole('textbox', { name: /^אימייל/ });
+    fireEvent.change(email, { target: { value: 'dan@x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('כתובת אימייל לא תקינה');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+    fireEvent.change(email, { target: { value: 'dan@x.il' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('drops the earlier server error once the email is edited', async () => {
+    show(() => reply(409, { error: { code: 'EMAIL_IN_USE', message: 'in use' } }));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('כבר קיים חשבון'));
+    fireEvent.change(screen.getByRole('textbox', { name: /^אימייל/ }), { target: { value: 'bad@x' } });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('still shows the password when the email is edited while the account is being created', async () => {
+    let answer: (res: Response) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) =>
+      init?.method === 'POST'
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : Promise.resolve(reply(200, [ronit])),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AdminCommandersPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    await screen.findByRole('button', { name: 'יוצר…' });
+    fireEvent.change(screen.getByRole('textbox', { name: /^אימייל/ }), { target: { value: 'other@x.il' } });
+    answer(reply(201, { ...ronit, id: 'c2' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('a-long-first-password');
+  });
+
   it('creates the account and shows the first password once', async () => {
     const fetch = show(() => reply(201, { ...ronit, id: 'c2', name: 'דן כהן', email: 'dan@x.il', activeMissions: 0 }));
     await screen.findByRole('rowheader', { name: 'רונית לוי' });
@@ -77,6 +132,9 @@ describe('AdminCommandersPage (UC-C31)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'איפוס סיסמה' }));
     const field = screen.getByRole('textbox', { name: /^סיסמה חדשה/ });
     fireEvent.change(field, { target: { value: 'short' } });
+    expect(screen.getByRole('button', { name: 'איפוס' })).toBeDisabled();
+    fireEvent.change(field, { target: { value: ' '.repeat(12) } });
+    expect(screen.getByRole('alert')).toHaveTextContent('רווחים בלבד');
     expect(screen.getByRole('button', { name: 'איפוס' })).toBeDisabled();
     fireEvent.change(field, { target: { value: 'a-brand-new-passphrase' } });
     fireEvent.click(screen.getByRole('button', { name: 'איפוס' }));
