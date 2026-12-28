@@ -108,6 +108,13 @@ describe('scan routes (#605)', () => {
     expect((await proposalOf()).spacingMeters).toBe(25);
   });
 
+  it('tells the commander that no terrain data means nothing was checked for water or steep ground (#974)', async () => {
+    await assign(1);
+    await assign(2);
+    // No terrain is imported in the test database: all of the polygon is unknown, none is known to be blocked.
+    expect(await proposalOf()).toMatchObject({ blockedShare: 0, unknownShare: 1 });
+  });
+
   it('needs at least two searchers in the polygon', async () => {
     await assign(1);
     const res = await propose();

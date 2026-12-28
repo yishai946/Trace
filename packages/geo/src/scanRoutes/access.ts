@@ -1,8 +1,8 @@
 import { toItm } from '../itm';
 import type { LngLat, Polygon } from '../types';
 import { cut, stepsOf, type Share } from './partition';
-import { distance, intervalsAt, type Xy } from './planar';
-import { sweep } from './sweep';
+import { distance, type Xy } from './planar';
+import { openIntervals, sweep, type Blocked } from './sweep';
 
 /** How much denser the stripes may get so the pairs of stripes split evenly between the searchers. */
 const MAX_DENSER = 1.5;
@@ -127,12 +127,13 @@ export function accessShares(input: {
   entries: readonly Xy[];
   secondsOf: (from: Xy, to: Xy) => number;
   weights: readonly number[];
+  blocked?: Blocked;
 }): Share[] | null {
-  const { rings, lines, entries, secondsOf, weights } = input;
-  if (!lines.every((y) => startsAtEntry(rings, y, entries))) return null;
+  const { rings, lines, entries, secondsOf, weights, blocked } = input;
+  if (!lines.every((y) => startsAtEntry({ rings, y, entries, blocked }))) return null;
   const pairs = Array.from({ length: Math.ceil(lines.length / 2) }, (_, i) => lines.slice(2 * i, 2 * i + 2));
   if (pairs.length < weights.length) return null;
-  const walkOf = (group: readonly number[]) => stepsOf(sweep(rings, group), secondsOf);
+  const walkOf = (group: readonly number[]) => stepsOf(sweep(rings, group, blocked), secondsOf);
   const seconds = pairs.map((pair) => walkOf(pair).reduce((s, step) => s + step.seconds, 0));
   return groupsOf(seconds, weights).map(([start, end]) => {
     const [share] = cut(walkOf(pairs.slice(start, end).flat()), [1]);
@@ -145,8 +146,14 @@ export function accessShares(input: {
  * trail than along it has stripes that start on another side; walking them in pairs would not bring those routes back
  * to the trail, so such a polygon is cut as without one.
  */
-function startsAtEntry(rings: readonly Xy[][], y: number, entries: readonly Xy[]): boolean {
-  const intervals = intervalsAt(rings, y);
+function startsAtEntry(input: {
+  rings: readonly Xy[][];
+  y: number;
+  entries: readonly Xy[];
+  blocked?: Blocked;
+}): boolean {
+  const { rings, y, entries, blocked } = input;
+  const intervals = openIntervals(rings, y, blocked);
   const start = intervals[0];
   if (intervals.length !== 1 || !start) return false;
   return entries.some((entry) => distance(entry, { x: start[0], y }) <= ENTRY_REACH_METERS);
