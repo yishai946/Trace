@@ -12,7 +12,7 @@ interface Call {
   body: unknown;
 }
 
-function setup({ live = mission, operational = true, status = 200 } = {}) {
+function setup({ live = mission, operational = true, status = 200, reply = polygonA as object } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -22,7 +22,7 @@ function setup({ live = mission, operational = true, status = 200 } = {}) {
         method: init.method ?? 'GET',
         body: init.body ? JSON.parse(String(init.body)) : null,
       });
-      const body = status === 200 ? polygonA : { error: { code: 'POLYGON_HAS_SEARCHERS', message: 'x' } };
+      const body = status === 200 ? reply : { error: { code: 'POLYGON_HAS_SEARCHERS', message: 'x' } };
       return Promise.resolve(new Response(JSON.stringify(body), { status }));
     }),
   );
@@ -57,6 +57,17 @@ describe('usePolygonRowActions', () => {
     act(() => result.current.actions?.onDelete(polygonA));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toMatchObject({ url: expect.stringContaining(`/polygons/${polygonA.id}`), method: 'DELETE' });
+  });
+
+  it('deletes several polygons in one request, and says how many stayed', async () => {
+    const { result, calls } = setup({ reply: { deletedIds: [], keptIds: [polygonA.id] } });
+    act(() => result.current.actions?.onDeleteMany([polygonA.id]));
+    await waitFor(() => expect(result.current.error).toBe('אזור אחד לא נמחק, כי יש בו מחפשים פעילים.'));
+    expect(calls[0]).toMatchObject({
+      url: expect.stringContaining('/polygons/delete'),
+      method: 'POST',
+      body: { polygonIds: [polygonA.id] },
+    });
   });
 
   it('hands the boundary edit to the map', () => {

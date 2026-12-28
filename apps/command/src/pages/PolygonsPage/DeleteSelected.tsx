@@ -17,8 +17,9 @@ interface DeleteSelectedProps {
 export function DeleteSelected({ rows, selection, actions }: DeleteSelectedProps) {
   const polygons = rows.map((row) => row.polygon).filter((polygon) => selection.has(polygon.id));
   if (polygons.length === 0) return null;
-  const kept = polygons.filter((polygon) => polygon.activeSearchers > 0).length;
-  const deletable = polygons.length - kept;
+  const free = polygons.filter((polygon) => polygon.activeSearchers === 0);
+  const deletable = free.length;
+  const kept = polygons.length - deletable;
   const areas = (count: number) => countOf(count, 'אזור אחד', 'אזורים');
   return (
     <>
@@ -35,7 +36,7 @@ export function DeleteSelected({ rows, selection, actions }: DeleteSelectedProps
             : {
                 label: 'מחק',
                 variant: 'danger',
-                onConfirm: () => actions.onDeleteMany(polygons.map((polygon) => polygon.id)),
+                onConfirm: () => actions.onDeleteMany(free.map((polygon) => polygon.id)),
               }
         }
       >
@@ -43,7 +44,7 @@ export function DeleteSelected({ rows, selection, actions }: DeleteSelectedProps
           {deletable === 0
             ? 'מחיקה חסומה כל עוד יש מחפש פעיל.'
             : `למחוק ${areas(deletable)}? היסטוריית כיסוי ודיווחים נשמרת.`}
-          {deletable > 0 && kept > 0 && ` ${areas(kept)} עם מחפשים פעילים לא יימחקו.`}
+          {deletable > 0 && kept > 0 && ` ${areas(kept)} עם מחפשים פעילים ${kept === 1 ? 'לא יימחק' : 'לא יימחקו'}.`}
         </p>
       </ConfirmPopover>
     </>

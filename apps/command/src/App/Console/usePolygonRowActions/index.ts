@@ -3,7 +3,6 @@ import type { Mission, MissionPolygon } from '@trace/schemas';
 import { statusErrorMessage } from '../../../mission/errorMessage';
 import { usePolygonMutations } from '../../../mission/missionQueries';
 import type { PolygonRowActions } from '../../../pages/PolygonsPage/RowActions';
-import { countOf } from '../../../plural';
 
 /**
  * The actions in the search areas page's rows (UC-C06, UC-C07): Completed or back to Active and delete run here,
@@ -49,6 +48,11 @@ export function usePolygonRowActions(
 
   // Searchers can join an area between the confirmation and the delete.
   const kept = removeMany.data?.keptIds.length ?? 0;
-  const keptMessage = kept > 0 ? `${countOf(kept, 'אזור אחד', 'אזורים')} לא נמחקו, כי יש בהם מחפשים פעילים.` : null;
+  const keptMessage =
+    kept === 0
+      ? null
+      : kept === 1
+        ? 'אזור אחד לא נמחק, כי יש בו מחפשים פעילים.'
+        : `${kept} אזורים לא נמחקו, כי יש בהם מחפשים פעילים.`;
   return { actions, error: failed ? statusErrorMessage(failed.error) : keptMessage };
 }

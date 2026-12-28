@@ -261,7 +261,7 @@ describe('PolygonsPage', () => {
       const dialog = confirm();
       expect(dialog.textContent).toContain('אזור אחד עם מחפשים פעילים');
       fireEvent.click(within(dialog).getByRole('button', { name: 'מחק' }));
-      expect(given.onDeleteMany).toHaveBeenCalledWith([polygonA.id, polygonB.id]);
+      expect(given.onDeleteMany).toHaveBeenCalledWith([polygonB.id]);
       expect(onOpen).not.toHaveBeenCalled();
     });
 

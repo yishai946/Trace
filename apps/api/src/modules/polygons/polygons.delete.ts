@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { DeletePolygonsResponse } from '@trace/schemas';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Tx } from '../../db';
@@ -60,9 +60,9 @@ export async function deletePolygons(
 ): Promise<DeletePolygonsResponse> {
   const { deleted, keptIds } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
-    const rows = await selectPolygons(tx).where(
-      and(isNull(polygons.deletedAt), eq(polygons.missionId, missionId), inArray(polygons.id, polygonIds)),
-    );
+    const rows = await selectPolygons(tx)
+      .where(and(isNull(polygons.deletedAt), eq(polygons.missionId, missionId), inArray(polygons.id, polygonIds)))
+      .orderBy(asc(polygons.createdAt));
     const deleted: { id: string; event: DeleteEvent }[] = [];
     // One after another: a transaction has one connection.
     for (const polygon of rows.filter((row) => row.activeSearchers === 0)) {
