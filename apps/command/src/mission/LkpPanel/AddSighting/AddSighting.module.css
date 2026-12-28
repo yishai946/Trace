@@ -3,7 +3,7 @@
 .modal {
   display: flex;
   flex-direction: column;
-  overflow-y: hidden;
+  overflow: visible;
 }
 
 .dialog {

@@ -29,6 +29,18 @@ describe('ModalDialog', () => {
     expect(dialog).toBeInTheDocument();
   });
 
+  it("marks its layer and carries the window's own classes, which the styles go by", () => {
+    render(
+      <ModalDialog isOpen label="חלון" layer="alert" modalClassName="own-frame" dialogClassName="own-box">
+        תוכן
+      </ModalDialog>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'חלון' });
+    expect(dialog).toHaveClass('own-box');
+    expect(dialog.closest('.own-frame')).not.toBeNull();
+    expect(dialog.closest('[data-layer="alert"]')).not.toBeNull();
+  });
+
   it('opens from a trigger and gives its content the way to close it', () => {
     render(
       <DialogTrigger>
