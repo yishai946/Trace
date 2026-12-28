@@ -33,12 +33,18 @@ export function worldCoverUrl(lng: number, lat: number): string {
 
 /**
  * A window is read out of the file's internal blocks (1024 pixels square, megabytes each in the DEM), and neighbouring
- * windows share them. Without a cache every window downloads them again. This keeps the last 16 MB of each file.
+ * windows share them. Without a cache every window downloads them again. A file keeps its last 256 to 512 blocks of
+ * 64 KiB (16 to 32 MB). `fromUrl` passes these options on but its type lists only the request ones; `maxRanges: 0` is
+ * the default.
  */
-// `fromUrl` passes the block options on but its type lists only the request ones; `maxRanges: 0` is the default.
 const BYTE_CACHE = { maxRanges: 0, blockSize: 64 * 1024, cacheSize: 256 };
 
-/** The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`. */
+/**
+ * The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`.
+ * A file that failed to open or to read is dropped, so the next use opens it again: after a failed download geotiff's
+ * block cache still asks for that block on its next request with nothing waiting for it, and a second failure there
+ * would be an unhandled rejection.
+ */
 function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees: number) {
   const opened = new Map<string, Promise<TileReader | null>>();
   return (tileX: number, tileY: number): Promise<TileReader | null> => {
@@ -48,25 +54,31 @@ function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees
       // Tile (0, 0) has its top-left corner at 180°W, 90°N.
       const lng = tileX * tileDegrees - 180;
       const lat = 90 - (tileY + 1) * tileDegrees;
-      tile = open(addressOf(lng, lat));
+      tile = open(addressOf(lng, lat), () => opened.delete(key));
       opened.set(key, tile);
     }
     return tile;
   };
 }
 
-async function open(url: string): Promise<TileReader | null> {
+async function open(url: string, forget: () => void): Promise<TileReader | null> {
   let tiff: GeoTIFF;
   try {
     tiff = await fromUrl(url, BYTE_CACHE);
   } catch (error) {
     if (isNotFound(error)) return null;
+    forget();
     throw error;
   }
   return {
     read: async (x, y, width, height) => {
-      const result = await tiff.readRasters({ window: [x, y, x + width, y + height], samples: [0] });
-      return (Array.isArray(result) ? result[0] : result) ?? [];
+      try {
+        const result = await tiff.readRasters({ window: [x, y, x + width, y + height], samples: [0] });
+        return (Array.isArray(result) ? result[0] : result) ?? [];
+      } catch (error) {
+        forget();
+        throw error;
+      }
     },
   };
 }
