@@ -1,30 +1,18 @@
 import type { AdminMissionItem } from '@trace/schemas';
-import { Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { Button } from '../../components/Button';
+import { ModalDialog } from '../../components/ModalDialog';
 import { ReplaceCommanderForm } from './ReplaceCommanderForm';
-import styles from './AdminMissionsPage.module.css';
 
-/** A row's button that opens the replacement of the mission's commander (decision 122). */
-export function ReplaceCommanderDialog({ mission, isDisabled }: { mission: AdminMissionItem; isDisabled: boolean }) {
+interface ReplaceCommanderDialogProps {
+  mission: AdminMissionItem;
+  online: boolean;
+  onClose: () => void;
+}
+
+/** The replacement of one mission's commander (decision 122). */
+export function ReplaceCommanderDialog({ mission, online, onClose }: ReplaceCommanderDialogProps) {
   return (
-    <DialogTrigger>
-      <Button size="sm" isDisabled={isDisabled} aria-label={`החלפת מנהל: ${mission.name}`}>
-        החלפת מנהל…
-      </Button>
-      <ModalOverlay className={styles.overlay} isDismissable>
-        <Modal className={styles.modal}>
-          <Dialog className={styles.dialog}>
-            {({ close }) => (
-              <>
-                <Heading slot="title" className={styles.dialogTitle}>
-                  {`החלפת מנהל: ${mission.name}`}
-                </Heading>
-                <ReplaceCommanderForm mission={mission} onClose={close} />
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
-    </DialogTrigger>
+    <ModalDialog title={`החלפת מנהל: ${mission.name}`} onClose={onClose}>
+      <ReplaceCommanderForm mission={mission} online={online} onClose={onClose} />
+    </ModalDialog>
   );
 }

@@ -22,12 +22,14 @@ const item = (patch: object) => ({
 
 function show(answer: (url: string, init?: RequestInit) => Response) {
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => answer(String(url), init));
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AdminMissionsPage canCreate onNew={() => {}} />
-    </QueryClientProvider>,
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const page = (online: boolean) => (
+    <QueryClientProvider client={client}>
+      <AdminMissionsPage canCreate={online} onNew={() => {}} />
+    </QueryClientProvider>
   );
-  return fetch;
+  const { rerender } = render(page(true));
+  return Object.assign(fetch, { goOffline: () => rerender(page(false)) });
 }
 
 const commanders = [
@@ -38,10 +40,17 @@ const commanders = [
 /** A server with the two commanders and one mission of the first of them, which answers a replacement with `replaced`. */
 function serve(missionPatch: object = {}, replaced: () => Response = () => Response.json(ref)) {
   const mission = item({ commander: { id: commanders[0]!.id, name: commanders[0]!.name }, ...missionPatch });
+  let ended = false;
   return show((url, init) => {
     if (url.endsWith('/admin/commanders')) return Response.json(commanders);
-    if (init?.method === 'PUT') return replaced();
-    return Response.json({ total: 1, items: [mission] });
+    if (init?.method === 'PUT') {
+      const answer = replaced();
+      // As the real server: after it refuses because the mission ended, the list shows it ended.
+      ended = answer.status === 409;
+      return answer;
+    }
+    const items = [ended ? { ...mission, status: 'ended_stopped', outcome: 'stopped' } : mission];
+    return Response.json({ total: 1, items });
   });
 }
 
@@ -120,7 +129,7 @@ describe('AdminMissionsPage (UC-C30)', () => {
   it('hands a mission to another commander after the admin confirms', async () => {
     const fetch = serve();
     const dialog = await openReplacement();
-    expect(within(dialog).getByText(/רונית לוי יאבד גישה למסע מיד/)).toBeTruthy();
+    expect(within(dialog).getByText(/הגישה של רונית לוי למסע תיפסק מיד/)).toBeTruthy();
     const confirm = within(dialog).getByRole('button', { name: 'החלפת מנהל' });
     expect(confirm).toBeDisabled();
     await choose(dialog, 'דוד כהן');
@@ -147,6 +156,26 @@ describe('AdminMissionsPage (UC-C30)', () => {
     await choose(dialog, 'דוד כהן');
     fireEvent.click(within(dialog).getByRole('button', { name: 'החלפת מנהל' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('המסע כבר הסתיים');
+    // The row behind the dialog is read again as ended, and the message stays.
+    await waitFor(() => expect(screen.getByText('הסתיים, הופסק', { selector: 'span' })).toBeTruthy());
+    expect(screen.getByRole('dialog')).toHaveTextContent('המסע כבר הסתיים');
+  });
+
+  it('sends nothing without a connection', async () => {
+    const fetch = serve();
+    const dialog = await openReplacement();
+    await choose(dialog, 'דוד כהן');
+    fetch.goOffline();
+    expect(within(dialog).getByRole('button', { name: 'החלפת מנהל' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('אין חיבור');
+  });
+
+  it('keeps the dialog open and says so when the replacement fails', async () => {
+    serve({}, () => Response.json({ error: { code: 'INTERNAL', message: 'boom' } }, { status: 500 }));
+    const dialog = await openReplacement();
+    await choose(dialog, 'דוד כהן');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'החלפת מנהל' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('המנהל לא הוחלף');
   });
 
   it('offers no replacement for a mission that ended', async () => {

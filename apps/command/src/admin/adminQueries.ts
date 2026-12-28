@@ -94,7 +94,11 @@ export function useReplaceCommander(missionId: string) {
         body: { commanderId },
         schema: AdminMissionRef,
       }),
-    // Also after a refusal: the mission may have ended since the list was read.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+    // Fail at once without a connection: a paused replacement would be sent later, after the admin backed out.
+    networkMode: 'always',
+    // Also after a refusal: the mission may have ended since the list was read. Not awaited, so the answer shows at once.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin'] });
+    },
   });
 }

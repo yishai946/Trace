@@ -46,6 +46,11 @@ export function MissionFilters({ filters, onChange }: { filters: Filters; onChan
           ))}
         </select>
       </label>
+      {commanders.isError && (
+        <p className={styles.error} role="alert">
+          לא ניתן לטעון את מנהלי המסע, ולכן אי אפשר לסנן לפיהם.
+        </p>
+      )}
       <label className={styles.field}>
         נפתח מתאריך
         <input type="date" value={filters.from} onChange={(e) => onChange({ ...filters, from: e.target.value })} />

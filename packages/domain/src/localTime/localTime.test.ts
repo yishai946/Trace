@@ -112,6 +112,6 @@ describe('israelDayRange', () => {
 
   it('sets no bound for a day that is empty or cannot be read', () => {
     expect(israelDayRange('', '')).toEqual({ from: undefined, to: undefined });
-    expect(israelDayRange('20266-01-01', '9999-12-31')).toEqual({ from: undefined, to: undefined });
+    expect(israelDayRange('0001-01-01', '9999-12-31')).toEqual({ from: undefined, to: undefined });
   });
 });

@@ -1,10 +1,11 @@
 import { israelDayRange } from '@trace/domain';
-import type { AdminMissionsQuery } from '@trace/schemas';
+import type { AdminMissionItem, AdminMissionsQuery } from '@trace/schemas';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { ListState } from '../../components/ListState';
 import { useAdminMissions } from '../adminQueries';
 import { AdminMissionTable } from './AdminMissionTable';
+import { ReplaceCommanderDialog } from './ReplaceCommanderDialog';
 import { MissionFilters, type Filters } from './MissionFilters';
 import styles from './AdminMissionsPage.module.css';
 
@@ -27,6 +28,10 @@ export function AdminMissionsPage({ canCreate, onNew }: { canCreate: boolean; on
   const [offset, setOffset] = useState(0);
   const missions = useAdminMissions(toQuery(filters, offset));
   const total = missions.data?.total ?? 0;
+  // Kept here and not in the row: the row can change or leave the list while the dialog is open.
+  const [replacing, setReplacing] = useState<AdminMissionItem | null>(null);
+  // A replacement can empty the last page of a filtered list: step back to one that has rows.
+  if (offset > 0 && missions.data?.items.length === 0) setOffset(Math.max(0, offset - PAGE));
   return (
     <section className={styles.page} aria-label="כל המסעות">
       <div className={styles.head}>
@@ -51,7 +56,7 @@ export function AdminMissionsPage({ canCreate, onNew }: { canCreate: boolean; on
       >
         {(items) => (
           <>
-            <AdminMissionTable missions={items} online={canCreate} />
+            <AdminMissionTable missions={items} online={canCreate} onReplace={setReplacing} />
             <p className={styles.pager}>
               {offset + 1}–{offset + items.length} מתוך {total}
               <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
@@ -64,6 +69,9 @@ export function AdminMissionsPage({ canCreate, onNew }: { canCreate: boolean; on
           </>
         )}
       </ListState>
+      {replacing && (
+        <ReplaceCommanderDialog mission={replacing} online={canCreate} onClose={() => setReplacing(null)} />
+      )}
     </section>
   );
 }
