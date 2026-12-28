@@ -4,8 +4,14 @@ import * as schema from './schema';
 
 export { schema };
 
+/**
+ * Each connection is a Postgres process, and one that has read terrain keeps PostGIS and GDAL in memory: few at once,
+ * and an idle one is closed to give the memory back.
+ */
+const POOL = { max: 5, idle_timeout: 30 } as const;
+
 export function createDb(url: string) {
-  const client = postgres(url, { max: 10, onnotice: () => {} });
+  const client = postgres(url, { ...POOL, onnotice: () => {} });
   const db = drizzle(client, { schema, casing: 'snake_case' });
   return { db, close: () => client.end() };
 }

@@ -75,6 +75,32 @@ describe('the terrain of the polygons (UC-C26)', { timeout: 60_000 }, () => {
     }
   });
 
+  it('reads the tiles again only after the polygon or the loaded terrain changes', async () => {
+    await importTerrain(ctx.db, sources, { bbox });
+    const west = await draw(WEST);
+    await ctx.db.execute(sql`
+      insert into terrain_leases (mission_id, west, south, east, north, status)
+      values (${missionId}, 35, 31.98, 35.04, 32, 'ready')
+      on conflict (mission_id) do update set status = 'ready'`);
+    const first = await read();
+    expect(first).toEqual([expect.objectContaining({ polygonId: west.id, landCover: 'tree' })]);
+    await ctx.db.execute(sql`truncate terrain_tiles restart identity`);
+    expect(await read()).toEqual(first);
+
+    await ctx.db.execute(sql`update terrain_leases set updated_at = now() + interval '1 second'`);
+    expect(await read()).toEqual([{ polygonId: west.id, slope: null, landCover: null }]);
+    await importTerrain(ctx.db, sources, { bbox });
+    // Nothing was loaded anew, so the same shape still has its answer; a new shape is read from the tiles.
+    const moved = await commander({
+      method: 'PATCH',
+      url: `/api/missions/${missionId}/polygons/${west.id}`,
+      payload: { geometry: EAST },
+    });
+    expect(moved.statusCode).toBe(200);
+    await ctx.db.execute(sql`update terrain_leases set status = 'ready'`);
+    expect(await read()).toEqual([expect.objectContaining({ polygonId: west.id, landCover: 'built' })]);
+  });
+
   it('has nothing for a polygon outside the loaded terrain, and for a mission without terrain', async () => {
     const polygon = await draw(WEST);
     expect(await read()).toEqual([{ polygonId: polygon.id, slope: null, landCover: null }]);
