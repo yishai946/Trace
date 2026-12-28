@@ -12,6 +12,7 @@ import { WaitingForAssignment } from '../WaitingForAssignment';
 import { MapBanner } from './MapBanner';
 import { MapButtons } from './MapButtons';
 import { MapSheet } from './MapSheet';
+import { RouteGuidanceCard } from './RouteGuidanceCard';
 import { useMapArea } from './useMapArea';
 
 /** Fm04 to Fm06: the mission on a full-screen map, with the searcher's actions in a sheet at the bottom. */
@@ -62,6 +63,7 @@ export function MapScreen() {
           missionStopped={missionStopped}
           missionPaused={missionPaused}
         />
+        <RouteGuidanceCard />
         <MapButtons polygonReports={polygonReports} assigned={!!assigned} />
       </View>
       <MapSheet
