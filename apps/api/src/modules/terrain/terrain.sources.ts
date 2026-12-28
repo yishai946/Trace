@@ -31,8 +31,33 @@ export function worldCoverUrl(lng: number, lat: number): string {
   return `${WORLDCOVER_BASE}/ESA_WorldCover_10m_2021_v200_${latName(lat)}${lngName(lng, 3)}_Map.tif`;
 }
 
-/** The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`. */
-function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees: number) {
+/**
+ * A window is read out of the file's internal blocks (1024 pixels square, megabytes each in the DEM), and neighbouring
+ * windows share them. Without a cache every window downloads them again. A file keeps its last 256 to 512 blocks of
+ * 64 KiB (16 to 32 MB). `fromUrl` passes these options on but its type lists only the request ones; `maxRanges: 0` is
+ * the default.
+ */
+const BYTE_CACHE = { maxRanges: 0, blockSize: 64 * 1024, cacheSize: 256 };
+
+export interface RasterSourceOptions {
+  /**
+   * Keep the downloaded blocks. The limit is per file and files are never dropped, so only for a source that lives as
+   * long as one load: a long-lived one would grow with every new place it is asked about.
+   */
+  keepBlocks?: boolean;
+}
+
+/**
+ * The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`.
+ * A file that failed to open or to read is dropped, so the next use opens it again: after a failed download geotiff's
+ * block cache still asks for that block on its next request with nothing waiting for it, and a second failure there
+ * would be an unhandled rejection.
+ */
+function fileOpener(
+  addressOf: (lng: number, lat: number) => string,
+  tileDegrees: number,
+  { keepBlocks = false }: RasterSourceOptions,
+) {
   const opened = new Map<string, Promise<TileReader | null>>();
   return (tileX: number, tileY: number): Promise<TileReader | null> => {
     const key = `${tileX},${tileY}`;
@@ -41,41 +66,56 @@ function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees
       // Tile (0, 0) has its top-left corner at 180°W, 90°N.
       const lng = tileX * tileDegrees - 180;
       const lat = 90 - (tileY + 1) * tileDegrees;
-      tile = open(addressOf(lng, lat));
+      tile = open(addressOf(lng, lat), keepBlocks, () => opened.delete(key));
       opened.set(key, tile);
     }
     return tile;
   };
 }
 
-async function open(url: string): Promise<TileReader | null> {
+async function open(url: string, keepBlocks: boolean, forget: () => void): Promise<TileReader | null> {
   let tiff: GeoTIFF;
   try {
-    tiff = await fromUrl(url);
+    tiff = await fromUrl(url, keepBlocks ? BYTE_CACHE : undefined);
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (await isMissing(url)) return null;
+    forget();
     throw error;
   }
   return {
     read: async (x, y, width, height) => {
-      const result = await tiff.readRasters({ window: [x, y, x + width, y + height], samples: [0] });
-      return (Array.isArray(result) ? result[0] : result) ?? [];
+      try {
+        const result = await tiff.readRasters({ window: [x, y, x + width, y + height], samples: [0] });
+        return (Array.isArray(result) ? result[0] : result) ?? [];
+      } catch (error) {
+        forget();
+        throw error;
+      }
     },
   };
 }
 
-function isNotFound(error: unknown): boolean {
-  return error instanceof Error && /\b(404|403)\b|not found|NoSuchKey/i.test(error.message);
+/**
+ * Whether the bucket has no such file. geotiff's error for a failed request does not carry the status (it says only
+ * `Request failed`), so the bucket is asked again. An unanswered question is not "missing".
+ */
+async function isMissing(url: string): Promise<boolean> {
+  try {
+    const { status } = await fetch(url, { method: 'HEAD' });
+    return status === 404 || status === 403;
+  } catch {
+    return false;
+  }
 }
 
-export function copernicusDem(): GridSource {
+export function copernicusDem(options: RasterSourceOptions = {}): GridSource {
   const pixel = 1 / 3600;
-  const openTile = fileOpener(copernicusUrl, 1);
+  const openTile = fileOpener(copernicusUrl, 1, options);
   return { pixel, readWindow: (x, y, width, height) => readAcrossTiles({ x, y, width, height }, 3600, openTile) };
 }
 
-export function worldCover(): GridSource {
+export function worldCover(options: RasterSourceOptions = {}): GridSource {
   const pixel = 1 / 12000;
-  const openTile = fileOpener(worldCoverUrl, 3);
+  const openTile = fileOpener(worldCoverUrl, 3, options);
   return { pixel, readWindow: (x, y, width, height) => readAcrossTiles({ x, y, width, height }, 36000, openTile) };
 }

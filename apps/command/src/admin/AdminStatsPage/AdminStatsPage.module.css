@@ -20,12 +20,15 @@
   gap: var(--space-6);
 }
 
+/* The missions list's date field. Its phone height comes to that screen with PR 1044. */
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  color: var(--ink-secondary);
-  font: var(--text-meta);
+  composes: field from '../AdminMissionsPage/AdminMissionsPage.module.css';
+}
+
+@media (width <= 768px) {
+  .filters .field input {
+    height: var(--touch-target);
+  }
 }
 
 .notice {

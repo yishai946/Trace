@@ -1,0 +1,41 @@
+.overlay {
+  /* Above the page; a select list inside sits one level higher. */
+  z-index: 100;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--map-ground);
+  opacity: 0.85;
+}
+
+.modal {
+  position: relative;
+  width: min(var(--alert-w), calc(100vw - var(--space-6) * 2));
+  max-height: calc(100dvh - var(--space-6) * 2);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-7);
+  outline: none;
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+}

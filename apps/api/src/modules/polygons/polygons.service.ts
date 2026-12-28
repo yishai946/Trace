@@ -197,32 +197,3 @@ export async function updatePolygon(
   if (input.geometry) await requestTerrainForMission(deps, missionId);
   return polygon;
 }
-
-/** Removes a polygon from the active map (UC-C06). Blocked while a searcher has an open task; history stays. */
-export async function deletePolygon(
-  { db, realtime }: ServiceDeps,
-  missionId: string,
-  polygonId: string,
-  actor: Actor,
-): Promise<void> {
-  const event = await db.transaction(async (tx) => {
-    await lockActiveMission(tx, missionId);
-    const polygon = await findPolygon(tx, missionId, polygonId);
-    if (polygon.activeSearchers > 0) {
-      throw new AppError(409, 'POLYGON_HAS_ACTIVE_SEARCHERS', 'A polygon with active searchers cannot be deleted', {
-        activeSearchers: polygon.activeSearchers,
-      });
-    }
-    await tx.update(polygons).set({ deletedAt: new Date() }).where(eq(polygons.id, polygonId));
-    const event = await recordEvent(tx, {
-      missionId,
-      actor,
-      type: 'polygon.deleted',
-      subject: { kind: 'polygon', id: polygonId, label: polygon.name },
-      details: {},
-    });
-    return event;
-  });
-  realtime.publish({ type: 'polygon.deleted', missionId, polygonId });
-  realtime.publish({ type: 'timeline.recorded', missionId, event });
-}

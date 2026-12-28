@@ -197,3 +197,11 @@
   color: var(--ink-secondary);
   font: var(--text-meta);
 }
+
+/* Phone (usePhoneLayout, 768px): the panel takes the screen's width instead of the laptop's minimum. */
+@media (width <= 768px) {
+  .panel {
+    inset-inline: var(--space-4);
+    width: auto;
+  }
+}

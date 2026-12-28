@@ -42,4 +42,12 @@ describe('report', () => {
     expect(lines).toContain('smaller area in 1 of 2 cases, a larger one in 1, the same in 0');
     expect(lines).toContain('rings 2.50 / 2.50, map 2.50 / 2.50');
   });
+
+  it('leaves a case outside the mapped area out of the area comparison', () => {
+    const outside: Location = { inRange: false, percentile: null, areaKm2: null, massAbove: null, level: null };
+    const far = result('IL-3', { exact: outside, tolerant: outside }, { exact: outside, tolerant: outside });
+    const lines = comparisonLines([...results, far], pick);
+    expect(lines).toContain('smaller area in 1 of 2 cases, a larger one in 1, the same in 0');
+    expect(lines).toContain('1 case fell outside the mapped area and is left out of both figures');
+  });
 });

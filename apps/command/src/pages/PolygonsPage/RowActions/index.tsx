@@ -14,6 +14,8 @@ export interface PolygonRowActions {
   /** Opens the map with the polygon's boundary being edited. */
   onEditBoundary: (polygon: MissionPolygon) => void;
   onDelete: (polygon: MissionPolygon) => void;
+  /** Deletes the marked polygons together; the server keeps those with active searchers. */
+  onDeleteMany: (polygonIds: string[]) => void;
 }
 
 interface RowActionsProps {

@@ -1,4 +1,5 @@
 import {
+  DeletePolygonsResponse,
   MissionPolygon,
   MissionPolygonList,
   PolygonCoverageCellsList,
@@ -86,6 +87,17 @@ export function usePolygonMutations(missionId: string) {
     remove: useMutation({
       mutationFn: (polygonId: string) => apiRequest(`${base}/${polygonId}`, { method: 'DELETE' }),
       onSuccess,
+    }),
+    /** One request for the whole group. */
+    removeMany: useMutation({
+      mutationFn: (polygonIds: string[]) =>
+        apiRequest(`${base}/delete`, { method: 'POST', body: { polygonIds }, schema: DeletePolygonsResponse }),
+      onSuccess: ({ deletedIds }) => {
+        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) =>
+          list?.filter((p) => !deletedIds.includes(p.id)),
+        );
+        return onSuccess();
+      },
     }),
   };
 }

@@ -31,7 +31,7 @@
   bottom: var(--touch-target);
 }
 
-/* The compact top bar: brand mark, mission selector, connection, then the icon actions. */
+/* The compact top bar: mission selector, connection, then the icon actions. */
 .bar {
   position: absolute;
   top: var(--space-6);
@@ -39,9 +39,9 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3);
   height: var(--header-h);
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
@@ -52,18 +52,6 @@
   flex-shrink: 0;
 }
 
-.brand {
-  display: inline-flex;
-  padding-inline: var(--space-2);
-}
-
-/* The narrowest phones give the mark's room to the mission name. */
-@media (width < 360px) {
-  .brand {
-    display: none;
-  }
-}
-
 .bar > .mission {
   display: flex;
   flex: 1 1 0;
@@ -72,7 +60,7 @@
 
 .actions {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
 /* What opens under the bar: a notice, the join code, the place search. */
