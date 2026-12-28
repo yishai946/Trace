@@ -441,6 +441,13 @@ describe('timeline', () => {
           subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
           details: { since: '2026-10-03T13:00:00.000Z' },
         },
+        'participant.unassigned': {
+          missionId,
+          actor: byCommander,
+          type: 'participant.unassigned',
+          subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
+          details: { polygonName: 'A' },
+        },
         'sos.closed': {
           missionId,
           actor: bySearcher,

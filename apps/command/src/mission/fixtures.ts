@@ -347,6 +347,15 @@ export const eventSamples: Record<TimelineEventType, TimelineEvent> = {
     subject: subjectOf('participant', 'אלון שגיא', searcher07.participantId, 7),
     details: {},
   },
+  'participant.unassigned': {
+    id: '00000000-0000-4000-8000-000000000399',
+    missionId: mission.id,
+    occurredAt: '2026-10-03T12:24:30.000Z',
+    type: 'participant.unassigned',
+    actor: commanderActor,
+    subject: subjectOf('participant', 'אלון שגיא', searcher07.participantId, 7),
+    details: { polygonName: 'ואדי צפוני' },
+  },
   'message.sent': {
     id: '00000000-0000-4000-8000-000000000346',
     missionId: mission.id,

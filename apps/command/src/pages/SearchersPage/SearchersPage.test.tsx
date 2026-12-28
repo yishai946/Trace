@@ -152,7 +152,7 @@ describe('ending a participation (UC-C18)', () => {
 
   it('keeps the action out of the row until the menu is opened', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd: vi.fn() })} />);
-    expect(screen.queryByRole('button', { name: /סיים השתתפות/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /הוצא מהמסע/ })).toBeNull();
     expect(screen.queryByRole('menuitem')).toBeNull();
   });
 
@@ -161,10 +161,10 @@ describe('ending a participation (UC-C18)', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
 
     openMenu('דנה כהן');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     expect(onEnd).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'אישור סיום השתתפות של דנה כהן' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'סיים השתתפות' }));
+    const dialog = screen.getByRole('dialog', { name: 'אישור הוצאה של דנה כהן מהמסע' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'הוצא מהמסע' }));
     expect(onEnd).toHaveBeenCalledWith(dana.id);
   });
 
@@ -173,7 +173,7 @@ describe('ending a participation (UC-C18)', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
 
     openMenu('דנה כהן');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onEnd).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -182,7 +182,7 @@ describe('ending a participation (UC-C18)', () => {
   it('is disabled when it cannot be done', () => {
     render(<SearchersPage {...props({ participants: [dana] })} />);
     openMenu('דנה כהן');
-    expect(screen.getByRole('menuitem', { name: 'סיים השתתפות…' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -379,7 +379,7 @@ describe('opening a searcher from the row (UC-C10)', () => {
     render(<SearchersPage {...props({ participants: [dana], onOpen, onEnd: vi.fn() })} />);
     fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
     fireEvent.click(screen.getByRole('menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     fireEvent.click(screen.getByRole('dialog'));
     expect(onOpen).not.toHaveBeenCalled();
   });

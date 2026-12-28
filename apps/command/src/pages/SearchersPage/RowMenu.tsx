@@ -4,10 +4,10 @@ import { useRef, useState } from 'react';
 import styles from './SearchersPage.module.css';
 import { Button } from '../../components/Button';
 import { MoreVerticalIcon } from '../../components/icons';
-import { EndConfirm } from './EndConfirm';
+import { EndConfirm } from '../../mission/EndConfirm';
 
 /**
- * The "⋮" menu of a searcher row (wireframe Cd08): the searcher's details and, set apart, the destructive "סיים השתתפות…",
+ * The "⋮" menu of a searcher row (wireframe Cd08): the searcher's details and, set apart, the destructive "הוצא מהמסע…",
  * which keeps its confirmation (UC-C18) but no longer sits in every row.
  */
 export function RowMenu({
@@ -52,7 +52,7 @@ export function RowMenu({
             )}
             {onOpen && <Separator className={styles.separator} />}
             <MenuItem id="end" className={`${styles.item} ${styles.danger}`} isDisabled={!onEnd}>
-              סיים השתתפות…
+              הוצא מהמסע…
             </MenuItem>
           </Menu>
         </Popover>

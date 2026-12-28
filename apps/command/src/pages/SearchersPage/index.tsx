@@ -22,6 +22,8 @@ export interface SearchersPageProps {
   onShowOnMap?: (participantId: string) => void;
   /** Assigns or moves a searcher (UC-C09). Without it, offline or once the mission ended, the menu is disabled. */
   onAssign?: (participantId: string, polygonId: string) => void;
+  /** Takes a searcher off their polygon (decision 136). Without it the menu item is left out. */
+  onUnassign?: (participantId: string) => void;
   /** Ends a searcher's participation (UC-C18), after the commander confirms. Without it the action is disabled. */
   onEnd?: (participantId: string) => void;
   /** An assignment is being saved: the menus wait, so two quick choices cannot land out of order. */
@@ -56,6 +58,7 @@ export function SearchersPage({
   onOpen,
   onShowOnMap,
   onAssign,
+  onUnassign,
   onEnd,
   assigning = false,
   assignError,
@@ -123,6 +126,7 @@ export function SearchersPage({
                     onOpen={onOpen}
                     onShowOnMap={onShowOnMap}
                     onAssign={assigning ? undefined : onAssign}
+                    onUnassign={assigning ? undefined : onUnassign}
                     onEnd={assigning ? undefined : onEnd}
                   />
                 ))}

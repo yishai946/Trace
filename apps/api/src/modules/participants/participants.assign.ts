@@ -1,12 +1,12 @@
-import { isMissionEnded } from '@trace/domain';
 import type { Participant } from '@trace/schemas';
 import { and, eq, isNull } from 'drizzle-orm';
-import { assignments, missions, participations, polygons } from '../../db/schema';
-import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
+import { assignments, participations, polygons } from '../../db/schema';
+import { AppError, notFound } from '../../errors';
 import { publishPolygons } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent, type EventActor } from '../timeline/timeline.service';
 import { assertMovable } from './participants.movable';
+import { lockAssignmentOf } from './participants.lock';
 import { findParticipant } from './participants.read';
 import { recordParticipantEvent } from './participants.timeline';
 import { markScanRoutesStale, publishStaleRoutes } from '../scanRoutes/scanRoutes.stale';
@@ -27,34 +27,7 @@ export async function assignParticipant(
   // What the assignment changed: the polygons whose searcher count changed, to send to the mission, and the Timeline
   // events (the assignment, and a Completed polygon coming back).
   const result = await db.transaction(async (tx) => {
-    // Shared lock: polygon deletes and boundary changes lock the mission for update, so they wait for this assignment
-    // (and it for them); assignments in parallel do not block one another.
-    const [mission] = await tx
-      .select({ status: missions.status })
-      .from(missions)
-      .where(eq(missions.id, input.missionId))
-      .for('share');
-    if (!mission) throw notFound('Mission');
-    if (isMissionEnded(mission.status)) throw missionEnded('An ended mission is read-only');
-
-    const [participation] = await tx
-      .select({
-        id: participations.id,
-        searcherId: participations.searcherId,
-        callsign: participations.callsign,
-        status: participations.status,
-        polygonId: participations.polygonId,
-        taskStatus: participations.taskStatus,
-        positionAt: participations.lastPositionAt,
-        batteryMeasuredAt: participations.batteryMeasuredAt,
-      })
-      .from(participations)
-      .where(and(eq(participations.id, input.participantId), eq(participations.missionId, input.missionId)))
-      .for('update');
-    if (!participation) throw notFound('Searcher');
-    if (participation.status === 'ended') {
-      throw participationEnded("The searcher's activity in this mission has ended");
-    }
+    const participation = await lockAssignmentOf(tx, input.missionId, input.participantId);
 
     const [polygon] = await tx
       .select({ id: polygons.id, name: polygons.name, status: polygons.status })

@@ -166,6 +166,8 @@ export const TimelineEvent = z
      * Subject: the participant. Actor: the commander (UC-C18) or the searcher who left (UC-F15): Activity Ended.
      */
     z.object({ ...base, type: z.literal('participant.ended'), details: empty }),
+    /** Subject: the participant. Actor: the commander took them off their polygon: waiting for an assignment again. */
+    z.object({ ...base, type: z.literal('participant.unassigned'), details: z.object({ polygonName: z.string() }) }),
     /**
      * Subject: the message. Actor: the commander (UC-C12). `recipients`: how many searchers it was sent to; critical
      * messages are on the Timeline like the rest.

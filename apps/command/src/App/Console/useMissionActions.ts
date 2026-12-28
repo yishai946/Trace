@@ -2,21 +2,12 @@ import { canChangeLkp, canChangeReport, canSendMessage, isMissionEnded } from '@
 import type { LkpDecision, Message, Mission, SendMessageBody, UpdateReportBody } from '@trace/schemas';
 import { useRef, useState } from 'react';
 import {
-  assignErrorMessage,
-  endErrorMessage,
   messageErrorMessage,
   reportErrorMessage,
   sightingErrorMessage,
   sosErrorMessage,
 } from '../../mission/errorMessage';
-import {
-  useAssign,
-  useCloseSos,
-  useEndParticipation,
-  useReportMutations,
-  useSendMessage,
-  useSightingMutations,
-} from '../../mission/missionQueries';
+import { useCloseSos, useReportMutations, useSendMessage, useSightingMutations } from '../../mission/missionQueries';
 
 // The mutations here live with the console, not with a page: a failure stays on screen when the commander leaves the
 // page and comes back. A handler is undefined when the action is not allowed now (offline, or an ended mission), and
@@ -61,39 +52,6 @@ export function useReportActions(mission: Mission | undefined, operational: bool
     busy: mutations.some((m) => m.isPending),
     error: failed ? reportErrorMessage(failed.error) : null,
     ended: !!mission && isMissionEnded(mission.status),
-  };
-}
-
-/** Assigning a searcher to a polygon (UC-C09) and ending their participation (UC-C18), for the Searchers page. */
-export function useSearcherActions(mission: Mission | undefined, operational: boolean) {
-  const assign = useAssign(mission?.id ?? '');
-  const end = useEndParticipation(mission?.id ?? '');
-  // A mutation outlives a switch of mission: only this mission's failure shows.
-  const failedHere = (mutation: typeof assign | typeof end) =>
-    mutation.isError && mutation.variables?.missionId === mission?.id;
-
-  return {
-    onAssign:
-      mission && operational && !isMissionEnded(mission.status)
-        ? (participantId: string, polygonId: string) => {
-            end.reset();
-            assign.mutate({ missionId: mission.id, participantId, polygonId });
-          }
-        : undefined,
-    // Ending a searcher's activity is also what lets the mission end: it is refused while anyone is in the field (#391).
-    onEnd:
-      mission && operational
-        ? (participantId: string) => {
-            assign.reset();
-            end.mutate({ missionId: mission.id, participantId });
-          }
-        : undefined,
-    assigning: assign.isPending || end.isPending,
-    assignError: failedHere(assign)
-      ? assignErrorMessage(assign.error)
-      : failedHere(end)
-        ? endErrorMessage(end.error)
-        : null,
   };
 }
 
@@ -165,6 +123,5 @@ export function useSightingActions(mission: Mission | undefined, operational: bo
 
 export type ReportActions = ReturnType<typeof useReportActions>;
 export type SightingActions = ReturnType<typeof useSightingActions>;
-export type SearcherActions = ReturnType<typeof useSearcherActions>;
 export type SosActions = ReturnType<typeof useSosActions>;
 export type MessageSending = ReturnType<typeof useMessageSending>;

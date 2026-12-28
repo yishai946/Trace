@@ -185,6 +185,12 @@ const samples: Record<TimelineEventType, unknown> = {
     subject: subject('sos', null),
     details: { message: null },
   },
+  'participant.unassigned': {
+    type: 'participant.unassigned',
+    actor: commander,
+    subject: subject('participant', 'אלון שגיא', 7),
+    details: { polygonName: 'פוליגון 1' },
+  },
   'sos.closed': {
     type: 'sos.closed',
     actor: searcher,

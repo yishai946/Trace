@@ -27,3 +27,6 @@ export function lastGpsState(p: Pick<Participant, 'gpsUnavailableSince' | 'posit
   if (p.gpsUnavailableSince) return 'lost';
   return p.positionAt ? 'ok' : null;
 }
+
+/** A search that started and did not finish: taking the searcher off the polygon ends it. */
+export const hasActiveSearch = ({ taskStatus }: Participant) => taskStatus === 'searching' || taskStatus === 'paused';

@@ -2,13 +2,13 @@ import { polygonDisplayStatus } from '@trace/domain';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
-import { CallsignChip } from '../../components/CallsignChip';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import { hasOpenTask } from '../polygonRoster';
 import { countOf } from '../../plural';
 import { percentOf } from '../../map/probability/percent';
 import type { PolygonPriority } from '../polygonPriority';
 import styles from './PolygonInspector.module.css';
+import { AssignedList } from './AssignedList';
 import { NameField } from './NameField';
 import { PolygonActions } from './PolygonActions';
 
@@ -27,6 +27,10 @@ interface PolygonInspectorProps {
   onRename: (name: string) => void;
   onEditBoundary: () => void;
   onDelete: () => void;
+  /** Takes an assigned searcher off the polygon (decision 136); without it there is no button. */
+  onUnassign?: (participantId: string) => void;
+  /** A removal is on its way to the server. */
+  unassigning?: boolean;
   /** Completed or back to Active; `confirmed` once the commander accepted the active-searchers warning. */
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
   /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
@@ -48,6 +52,8 @@ export function PolygonInspector({
   onRename,
   onEditBoundary,
   onDelete,
+  onUnassign,
+  unassigning,
   onSetStatus,
   priority,
   suited,
@@ -107,15 +113,7 @@ export function PolygonInspector({
             <dd>{polygon.activeSearchers}</dd>
           </div>
         </dl>
-        {assigned.length > 0 && (
-          <ul className={styles.callsigns} aria-label="מחפשים משובצים">
-            {assigned.map((p) => (
-              <li key={p.id} title={p.name}>
-                <CallsignChip callsign={p.callsign} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {assigned.length > 0 && <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} />}
       </div>
 
       {suited && <div className={styles.section}>{suited}</div>}

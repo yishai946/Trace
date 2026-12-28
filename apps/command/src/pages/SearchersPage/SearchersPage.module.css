@@ -235,19 +235,6 @@ a.num:focus-visible {
   white-space: nowrap;
 }
 
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  outline: none;
-}
-
-.confirmTitle {
-  margin: 0;
-  font: var(--text-title);
-}
-
 /* GPS lost (decision 42): the word carries it, the color repeats it. */
 .warning {
   color: var(--warning);

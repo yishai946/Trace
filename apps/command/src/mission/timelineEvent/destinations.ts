@@ -40,6 +40,7 @@ export const DESTINATION_OF: Record<TimelineEventType, EventDestination | null> 
   'participant.assigned': 'searchers',
   'participant.joined': 'searchers',
   'participant.ended': 'searchers',
+  'participant.unassigned': 'searchers',
   'searcher.left_polygon': 'searchers',
   'searcher.returned_to_polygon': 'searchers',
   'contact.lost': 'searchers',

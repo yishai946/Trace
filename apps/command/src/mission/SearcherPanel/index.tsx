@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { CallButton } from '../../components/CallButton';
@@ -23,6 +24,8 @@ interface SearcherPanelProps {
   onRetryCoverage: () => void;
   /** Centers the map on the searcher; without it, or without a position, there is no button. */
   onShowOnMap?: () => void;
+  /** A section under the actions: taking the searcher off their polygon or out of the mission. */
+  removal?: ReactNode;
   onClose: () => void;
 }
 
@@ -49,6 +52,7 @@ export function SearcherPanel({
   historical,
   onRetryCoverage,
   onShowOnMap,
+  removal,
   onClose,
 }: SearcherPanelProps) {
   const updatedAt = lastReportAt(searcher);
@@ -119,6 +123,7 @@ export function SearcherPanel({
         <CallButton phone={searcher.phone} name={searcher.name} />
         <ShowOnMapButton searcher={searcher} onShow={onShowOnMap} />
       </div>
+      {removal}
     </section>
   );
 }

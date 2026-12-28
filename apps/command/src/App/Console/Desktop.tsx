@@ -12,7 +12,8 @@ import { missionWarnings } from './missionWarnings';
 import { MissionPages } from './MissionPages';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SearcherActions, SightingActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
+import type { SearcherActions } from '../../mission/useSearcherActions';
 import type { MissionData } from './useMissionData';
 
 interface DesktopProps {
