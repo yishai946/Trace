@@ -32,4 +32,25 @@ describe('useSmartSplitFlow', () => {
     await act(() => result.current.flow.save());
     expect(calls).toEqual([...Array<string>(3).fill('POST /missions/m1/polygons'), 'GET /missions/m1/polygons']);
   });
+
+  it('takes back what it saved in one request', async () => {
+    const calls: string[] = [];
+    let saved = 0;
+    request.mockImplementation((path: string, options?: { method?: string; body?: { polygonIds?: string[] } }) => {
+      calls.push(`${options?.method ?? 'GET'} ${path}`);
+      if (path.endsWith('/area-split')) return Promise.resolve({ status: 'ready', areas: [area(1), area(2)] });
+      if (path.endsWith('/delete'))
+        return Promise.resolve({ deletedIds: options?.body?.polygonIds ?? [], keptIds: [] });
+      if (options?.method === 'POST') return Promise.resolve({ id: `p${++saved}` });
+      return Promise.resolve([]);
+    });
+    const { result } = renderHook(() => useSmartSplitFlow('m1', () => undefined), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.kept).toHaveLength(2));
+    await act(() => result.current.save());
+    expect(result.current.saved).toBe(2);
+    await act(() => result.current.undo());
+    expect(calls.filter((call) => call === 'POST /missions/m1/polygons/delete')).toHaveLength(1);
+    expect(result.current.open).toBe(false);
+  });
 });

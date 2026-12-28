@@ -10,7 +10,7 @@ import { useSmartSplit } from '../../../mission/smartSplit';
  */
 export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
   const split = useSmartSplit(missionId);
-  const { createInBatch, remove, refresh } = usePolygonMutations(missionId);
+  const { createInBatch, removeMany, refresh } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,22 +38,20 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
       setSaving(false);
     }
   };
-  /** Takes back the saved areas one by one; one that has searchers on it stays, and the rest are said. */
+  /** Takes back the saved areas in one request; one that has searchers on it stays, and the rest are said. */
   const undo = async () => {
     setSaving(true);
     setError(null);
-    const left: string[] = [];
-    for (const id of saved) {
-      try {
-        await remove.mutateAsync(id);
-      } catch {
-        left.push(id);
-      }
+    try {
+      const { keptIds } = await removeMany.mutateAsync(saved);
+      setSaved(keptIds);
+      if (keptIds.length === 0) split.close();
+      else setError(`${keptIds.length} אזורים לא נמחקו, כי יש בהם מחפשים פעילים.`);
+    } catch {
+      setError('הביטול נכשל. אפשר לנסות שוב.');
+    } finally {
+      setSaving(false);
     }
-    setSaved(left);
-    setSaving(false);
-    if (left.length === 0) split.close();
-    else setError(`${left.length} אזורים לא נמחקו, כי יש בהם מחפשים פעילים או שהמחיקה נכשלה.`);
   };
   return {
     ...split,
