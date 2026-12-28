@@ -31,6 +31,13 @@ export function worldCoverUrl(lng: number, lat: number): string {
   return `${WORLDCOVER_BASE}/ESA_WorldCover_10m_2021_v200_${latName(lat)}${lngName(lng, 3)}_Map.tif`;
 }
 
+/**
+ * A window is read out of the file's internal blocks (1024 pixels square, megabytes each in the DEM), and neighbouring
+ * windows share them. Without a cache every window downloads them again. This keeps the last 16 MB of each file.
+ */
+// `fromUrl` passes the block options on but its type lists only the request ones; `maxRanges: 0` is the default.
+const BYTE_CACHE = { maxRanges: 0, blockSize: 64 * 1024, cacheSize: 256 };
+
 /** The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`. */
 function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees: number) {
   const opened = new Map<string, Promise<TileReader | null>>();
@@ -51,7 +58,7 @@ function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees
 async function open(url: string): Promise<TileReader | null> {
   let tiff: GeoTIFF;
   try {
-    tiff = await fromUrl(url);
+    tiff = await fromUrl(url, BYTE_CACHE);
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;
