@@ -53,6 +53,14 @@ describe('PasswordSection', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it('does not send a new password of spaces only', () => {
+    vi.spyOn(globalThis, 'fetch');
+    renderSection();
+    fill('old-password-123', ' '.repeat(12), ' '.repeat(12));
+    expect(screen.getByText('הסיסמה החדשה לא יכולה להיות רווחים בלבד.')).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
   it('does not send when the repeated password differs', () => {
     vi.spyOn(globalThis, 'fetch');
     renderSection();

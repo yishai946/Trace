@@ -17,6 +17,16 @@ export const AuthSession = z.object({ user: SessionUser }).nullable();
 /** The shortest password an email account may have (decision 123). The API enforces it; Command checks it first. */
 export const MIN_PASSWORD_LENGTH = 12;
 
+/** Long enough to pass the length check, yet nothing but spaces. */
+export const isBlankPassword = (password: string) => password.length >= MIN_PASSWORD_LENGTH && !password.trim();
+
+/** A password being set, wherever it is set. Signing in does not use it, so an existing password keeps working. */
+export const NewPassword = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters')
+  .max(200)
+  .refine((password) => !isBlankPassword(password), 'A password cannot be only spaces');
+
 export const SignInBody = z.object({ email: z.email(), password: z.string().min(1) });
 
 export type SessionUser = z.infer<typeof SessionUser>;

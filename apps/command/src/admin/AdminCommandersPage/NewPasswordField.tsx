@@ -1,6 +1,5 @@
-import { MIN_PASSWORD_LENGTH } from '@trace/schemas';
+import { isBlankPassword, MIN_PASSWORD_LENGTH } from '@trace/schemas';
 import { TextField } from '../../components/TextField';
-import { isBlankPassword } from './passwordRules';
 
 interface NewPasswordFieldProps {
   label: string;

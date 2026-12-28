@@ -322,6 +322,14 @@ describe('auth', () => {
       expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(200);
     });
 
+    it('refuses a new password of spaces only', async () => {
+      const user = await signInCommander(ctx);
+      const email = await emailOf(user);
+      const res = await change(user, { currentPassword: 'correct-horse-battery', newPassword: ' '.repeat(12) });
+      expect(res.statusCode).toBe(400);
+      expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(200);
+    });
+
     it('needs a session', async () => {
       const res = await ctx.app.inject({
         method: 'POST',
