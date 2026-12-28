@@ -15,6 +15,7 @@ vi.mock('maplibre-gl', () => ({
     on(_type: 'click', handler: typeof fake.click) {
       fake.click = handler;
     }
+    off() {}
     project([x, y]: [number, number]) {
       return { x, y };
     }

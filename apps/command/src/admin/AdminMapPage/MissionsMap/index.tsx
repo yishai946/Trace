@@ -44,7 +44,6 @@ export function MissionsMap({ provider, themeId, missions, onSelect }: MissionsM
       attributionControl: { compact: true },
     });
     mapRef.current = map;
-    map.on('click', (event) => tapRef.current(event.point));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -71,20 +70,21 @@ export function MissionsMap({ provider, themeId, missions, onSelect }: MissionsM
     });
   }, [missions, onSelect]);
 
-  // The handler is set once per map and reads the latest missions, so it needs no re-subscribing.
-  const tapRef = useRef<(tap: { x: number; y: number }) => void>(() => {});
+  // The map is named in the deps by what rebuilds it, so a new one is listened to as well.
   useEffect(() => {
-    tapRef.current = (tap) => {
-      const map = mapRef.current;
-      if (!map) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const openNearest = (event: { point: { x: number; y: number } }) => {
       const dots = missions.flatMap((mission) => {
         const point = mission.lastKnownPoint?.position.coordinates;
         return point ? [{ ...map.project([point[0], point[1]]), mission }] : [];
       });
-      const found = nearestMission(tap, dots);
+      const found = nearestMission(event.point, dots);
       if (found) onSelect(found);
     };
-  }, [missions, onSelect]);
+    map.on('click', openNearest);
+    return () => void map.off('click', openNearest);
+  }, [missions, onSelect, provider, themeId]);
 
   return <div ref={containerRef} className={styles.map} role="region" aria-label="מפה" />;
 }
