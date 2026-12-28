@@ -1,4 +1,3 @@
-import type { MapProvider } from '@trace/map';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,12 +11,10 @@ function Harness({
   initial = emptyProfileFields,
   readOnly = false,
   inferredGround = null,
-  provider,
 }: {
   initial?: ProfileFormFields;
   readOnly?: boolean;
   inferredGround?: string | null;
-  provider?: MapProvider;
 }) {
   const [values, setValues] = useState(initial);
   const change = (changes: Partial<ProfileFormFields>) => {
@@ -25,15 +22,7 @@ function Harness({
     setValues(next);
     onValues(next);
   };
-  return (
-    <ProfileFields
-      values={values}
-      onChange={change}
-      readOnly={readOnly}
-      inferredGround={inferredGround}
-      destinationMap={provider ? { provider, themeId: 'night', near: [35.1, 31.7] } : undefined}
-    />
-  );
+  return <ProfileFields values={values} onChange={change} readOnly={readOnly} inferredGround={inferredGround} />;
 }
 
 describe('ProfileFields (UC-C21)', () => {
@@ -99,52 +88,5 @@ describe('ProfileFields (UC-C21)', () => {
     render(<Harness readOnly initial={{ ...emptyProfileFields, lpbCategory: 'hiker', destination: 'המעיין' }} />);
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'קטגוריית נעדר' })).toHaveValue('מטייל');
-  });
-
-  describe('the destination location (#945)', () => {
-    const provider = {} as MapProvider;
-    const named = { ...emptyProfileFields, destination: 'המעיין' };
-    const region = () => screen.getByRole('region', { name: 'מיקום היעד' });
-
-    it('has no separate destination text field, and offers the location only with a map', () => {
-      const { unmount } = render(<Harness initial={named} />);
-      expect(screen.queryByRole('region', { name: 'מיקום היעד' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'יעד ידוע' })).not.toBeInTheDocument();
-      unmount();
-      render(<Harness initial={named} provider={provider} />);
-      expect(screen.queryByRole('textbox', { name: 'יעד ידוע' })).not.toBeInTheDocument();
-    });
-
-    it('is reachable without a saved name, says there is no location, and explains nothing', () => {
-      render(<Harness provider={provider} />);
-      expect(region()).toHaveTextContent('לא נקבע');
-      expect(region()).not.toHaveTextContent('מכוון את המפה');
-      expect(screen.getByRole('button', { name: 'בחירת היעד על המפה' })).toBeInTheDocument();
-    });
-
-    it('keeps a name saved as text, and offers it as the search text', () => {
-      render(<Harness initial={named} provider={provider} />);
-      expect(region()).toHaveTextContent('המעיין');
-      expect(screen.getByRole('combobox', { name: 'חיפוש מקום להיעד' })).toHaveValue('המעיין');
-    });
-
-    it('sets the location from typed coordinates, keeps the name, and removes the destination', () => {
-      render(<Harness initial={named} provider={provider} />);
-      fireEvent.click(screen.getByRole('tab', { name: 'קואורדינטות' }));
-      fireEvent.change(screen.getByRole('textbox', { name: 'קו רוחב' }), { target: { value: '31.7' } });
-      fireEvent.change(screen.getByRole('textbox', { name: 'קו אורך' }), { target: { value: '35.2' } });
-      fireEvent.blur(screen.getByRole('textbox', { name: 'קו אורך' }));
-      expect(latest()).toMatchObject({ destinationPosition: [35.2, 31.7], destination: 'המעיין' });
-      fireEvent.click(screen.getByRole('button', { name: 'הסר את היעד' }));
-      expect(latest()).toMatchObject({ destinationPosition: null, destination: '' });
-    });
-
-    it('shows a saved location of an ended mission without letting it change', () => {
-      render(<Harness readOnly initial={{ ...named, destinationPosition: [35.2, 31.7] }} provider={provider} />);
-      expect(region()).toHaveTextContent('31.7');
-      expect(screen.queryByRole('button', { name: 'הסר את היעד' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'בחירת היעד על המפה' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tab', { name: 'קואורדינטות' })).not.toBeInTheDocument();
-    });
   });
 });
