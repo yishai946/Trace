@@ -11,7 +11,7 @@ import styles from './NewMissionPage.module.css';
 import { OpenStep } from './OpenStep';
 import { PanelFooter } from './PanelFooter';
 import { PersonStep } from './PersonStep';
-import { STEP_NAMES, hasPersonDetails, hasUnsavedChanges, locationMissing, missionName } from './newMissionForm';
+import { STEP_NAMES, hasPersonDetails, locationMissing, missionName } from './newMissionForm';
 import { useNewMissionForm } from './useNewMissionForm';
 
 /** Where the map opens before a point is placed: Jerusalem. */
@@ -49,7 +49,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
         <div className={styles.head}>
           <LeaveButton
             isDisabled={flow.creating}
-            confirm={!created && hasUnsavedChanges(form, flow.photo, flow.commanderId)}
+            confirm={flow.unsaved}
             onLeave={created ? () => onCreated(created.mission, created.photoFailed) : onCancel}
           />
           <h2 className={styles.title}>
@@ -89,6 +89,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
                   lkp={form.lkp}
                   onChange={flow.update}
                   onPhoto={flow.setPhoto}
+                  onUnconfirmedProfile={flow.setUnconfirmedProfile}
                 />
               )}
               {step === 3 && (
