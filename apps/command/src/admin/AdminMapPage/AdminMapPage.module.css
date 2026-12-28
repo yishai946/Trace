@@ -83,14 +83,6 @@
   cursor: pointer;
 }
 
-/* The dot stays small; the area that takes a tap around it is a full touch target. */
-.mapDot::after {
-  content: '';
-  position: absolute;
-  /* Negative on every side by the same amount, so it stays centred in both directions. */
-  inset: calc((100% - var(--touch-target)) / 2);
-}
-
 .dot[data-tone='ok'],
 .mapDot[data-tone='ok'] {
   background-color: var(--success);
