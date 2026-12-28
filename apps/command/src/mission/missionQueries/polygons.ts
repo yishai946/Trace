@@ -91,16 +91,28 @@ export function usePolygonMutations(missionId: string) {
       mutationFn: (polygonId: string) => apiRequest(`${base}/${polygonId}`, { method: 'DELETE' }),
       onSuccess,
     }),
-    /** One request for the whole group. */
+    /** One request for the whole group. The areas leave the list at once, and come back if the server keeps them. */
     removeMany: useMutation({
       mutationFn: (polygonIds: string[]) =>
         apiRequest(`${base}/delete`, { method: 'POST', body: { polygonIds }, schema: DeletePolygonsResponse }),
-      onSuccess: ({ deletedIds }) => {
-        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) =>
-          list?.filter((p) => !deletedIds.includes(p.id)),
+      onMutate: async (polygonIds: string[]) => {
+        const queryKey = missionKeys.polygons(missionId);
+        await queryClient.cancelQueries({ queryKey });
+        const list = queryClient.getQueryData<MissionPolygon[]>(queryKey);
+        queryClient.setQueryData(
+          queryKey,
+          list?.filter((p) => !polygonIds.includes(p.id)),
         );
-        return onSuccess();
+        return { removed: list?.filter((p) => polygonIds.includes(p.id)) ?? [] };
       },
+      // Offline, the reload below fails too: put them back here, beside whatever changed meanwhile.
+      onError: (_error, _ids, context) =>
+        queryClient.setQueryData<MissionPolygon[]>(
+          missionKeys.polygons(missionId),
+          (list) => list && [...list, ...(context?.removed ?? [])],
+        ),
+      // The server's list is the truth: it also brings back an area it kept.
+      onSettled: onSuccess,
     }),
   };
 }

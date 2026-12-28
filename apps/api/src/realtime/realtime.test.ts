@@ -1,5 +1,5 @@
 import type { MissionEvent } from '@trace/schemas';
-import { Mission, Sighting, ParticipantList } from '@trace/schemas';
+import { Mission, MissionPolygon, Sighting, ParticipantList } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
 import { addParticipant, injectAs, signInCommander, signInSearcher } from '../testing';
 import { type Client, setupRealtime } from './fixtures';
@@ -91,6 +91,20 @@ describe('realtime', () => {
     });
     expect(res.statusCode).toBe(204);
     expect(await deleted).toEqual({ type: 'polygon.deleted', missionId: missionA.id, polygonId: polygon.id });
+
+    const second = await injectAs(
+      rt.ctx,
+      commanderA,
+    )({ method: 'POST', url: `/api/missions/${missionA.id}/polygons`, payload: { geometry: polygon.geometry } });
+    const { id } = MissionPolygon.parse(second.json());
+    const received = record(socketSearcherA);
+    await injectAs(
+      rt.ctx,
+      commanderA,
+    )({ method: 'POST', url: `/api/missions/${missionA.id}/polygons/delete`, payload: { polygonIds: [id] } });
+    await expect
+      .poll(() => received)
+      .toContainEqual({ type: 'polygon.deleted', missionId: missionA.id, polygonId: id });
 
     await settle();
     expect(missedB).toEqual([]);
