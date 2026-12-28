@@ -4,9 +4,10 @@ import { emptyMissionMapData, buildMapStyle, type MapProvider } from '@trace/map
 import type { AdminMissionItem } from '@trace/schemas';
 import { Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
-import { getWebTerrainSources } from '../../map/provider';
-import { MISSION_STATUS_LABELS } from '../../mission/missionStatus';
-import styles from './AdminMapPage.module.css';
+import { getWebTerrainSources } from '../../../map/provider';
+import { MISSION_STATUS_LABELS } from '../../../mission/missionStatus';
+import { nearestMission } from '../nearestMission';
+import styles from '../AdminMapPage.module.css';
 
 /** Israel, until the dots decide the view. */
 const START_CENTER: LngLat = [35.0, 31.5];
@@ -43,6 +44,7 @@ export function MissionsMap({ provider, themeId, missions, onSelect }: MissionsM
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    map.on('click', (event) => tapRef.current(event.point));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -61,9 +63,27 @@ export function MissionsMap({ provider, themeId, missions, onSelect }: MissionsM
       dot.className = styles.mapDot ?? '';
       dot.dataset['tone'] = MISSION_STATUS_LABELS[mission.status].tone;
       dot.setAttribute('aria-label', mission.name);
-      dot.addEventListener('click', () => onSelect(mission));
+      // Keyboard only (no click count): a pointer's click reaches the map, which picks the closest dot.
+      dot.addEventListener('click', (event) => {
+        if (event.detail === 0) onSelect(mission);
+      });
       return [new Marker({ element: dot }).setLngLat([point[0], point[1]]).addTo(map)];
     });
+  }, [missions, onSelect]);
+
+  // The handler is set once per map and reads the latest missions, so it needs no re-subscribing.
+  const tapRef = useRef<(tap: { x: number; y: number }) => void>(() => {});
+  useEffect(() => {
+    tapRef.current = (tap) => {
+      const map = mapRef.current;
+      if (!map) return;
+      const dots = missions.flatMap((mission) => {
+        const point = mission.lastKnownPoint?.position.coordinates;
+        return point ? [{ ...map.project([point[0], point[1]]), mission }] : [];
+      });
+      const found = nearestMission(tap, dots);
+      if (found) onSelect(found);
+    };
   }, [missions, onSelect]);
 
   return <div ref={containerRef} className={styles.map} role="region" aria-label="מפה" />;
