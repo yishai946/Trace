@@ -1,0 +1,60 @@
+import { nextPolygonName } from '@trace/domain';
+import type { CreatePolygonsBody, MissionPolygon } from '@trace/schemas';
+import { eq } from 'drizzle-orm';
+import type { z } from 'zod';
+import type { Actor } from '../../auth/auth.plugin';
+import { polygons } from '../../db/schema';
+import type { ServiceDeps } from '../serviceDeps';
+import { requestTerrainForMission } from '../terrain/terrain.mission';
+import { recordEvent } from '../timeline/timeline.service';
+import { toPolygon } from './polygons.read';
+import { assertValid, findPolygon, lockActiveMission } from './polygons.service';
+
+type CreateManyInput = z.output<typeof CreatePolygonsBody>;
+
+/**
+ * Draws several polygons in one request (UC-C06), all or none: the areas of a proposal. One lock, one read of the names
+ * in use and one terrain request for the mission, instead of one of each per polygon.
+ */
+export async function createPolygons(
+  deps: ServiceDeps,
+  missionId: string,
+  input: CreateManyInput,
+  actor: Actor,
+): Promise<MissionPolygon[]> {
+  const { db, realtime } = deps;
+  for (const { geometry } of input.polygons) await assertValid(db, geometry);
+  const { created, events } = await db.transaction(async (tx) => {
+    await lockActiveMission(tx, missionId);
+    // Deleted polygons count, so a default name is never reused within the mission.
+    const used = (await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.missionId, missionId))).map(
+      (row) => row.name,
+    );
+    const made: MissionPolygon[] = [];
+    const events = [];
+    for (const polygon of input.polygons) {
+      const name = polygon.name ?? nextPolygonName(used);
+      used.push(name);
+      const [row] = await tx
+        .insert(polygons)
+        .values({ missionId, name, geometry: polygon.geometry })
+        .returning({ id: polygons.id });
+      if (!row) throw new Error('Polygon insert returned no row');
+      events.push(
+        await recordEvent(tx, {
+          missionId,
+          actor,
+          type: 'polygon.created',
+          subject: { kind: 'polygon', id: row.id, label: name },
+          details: {},
+        }),
+      );
+      made.push(toPolygon(await findPolygon(tx, missionId, row.id)));
+    }
+    return { created: made, events };
+  });
+  for (const polygon of created) realtime.publish({ type: 'polygon.saved', missionId, polygon });
+  for (const event of events) realtime.publish({ type: 'timeline.recorded', missionId, event });
+  await requestTerrainForMission(deps, missionId);
+  return created;
+}

@@ -104,6 +104,11 @@ export const CreatePolygonBody = z.object({
     .optional(),
 });
 
+/** The polygons to draw together, all or none: the areas of a proposal. */
+export const CreatePolygonsBody = z
+  .object({ polygons: z.array(CreatePolygonBody).min(1).max(100) })
+  .meta({ id: 'CreatePolygonsBody' });
+
 export const UpdatePolygonBody = z
   .object({
     geometry: PolygonGeometry.optional(),
@@ -157,6 +162,7 @@ export const ActiveSearchersDetails = z
 export type PolygonStatus = z.infer<typeof PolygonStatus>;
 export type MissionPolygon = z.infer<typeof MissionPolygon>;
 export type CreatePolygonBody = z.input<typeof CreatePolygonBody>;
+export type CreatePolygonsBody = z.input<typeof CreatePolygonsBody>;
 export type UpdatePolygonBody = z.input<typeof UpdatePolygonBody>;
 export type SearcherOfflineDetails = z.infer<typeof SearcherOfflineDetails>;
 export type SearchersOutsideDetails = z.infer<typeof SearchersOutsideDetails>;

@@ -5,12 +5,11 @@ import { useSmartSplit } from '../../../mission/smartSplit';
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
- * commander saves what remains of it as search areas, one by one, each saved area leaving the list so a retry after a
- * failure saves only the rest.
+ * commander saves what remains of it as search areas in one request, all or none.
  */
 export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
   const split = useSmartSplit(missionId);
-  const { createInBatch, removeMany, refresh } = usePolygonMutations(missionId);
+  const { createMany, removeMany } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,16 +24,12 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
     setSaving(true);
     setError(null);
     try {
-      for (const area of split.kept) {
-        const polygon = await createInBatch.mutateAsync({ geometry: area.polygon });
-        setSaved((ids) => [...ids, polygon.id]);
-        split.remove(area.priority);
-      }
+      const created = await createMany.mutateAsync(split.kept.map((area) => ({ geometry: area.polygon })));
+      setSaved((ids) => [...ids, ...created.map((polygon) => polygon.id)]);
+      for (const area of split.kept) split.remove(area.priority);
     } catch {
-      setError('לא כל האזורים נשמרו. אפשר לנסות שוב לשמור את השאר.');
+      setError('האזורים לא נשמרו. אפשר לנסות שוב.');
     } finally {
-      // The list is read once for all of them, not after each save.
-      await refresh();
       setSaving(false);
     }
   };
