@@ -1,0 +1,34 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { usePolygons } from '../../mission/missionQueries';
+import { useSmartSplitFlow } from './useSmartSplitFlow';
+
+const request = vi.hoisted(() => vi.fn());
+vi.mock('../../api', () => ({ apiRequest: request }));
+
+const area = (priority: number) => ({ priority, polygon: { type: 'Polygon', coordinates: [] } });
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
+
+describe('useSmartSplitFlow', () => {
+  it('reads the polygon list once after saving all the areas, not after each', async () => {
+    const calls: string[] = [];
+    request.mockImplementation((path: string, options?: { method?: string }) => {
+      calls.push(`${options?.method ?? 'GET'} ${path}`);
+      if (path.endsWith('/area-split')) return Promise.resolve({ status: 'ready', areas: [area(1), area(2), area(3)] });
+      return Promise.resolve(path.endsWith('/polygons') && !options?.method ? [] : null);
+    });
+    const { result } = renderHook(
+      () => ({ flow: useSmartSplitFlow('m1', () => undefined), polygons: usePolygons('m1') }),
+      { wrapper },
+    );
+    act(() => result.current.flow.start());
+    await waitFor(() => expect(result.current.flow.kept).toHaveLength(3));
+    calls.length = 0;
+    await act(() => result.current.flow.save());
+    expect(calls).toEqual([...Array<string>(3).fill('POST /missions/m1/polygons'), 'GET /missions/m1/polygons']);
+  });
+});

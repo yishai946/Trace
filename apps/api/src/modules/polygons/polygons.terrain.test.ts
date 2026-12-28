@@ -75,6 +75,19 @@ describe('the terrain of the polygons (UC-C26)', { timeout: 60_000 }, () => {
     }
   });
 
+  it('does not read the tiles again for a polygon it already read from a finished load', async () => {
+    await importTerrain(ctx.db, sources, { bbox });
+    const west = await draw(WEST);
+    await ctx.db.execute(sql`
+      insert into terrain_leases (mission_id, west, south, east, north, status)
+      values (${missionId}, 35, 31.98, 35.04, 32, 'ready')
+      on conflict (mission_id) do update set status = 'ready'`);
+    const first = await read();
+    await ctx.db.execute(sql`truncate terrain_tiles restart identity`);
+    expect(await read()).toEqual(first);
+    expect(first).toEqual([expect.objectContaining({ polygonId: west.id, landCover: 'tree' })]);
+  });
+
   it('has nothing for a polygon outside the loaded terrain, and for a mission without terrain', async () => {
     const polygon = await draw(WEST);
     expect(await read()).toEqual([{ polygonId: polygon.id, slope: null, landCover: null }]);

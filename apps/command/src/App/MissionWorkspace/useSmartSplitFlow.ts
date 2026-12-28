@@ -10,7 +10,7 @@ import { useSmartSplit } from '../../mission/smartSplit';
  */
 export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
   const split = useSmartSplit(missionId);
-  const { create } = usePolygonMutations(missionId);
+  const { createInBatch, refresh } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,13 +24,15 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
     setError(null);
     try {
       for (const area of split.kept) {
-        await create.mutateAsync({ geometry: area.polygon });
+        await createInBatch.mutateAsync({ geometry: area.polygon });
         split.remove(area.priority);
       }
       split.close();
     } catch {
       setError('לא כל האזורים נשמרו. אפשר לנסות שוב לשמור את השאר.');
     } finally {
+      // Once for all of them: a read after each save makes the server redo work for every polygon saved so far.
+      await refresh();
       setSaving(false);
     }
   };
