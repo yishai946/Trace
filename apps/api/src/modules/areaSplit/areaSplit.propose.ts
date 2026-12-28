@@ -30,6 +30,8 @@ export interface ProposalInput {
   cells: readonly ProposalCell[];
   /** Edges no area may cross (`barrierKey`). */
   barriers: ReadonlySet<string>;
+  /** Edges an area does not grow over but may be joined across (`barrierKey`): main roads and streams. */
+  borders?: ReadonlySet<string>;
   maxMinutes: number;
   teams?: number;
   /** How many cells of the level were left out because an area already holds them. */
@@ -56,6 +58,12 @@ function capOf(maxMinutes: number, costs: readonly number[]): number {
   return Math.max(maxMinutes, typical * MIN_CELLS_PER_AREA);
 }
 
+/** The kind of ground an area keeps to: built-up land, wooded land, or open ground (fields, grass, bare ground). */
+function groundOf(landCover: LandCover | null): string {
+  if (landCover === 'built') return 'built';
+  return landCover === 'tree' || landCover === 'shrub' || landCover === 'mangrove' ? 'wooded' : 'open';
+}
+
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /**
@@ -75,13 +83,19 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
       slopeMeanDeg: cell.slopeMeanDeg,
     });
     if (cost === null) unsearchable += 1;
-    else searchable.push({ cell: { q: cell.q, r: cell.r }, probability: cell.p, cost });
+    else
+      searchable.push({ cell: { q: cell.q, r: cell.r }, probability: cell.p, cost, group: groundOf(cell.landCover) });
   }
   const cap = capOf(
     input.maxMinutes,
     searchable.map((cell) => cell.cost),
   );
-  const split = splitIntoAreas(searchable, { maxCost: cap, teams: input.teams, barriers: input.barriers });
+  const split = splitIntoAreas(searchable, {
+    maxCost: cap,
+    teams: input.teams,
+    barriers: input.barriers,
+    softBarriers: input.borders,
+  });
   const areas = split.flatMap((area): AreaSplitArea[] => {
     const polygon = mainPolygon(hexRegionPolygons(input.origin, area.cells, input.cellSizeMeters));
     if (!polygon) return [];
