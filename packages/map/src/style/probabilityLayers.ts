@@ -21,8 +21,7 @@ export function draftAreaLayers(c: ThemeColors, boldFont: string[]): LayerSpecif
     {
       id: 'mission-draft-area-label',
       type: 'symbol',
-      source: SOURCE.draftArea,
-      filter: ['has', 'label'],
+      source: SOURCE.draftAreaLabels,
       layout: { 'text-field': ['get', 'label'], 'text-font': boldFont, 'text-size': typography.mapLabel.fontSize },
       paint: { 'text-color': c.ink, 'text-halo-color': c.mapHalo, 'text-halo-width': 1.5 },
     },
@@ -123,11 +122,9 @@ export function probabilityLayers(
       {
         id: PROBABILITY_LAYER.label,
         type: 'symbol',
-        source: SOURCE.probabilityContainment,
+        source: SOURCE.probabilityLabels,
         layout: {
           visibility: visibility(view.containment),
-          'symbol-placement': 'line',
-          'symbol-spacing': 400,
           'text-field': ['get', 'label'],
           'text-font': boldFont,
           'text-size': typography.mapLabel.fontSize,

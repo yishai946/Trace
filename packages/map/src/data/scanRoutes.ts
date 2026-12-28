@@ -1,4 +1,3 @@
-import { formatCallsign } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { Feature, FeatureCollection } from 'geojson';
 
@@ -14,7 +13,7 @@ export interface MapScanRoute {
   walked?: boolean;
 }
 
-/** The routes as lines, each labeled with its searcher's callsign along the line. */
+/** The routes as lines; `scanRouteLabelFeatures` labels them. */
 export function scanRouteFeatures(routes: readonly MapScanRoute[] = []): FeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -23,7 +22,6 @@ export function scanRouteFeatures(routes: readonly MapScanRoute[] = []): Feature
       geometry: { type: 'MultiLineString', coordinates: route.lines },
       properties: {
         participantId: route.participantId,
-        label: formatCallsign(route.callsign),
         draft: route.draft ?? false,
         walked: route.walked ?? false,
       },
