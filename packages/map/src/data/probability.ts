@@ -94,10 +94,27 @@ export function patchFeatures(probability: MapProbability | null | undefined): F
   };
 }
 
-/** The area waiting to be saved, as one polygon: its outer ring, then the rings of its holes. */
-export function draftAreaFeatures(rings: LngLat[][] | null | undefined): FeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: rings ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: {} }] : [],
-  };
+/** One area of a proposed split, not saved yet: its outline and its place in the order of search (1 is first). */
+export interface MapDraftArea {
+  rings: LngLat[][];
+  priority: number;
+}
+
+/**
+ * The areas waiting to be saved, each as one polygon: its outer ring, then the rings of its holes. A proposed split
+ * carries its priority in the label, so the commander sees which to search first.
+ */
+export function draftAreaFeatures(
+  rings: LngLat[][] | null | undefined,
+  areas: readonly MapDraftArea[] = [],
+): FeatureCollection {
+  const own: Feature[] = rings
+    ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: {} }]
+    : [];
+  const proposed = areas.map((area): Feature => ({
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: area.rings },
+    properties: { label: String(area.priority) },
+  }));
+  return { type: 'FeatureCollection', features: [...own, ...proposed] };
 }

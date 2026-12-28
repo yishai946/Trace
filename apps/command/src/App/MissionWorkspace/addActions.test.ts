@@ -5,6 +5,7 @@ const base = {
   access: { canToggleSighting: true, canEditPolygons: true },
   startAddSighting: vi.fn(),
   recommended: { hasMap: true, start: vi.fn() },
+  smartSplit: { hasMap: true, start: vi.fn() },
 };
 
 describe('addActions', () => {
@@ -16,7 +17,11 @@ describe('addActions', () => {
 
   it('offers nothing while nothing can change, and never a rally point', () => {
     const access = { canToggleSighting: false, canEditPolygons: false };
-    expect(addActions({ ...base, access })).toEqual({ onSighting: undefined, onRecommended: undefined });
+    expect(addActions({ ...base, access })).toEqual({
+      onSighting: undefined,
+      onRecommended: undefined,
+      onSmartSplit: undefined,
+    });
   });
 
   it('proposes an area from the recommended one only with a probability map and when areas can change', () => {
@@ -26,5 +31,14 @@ describe('addActions', () => {
     expect(addActions({ ...base, recommended: { hasMap: false, start } }).onRecommended).toBeUndefined();
     const access = { canToggleSighting: true, canEditPolygons: false };
     expect(addActions({ ...base, access }).onRecommended).toBeUndefined();
+  });
+
+  it('opens the smart split only with a probability map and when areas can change', () => {
+    const start = vi.fn();
+    addActions({ ...base, smartSplit: { hasMap: true, start } }).onSmartSplit?.();
+    expect(start).toHaveBeenCalledOnce();
+    expect(addActions({ ...base, smartSplit: { hasMap: false, start } }).onSmartSplit).toBeUndefined();
+    const access = { canToggleSighting: true, canEditPolygons: false };
+    expect(addActions({ ...base, access }).onSmartSplit).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { boundsOf, type LngLat, type LngLatBox } from '@trace/geo';
-import type { MapScanRoute } from '@trace/map';
+import type { MapDraftArea, MapScanRoute } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useMemo, useState } from 'react';
 import { useOnline } from '../../hooks/useOnline';
@@ -31,6 +31,8 @@ interface WorkspaceMapInput {
   scanRoutes?: MapScanRoute[];
   /** The recommended area waiting to be saved (UC-C25). */
   draftArea?: LngLat[][] | null;
+  /** The areas of a proposed split, numbered by priority. */
+  draftAreas?: MapDraftArea[];
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
@@ -55,6 +57,7 @@ export function useWorkspaceMapData({
   shownPointId = null,
   scanRoutes,
   draftArea = null,
+  draftAreas,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
   const [initialView] = useState(() => {
@@ -132,6 +135,7 @@ export function useWorkspaceMapData({
       highlight,
       probability,
       draftArea,
+      draftAreas,
       sightings: spot
         ? [
             ...saved.sightings,
@@ -139,7 +143,7 @@ export function useWorkspaceMapData({
           ]
         : saved.sightings,
     }),
-    [saved, spot, highlight, focus, scanRoutes, probability, draftArea],
+    [saved, spot, highlight, focus, scanRoutes, probability, draftArea, draftAreas],
   );
 
   // A failed load shows a notice with a retry; a cached earlier answer still draws, so only an empty map is reported.

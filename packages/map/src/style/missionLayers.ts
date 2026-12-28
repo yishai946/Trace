@@ -158,7 +158,7 @@ export function missionLayers(
     heat,
     ...areaLayers(c, boldFont, regularFont),
     ...lines,
-    ...draftAreaLayers(c),
+    ...draftAreaLayers(c, boldFont),
     ...scanRouteLayers(c, boldFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),
