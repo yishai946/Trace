@@ -1,10 +1,12 @@
-import { routeGuidance, type LngLat, type RouteGuidance } from '@trace/geo';
-import { useMemo } from 'react';
+import { routeGuidance, type GuidanceState, type LngLat, type RouteGuidance } from '@trace/geo';
+import { useMemo, useState } from 'react';
 import { useLiveFix } from '../../location/useLiveFix';
+import type { CurrentFix } from '../../location/useCurrentFix';
 import { WALKED_MAX_ACCURACY_METERS } from '../../routeLog';
 import { useWalkedPoints } from '../../routeLog/useWalkedPoints';
-import { ROUTE_DEVIATION_METERS } from '../../tracking/routeDeviation';
+import { BACK_ON_ROUTE_METERS, ROUTE_DEVIATION_METERS } from '../../tracking/routeDeviation';
 import { WALKED_RADIUS_METERS } from '../ownScanRoute';
+import { pushFix, smoothedPosition } from './smoothing';
 
 /**
  * A next part this far from the searcher is a break rather than the walk going on, meters. Not in the spec: more than
@@ -14,25 +16,48 @@ export const BREAK_METERS = 60;
 /** A turn this near is announced as coming, meters. Not in the spec. */
 export const TURN_ANNOUNCE_METERS = 30;
 
+/** The newest precise fixes, so the guidance follows their mean and not one jumpy fix (#1032). */
+function useRecentFixes(): CurrentFix[] {
+  const fix = useLiveFix();
+  const [recent, setRecent] = useState<CurrentFix[]>([]);
+  const [seen, setSeen] = useState<CurrentFix | null>(null);
+  // Adjusted while rendering, when a new fix arrives: no effect and no second render with stale fixes.
+  if (fix !== seen) {
+    setSeen(fix);
+    if (!fix) setRecent([]);
+    else if ((fix.accuracy ?? 0) <= WALKED_MAX_ACCURACY_METERS) setRecent(pushFix(recent, fix));
+  }
+  return recent;
+}
+
 /**
  * What to tell the searcher now along their route (#1032): worked out on the phone from the route saved there, where
- * they walked, and their newest position, so it needs no connection. Null without a route or a precise position.
+ * they walked, and the mean of their newest positions, so it needs no connection. Null without a route or a precise
+ * position.
  */
 export function useRouteGuidance(lines: LngLat[][]): RouteGuidance | null {
-  const fix = useLiveFix();
+  const position = smoothedPosition(useRecentFixes());
+  const lng = position?.[0];
+  const lat = position?.[1];
   const walked = useWalkedPoints();
-  const position = fix && (fix.accuracy ?? 0) <= WALKED_MAX_ACCURACY_METERS ? fix.position : null;
-  return useMemo(() => {
-    if (!position || lines.length === 0) return null;
+  // The state shown last, so leaving and returning to the route has a margin and the card does not flip at its edge.
+  const [previous, setPrevious] = useState<GuidanceState | null>(null);
+  const guidance = useMemo(() => {
+    if (lng === undefined || lat === undefined || lines.length === 0) return null;
     return routeGuidance({
       lines,
-      position,
+      position: [lng, lat],
       // The log is read every half minute: the newest position is part of the walk already.
-      walked: [...walked, position],
+      walked: [...walked, [lng, lat]],
       walkedRadiusMeters: WALKED_RADIUS_METERS,
       offRouteMeters: ROUTE_DEVIATION_METERS,
+      backOnRouteMeters: BACK_ON_ROUTE_METERS,
       breakMeters: BREAK_METERS,
       turnWithinMeters: TURN_ANNOUNCE_METERS,
+      previous,
     });
-  }, [lines, position, walked]);
+  }, [lines, lng, lat, walked, previous]);
+  const state = guidance?.state ?? null;
+  if (state !== previous) setPrevious(state);
+  return guidance;
 }

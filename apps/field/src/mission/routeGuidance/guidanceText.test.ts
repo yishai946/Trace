@@ -1,12 +1,13 @@
 import type { RouteGuidance } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { compassWord, guidanceText, progressText } from './guidanceText';
+import { compassWord, guidanceText, progressText, roundDistance } from './guidanceText';
 
 const base: RouteGuidance = {
   state: 'on',
   turn: 'straight',
   distanceMeters: 120,
   bearingDegrees: null,
+  targetPoint: null,
   remainingMeters: 1900,
   doneShare: 0.38,
 };
@@ -55,5 +56,13 @@ describe('guidanceText (#1032)', () => {
     expect(progressText(base)).toContain('38%');
     expect(progressText(base)).toContain('1.9');
     expect(progressText({ doneShare: 0.9, remainingMeters: 240 })).toContain('240');
+  });
+
+  it('rounds distances in steps the position cannot jitter across', () => {
+    expect([2, 12, 47, 99, 104, 146].map(roundDistance)).toEqual([5, 10, 45, 100, 100, 150]);
+  });
+
+  it('shows no distance left at the end of the route', () => {
+    expect(progressText({ doneShare: 1, remainingMeters: 0 })).not.toContain('נשארו');
   });
 });

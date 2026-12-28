@@ -1,4 +1,4 @@
-import { toItm } from '../itm';
+import { fromItm, toItm } from '../itm';
 import { routeProgress } from '../routeProgress';
 import type { LngLat } from '../types';
 
@@ -16,6 +16,8 @@ export interface RouteGuidance {
   distanceMeters: number;
   /** Compass bearing, degrees clockwise from north, to the next part (`break`) or the route (`off`); else null. */
   bearingDegrees: number | null;
+  /** Where the next part is (`break`) or the nearest point of the route (`off`), to show on the map; else null. */
+  targetPoint: LngLat | null;
   /** Of the route still to walk, meters. */
   remainingMeters: number;
   /** The walked share of the route, 0 to 1. */
@@ -31,6 +33,10 @@ export interface RouteGuidanceInput {
   walkedRadiusMeters: number;
   /** Farther than this from the route is `off`. */
   offRouteMeters: number;
+  /** Once `off`, the searcher is back on the route only nearer than this, so the card does not flip at the edge. */
+  backOnRouteMeters: number;
+  /** The state shown a moment ago. */
+  previous?: GuidanceState | null;
   /** A next part farther than this is a `break`: the searcher is not simply walking on. */
   breakMeters: number;
   /** A turn nearer than this is `turn`. */
@@ -46,6 +52,7 @@ const local = (point: LngLat): Local => {
   const { easting, northing } = toItm(point);
   return { e: easting, n: northing };
 };
+const lngLatOf = (p: Local): LngLat => fromItm({ easting: p.e, northing: p.n });
 const meters = (a: Local, b: Local) => Math.hypot(b.e - a.e, b.n - a.n);
 const bearingOf = (a: Local, b: Local) => ((Math.atan2(b.e - a.e, b.n - a.n) * 180) / Math.PI + 360) % 360;
 /** The turn from one bearing to another, degrees, -180 to 180: positive to the right. */
@@ -127,20 +134,35 @@ export function routeGuidance(input: RouteGuidanceInput): RouteGuidance {
   const { lines, position, walked, walkedRadiusMeters } = input;
   const { remaining, doneShare } = routeProgress(lines, walked, walkedRadiusMeters);
   const remainingMeters = Math.round(lengthOf(remaining));
-  const base = { turn: 'straight' as const, distanceMeters: 0, bearingDegrees: null, remainingMeters, doneShare };
+  const base = {
+    turn: 'straight' as const,
+    distanceMeters: 0,
+    bearingDegrees: null,
+    targetPoint: null,
+    remainingMeters,
+    doneShare,
+  };
   const here = local(position);
   const ahead = nearestRun(remaining, here);
   if (!ahead) return { ...base, state: 'done' };
   const { run, toStart } = ahead;
   const nearest = nearestOnRoute(position, lines);
-  if (nearest && nearest.meters > input.offRouteMeters) {
+  const offAt = input.previous === 'off' ? input.backOnRouteMeters : input.offRouteMeters;
+  if (nearest && nearest.meters > offAt) {
     const distanceMeters = Math.round(nearest.meters);
-    return { ...base, state: 'off', distanceMeters, bearingDegrees: Math.round(bearingOf(here, nearest.point)) % 360 };
+    const bearingDegrees = Math.round(bearingOf(here, nearest.point)) % 360;
+    return { ...base, state: 'off', distanceMeters, bearingDegrees, targetPoint: lngLatOf(nearest.point) };
   }
   const start = run[0];
   if (start && toStart > input.breakMeters) {
     const bearingDegrees = Math.round(bearingOf(here, start)) % 360;
-    return { ...base, state: 'break', distanceMeters: Math.round(toStart), bearingDegrees };
+    return {
+      ...base,
+      state: 'break',
+      distanceMeters: Math.round(toStart),
+      bearingDegrees,
+      targetPoint: lngLatOf(start),
+    };
   }
   const { atMeters, turn } = firstTurn(run);
   const distanceMeters = Math.round(atMeters);

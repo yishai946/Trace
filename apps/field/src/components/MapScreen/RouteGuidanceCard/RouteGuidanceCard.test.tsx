@@ -1,9 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteGuidanceCard } from '.';
 import type * as OwnScanRouteModule from '../../../mission/ownScanRoute';
 import { useLiveFix } from '../../../location/useLiveFix';
 import { useOwnScanRoute } from '../../../mission/ownScanRoute';
+import { useMapFocus } from '../../MissionMap/mapFocus';
 import { useSession } from '../../../state/session';
 import { TestProviders } from '../../../test/providers';
 
@@ -54,6 +55,20 @@ describe('RouteGuidanceCard (#1032)', () => {
     show();
     expect(screen.getByText(/אתם .* מהמסלול/)).toBeInTheDocument();
     expect(screen.getByText(/בדקו שהדרך אליה פנויה/)).toBeInTheDocument();
+  });
+
+  it('asks the map to show the nearest point of the route, without drawing a way to it', () => {
+    stand(35.1 + 0.002, 31.7005);
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'הצג על המפה את הנקודה הקרובה במסלול' }));
+    const target = useMapFocus.getState().target;
+    expect(target?.point[0]).toBeCloseTo(35.1, 3);
+    expect(target?.seq).toBeGreaterThan(0);
+  });
+
+  it('has no button while the searcher is on the route', () => {
+    show();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('shows nothing for a stale route or a paused search', () => {
