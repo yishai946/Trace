@@ -33,7 +33,15 @@ describe('the Gemini describer', () => {
   });
 
   it('answers nothing when the service fails, is slow, or sends something else', async () => {
-    expect(await describerWith(vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }))([facts])).toEqual([]);
+    const warn = vi.fn();
+    const failing = createGeminiDescriber({
+      apiKey: 'k',
+      model: 'm',
+      warn,
+      fetch: vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }) as unknown as typeof fetch,
+    });
+    expect(await failing([facts])).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('Area wording: Gemini answered 404');
     expect(await describerWith(vi.fn().mockRejectedValue(new Error('timeout')))([facts])).toEqual([]);
     expect(await describerWith(vi.fn().mockResolvedValue(answer('not json')))([facts])).toEqual([]);
     expect(await describerWith(vi.fn().mockResolvedValue(answer('[{"priority":1}]')))([facts])).toEqual([]);

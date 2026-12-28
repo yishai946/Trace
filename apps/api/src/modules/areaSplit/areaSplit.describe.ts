@@ -44,6 +44,8 @@ interface Options {
   /** For tests. */
   fetch?: typeof fetch;
   timeoutMs?: number;
+  /** Where a failure is noted (status only, never the body, which can carry the key's project), since the areas then keep only their numbers. */
+  warn?: (message: string) => void;
 }
 
 /** Words the areas with Gemini in one call. Nothing is kept, and a slow or failing service leaves the areas as they are. */
@@ -52,6 +54,7 @@ export function createGeminiDescriber({
   model,
   fetch: fetcher = fetch,
   timeoutMs = TIMEOUT_MS,
+  warn,
 }: Options): AreaDescriber {
   return async (areas) => {
     if (areas.length === 0) return [];
@@ -66,7 +69,10 @@ export function createGeminiDescriber({
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!response.ok) return [];
+      if (!response.ok) {
+        warn?.(`Area wording: Gemini answered ${response.status}`);
+        return [];
+      }
       const body: unknown = await response.json().catch(() => null);
       const text = z
         .object({
@@ -79,14 +85,18 @@ export function createGeminiDescriber({
       const wording = Wording.safeParse(raw ? JSON.parse(raw) : null);
       return wording.success ? wording.data : [];
     } catch {
+      warn?.('Area wording: Gemini did not answer or sent something unreadable');
       return [];
     }
   };
 }
 
 /** Gemini when the key is set; without it the areas keep their numbers only. */
-export function describerFromEnv(env: Pick<Env, 'GEMINI_API_KEY' | 'GEMINI_TEXT_MODEL'>): AreaDescriber | undefined {
+export function describerFromEnv(
+  env: Pick<Env, 'GEMINI_API_KEY' | 'GEMINI_TEXT_MODEL'>,
+  warn?: (message: string) => void,
+): AreaDescriber | undefined {
   return env.GEMINI_API_KEY
-    ? createGeminiDescriber({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_TEXT_MODEL })
+    ? createGeminiDescriber({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_TEXT_MODEL, warn })
     : undefined;
 }
