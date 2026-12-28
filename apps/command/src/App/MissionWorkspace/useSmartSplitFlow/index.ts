@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MapDraftArea } from '@trace/map';
-import { usePolygonMutations, useProbability } from '../../mission/missionQueries';
-import { useSmartSplit } from '../../mission/smartSplit';
+import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
+import { useSmartSplit } from '../../../mission/smartSplit';
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
@@ -10,7 +10,7 @@ import { useSmartSplit } from '../../mission/smartSplit';
  */
 export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
   const split = useSmartSplit(missionId);
-  const { create, remove } = usePolygonMutations(missionId);
+  const { createInBatch, remove, refresh } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +26,15 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
     setError(null);
     try {
       for (const area of split.kept) {
-        const polygon = await create.mutateAsync({ geometry: area.polygon });
+        const polygon = await createInBatch.mutateAsync({ geometry: area.polygon });
         setSaved((ids) => [...ids, polygon.id]);
         split.remove(area.priority);
       }
     } catch {
       setError('לא כל האזורים נשמרו. אפשר לנסות שוב לשמור את השאר.');
     } finally {
+      // The list is read once for all of them, not after each save.
+      await refresh();
       setSaving(false);
     }
   };

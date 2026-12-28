@@ -50,17 +50,19 @@ export function useCoverageCells(missionId: string | undefined) {
   });
 }
 
-/** Create, update and delete polygons. Each success refreshes the mission's polygon list. */
+/** Create, update and delete polygons. Each success refreshes the mission's polygon list, but for `createInBatch`. */
 export function usePolygonMutations(missionId: string) {
   const queryClient = useQueryClient();
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: missionKeys.polygons(missionId) });
   const base = `/missions/${missionId}/polygons`;
 
+  const postPolygon = (body: CreatePolygonBody) => apiRequest(base, { method: 'POST', body, schema: MissionPolygon });
+
   return {
-    create: useMutation({
-      mutationFn: (body: CreatePolygonBody) => apiRequest(base, { method: 'POST', body, schema: MissionPolygon }),
-      onSuccess,
-    }),
+    create: useMutation({ mutationFn: postPolygon, onSuccess }),
+    /** For saving many in a row: the list is read once afterwards with `refresh`, not after each one. */
+    createInBatch: useMutation({ mutationFn: postPolygon }),
+    refresh: onSuccess,
     update: useMutation({
       mutationFn: ({ polygonId, ...body }: UpdatePolygonBody & { polygonId: string }) =>
         apiRequest(`${base}/${polygonId}`, { method: 'PATCH', body, schema: MissionPolygon }),

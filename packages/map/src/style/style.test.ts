@@ -62,6 +62,11 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(order.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('draws an unassigned polygon like an assigned one', () => {
+    const line = style.layers.find((l) => l.id === 'mission-polygon-line');
+    expect(line?.paint).not.toHaveProperty('line-dasharray');
+  });
+
   it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
     const c = themes[themeId].color;
     const label = style.layers.find((l) => l.id === 'mission-polygon-label') as SymbolLayerSpecification | undefined;
@@ -83,12 +88,11 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     expect(label?.layout?.['text-max-width']).toBeGreaterThanOrEqual(30);
   });
 
-  it('colors polygons by status: active accent, completed success, unassigned warning and dashed', () => {
+  it('colors polygons by status: active accent, completed success, unassigned warning, all solid and filled', () => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);
     expect(layer('mission-polygon-line')?.paint).toMatchObject({
       'line-color': ['match', ['get', 'status'], 'active', c.accent, 'completed', c.success, c.warning],
-      'line-dasharray': ['match', ['get', 'status'], 'unassigned', ['literal', [5, 4]], ['literal', [1, 0]]],
     });
     expect(layer('mission-polygon-fill')?.paint).toMatchObject({
       // By status, unless one polygon is the viewer's own (Field): that one keeps its status color and stands out,
@@ -107,7 +111,7 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
         0.28,
         'other',
         0.2,
-        ['match', ['get', 'status'], 'active', 0.18, 'completed', 0.12, 0],
+        ['match', ['get', 'status'], 'completed', 0.12, 0.18],
       ],
     });
     expect(layer('mission-coverage')?.paint).toMatchObject({
@@ -362,7 +366,7 @@ describe('scan route layers (#606)', () => {
     return layer && 'filter' in layer ? layer.filter : undefined;
   };
 
-  it('draws the walked part on its own layer, muted, and keeps it off the route, draft and label layers', () => {
+  it('draws the walked part on its own layer, muted, and keeps it off the route and draft layers', () => {
     expect(filterOf('mission-scan-route-walked')).toEqual(['all', ['get', 'walked'], ['!', ['get', 'draft']]]);
     expect(filterOf('mission-scan-route-walked-draft')).toEqual(['all', ['get', 'walked'], ['get', 'draft']]);
     const walkedDraft = layers.find((l) => l.id === 'mission-scan-route-walked-draft');
@@ -372,7 +376,6 @@ describe('scan route layers (#606)', () => {
     for (const id of ['mission-scan-route', 'mission-scan-route-draft']) {
       expect(filterOf(id)).toEqual(expect.arrayContaining([['!', ['get', 'walked']]]));
     }
-    expect(filterOf('mission-scan-route-label')).toEqual(['!', ['get', 'walked']]);
     const walked = layers.find((l) => l.id === 'mission-scan-route-walked');
     expect(walked && 'paint' in walked ? walked.paint : null).toMatchObject({
       'line-color': themes.night.color.inkMuted,

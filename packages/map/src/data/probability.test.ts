@@ -40,9 +40,9 @@ describe('probability sources', () => {
     expect(features.map((f) => f.properties)).toEqual([{ patch: 0 }]);
   });
 
-  it('draws a line with its label for each level that has an outline', () => {
+  it('draws a line for each level that has an outline', () => {
     const { features } = toMissionSources(data)[SOURCE.probabilityContainment];
-    expect(features.map((f) => f.properties)).toEqual([{ level: 0.5, label: '50%' }]);
+    expect(features.map((f) => f.properties)).toEqual([{ level: 0.5 }]);
   });
 
   it('is empty without a probability map, and is sent again only when it changes', () => {
@@ -81,7 +81,7 @@ describe('probability layers', () => {
 });
 
 describe('the proposed split draft', () => {
-  it('draws each proposed area as a polygon labelled with its priority', () => {
+  it('draws each proposed area as a polygon, in order of priority', () => {
     const draft = toMissionSources({
       ...emptyMissionMapData,
       draftAreas: [
@@ -89,7 +89,33 @@ describe('the proposed split draft', () => {
         { rings: [ring], priority: 2 },
       ],
     })[SOURCE.draftArea];
-    expect(draft.features.map((feature) => feature.properties?.['label'])).toEqual(['1', '2']);
+    expect(draft.features.map((feature) => feature.properties?.['priority'])).toEqual([1, 2]);
+  });
+});
+
+describe('changed draft and label sources', () => {
+  it('sends a proposed split and its numbers when only the proposals change', () => {
+    const next = { ...emptyMissionMapData, draftAreas: [{ priority: 1, rings: [ring] }] };
+    const changed = Object.keys(changedMissionSources(emptyMissionMapData, next));
+    expect(changed).toEqual([SOURCE.draftArea, SOURCE.draftAreaLabels]);
+  });
+
+  it('labels each shape from a point, never along the shape itself', () => {
+    const style = buildMapStyle({
+      themeId: 'night',
+      provider: maptilerProvider('test-key'),
+      terrain: { hillshade: false, contours: false, terrain3d: false },
+    });
+    const labelled = {
+      'mission-draft-area-label': SOURCE.draftAreaLabels,
+      [PROBABILITY_LAYER.label]: SOURCE.probabilityLabels,
+      'mission-scan-route-label': SOURCE.scanRouteLabels,
+    };
+    for (const [id, source] of Object.entries(labelled)) {
+      const layer = style.layers.find((l) => l.id === id);
+      expect(layer).toMatchObject({ source });
+      expect(layer?.layout).not.toHaveProperty('symbol-placement');
+    }
   });
 });
 

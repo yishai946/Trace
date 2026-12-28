@@ -68,7 +68,7 @@ export function probabilityCellFeatures(probability: MapProbability | null | und
   };
 }
 
-/** The Containment lines, one feature per level, each with the label drawn along it. */
+/** The Containment lines, one feature per level. */
 export function containmentFeatures(probability: MapProbability | null | undefined): FeatureCollection {
   return {
     type: 'FeatureCollection',
@@ -77,7 +77,7 @@ export function containmentFeatures(probability: MapProbability | null | undefin
       .map((line): Feature => ({
         type: 'Feature',
         geometry: { type: 'MultiLineString', coordinates: line.rings },
-        properties: { level: line.level, label: `${Math.round(line.level * 100)}%` },
+        properties: { level: line.level },
       })),
   };
 }
@@ -101,8 +101,8 @@ export interface MapDraftArea {
 }
 
 /**
- * The areas waiting to be saved, each as one polygon: its outer ring, then the rings of its holes. A proposed split
- * carries its priority in the label, so the commander sees which to search first.
+ * The areas waiting to be saved, each as one polygon: its outer ring, then the rings of its holes. A proposed split's
+ * priority is labelled apart, by `draftAreaLabelFeatures`.
  */
 export function draftAreaFeatures(
   rings: LngLat[][] | null | undefined,
@@ -114,7 +114,7 @@ export function draftAreaFeatures(
   const proposed = areas.map((area): Feature => ({
     type: 'Feature',
     geometry: { type: 'Polygon', coordinates: area.rings },
-    properties: { label: String(area.priority) },
+    properties: { priority: area.priority },
   }));
   return { type: 'FeatureCollection', features: [...own, ...proposed] };
 }
