@@ -61,6 +61,8 @@ export function useMissionDetailsForm({ mission, online }: Input) {
   };
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
+    // A form of a dialog (ending the mission) inside the page's tree reports its own submit here as well.
+    if (e.target !== e.currentTarget) return;
     e.preventDefault();
     const found = validate(form);
     setErrors(found);

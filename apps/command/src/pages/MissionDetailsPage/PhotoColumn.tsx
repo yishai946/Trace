@@ -1,5 +1,4 @@
 import { PHOTO_TYPES } from '@trace/domain';
-import { useId } from 'react';
 import { FileTrigger } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import { PhotoLightbox } from '../../components/PhotoLightbox';
@@ -19,14 +18,10 @@ interface PhotoColumnProps {
 
 /** The missing person's photo in a column of its own beside the fields, 4:5, the one thing searchers need most. */
 export function PhotoColumn({ photo, onChange, currentUrl, readOnly }: PhotoColumnProps) {
-  const heading = useId();
   const { error, preview, choose } = usePhotoChoice(photo, onChange);
   const src = preview ?? currentUrl;
   return (
-    <div className={styles.photoColumn} role="group" aria-labelledby={heading}>
-      <h3 id={heading} className={styles.cardTitle}>
-        תמונה
-      </h3>
+    <div className={styles.photoColumn} role="group" aria-label="תמונה" title="התמונה מוצגת למחפשים בשטח.">
       <div className={styles.photoFrame}>
         {src ? (
           <PhotoLightbox src={src} alt="תמונת הנעדר" className={styles.photoTrigger} imageClassName={styles.photo} />
@@ -36,7 +31,7 @@ export function PhotoColumn({ photo, onChange, currentUrl, readOnly }: PhotoColu
       </div>
       {!readOnly && (
         <FileTrigger acceptedFileTypes={[...PHOTO_TYPES]} onSelect={(files) => void choose(files)}>
-          <Button>
+          <Button size="sm">
             <UploadIcon />
             {src ? 'החלף תמונה' : 'הוסף תמונה'}
           </Button>
@@ -52,7 +47,6 @@ export function PhotoColumn({ photo, onChange, currentUrl, readOnly }: PhotoColu
           {error}
         </p>
       )}
-      <p className={styles.photoHint}>התמונה מוצגת למחפשים בשטח.</p>
     </div>
   );
 }

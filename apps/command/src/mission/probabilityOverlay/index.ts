@@ -1,6 +1,7 @@
-import { distanceMeters, hexCenter, hexCorners, hexRegionRings, smoothHexRegion } from '@trace/geo';
+import { cellKey, distanceMeters, hexCenter, hexCorners, hexRegionRings, smoothHexRegion } from '@trace/geo';
 import type { MapContainment, MapProbability } from '@trace/map';
 import type { ProbabilityMap } from '@trace/schemas';
+import { probabilityPatches } from './patches';
 
 /** The heat a cell reaches at the smallest cell of each Containment area: the colors the legend's priorities name. */
 const HEAT_AT_LEVEL: Record<number, number> = { 0.25: 1, 0.5: 0.8, 0.75: 0.55, 0.95: 0.3 };
@@ -46,11 +47,13 @@ export function probabilityOverlay(map: ProbabilityMap): MapProbability {
   const { origin, cellSizeMeters: size } = map;
   const hottest = map.cells.reduce((max, cell) => Math.max(max, cell.p), 0);
   const heatOf = heatScale(map, hottest);
+  const { patchOf, patches } = probabilityPatches(map);
   const cells = map.cells.map(({ q, r, p, weight }) => ({
     q,
     r,
     p,
     weight,
+    patch: patchOf.get(cellKey({ q, r })) ?? -1,
     ring: hexCorners(origin, { q, r }, size),
     heat: heatOf(p),
     estimate: distanceMeters(origin, hexCenter(origin, { q, r }, size)) > map.radius95Meters,
@@ -58,7 +61,7 @@ export function probabilityOverlay(map: ProbabilityMap): MapProbability {
   const containment = map.containment.flatMap((line): MapContainment[] =>
     line.minProbability === null ? [] : [{ level: line.level, rings: containmentRings(map, line.minProbability) }],
   );
-  return { cells, containment };
+  return { cells, containment, patches };
 }
 
 /**

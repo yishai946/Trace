@@ -17,6 +17,8 @@ interface RallyMapDialogProps {
   isDisabled?: boolean;
   /** What is being placed, in the dialog's title; the rally point by default. */
   pointName?: string;
+  /** The rally point has its flag; any other point shows as a plain marker, so it is not taken for the rally point. */
+  marker?: 'rally' | 'plain';
 }
 
 /** Picks the rally point by a click on a map in a dialog, since the details page has no map (UC-C05, decision 91). */
@@ -27,13 +29,19 @@ export function RallyMapDialog({
   onPick,
   isDisabled,
   pointName = 'נקודת הכינוס',
+  marker = 'rally',
 }: RallyMapDialogProps) {
   const [chosen, setChosen] = useState<LngLat | null>(null);
-  const data = useMemo(() => ({ ...emptyMissionMapData, rally: chosen ?? point }), [chosen, point]);
+  const data = useMemo(() => {
+    const shown = chosen ?? point;
+    return marker === 'rally'
+      ? { ...emptyMissionMapData, rally: shown }
+      : { ...emptyMissionMapData, sightings: [{ id: 'chosen', position: shown, label: '' }] };
+  }, [chosen, point, marker]);
   return (
     <DialogTrigger onOpenChange={(open) => open && setChosen(null)}>
       <Button size="sm" isDisabled={isDisabled}>
-        בחירה על המפה
+        {marker === 'rally' ? 'בחירה על המפה' : `בחירת ${pointName} על המפה`}
       </Button>
       <ModalOverlay className={styles.overlay} isDismissable>
         <Modal className={styles.modal}>

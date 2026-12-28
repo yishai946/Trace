@@ -5,6 +5,7 @@ import { createJobs } from './jobs';
 import { escalateGpsLoss } from './modules/gpsLoss';
 import { updatePolygonCoverage } from './modules/polygons/polygons.coverage';
 import { loadMissionTerrain } from './modules/terrain/terrain.onDemand';
+import { requestMissingTerrain } from './modules/terrain';
 import { productionTerrainSources } from './modules/terrain/terrain.sources.production';
 import {
   RECONCILE_EVERY_MS,
@@ -60,7 +61,8 @@ try {
   // Maps made with older parameters are made again in the background; the server does not wait for them.
   // Then, now and every few minutes, a mission whose request was lost gets its map asked for again.
   const checkMaps = () =>
-    requestMissingMaps(deps)
+    requestMissingTerrain(deps)
+      .then(() => requestMissingMaps(deps))
       .then(() => refreshTimeLimitedMaps(deps))
       .catch((error: unknown) => app.log.warn({ err: error }, 'Missing or time-limited maps not refreshed'));
   void refreshOutdatedMaps(deps)
