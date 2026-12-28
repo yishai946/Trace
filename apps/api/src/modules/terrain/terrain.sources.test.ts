@@ -22,4 +22,19 @@ describe('the public raster sources', () => {
     expect(fromUrl.mock.calls[0]?.[1]?.blockSize).toBeGreaterThan(0);
     expect(fromUrl.mock.calls[0]?.[1]?.cacheSize).toBeGreaterThan(0);
   });
+
+  it.each([
+    ['open', () => fromUrl.mockRejectedValueOnce(new Error('network down'))],
+    [
+      'read',
+      () => fromUrl.mockResolvedValueOnce({ readRasters: async () => Promise.reject(new Error('network down')) }),
+    ],
+  ])('opens a file again after it failed to %s', async (_what, failOnce) => {
+    fromUrl.mockClear();
+    failOnce();
+    const grid = copernicusDem();
+    await expect(grid.readWindow(0, 0, 1, 1)).rejects.toThrow('network down');
+    await expect(grid.readWindow(0, 0, 1, 1)).resolves.toHaveLength(1);
+    expect(fromUrl).toHaveBeenCalledTimes(2);
+  });
 });
