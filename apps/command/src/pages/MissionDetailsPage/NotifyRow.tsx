@@ -9,26 +9,20 @@ interface NotifyRowProps {
   disabled: boolean;
 }
 
-/** "עדכן את המחפשים בשטח": a row of its own under the form, with a sentence that says what saving will do. */
+/** "עדכן את המחפשים בשטח", beside the save: what saving will do is its tooltip and its accessible description. */
 export function NotifyRow({ notify, onChange, disabled }: NotifyRowProps) {
   const hint = useId();
+  const text = notify
+    ? 'לאחר השמירה תישלח התראה לכל המחפשים, והשינוי יירשם בציר הזמן.'
+    : 'השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה ובלי רישום בציר הזמן.';
   return (
-    <div className={styles.notify}>
-      <Checkbox
-        className={styles.notifyCheck}
-        isSelected={notify}
-        onChange={onChange}
-        isDisabled={disabled}
-        aria-describedby={hint}
-      >
+    <span className={styles.notify} title={text}>
+      <Checkbox isSelected={notify} onChange={onChange} isDisabled={disabled} aria-describedby={hint}>
         <span className={styles.notifyTitle}>עדכן את המחפשים בשטח</span>
       </Checkbox>
-      <span className={styles.syncBadge}>מסונכרן עם TRACE Field בשמירה</span>
-      <p id={hint} className={styles.notifyHint}>
-        {notify
-          ? 'לאחר השמירה תישלח התראה לכל המחפשים, והשינוי יירשם בציר הזמן.'
-          : 'השינוי יישמר ויופיע אצל המחפשים בשטח, בלי התראה ובלי רישום בציר הזמן.'}
-      </p>
-    </div>
+      <span id={hint} className={styles.hidden}>
+        {text}
+      </span>
+    </span>
   );
 }
