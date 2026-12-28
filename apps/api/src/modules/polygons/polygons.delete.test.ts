@@ -58,7 +58,10 @@ describe('delete several polygons', () => {
     expect(DeletePolygonsResponse.parse(res.json())).toEqual({ deletedIds: [a.id, b.id], keptIds: [busy.id] });
     expect(await listed()).toEqual([busy.id, other.id]);
     const events = await ctx.db.select().from(timelineEvents).where(eq(timelineEvents.type, 'polygon.deleted'));
-    expect(events).toHaveLength(2);
+    expect(events.map((event) => event.subject)).toEqual([
+      expect.objectContaining({ kind: 'polygon', id: a.id, label: a.name }),
+      expect.objectContaining({ kind: 'polygon', id: b.id, label: b.name }),
+    ]);
   });
 
   it('skips a polygon that is already gone', async () => {

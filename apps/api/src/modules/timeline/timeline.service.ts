@@ -66,20 +66,33 @@ function toEvent(row: EventRow): TimelineEvent {
  * records, so a rejected change records nothing; after the commit, the calling service publishes `timeline.recorded`.
  */
 export async function recordEvent(db: Db | Tx, input: RecordEventInput): Promise<TimelineEvent> {
-  const actor = await snapshotOf(db, input.missionId, input.actor);
-  const [row] = await db
+  const [event] = await recordEvents(db, input, [input]);
+  if (!event) throw new Error('Timeline insert returned no row');
+  return event;
+}
+
+/** Records several events of one actor in one mission with one insert, in the order given (see `recordEvent`). */
+export async function recordEvents(
+  db: Db | Tx,
+  by: Pick<RecordEventInput, 'missionId' | 'actor'>,
+  inputs: Array<EventBody & Pick<RecordEventInput, 'subject' | 'occurredAt'>>,
+): Promise<TimelineEvent[]> {
+  if (inputs.length === 0) return [];
+  const actor = await snapshotOf(db, by.missionId, by.actor);
+  const rows = await db
     .insert(timelineEvents)
-    .values({
-      missionId: input.missionId,
-      type: input.type,
-      actor,
-      subject: { ...input.subject, callsign: input.subject.callsign ?? null },
-      details: input.details,
-      ...(input.occurredAt ? { occurredAt: input.occurredAt } : {}),
-    })
+    .values(
+      inputs.map((input) => ({
+        missionId: by.missionId,
+        type: input.type,
+        actor,
+        subject: { ...input.subject, callsign: input.subject.callsign ?? null },
+        details: input.details,
+        ...(input.occurredAt ? { occurredAt: input.occurredAt } : {}),
+      })),
+    )
     .returning();
-  if (!row) throw new Error('Timeline insert returned no row');
-  return toEvent(row);
+  return rows.map(toEvent);
 }
 
 /** The mission's Timeline, oldest first (occurred_at, then recording order). Access was checked by the route. */
