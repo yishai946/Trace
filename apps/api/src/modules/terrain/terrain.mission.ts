@@ -11,15 +11,14 @@ import { boxOf, findLease, releaseMissionTerrain, setLeaseStatus } from './terra
 import { requestMissionTerrain } from './terrain.onDemand';
 
 /**
- * The radius used while the missing person has no category (the LPB tables, #583; with one, `radiusOfCategory` is used). It is the widest the book
- * gives for the hiker categories, so it errs towards loading more rather than leaving a gap; it costs about 25 MB of
- * raster for a mission (a box of about 75 by 75 km).
+ * The radius used while the missing person has no category (the LPB tables, #583; with one, `radiusOfCategory` is used).
+ * It is the widest the book gives for the hiker categories; what is loaded stops at `TERRAIN_REACH_MAX_METERS`.
  */
 export const DEFAULT_RADIUS95_METERS = 25_000;
 
 /**
  * The radius of the area to load: the category's 95% distance, or the default without a category. `terrainAreaFor`
- * adds the 20% the map shows beyond the book (decision 2 in #582).
+ * adds the 20% the map shows beyond the book (decision 2 in #582) and limits the reach.
  */
 export function radiusOfCategory(categoryId: string | null): number {
   const km = categoryId ? lpbRadius95Km(categoryId) : null;
