@@ -1,10 +1,11 @@
 import type { LngLat } from '@trace/geo';
 import { emptyMissionMapData } from '@trace/map';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useAdminCreateMission } from '../../admin/adminQueries';
+import { useWarnBeforeUnload } from '../../hooks/useWarnBeforeUnload';
 import type { MapFocus } from '../../map/MissionMap';
-import { emptyForm, missingItems, toCreateBody, type NewMissionForm } from './newMissionForm';
+import { emptyForm, hasUnsavedChanges, missingItems, toCreateBody, type NewMissionForm } from './newMissionForm';
 
 export type PointKind = 'lkp' | 'rally';
 export type StepNumber = 1 | 2 | 3;
@@ -27,6 +28,11 @@ export function useNewMissionForm({ online }: Input) {
   const [active, setActive] = useState<PointKind | null>('lkp');
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const create = useAdminCreateMission();
+  // A second click lands before `isPending` has re-rendered the button, so the send is remembered here.
+  const sending = useRef(false);
+  const [unconfirmedProfile, setUnconfirmedProfile] = useState(false);
+  const unsaved = !create.data && (unconfirmedProfile || hasUnsavedChanges(form, photo, commanderId));
+  useWarnBeforeUnload(unsaved);
 
   const update = (changes: Partial<NewMissionForm>) => setForm((current) => ({ ...current, ...changes }));
 
@@ -49,8 +55,10 @@ export function useNewMissionForm({ online }: Input) {
   );
 
   const submit = () => {
-    if (missing.length > 0 || !online) return;
-    create.mutate({ body: { ...toCreateBody(form), commanderId }, photo });
+    if (missing.length > 0 || !online || sending.current) return;
+    sending.current = true;
+    const done = () => (sending.current = false);
+    create.mutate({ body: { ...toCreateBody(form), commanderId }, photo }, { onSettled: done });
   };
 
   const failure =
@@ -78,6 +86,8 @@ export function useNewMissionForm({ online }: Input) {
     missing,
     submit,
     failure,
+    unsaved,
+    setUnconfirmedProfile,
     creating: create.isPending,
     created: create.data ?? null,
   };
