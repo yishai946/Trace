@@ -11,6 +11,8 @@ export interface SplitOptions {
   teams?: number;
   /** Edges between touching cells that no area may cross (`barrierKey`): a road, a stream, a cliff. */
   barriers?: ReadonlySet<string>;
+  /** Edges a region does not grow over, like a main road, but that a small region may be joined across (`barrierKey`). */
+  softBarriers?: ReadonlySet<string>;
   /** An area with less than this part of the cap is joined to a neighbor. */
   minFraction?: number;
 }
@@ -77,13 +79,25 @@ function pickSeeds(piece: readonly SplitNode[], count: number): SplitNode[] {
   return seeds;
 }
 
-/** The regions that touch `region`, the lightest first. */
-function neighborRegions(region: GrowingRegion, owners: Owners, alive: ReadonlySet<GrowingRegion>): GrowingRegion[] {
-  const others = region.nodes.flatMap((node) => node.neighbors.map((next) => owners.get(next.key)));
+/** The regions touching `region` through `links`, the lightest first. */
+function touchingRegions(
+  region: GrowingRegion,
+  owners: Owners,
+  alive: ReadonlySet<GrowingRegion>,
+  links: (node: SplitNode) => SplitNode[],
+): GrowingRegion[] {
+  const others = region.nodes.flatMap((node) => links(node).map((next) => owners.get(next.key)));
   const touching = new Set(
     others.filter((other): other is GrowingRegion => !!other && other !== region && alive.has(other)),
   );
   return [...touching].sort((a, b) => a.cost - b.cost);
+}
+
+/** The regions that touch `region`: those of the same kind of ground first, then across a soft edge, the lightest first. */
+function neighborRegions(region: GrowingRegion, owners: Owners, alive: ReadonlySet<GrowingRegion>): GrowingRegion[] {
+  const same = touchingRegions(region, owners, alive, (node) => node.neighbors);
+  const across = touchingRegions(region, owners, alive, (node) => node.across).filter((other) => !same.includes(other));
+  return [...same, ...across];
 }
 
 /** Joins `small` to a neighbor: the lightest one it fits in under `cap`, or else the lightest. */
@@ -123,7 +137,7 @@ function absorbSmall(regions: GrowingRegion[], owners: Owners, { cap, floor, lim
  * searched or held by another area, and draws the outline of each result (`hexRegionRings`).
  */
 export function splitIntoAreas(cells: readonly SplitCell[], options: SplitOptions): SplitArea[] {
-  const graph = buildGraph(cells, options.barriers ?? new Set());
+  const graph = buildGraph(cells, options.barriers ?? new Set(), options.softBarriers);
   const nodes = [...graph.values()];
   const total = nodes.reduce((sum, node) => sum + node.cost, 0);
   if (nodes.length === 0 || !(options.maxCost > 0)) return [];
