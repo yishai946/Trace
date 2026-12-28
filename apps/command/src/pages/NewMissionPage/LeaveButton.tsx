@@ -6,15 +6,22 @@ import { BackIcon } from '../../components/icons';
 interface LeaveButtonProps {
   /** Something was filled that leaving would delete, so it is asked about first. */
   confirm: boolean;
+  /** While the mission is being created: leaving then would not stop it from being created. */
+  isDisabled: boolean;
   onLeave: () => void;
 }
 
 /** The back arrow of the new-mission screen, back to the list of missions. */
-export function LeaveButton({ confirm, onLeave }: LeaveButtonProps) {
+export function LeaveButton({ confirm, isDisabled, onLeave }: LeaveButtonProps) {
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <Button variant="icon" aria-label="חזרה לרשימת המסעות" onPress={() => (confirm ? setAsking(true) : onLeave())}>
+      <Button
+        variant="icon"
+        aria-label="חזרה לרשימת המסעות"
+        isDisabled={isDisabled}
+        onPress={() => (confirm ? setAsking(true) : onLeave())}
+      >
         <BackIcon />
       </Button>
       {asking && (

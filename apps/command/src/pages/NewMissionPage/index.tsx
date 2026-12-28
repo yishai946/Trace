@@ -48,6 +48,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
       <section className={styles.panel} aria-label="מסע חדש">
         <div className={styles.head}>
           <LeaveButton
+            isDisabled={flow.creating}
             confirm={!created && hasUnsavedChanges(form, flow.photo, flow.commanderId)}
             onLeave={created ? () => onCreated(created.mission, created.photoFailed) : onCancel}
           />

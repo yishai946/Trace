@@ -173,6 +173,29 @@ describe('NewMissionPage', () => {
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
+  it('cannot be left while the mission is being created, and leaves without asking once it was', async () => {
+    let answer: (response: Response) => void = () => {};
+    mockApi().mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') return new Promise<Response>((resolve) => (answer = resolve));
+      return String(url).includes('ground-type') ? reply({ inferred: null, reason: null }) : reply([ronit]);
+    });
+    const onCancel = vi.fn();
+    const { onCreated } = renderPage({ onCancel });
+    placePointsAndTime();
+    press(/הבא: הנעדר/);
+    press(/דלג לשיבוץ ופתיחה/);
+    fireEvent.click(await screen.findByRole('radio', { name: /רונית לוי/ }));
+    press('צור מסע ופתח');
+    await screen.findByRole('button', { name: 'יוצר מסע…' });
+    expect(screen.getByRole('button', { name: 'חזרה לרשימת המסעות' })).toBeDisabled();
+    answer(reply(created, 201));
+    await screen.findByText('AB-123');
+    fireEvent.click(screen.getAllByRole('button', { name: 'חזרה לרשימת המסעות' })[0] ?? document.body);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onCreated).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('cannot open without a connection', async () => {
     renderPage({ online: false });
     expect(screen.getByText(/אין חיבור לשרת/)).toBeInTheDocument();
