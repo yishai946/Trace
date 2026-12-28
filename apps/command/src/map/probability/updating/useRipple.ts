@@ -30,8 +30,12 @@ export function useRipple({ mapRef, active, themeId, cells, origin }: RippleInpu
     const started = performance.now();
     let frame = 0;
     const draw = (now: number) => {
-      // A style that is still loading takes no layers; the next frame tries again.
-      if (map.isStyleLoaded()) addRipple(map, features, themes[themeId].color.warning);
+      // Not `isStyleLoaded`, which also waits for every tile: the layers only need the style itself.
+      try {
+        addRipple(map, features, themes[themeId].color.warning);
+      } catch {
+        // The style is still being swapped; the next frame tries again.
+      }
       lightRipple(map, (band) => (still ? STILL_OPACITY : waveOpacity(band, now - started)));
       frame = requestAnimationFrame(draw);
     };

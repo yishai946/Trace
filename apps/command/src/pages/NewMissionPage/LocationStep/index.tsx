@@ -28,21 +28,28 @@ function nowText(form: NewMissionForm, active: PointKind | null) {
   return form.lkp && !form.lkpObservedAt ? 'מתי הנעדר נראה לאחרונה?' : 'הנקודות מסומנות';
 }
 
+/** How the search names each point, and what choosing a place does when no point is waiting for one. */
+const SEARCH = {
+  lkp: { hint: 'יסמן את נקודת הנראה לאחרונה', label: 'חיפוש מקום לנקודת הנראה לאחרונה' },
+  rally: { hint: 'יסמן את נקודת הכינוס', label: 'חיפוש מקום לנקודת הכינוס' },
+  none: { hint: 'יזיז את המפה בלבד', label: 'חיפוש מקום או כתובת' },
+} as const;
+
 /**
  * Step 1: where. One search and one coordinate entry set the active point; the cards say which one that is, and the map
  * cursor says what a click will set. The time of the last sighting and the ground type appear with the point.
  */
 export function LocationStep({ provider, form, active, onActivate, onPoint, onPlaceFound, onTime }: LocationStepProps) {
-  const target = active === 'rally' ? 'נקודת הכינוס' : 'הנראה לאחרונה';
+  const search = SEARCH[active ?? 'none'];
   const set = (point: LngLat) => active && onPoint(active, point);
   return (
     <>
       <NowStrip>{nowText(form, active)}</NowStrip>
       <div className={styles.find}>
-        <span className={styles.findLabel}>חיפוש מקום או כתובת{active ? ` (יסמן את ${target})` : ''}</span>
+        <span className={styles.findLabel}>{`חיפוש מקום או כתובת (${search.hint})`}</span>
         <PlaceSearch
           provider={provider}
-          label={`חיפוש מקום ל${target}`}
+          label={search.label}
           placeholder="חפשו מקום או כתובת…"
           fullWidth
           onSelect={(place) => {
@@ -50,7 +57,7 @@ export function LocationStep({ provider, form, active, onActivate, onPoint, onPl
             onPlaceFound(place);
           }}
         />
-        {active && <CoordinateEntry onChange={set} />}
+        {active && <CoordinateEntry kind={active} onChange={set} />}
       </div>
       <PointCard kind="lkp" point={form.lkp} active={active === 'lkp'} onActivate={() => onActivate('lkp')}>
         <div className={styles.extra}>

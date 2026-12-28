@@ -119,13 +119,21 @@
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
 @media (width <= 768px) {
   .trigger {
+    gap: var(--space-3);
     width: 100%;
     height: var(--touch-target);
+    padding-inline: var(--space-3);
   }
 
+  /* The name takes two lines before it is cut: the bar has little width to give it. */
   .trigger .name {
+    display: -webkit-box;
     flex: 1;
+    white-space: normal;
     text-align: start;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   .item {

@@ -85,8 +85,12 @@ export function useWorkspaceMapData({
   const probabilityMap = probabilityResponse?.map;
   const probability = useMemo(() => (probabilityMap ? probabilityOverlay(probabilityMap) : null), [probabilityMap]);
   const reported = useMemo(
-    () => probabilityInfoOf(probabilityResponse, basis, online),
-    [probabilityResponse, basis, online],
+    () => ({
+      ...probabilityInfoOf(probabilityResponse, basis, online),
+      // Only of a loaded map: until then there is no knowing which messages still hold.
+      missionId: probabilityResponse ? mission.id : undefined,
+    }),
+    [probabilityResponse, basis, online, mission.id],
   );
   const probabilityInfo = useStuckUpdate(reported);
 

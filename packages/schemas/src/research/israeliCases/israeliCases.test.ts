@@ -54,6 +54,8 @@ describe('docs/research/israeli-cases/cases.json', () => {
     expect(parsed.error?.issues ?? []).toEqual([]);
   });
 
-  // Issue #600 asks for 15 to 30 cases; enabled once they are collected from sources that can be opened.
-  it.todo('has at least 15 cases');
+  // Issue #600 asks for 15 to 30 cases.
+  it('has at least 15 cases', () => {
+    expect(dataset.length).toBeGreaterThanOrEqual(15);
+  });
 });

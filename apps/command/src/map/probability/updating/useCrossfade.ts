@@ -29,7 +29,7 @@ function fadeAway(map: MapLibreMap, picture: HTMLCanvasElement) {
   const remove = () => {
     clearTimeout(timer);
     map.off('sourcedata', onData);
-    map.off('movestart', remove);
+    map.off('move', remove);
     picture.remove();
   };
   const fade = () => {
@@ -43,7 +43,7 @@ function fadeAway(map: MapLibreMap, picture: HTMLCanvasElement) {
   };
   const timer = setTimeout(fade, LONGEST_WAIT_MS);
   map.on('sourcedata', onData);
-  map.on('movestart', remove);
+  map.on('move', remove);
   return remove;
 }
 
@@ -60,6 +60,8 @@ export function useCrossfade(
     previous.current = probability;
     const map = mapRef.current;
     if (!map || !ready || !before || !probability || before === probability || prefersReducedMotion()) return;
+    // A picture of a moving map would lag behind it.
+    if (map.isMoving()) return;
     remove.current?.();
     const picture = snapshot(map);
     remove.current = picture && fadeAway(map, picture);

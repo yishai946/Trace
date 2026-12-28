@@ -12,7 +12,8 @@ export function useProbability(missionId: string | undefined) {
     queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/probability`, { schema: ProbabilityResponse, signal }),
     enabled: !!missionId,
     // A calculation that fails is not announced, and an announcement can be missed: ask until it is settled.
-    refetchInterval: (query) => (query.state.data?.status === 'pending' ? PENDING_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.status === 'pending' && query.state.data.map ? PENDING_POLL_MS : false,
   });
 }
 

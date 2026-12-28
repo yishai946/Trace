@@ -68,6 +68,14 @@ export const hasPersonDetails = (form: NewMissionForm, photo: File | null) =>
     photo,
   );
 
+/** Whether leaving the screen would lose anything: a field, a point, the photo or the chosen commander. */
+export function hasUnsavedChanges(form: NewMissionForm, photo: File | null, commanderId: string): boolean {
+  const filled = new Map<string, unknown>(Object.entries(form));
+  return (
+    photo !== null || commanderId !== '' || Object.entries(emptyForm).some(([k, empty]) => filled.get(k) !== empty)
+  );
+}
+
 /** The name of a mission opened without the missing person's name: "מסע 27/12 21:30". */
 export function defaultMissionName(now = new Date()): string {
   const [date = '', time = ''] = israelDateTimeOf(now).split('T');

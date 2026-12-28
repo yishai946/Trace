@@ -36,17 +36,24 @@ export type AdminMissionRef = z.infer<typeof AdminMissionRef>;
 export const ReplaceCommanderBody = z.object({ commanderId: z.uuid() });
 export type ReplaceCommanderBody = z.infer<typeof ReplaceCommanderBody>;
 
+/** A password an admin types for a commander. Spaces alone would pass the length check, so they are refused. */
+const AdminSetPassword = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters')
+  .max(200)
+  .refine((password) => password.trim().length > 0, 'A password cannot be only spaces');
+
 /** POST /api/admin/commanders (UC-C31): a new commander account with the first password the admin hands over (decision 123). */
 export const CreateCommanderBody = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.email().max(254),
-  password: z.string().min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters').max(200),
+  password: AdminSetPassword,
 });
 export type CreateCommanderBody = z.infer<typeof CreateCommanderBody>;
 
 /** PUT /api/admin/commanders/:commanderId/password: the new password an admin hands a commander who forgot theirs. */
 export const ResetCommanderPasswordBody = z.object({
-  password: z.string().min(MIN_PASSWORD_LENGTH, 'Use a password of at least 12 characters').max(200),
+  password: AdminSetPassword,
 });
 export type ResetCommanderPasswordBody = z.infer<typeof ResetCommanderPasswordBody>;
 export const AdminCommanderParams = z.object({ commanderId: z.uuid() });

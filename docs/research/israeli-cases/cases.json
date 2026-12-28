@@ -202,11 +202,20 @@
         "url": "https://www.kikar.co.il/israel-news/405990",
         "publisher": "Kikar HaShabbat",
         "publishedOn": "2021-11-23"
+      },
+      {
+        "url": "https://www.maariv.co.il/news/israel/Article-879389",
+        "publisher": "Maariv",
+        "publishedOn": "2021-11-22"
       }
     ],
-    "notes": "From Kiryat Malachi, searched for overnight, found by police in Kochav HaShachar. Source gives no last known place.",
+    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar says in Kochav HaShachar; Maariv says Kiryat Malachi. The found point follows Kikar, which gives the settlement, and is the settlement only.",
     "id": "IL-007",
-    "lastKnownPoint": null,
+    "lastKnownPoint": {
+      "lat": 31.73,
+      "lon": 34.75,
+      "basis": "approximated-from-text"
+    },
     "reportedDistanceKm": null,
     "hoursUntilFound": null
   },
@@ -384,5 +393,168 @@
     "id": "IL-013",
     "reportedDistanceKm": null,
     "hoursUntilFound": null
+  },
+  {
+    "id": "IL-014",
+    "missingOn": "2005-05-13",
+    "ageGroup": "child-0-6",
+    "ageYears": 2,
+    "isridCategory": "child-1-3",
+    "terrain": "agricultural",
+    "lastKnownPoint": {
+      "lat": 31.21,
+      "lon": 35.01,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": null,
+    "reportedDistanceKm": 3.5,
+    "hoursUntilFound": null,
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/articles/0,7340,L-3085149,00.html",
+        "publisher": "ynet",
+        "publishedOn": "2005-05-14"
+      }
+    ],
+    "notes": "Walked off after a parent from a relatives' compound near Nevatim in the evening; found asleep in a wheat field at 08:30, 3.5 km away (the parent's figure, worded as from home). The source does not place the field."
+  },
+  {
+    "id": "IL-015",
+    "missingOn": "2026-11-29",
+    "ageGroup": "child-0-6",
+    "ageYears": 3,
+    "isridCategory": "child-1-3",
+    "terrain": "desert",
+    "lastKnownPoint": {
+      "lat": 31.3,
+      "lon": 34.93,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.33,
+      "lon": 34.94,
+      "basis": "approximated-from-text"
+    },
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null,
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.walla.co.il/sheva/south-news/383963603",
+        "publisher": "Walla",
+        "publishedOn": "2026-11-29"
+      },
+      {
+        "url": "https://www.maariv.co.il/breaking-news/article-1393430",
+        "publisher": "Maariv",
+        "publishedOn": "2026-11-29"
+      }
+    ],
+    "notes": "Walked alone from Hura to Meitar across mostly open ground. Both sources give about two hours or more of absence or searching, but the total time missing is unclear, so no duration is recorded. Walla says kilometres, with no figure. Points are the towns only."
+  },
+  {
+    "id": "IL-016",
+    "missingOn": "2024-06-07",
+    "ageGroup": "senior-65-plus",
+    "ageYears": null,
+    "isridCategory": "hiker",
+    "terrain": "desert",
+    "lastKnownPoint": {
+      "lat": 30.57,
+      "lon": 34.99,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null,
+    "outcome": "found-injured",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/news/article/skolzsgb0",
+        "publisher": "ynet",
+        "publishedOn": "2024-06-07"
+      }
+    ],
+    "notes": "In their 70s, hiking with another person near Nahal Nekarot in Makhtesh Ramon; found dehydrated in Nahal Anka, which is not placed here."
+  },
+  {
+    "id": "IL-017",
+    "missingOn": "2003-06-11",
+    "ageGroup": "teen-13-17",
+    "ageYears": 17,
+    "isridCategory": "hiker",
+    "terrain": "desert",
+    "lastKnownPoint": null,
+    "foundPoint": {
+      "lat": 31.35,
+      "lon": 35.35,
+      "basis": "approximated-from-text"
+    },
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null,
+    "outcome": "found-deceased",
+    "sources": [
+      {
+        "url": "https://www.ynet.co.il/articles/1,7340,L-2655674,00.html",
+        "publisher": "ynet",
+        "publishedOn": "2003-06-13"
+      }
+    ],
+    "notes": "Went on a trip in the Judean Desert; found two days later at the bottom of a wadi about 100 m deep in the Nahal Tze'elim area, apparently after a fall. Start point not published."
+  },
+  {
+    "id": "IL-018",
+    "missingOn": "2026-12-17",
+    "ageGroup": "adult-18-64",
+    "ageYears": 33,
+    "isridCategory": "hiker",
+    "terrain": "river-stream",
+    "lastKnownPoint": {
+      "lat": 32.87,
+      "lon": 35.5,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": null,
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null,
+    "outcome": "found-injured",
+    "sources": [
+      {
+        "url": "https://www.mivzaklive.co.il/archives/1021657",
+        "publisher": "Mivzak Live",
+        "publishedOn": "2026-12-18"
+      }
+    ],
+    "notes": "Lost contact while hiking the lower part of Nahal Amud; found the same night by a police helicopter with bruises and cold injuries. The found place is not more exact than the stream. The day is inferred from the report of that night."
+  },
+  {
+    "id": "IL-019",
+    "missingOn": "2018-03-09",
+    "ageGroup": "adult-18-64",
+    "ageYears": 31,
+    "isridCategory": "mental-illness",
+    "terrain": "mixed",
+    "lastKnownPoint": {
+      "lat": 31.63,
+      "lon": 34.67,
+      "basis": "approximated-from-text"
+    },
+    "foundPoint": {
+      "lat": 31.52,
+      "lon": 34.6,
+      "basis": "approximated-from-text"
+    },
+    "reportedDistanceKm": null,
+    "hoursUntilFound": null,
+    "outcome": "found-alive",
+    "sources": [
+      {
+        "url": "https://www.maariv.co.il/news/israel/Article-628070",
+        "publisher": "Maariv",
+        "publishedOn": "2018-03-17"
+      }
+    ],
+    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. The source says tens of kilometres; the two towns are closer than that. Points are the towns only."
   }
 ]

@@ -4,10 +4,14 @@ export interface ProbabilityNotice {
   /** `warning` for what makes the map less reliable than it looks. */
   kind: 'info' | 'warning';
   text: string;
+  /** The commander can take it off the map: it asks for something, and nothing is going on behind it. */
+  closable?: boolean;
 }
 
 /** What the map's notices, tooltip and details say about the probability map (UC-C23). */
 export interface ProbabilityInfo {
+  /** The mission the map is of: a message closed on its map stays closed there. */
+  missionId?: string;
   /** There is a map to draw. */
   hasMap: boolean;
   /** A newer map is being calculated or read, and the one drawn is the previous one. */
@@ -83,6 +87,7 @@ function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityN
   const notices: ProbabilityNotice[] = response.missing.map((missing) => ({
     kind: 'info',
     text: MISSING_TEXT[missing],
+    closable: true,
   }));
   // With a map on screen the calculation is shown on the map itself, not in words.
   if (status === 'pending' && !map) notices.push({ kind: 'info', text: 'מחשב את מפת ההסתברות…' });

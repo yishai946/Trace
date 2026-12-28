@@ -252,3 +252,14 @@
 .ground span {
   color: var(--ink-secondary);
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .details > summary {
+    min-height: var(--touch-target);
+  }
+
+  .chip {
+    height: var(--touch-target);
+  }
+}

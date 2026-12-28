@@ -34,6 +34,63 @@ describe('ProbabilityNotices', () => {
   });
 });
 
+describe('closing a probability notice', () => {
+  const missing = { kind: 'info', text: 'אין מפת הסתברות: חסר פרופיל הנעדר.', closable: true } as const;
+  const stale = { kind: 'warning', text: 'המפה לא עדכנית' } as const;
+  const notices = (missionId: string, ...list: ProbabilityInfo['notices']) => (
+    <ProbabilityNotices info={{ ...info, missionId, notices: list }} />
+  );
+  const close = () => screen.getByRole('button', { name: 'סגור הודעה' });
+
+  it('takes the message off the map, and it stays off when the map comes back to the screen', () => {
+    const first = render(notices('mission-a', missing));
+    fireEvent.click(close());
+    expect(first.container).toBeEmptyDOMElement();
+    first.unmount();
+    expect(render(notices('mission-a', missing)).container).toBeEmptyDOMElement();
+  });
+
+  it('closes the message of that mission only', () => {
+    const first = render(notices('mission-b', missing));
+    fireEvent.click(close());
+    first.unmount();
+    render(notices('mission-c', missing));
+    expect(screen.getByRole('status')).toHaveTextContent(missing.text);
+  });
+
+  it('shows the message again when its reason comes back', () => {
+    const { rerender } = render(notices('mission-f', missing));
+    fireEvent.click(close());
+    rerender(notices('mission-f'));
+    rerender(notices('mission-f', missing));
+    expect(screen.getByRole('status')).toHaveTextContent(missing.text);
+  });
+
+  it('moves the focus to the map', () => {
+    render(
+      <>
+        <canvas className="maplibregl-canvas" tabIndex={0} data-testid="map" />
+        {notices('mission-g', missing)}
+      </>,
+    );
+    close().focus();
+    fireEvent.click(close());
+    expect(screen.getByTestId('map')).toHaveFocus();
+  });
+
+  it('shows a different message of the same mission', () => {
+    const { rerender } = render(notices('mission-d', missing));
+    fireEvent.click(close());
+    rerender(notices('mission-d', missing, { kind: 'info', text: 'מחשב את מפת ההסתברות…' }));
+    expect(screen.getByRole('status')).toHaveTextContent('מחשב את מפת ההסתברות…');
+  });
+
+  it('has no close button on a warning or on a calculation going on', () => {
+    render(notices('mission-e', stale, { kind: 'info', text: 'מחשב את מפת ההסתברות…' }));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
 describe('ProbabilityTools', () => {
   it('turns inspecting and the details on and off by button, which are reachable by keyboard', () => {
     const onInspectingChange = vi.fn();
