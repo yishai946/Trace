@@ -15,6 +15,7 @@
     "db:reset": "tsx src/scripts/reset.ts",
     "auth:create-commander": "tsx src/scripts/create-commander.ts",
     "auth:create-admin": "tsx src/scripts/create-admin.ts",
+    "auth:reset-password": "tsx src/scripts/reset-password.ts",
     "terrain:import": "tsx src/scripts/terrain/index.ts",
     "terrain:import-raster": "tsx src/scripts/terrain/raster.ts",
     "evaluate": "tsx src/scripts/evaluate/index.ts",

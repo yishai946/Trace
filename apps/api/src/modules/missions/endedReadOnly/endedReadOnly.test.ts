@@ -13,6 +13,7 @@ import { lkp, rallyPoint } from '../fixtures';
 const OPEN_AFTER_END: Record<string, string> = {
   'POST /api/admin/missions': 'creates a new mission, not a change to the ended one',
   'POST /api/admin/commanders': 'creates an account, not mission data',
+  'PUT /api/admin/commanders/:commanderId/password': 'an account password, not mission data',
   'POST /api/admin/profile-questionnaire': 'a stateless question with no mission, nothing is saved',
   'PUT /api/searchers/me': 'the searcher profile, not mission data',
   'PUT /api/searchers/me/profile': 'the searcher profile for assignment (UC-F18), kept between missions',
