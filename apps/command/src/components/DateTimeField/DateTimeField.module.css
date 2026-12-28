@@ -260,3 +260,28 @@
   color: var(--ink-faint);
   cursor: default;
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .group {
+    height: auto;
+    min-height: var(--touch-target);
+  }
+
+  .segment {
+    display: inline-flex;
+    min-height: var(--touch-target);
+    align-items: center;
+  }
+
+  .trigger,
+  .navButton,
+  .cell {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .timeOption {
+    height: var(--touch-target);
+  }
+}

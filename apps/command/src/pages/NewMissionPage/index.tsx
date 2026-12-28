@@ -89,7 +89,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
                   lkp={form.lkp}
                   onChange={flow.update}
                   onPhoto={flow.setPhoto}
-                  onUnconfirmedProfile={flow.setUnconfirmedProfile}
+                  profileRun={flow.profileRun}
                 />
               )}
               {step === 3 && (

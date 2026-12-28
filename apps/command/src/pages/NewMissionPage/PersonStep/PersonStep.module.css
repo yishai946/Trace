@@ -33,3 +33,10 @@
 .more[open] > summary::before {
   content: '–';
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .more > summary {
+    min-height: var(--touch-target);
+  }
+}
