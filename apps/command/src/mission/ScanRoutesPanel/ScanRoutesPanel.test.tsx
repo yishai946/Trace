@@ -47,7 +47,7 @@ const planOf = (change: Partial<ScanRoutesPlan> = {}): ScanRoutesPlan => ({
 });
 
 describe('ScanRoutesPanel', () => {
-  it('offers a split once two searchers are assigned, and asks for a proposal with the land cover spacing', () => {
+  it('offers a split once searchers are assigned, and asks for a proposal with the land cover spacing', () => {
     const plan = planOf();
     render(<ScanRoutesPanel plan={plan} assigned={assigned} canEdit />);
     fireEvent.click(screen.getByRole('button', { name: 'חלק למסלולים' }));
