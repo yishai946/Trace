@@ -1,7 +1,12 @@
 import { radius, size, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouteGuidance } from '../../../mission/routeGuidance';
-import { guidanceText, progressText, type GuidanceIcon } from '../../../mission/routeGuidance/guidanceText';
+import {
+  guidanceText,
+  NO_POSITION,
+  progressText,
+  type GuidanceIcon,
+} from '../../../mission/routeGuidance/guidanceText';
 import { useTheme } from '../../../theme';
 import { Icon, type IconName } from '../../Icon';
 
@@ -19,9 +24,8 @@ const ICONS: Record<GuidanceIcon, IconName> = {
 export function Guidance({ lines }: { lines: [number, number][][] }) {
   const { color } = useTheme().theme;
   const guidance = useRouteGuidance(lines);
-  if (!guidance) return null;
-  const { title, subtitle, icon } = guidanceText(guidance);
-  const tone = guidance.state === 'off' ? color.warning : color.border;
+  const { title, subtitle, icon } = guidance ? guidanceText(guidance) : NO_POSITION;
+  const tone = !guidance || guidance.state === 'off' ? color.warning : color.border;
   return (
     <View style={styles.wrap} pointerEvents="none">
       <View
@@ -34,7 +38,7 @@ export function Guidance({ lines }: { lines: [number, number][][] }) {
         <View style={styles.text}>
           <Text style={[typography.title, { color: color.ink }]}>{title}</Text>
           <Text style={[typography.meta, { color: color.inkSecondary }]}>{subtitle}</Text>
-          <Text style={[typography.caption, { color: color.inkMuted }]}>{progressText(guidance)}</Text>
+          {guidance && <Text style={[typography.caption, { color: color.inkMuted }]}>{progressText(guidance)}</Text>}
         </View>
       </View>
     </View>

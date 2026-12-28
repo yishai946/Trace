@@ -59,3 +59,10 @@ export function progressText({ doneShare, remainingMeters }: Pick<RouteGuidance,
   const left = remainingMeters >= 1000 ? `${ltr((remainingMeters / 1000).toFixed(1))} ק״מ` : meters(remainingMeters);
   return `${ltr(`${Math.round(doneShare * 100)}%`)} מהמסלול · נשארו ${left}`;
 }
+
+/** Said while there is no precise position: nothing is guided until the phone has one. */
+export const NO_POSITION: GuidanceText = {
+  title: 'אין מיקום מדויק',
+  subtitle: 'ההכוונה תחזור כשהטלפון ימצא מיקום.',
+  icon: 'warning',
+};

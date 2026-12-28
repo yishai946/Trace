@@ -62,4 +62,16 @@ describe('routeGuidance (#1032)', () => {
     const g = guide({ lines: [first, second], position: at(100, 0), walked: first });
     expect(g).toMatchObject({ state: 'break', distanceMeters: 150, bearingDegrees: 90 });
   });
+
+  it('guides along the part the searcher is on, not back to the first unwalked point', () => {
+    // Started mid-route at the second stripe: nothing before it was walked.
+    const g = guide({ position: at(100, 30), walked: line([200, 30], [100, 30]) });
+    expect(g.state).toBe('on');
+    expect(Math.abs(g.distanceMeters - 100)).toBeLessThanOrEqual(10);
+  });
+
+  it('counts a skipped stripe as still to walk', () => {
+    const g = guide({ position: at(0, 30), walked: walkedTo(200).concat(line([200, 0], [200, 30])) });
+    expect(g.remainingMeters).toBeGreaterThan(150);
+  });
 });

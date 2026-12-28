@@ -76,6 +76,25 @@ function nearestOnRoute(position: LngLat, lines: readonly LngLat[][]): { point: 
   return best;
 }
 
+/**
+ * The part of the route still to walk that the searcher is nearest, from its vertex nearest them on, and how far that
+ * vertex is. Not simply the first part in route order: a searcher who started mid-route or skipped a stripe is guided
+ * along what is near them, not back to the first unwalked point.
+ */
+function nearestRun(remaining: readonly LngLat[][], here: Local): { run: Local[]; toStart: number } | null {
+  let best: { run: Local[]; toStart: number } | null = null;
+  for (const line of remaining) {
+    const points = line.map(local);
+    let index = 0;
+    points.forEach((p, i) => {
+      if (meters(here, p) < meters(here, points[index] ?? p)) index = i;
+    });
+    const toStart = meters(here, points[index] ?? here);
+    if (!best || toStart < best.toStart) best = { run: points.slice(index), toStart };
+  }
+  return best;
+}
+
 /** From the start of a run: the way to its first sharp turn, if any, and the turn it makes. */
 function firstTurn(run: readonly Local[]): { atMeters: number; turn: Turn } | { atMeters: number; turn: null } {
   let walked = 0;
@@ -109,17 +128,17 @@ export function routeGuidance(input: RouteGuidanceInput): RouteGuidance {
   const { remaining, doneShare } = routeProgress(lines, walked, walkedRadiusMeters);
   const remainingMeters = Math.round(lengthOf(remaining));
   const base = { turn: 'straight' as const, distanceMeters: 0, bearingDegrees: null, remainingMeters, doneShare };
-  const run = remaining[0]?.map(local);
-  const start = run?.[0];
-  if (!run || !start) return { ...base, state: 'done' };
   const here = local(position);
+  const ahead = nearestRun(remaining, here);
+  if (!ahead) return { ...base, state: 'done' };
+  const { run, toStart } = ahead;
   const nearest = nearestOnRoute(position, lines);
   if (nearest && nearest.meters > input.offRouteMeters) {
     const distanceMeters = Math.round(nearest.meters);
     return { ...base, state: 'off', distanceMeters, bearingDegrees: Math.round(bearingOf(here, nearest.point)) % 360 };
   }
-  const toStart = meters(here, start);
-  if (toStart > input.breakMeters) {
+  const start = run[0];
+  if (start && toStart > input.breakMeters) {
     const bearingDegrees = Math.round(bearingOf(here, start)) % 360;
     return { ...base, state: 'break', distanceMeters: Math.round(toStart), bearingDegrees };
   }

@@ -56,7 +56,7 @@ describe('RouteGuidanceCard (#1032)', () => {
     expect(screen.getByText(/בדקו שהדרך אליה פנויה/)).toBeInTheDocument();
   });
 
-  it('shows nothing for a stale route, a paused search, or no position', () => {
+  it('shows nothing for a stale route or a paused search', () => {
     const none = () => expect(screen.queryByText(/מהמסלול · נשארו/)).not.toBeInTheDocument();
     vi.mocked(useOwnScanRoute).mockReturnValue(routeOf(true));
     show();
@@ -66,10 +66,12 @@ describe('RouteGuidanceCard (#1032)', () => {
     search('paused');
     show();
     none();
-    cleanup();
-    search('searching');
+  });
+
+  it('says it has no precise position instead of guiding without one', () => {
     vi.mocked(useLiveFix).mockReturnValue(null);
     show();
-    none();
+    expect(screen.getByText('אין מיקום מדויק')).toBeInTheDocument();
+    expect(screen.queryByText(/המשיכו ישר/)).not.toBeInTheDocument();
   });
 });
