@@ -5,7 +5,7 @@ import { probabilityMaps } from '../../db/schema';
 import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
 import { requestMissingMaps } from './probability.reconcile';
-import { recordFailure } from './probability.service';
+import { recordFailure, refreshProbability } from './probability.service';
 import { readInputs } from './probability.inputs';
 
 describe('a mission whose map was never made', { timeout: 30_000 }, () => {
@@ -54,6 +54,16 @@ describe('a mission whose map was never made', { timeout: 30_000 }, () => {
     await ctx.db.update(probabilityMaps).set({ inputsKey: 'old' }).where(eq(probabilityMaps.missionId, missionId));
     expect(await requestMissingMaps(ctx.deps)).toBe(1);
     expect((await maps()).some((map) => map.inputsKey !== 'old')).toBe(true);
+  });
+
+  it('saves one version when two checks calculate the same inputs at once', async () => {
+    await ctx.db.update(probabilityMaps).set({ inputsKey: 'old' }).where(eq(probabilityMaps.missionId, missionId));
+    const outcomes = await Promise.all([
+      refreshProbability(ctx.deps, missionId),
+      refreshProbability(ctx.deps, missionId),
+    ]);
+    expect(outcomes.sort()).toEqual(['saved', 'stale']);
+    expect(await maps()).toHaveLength(2);
   });
 
   it('does not repeat an attempt that failed for the same inputs', async () => {

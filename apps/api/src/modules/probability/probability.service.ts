@@ -25,6 +25,8 @@ interface Calculation {
   /** The cells after the coverage searched so far: what an old search does to a new map (UC-S06). */
   current: CurrentProbabilities;
   computeMs: number;
+  /** Calculated although the inputs did not change (newer parameters). */
+  force: boolean;
 }
 
 interface Saved {
@@ -34,14 +36,20 @@ interface Saved {
   event: TimelineEvent | null;
 }
 
-/** Records a new version on the Timeline with what changed, unless it is the first one (#599). */
-async function recordVersion(tx: Tx, missionId: string, version: number, basis: ProbabilityBasis) {
-  const [previous] = await tx
-    .select({ basis: probabilityMaps.basis })
+/** What was calculated from: the inputs of the latest ready map, or null before the first one. */
+async function lastReady(db: Db | Tx, missionId: string) {
+  const [map] = await db
+    .select({ key: probabilityMaps.inputsKey, basis: probabilityMaps.basis })
     .from(probabilityMaps)
     .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
+  return map ?? null;
+}
+
+/** Records a new version on the Timeline with what changed, unless it is the first one (#599). */
+async function recordVersion(tx: Tx, missionId: string, version: number, basis: ProbabilityBasis) {
+  const previous = await lastReady(tx, missionId);
   const reasons = changeReasons(previous?.basis ? ProbabilityBasis.parse(previous.basis) : null, basis);
   if (reasons.length === 0) return null;
   const [mission] = await tx.select({ name: missions.name }).from(missions).where(eq(missions.id, missionId));
@@ -55,7 +63,7 @@ async function recordVersion(tx: Tx, missionId: string, version: number, basis: 
 }
 
 async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
-  const { missionId, inputs, computed, current, computeMs } = calculation;
+  const { missionId, inputs, computed, current, computeMs, force } = calculation;
   const lkp = inputs.lkp;
   if (!lkp || !inputs.categoryId) return null;
   const key = inputsKeyOf(inputs);
@@ -64,6 +72,8 @@ async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
     await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, missionId)).for('update');
     const now = await readInputs(tx, missionId);
     if (!now || now.ended || inputsKeyOf(now) !== key) return null; // changed while calculating: the newer job decides
+    // The periodic checks and the job queue can calculate the same inputs at once: the first one saves it.
+    if (!force && (await lastReady(tx, missionId))?.key === key) return null;
     const [latest] = await tx
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)
@@ -165,12 +175,7 @@ export async function refreshProbability(
   const { db, realtime, log } = deps;
   const inputs = await readInputs(db, missionId);
   if (!inputs || inputs.ended || missingOf(inputs).length > 0 || !inputs.lkp || !inputs.categoryId) return 'skipped';
-  const [lastMap] = await db
-    .select({ key: probabilityMaps.inputsKey })
-    .from(probabilityMaps)
-    .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
-    .orderBy(desc(probabilityMaps.version))
-    .limit(1);
+  const lastMap = await lastReady(db, missionId);
   if (!options.force && lastMap?.key === inputsKeyOf(inputs)) return publishCoverageUpdate(deps, missionId); // only the search moved
   const started = Date.now();
   try {
@@ -195,10 +200,20 @@ export async function refreshProbability(
       cells: computed.cells,
       rowProbability: computed.rowProbability,
     });
-    const saved = await save(db, { missionId, inputs, computed, current, computeMs: Date.now() - started });
+    const saved = await save(db, {
+      missionId,
+      inputs,
+      computed,
+      current,
+      computeMs: Date.now() - started,
+      force: options.force === true,
+    });
     const computeMs = Date.now() - started;
     if (!saved) {
-      log.info({ missionId, computeMs }, 'A probability map was dropped: the inputs changed while it was calculated');
+      log.info(
+        { missionId, computeMs },
+        'A probability map was dropped: the inputs changed, or it was saved meanwhile',
+      );
       return 'stale';
     }
     log.info({ missionId, version: saved.version, computeMs }, 'A probability map was saved');
