@@ -2,7 +2,8 @@ import { Button } from '../../components/Button';
 import styles from '../App.module.css';
 
 interface DivisionModesProps {
-  mode: 'smart' | 'probability';
+  /** Null while the commander has not chosen. */
+  mode: 'smart' | 'probability' | null;
   onSmart: () => void;
   onProbability: () => void;
 }

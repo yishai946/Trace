@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { MapFocus } from '../../map/MissionMap';
 import type { usePolygonEdit } from './usePolygonEdit';
 import { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
@@ -19,17 +20,37 @@ export function useAreaProposals(
     fitMap,
     polygon.polygons.map((p) => p.geometry),
   );
+  /** The panel is open and the commander has not yet chosen how to divide: nothing is calculated until they do. */
+  const [choosing, setChoosing] = useState(false);
   return {
     recommended: {
       ...recommended,
       start: () => {
+        setChoosing(false);
         smartSplit.close();
         recommended.start();
       },
     },
-    smartSplit,
+    smartSplit: {
+      ...smartSplit,
+      start: () => {
+        setChoosing(false);
+        smartSplit.start();
+      },
+    },
+    division: {
+      choosing,
+      hasMap: smartSplit.hasMap,
+      /** Opens the panel with the choice between the two ways; nothing runs yet. */
+      start: () => {
+        smartSplit.close();
+        recommended.close();
+        setChoosing(true);
+      },
+      cancel: () => setChoosing(false),
+    },
     draft: { draftArea: recommended.draftRings, draftAreas: smartSplit.draftAreas },
   };
 }
 
-export type AreaProposals = Pick<ReturnType<typeof useAreaProposals>, 'recommended' | 'smartSplit'>;
+export type AreaProposals = Pick<ReturnType<typeof useAreaProposals>, 'recommended' | 'smartSplit' | 'division'>;
