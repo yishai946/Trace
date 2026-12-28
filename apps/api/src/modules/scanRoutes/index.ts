@@ -41,7 +41,7 @@ export const scanRouteRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, d
       schema: {
         tags: ['scan-routes'],
         summary: 'Propose one scan route per searcher in the polygon',
-        description: 'Needs at least two searchers assigned to the polygon. Nothing is saved or sent.',
+        description: 'Needs at least one searcher assigned to the polygon. Nothing is saved or sent.',
         params: ScanRoutesParams,
         body: ProposeScanRoutesBody,
         response: {

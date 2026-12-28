@@ -54,10 +54,15 @@ describe('ScanRoutesPanel', () => {
     expect(plan.propose).toHaveBeenCalledWith();
   });
 
-  it('explains why there is no split with one searcher', () => {
+  it('offers a route to a single searcher too', () => {
     render(<ScanRoutesPanel plan={planOf()} assigned={assigned.slice(0, 1)} canEdit />);
+    expect(screen.getByRole('button', { name: 'חלק למסלולים' })).toBeTruthy();
+  });
+
+  it('explains why there is no split with no searcher', () => {
+    render(<ScanRoutesPanel plan={planOf()} assigned={[]} canEdit />);
     expect(screen.queryByRole('button', { name: 'חלק למסלולים' })).toBeNull();
-    expect(screen.getByText(/לפחות שני מחפשים/)).toBeTruthy();
+    expect(screen.getByText(/לפחות מחפש אחד/)).toBeTruthy();
   });
 
   it('shows each route of a proposal, swaps two searchers and approves', () => {

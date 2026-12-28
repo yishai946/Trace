@@ -8,7 +8,7 @@ const MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   MISSION_NOT_ACTIVE: 'אפשר לחלק למסלולים רק כשהמסע פעיל.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר לחלק למסלולים.',
   NO_WALKABLE_GROUND: 'בפוליגון אין מספיק שטח שאפשר ללכת בו (מים או שיפוע תלול) כדי לחלק מסלול לכל מחפש.',
-  TOO_FEW_SEARCHERS: 'צריך לפחות שני מחפשים משובצים לפוליגון.',
+  TOO_FEW_SEARCHERS: 'צריך לפחות מחפש אחד משובץ לפוליגון.',
   VALIDATION_ERROR: 'השיבוץ או הגבול השתנו בינתיים. הציעו חלוקה מחדש.',
 };
 
