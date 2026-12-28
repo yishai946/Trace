@@ -1,8 +1,6 @@
 # Retrospective evaluation: the probability map against a plain ring model
 
-Issue #602, part of #581. The question from the committee: "how will you know that V1 works?". This is a sanity check on a handful of published Israeli cases. **It is not a validation**, and it does not support any claim that one model is better than the other.
-
-The dataset has since grown from 13 to 19 cases (#623), and one older case gained a last known point. Every number and case count below is for the first 13 as they were; the run was not repeated. Running it again now also takes in new cases that have both points, so it needs more terrain areas and gives different counts.
+Issue #602, part of #581; run again on the 19 cases of the grown dataset (#1027). The question from the committee: "how will you know that V1 works?". This is a sanity check on a handful of published Israeli cases. **It is not a validation**, and it does not support any claim that one model is better than the other.
 
 ## What was measured
 
@@ -22,7 +20,7 @@ Two readings of "the found point", because the points are approximate (about 1 k
 1. **Its own cell**, as published.
 2. **The best ranked cell within 1 km of it.** This reading favors a model whose map varies more from cell to cell: it has more cells to pick from. The map varies more than the rings, so this reading leans toward the map. Treat it as an upper bound for the map, and the first reading as noisy but not leaning either way.
 
-Reproduce with `pnpm --filter @trace/api evaluate` (needs the terrain layers of the case areas in the database: `terrain:import` and `terrain:import-raster --bbox <west,south,east,north>`, with Copernicus DEM and ESA WorldCover as in production; the 9 case areas were loaded at 0.6 by 0.6 degrees each).
+Reproduce with `pnpm --filter @trace/api evaluate` (needs the terrain layers of the case areas in the database: `terrain:import` and `terrain:import-raster --bbox <west,south,east,north>`, with Copernicus DEM and ESA WorldCover as in production; 9 boxes of 0.6 by 0.6 degrees around the last known points cover every case that is inside its map).
 
 ### How the case data was fed in (fixed before any result, not tuned)
 
@@ -34,72 +32,86 @@ Reproduce with `pnpm --filter @trace/api evaluate` (needs the terrain layers of 
 
 The first run, and a parallel sensitivity check (#601), found that rings narrower than one cell near the LKP got no cells, which moved 14% to 22% of the probability outside the map (#876). It was fixed in `dev` (PR 877) to match the documented model. A second change (#878, PR 881) shares a cell between rings by the area falling in each ring, so that a tiny shift of a ring boundary no longer moves about 10% of the probability. All numbers below come from the engine after both. Neither was a fit to these cases.
 
-## Cases that could not be run (7 of 13)
+## Cases that could not be run (9 of 19)
 
-- IL-003, IL-012: no found point in the data. IL-004, IL-007: no LKP.
-- IL-008 (autism): the book has no complete distance table for the category.
+- IL-003, IL-012, IL-014, IL-016, IL-018: no found point. IL-004, IL-017: no LKP. (IL-014 reports a distance, 3.5 km, but has no point to place on the map.)
 - IL-009, IL-010 (category "other"): the book has no table for it.
 
-So **6 cases** were run (2 hikers, 3 children and youth, 1 dementia). Three of them (IL-005, IL-013, and nearly IL-006) have the found point within about 1 km of the LKP, which is the best case for any distance model and says little.
+So **10 cases** were run: 2 hikers, 6 children and youth (one of them autistic), 1 dementia and 1 mental illness. Six of them (IL-005, IL-006, IL-008, IL-013 and nearly IL-002 and IL-011) have the found point within about 1.5 km of the LKP, which is the easy case for any distance model and says little.
+
+**Two of the 10 were found outside the mapped area** (the map ends about where the book's 95% distance does): IL-007 (61.7 km, book 95% radius 10.0 km) and IL-019 (13.9 km against 8.1 km). Both models miss them. They count as misses in the containment tables and are left out of the area figures. IL-007 is doubtful: its two sources disagree on where the child was found, one of them giving the home town, and the dataset follows the other.
 
 ## Results
 
 ### Found point in its own cell
 
-| Case   | Category    | Found, km from LKP | Book 95% radius, km | Rings: rank | Rings: containment | Rings: km² | Map: rank | Map: containment | Map: km² |
-| ------ | ----------- | ------------------ | ------------------- | ----------- | ------------------ | ---------- | --------- | ---------------- | -------- |
-| IL-001 | child-4-6   | 4.4                | 6.6                 | 31%         | 95%                | 61.48      | 16%       | 95%              | 30.81    |
-| IL-002 | hiker       | 1.5                | 19.3                | 0%          | 25%                | 6.90       | 0%        | 25%              | 3.26     |
-| IL-005 | child-7-9   | 0.0                | 11.3                | 0%          | 25%                | 0.07       | 0%        | 25%              | 0.20     |
-| IL-006 | youth-13-15 | 0.9                | 21.4                | 0%          | 25%                | 1.89       | 0%        | 25%              | 1.18     |
-| IL-011 | hiker       | 1.5                | 18.3                | 0%          | 50%                | 6.26       | 0%        | 50%              | 7.13     |
-| IL-013 | dementia    | 0.0                | 12.6                | 0%          | 25%                | 0.08       | 0%        | 25%              | 0.08     |
+| Case   | Category       | Found, km from LKP | Book 95% radius, km | Rings: rank | Rings: containment | Rings: km² | Map: rank | Map: containment | Map: km² |
+| ------ | -------------- | ------------------ | ------------------- | ----------- | ------------------ | ---------- | --------- | ---------------- | -------- |
+| IL-001 | child-4-6      | 4.4                | 6.6                 | 31%         | 95%                | 61.48      | 16%       | 95%              | 30.81    |
+| IL-002 | hiker          | 1.5                | 19.3                | 0%          | 50%                | 6.90       | 0%        | 50%              | 3.26     |
+| IL-005 | child-7-9      | 0.0                | 11.3                | 0%          | 25%                | 0.07       | 0%        | 25%              | 0.20     |
+| IL-006 | youth-13-15    | 0.9                | 21.4                | 0%          | 25%                | 1.89       | 0%        | 25%              | 1.18     |
+| IL-007 | child-10-12    | 61.7               | 10.0                | -           | out of range       | -          | -         | out of range     | -        |
+| IL-008 | autistic       | 0.0                | 8.0                 | 0%          | 25%                | 0.03       | 0%        | 25%              | 0.03     |
+| IL-011 | hiker          | 1.5                | 18.3                | 0%          | 50%                | 6.26       | 0%        | 50%              | 7.13     |
+| IL-013 | dementia       | 0.0                | 12.6                | 0%          | 25%                | 0.08       | 0%        | 25%              | 0.08     |
+| IL-015 | child-1-3      | 3.5                | 4.5                 | 43%         | 95%                | 38.97      | 29%       | 95%              | 26.74    |
+| IL-019 | mental-illness | 13.9               | 8.1                 | -           | out of range       | -          | -         | out of range     | -        |
 
 Cases inside each containment area (exact 95% Clopper-Pearson interval of the share in brackets):
 
 | Containment area | Rings only     | Map            |
 | ---------------- | -------------- | -------------- |
-| 25%              | 4/6 (22%-96%)  | 4/6 (22%-96%)  |
-| 50%              | 5/6 (36%-100%) | 5/6 (36%-100%) |
-| 75%              | 5/6 (36%-100%) | 5/6 (36%-100%) |
-| 95%              | 6/6 (54%-100%) | 6/6 (54%-100%) |
+| 25%              | 4/10 (12%-74%) | 4/10 (12%-74%) |
+| 50%              | 6/10 (26%-88%) | 6/10 (26%-88%) |
+| 75%              | 6/10 (26%-88%) | 6/10 (26%-88%) |
+| 95%              | 8/10 (44%-97%) | 8/10 (44%-97%) |
 
-Area before the find (km², mean / median): rings 12.78 / 4.08, map 7.11 / 2.22. The map needed a smaller area in 3 cases (IL-001, IL-002, IL-006), a larger one in 2 (IL-005, IL-011), and the same in 1. The means are carried by IL-001.
+Area before the find, over the 8 cases inside the map (km², mean / median): rings 14.46 / 4.08, map 8.68 / 2.22. The map needed a smaller area in 4 cases (IL-001, IL-002, IL-006, IL-015), a larger one in 2 (IL-005, IL-011), and the same in 2. The means are carried by IL-001 and IL-015.
 
 ### Best cell within 1 km of the found point
 
 | Case   | Rings: rank | Rings: containment | Rings: km² | Map: rank | Map: containment | Map: km² |
 | ------ | ----------- | ------------------ | ---------- | --------- | ---------------- | -------- |
 | IL-001 | 19%         | 95%                | 37.30      | 5%        | 75%              | 9.03     |
-| IL-002 | 0%          | 25%                | 2.30       | 0%        | 25%              | 1.53     |
+| IL-002 | 0%          | 25%                | 2.30       | 0%        | 25%              | 1.15     |
 | IL-005 | 0%          | 25%                | 0.07       | 0%        | 25%              | 0.07     |
 | IL-006 | 0%          | 25%                | 0.24       | 0%        | 25%              | 0.24     |
+| IL-007 | -           | out of range       | -          | -         | out of range     | -        |
+| IL-008 | 0%          | 25%                | 0.03       | 0%        | 25%              | 0.03     |
 | IL-011 | 0%          | 25%                | 2.09       | 0%        | 25%              | 0.87     |
 | IL-013 | 0%          | 25%                | 0.08       | 0%        | 25%              | 0.08     |
+| IL-015 | 22%         | 95%                | 19.82      | 8%        | 95%              | 7.67     |
+| IL-019 | -           | out of range       | -          | -         | out of range     | -        |
 
 | Containment area | Rings only     | Map            |
 | ---------------- | -------------- | -------------- |
-| 25%              | 5/6 (36%-100%) | 5/6 (36%-100%) |
-| 50%              | 5/6 (36%-100%) | 5/6 (36%-100%) |
-| 75%              | 5/6 (36%-100%) | 6/6 (54%-100%) |
-| 95%              | 6/6 (54%-100%) | 6/6 (54%-100%) |
+| 25%              | 6/10 (26%-88%) | 6/10 (26%-88%) |
+| 50%              | 6/10 (26%-88%) | 6/10 (26%-88%) |
+| 75%              | 6/10 (26%-88%) | 7/10 (35%-93%) |
+| 95%              | 8/10 (44%-97%) | 8/10 (44%-97%) |
 
-Area before the find (km², mean / median): rings 7.01 / 1.16, map 1.97 / 0.55. The map needed a smaller area in 3 cases and the same in 3. Remember the lean of this reading toward the map.
+Area before the find, over the 8 cases inside the map (km², mean / median): rings 7.74 / 1.16, map 2.39 / 0.55. The map needed a smaller area in 4 cases and the same in 4. Remember the lean of this reading toward the map.
+
+### Against the first run (13 cases, 6 run)
+
+The six cases of the first run kept the same ranks and areas in both readings, except IL-002 within 1 km (map 1.15 against 1.53 km²). IL-002 in its own cell moved from the 25% to the 50% area in both models, and IL-008 (autism) can now be run. The engine changed between the two runs, which is the likely reason; this was not tested.
 
 ## Where the model was weak
 
-- **IL-001 (child, dunes, found 4.4 km away):** the find lies in the 95% area of both models, far from the center, and would take 31 to 61 km² of searching. This is the hard kind of case: a large distance. The terrain weight of the cell it was found in is 1.00, so the map's gain here comes from shifting probability elsewhere, not from favoring this place.
-- **IL-011 (hiker, forest):** the map needed slightly more area than the rings (7.1 against 6.3 km²). The terrain weight of the found cell is 0.87, so the map ranked it a little lower than the rings did.
-- **IL-005 (child, found where last seen):** the map needed more area (0.20 against 0.07 km²) because the weight of the found cell is 0.62: the terrain weights moved probability away from a place where the child was found.
-- **IL-006 (youth, forest):** the map did better (1.2 against 1.9 km²); the found cell weighs 1.45.
-- **IL-002 (hiker, desert):** here the terrain helped: the found cell weighs 3.17 and the area dropped from 6.9 to 3.3 km². One case; it may be luck.
+- **Far finds (IL-007, IL-019):** outside the map in both models. Terrain weights cannot help with a person who is beyond the book's 95% distance, for example after a ride.
+- **IL-001 (child, dunes, found 4.4 km away):** the find lies in the 95% area of both models and would take 31 to 61 km² of searching. The terrain weight of its cell is 1.00, so the map's gain comes from shifting probability elsewhere.
+- **IL-015 (child, desert, found 3.5 km away):** also in the 95% area of both models, 27 to 39 km². The book's 95% distance for this age is only 4.5 km. The weight of the found cell is 1.01.
+- **IL-011 (hiker, forest):** the map needed slightly more area than the rings (7.1 against 6.3 km²); the found cell weighs 0.87.
+- **IL-005 (child, found where last seen):** the map needed more area (0.20 against 0.07 km²) because the found cell weighs 0.62.
+- **IL-006 (youth, forest)** and **IL-002 (hiker, desert):** the map did better (1.2 against 1.9 km², and 3.3 against 6.9 km²); the found cells weigh 1.45 and 3.17.
 
 The causes above are read from the weights of the found cell; they were not tested separately.
 
 ## Limits and what can be concluded
 
-- Six cases, points approximate to about 1 km and placed from the text of articles, publicity bias (the press covers children and dramatic searches). The intervals above are wide, from "almost anything" to "nearly all". Nothing here is statistically significant.
+- Ten cases, of which two are outside both maps. Points are approximate to about 1 km (some are only the town) and placed from the text of articles, with publicity bias (the press covers children and dramatic searches). The intervals above are wide. Nothing here is statistically significant.
 - The cases are where the person was found, not where they walked: the rings model and the map both describe the find location, which is what the book's tables give.
-- Careful reading: on these six cases the map did **not** clearly do better than the rings. It was no worse at the containment level, better in the case where the find was far from the LKP and in the two cases where the terrain weight of the found place was above 1, worse in the two cases where it was below 1. The data cannot tell a real effect from chance.
-- What would settle it: more cases (the dataset's goal was 15 to 30; 13 are in it and 6 usable), points known to 100 m, and cases from rescue units with the real search area (needs a team decision, #600).
+- Careful reading: on these ten cases the map held **the same cases** as the rings in every containment area in its own-cell reading, and needed less area in 4 and more in 2. That leans toward the map, but the data cannot tell a real effect from chance.
+- What would settle it: more usable cases (19 are in the dataset and 10 could be run; 7 lack a point), points known to 100 m, and cases from rescue units with the real search area (needs a team decision, #600).
 - The category weights of the terrain come from the book (US and temperate), applied to Israeli ground. A larger gap on a larger sample would be a reason to look at them, not a reason to tune them to these cases.

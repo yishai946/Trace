@@ -52,15 +52,29 @@ const median = (values: readonly number[]) => {
       : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 };
 
-/** Mean and median of the area to search before the find, and how many cases each model ranked better. */
+/**
+ * Mean and median of the area to search before the find, and how many cases each model ranked better. A case found
+ * outside the mapped area has no such area, so it is counted apart and not as the same in both.
+ */
 export function comparisonLines(results: readonly CaseResult[], pick: (model: ModelResult) => Location): string {
-  const areas = (model: (r: CaseResult) => ModelResult) => results.flatMap((r) => pick(model(r)).areaKm2 ?? []);
+  const pairs = results.flatMap((r) => {
+    const rings = pick(r.rings).areaKm2;
+    const map = pick(r.map).areaKm2;
+    return rings === null || map === null ? [] : [{ rings, map }];
+  });
   const fmt = (value: number | null) => (value === null ? '-' : value.toFixed(2));
-  const better = results.filter((r) => (pick(r.map).areaKm2 ?? Infinity) < (pick(r.rings).areaKm2 ?? Infinity)).length;
-  const worse = results.filter((r) => (pick(r.map).areaKm2 ?? Infinity) > (pick(r.rings).areaKm2 ?? Infinity)).length;
+  const summary = (values: number[]) => `${fmt(mean(values))} / ${fmt(median(values))}`;
+  const better = pairs.filter((p) => p.map < p.rings).length;
+  const worse = pairs.filter((p) => p.map > p.rings).length;
+  const outside = results.length - pairs.length;
   return [
-    `- Area to search before the find (km², mean / median): rings ${fmt(mean(areas((r) => r.rings)))} / ${fmt(median(areas((r) => r.rings)))}, map ${fmt(mean(areas((r) => r.map)))} / ${fmt(median(areas((r) => r.map)))}.`,
-    `- The map reached the find with a smaller area in ${better} of ${results.length} cases, a larger one in ${worse}, the same in ${results.length - better - worse}.`,
+    `- Area to search before the find (km², mean / median): rings ${summary(pairs.map((p) => p.rings))}, map ${summary(pairs.map((p) => p.map))}.`,
+    `- The map reached the find with a smaller area in ${better} of ${pairs.length} cases, a larger one in ${worse}, the same in ${pairs.length - better - worse}.`,
+    ...(outside === 0
+      ? []
+      : [
+          `- ${outside} ${outside === 1 ? 'case' : 'cases'} fell outside the mapped area and ${outside === 1 ? 'is' : 'are'} left out of both figures.`,
+        ]),
   ].join('\n');
 }
 
