@@ -1,6 +1,4 @@
 import { useId, useState } from 'react';
-import type { ThemeId } from '@trace/design';
-import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { useGroundType } from '../../mission/missionQueries';
@@ -19,15 +17,13 @@ interface ProfileCardProps {
   /** The description and extra information as typed now, saved or not: what the questionnaire reads. */
   caseText: string;
   update: (changes: Partial<MissionDetailsForm>) => void;
-  /** The map of the destination's location (search and a click on a map); without it the destination has no location field. */
-  map?: { provider: MapProvider; themeId: ThemeId };
 }
 
 /**
  * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, and its fields once "עריכה" opens them (open from
  * the start while no category is set) beside the button that starts the questionnaire. Only the line once the mission ended.
  */
-export function ProfileCard({ mission, form, readOnly, online, caseText, update, map }: ProfileCardProps) {
+export function ProfileCard({ mission, form, readOnly, online, caseText, update }: ProfileCardProps) {
   const heading = useId();
   const [editing, setEditing] = useState(() => !hasCategory(form));
   const run = useQuestionnaire(mission.id, caseText);
@@ -69,7 +65,6 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update,
           onChange={update}
           readOnly={readOnly}
           inferredGround={ground.data?.reason ?? null}
-          destinationMap={map ? { ...map, near: (mission.lkp?.position ?? mission.rallyPoint).coordinates } : undefined}
         />
       )}
     </section>

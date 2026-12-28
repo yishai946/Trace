@@ -254,6 +254,64 @@
   flex: 1;
 }
 
+/* "מיקומים": a map that takes the column's spare height, then the rally point and the destination as rows. */
+.locations {
+  gap: var(--space-5);
+}
+
+.locationsMap {
+  position: relative;
+  flex: 1;
+  min-height: calc(var(--control-h) * 3);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.locationRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* The rally point card keeps its own editing, without a panel of its own inside this one. */
+.bento .locationRow > section {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.locationRow > section > div {
+  padding-inline: 0;
+}
+
+.destinationSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.destinationSummary > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.destinationLabel {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.destinationText {
+  font: var(--text-body-strong);
+  text-align: start;
+}
+
 /* "פרופיל התנהגותי": the saved profile in a line, then its fields. */
 .profile {
   gap: var(--space-5);

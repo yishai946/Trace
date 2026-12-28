@@ -7,11 +7,11 @@ import { JoinCodePanel } from '../../mission/JoinCodePanel';
 import { DescriptionCard } from './DescriptionCard';
 import { DetailsHead } from './DetailsHead';
 import { DetailsNotices } from './DetailsNotices';
+import { LocationsTile } from './LocationsTile';
 import { MissionFacts } from './MissionFacts';
 import { PersonCard } from './PersonCard';
 import { ProfileCard } from './ProfileCard';
 import { RecentChanges, type RecentChangesProps } from './RecentChanges';
-import { blockEnterSubmit } from './blockEnterSubmit';
 import { useMissionDetailsForm } from './useMissionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
 
@@ -29,11 +29,11 @@ export interface MissionDetailsPageProps {
   onOpenTimeline?: () => void;
   /** The mission control (pause, end the mission), in the strip at the top; it needs the mission's actions, so the caller builds it. */
   control?: ReactNode;
-  /** The rally point card (UC-C05), under the profile; it edits through the mission, so the caller builds it. */
+  /** The rally point card (UC-C05), in the locations tile; it edits through the mission, so the caller builds it. */
   rally?: ReactNode;
   /** The name field takes focus when the page opens; off when the page was opened to reach the mission control. */
   focusName?: boolean;
-  /** The map and its theme: with them the profile's destination is set by a click on a map, a place search or coordinates. */
+  /** The map and its theme: with them the locations tile shows a small map and the destination is set by a click on a map, a place search or coordinates. */
   map?: { provider: MapProvider; themeId: ThemeId };
 }
 
@@ -100,10 +100,15 @@ export function MissionDetailsPage({
                 online={online}
                 caseText={[form.description, form.additionalInfo].filter((part) => part.trim()).join('\n')}
                 update={update}
-                map={map}
               />
-              {/* Its own search and coordinate boxes are not part of this form: Enter there must not save the details. */}
-              {rally && <div onKeyDown={blockEnterSubmit}>{rally}</div>}
+              <LocationsTile
+                mission={mission}
+                form={form}
+                readOnly={readOnly}
+                update={update}
+                map={map}
+                rally={rally}
+              />
             </div>
             <div className={styles.col}>
               <JoinCodePanel mission={mission} compact />

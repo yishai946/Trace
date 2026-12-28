@@ -6,13 +6,9 @@ import {
   TRAVEL_DIRECTIONS,
   TRAVEL_DIRECTION_LABELS,
 } from '@trace/domain';
-import type { ThemeId } from '@trace/design';
-import type { LngLat } from '@trace/geo';
-import type { MapProvider } from '@trace/map';
 import { CATEGORY_OPTIONS } from '../categoryOptions';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
-import { DestinationPoint } from './DestinationPoint';
 import { hasCategory, type ProfileFormFields } from '../missingPersonForm';
 import styles from './ProfileFields.module.css';
 
@@ -31,8 +27,6 @@ interface ProfileFieldsProps {
   readOnly?: boolean;
   /** Why the ground type is set from the last known point while none is chosen; null or missing before it is known. */
   inferredGround?: string | null;
-  /** With a map and the last known point the commander can place the known destination, so it acts as a direction (#945). */
-  destinationMap?: { provider: MapProvider; themeId: ThemeId; near: LngLat };
 }
 
 /**
@@ -41,13 +35,7 @@ interface ProfileFieldsProps {
  * once set, so a saved value can still be corrected or cleared by hand. All optional; without a category the
  * system makes no recommendation and says so.
  */
-export function ProfileFields({
-  values,
-  onChange,
-  readOnly = false,
-  inferredGround = null,
-  destinationMap,
-}: ProfileFieldsProps) {
+export function ProfileFields({ values, onChange, readOnly = false, inferredGround = null }: ProfileFieldsProps) {
   return (
     <div className={styles.fields}>
       <ComboField
@@ -89,15 +77,6 @@ export function ProfileFields({
           options={DIRECTION_OPTIONS}
           noneLabel="לא ידוע"
           isReadOnly={readOnly}
-        />
-      )}
-      {destinationMap && (
-        <DestinationPoint
-          {...destinationMap}
-          name={values.destination}
-          point={values.destinationPosition}
-          onChange={onChange}
-          readOnly={readOnly}
         />
       )}
     </div>
