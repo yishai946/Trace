@@ -7,7 +7,7 @@ Issue #602, part of #581; run again on the 19 cases of the grown dataset (#1027)
 For each case in `docs/research/israeli-cases/cases.json` that has both a last known point (LKP) and a found point, the engine on `dev` was run twice from the LKP with the case's category and terrain type:
 
 - **Rings:** the book's distance layer alone (#590), every terrain weight 1. This is the baseline, as in Sava et al. (2016).
-- **Map:** the same plus the terrain weights from land cover, slope and OpenStreetMap (#591, #592), the map Command shows. Clues from sightings and coverage are empty, since a published case gives none.
+- **Map:** the same plus the terrain weights from land cover, slope and OpenStreetMap (#591, #592), the map Command shows. Clues from sightings and coverage are empty, since a published case gives none. A direction of travel and the limit by time since last seen, which can also shape Command's map, are not fed in either.
 
 Per model and case:
 
@@ -39,7 +39,7 @@ The first run, and a parallel sensitivity check (#601), found that rings narrowe
 
 So **10 cases** were run: 2 hikers, 6 children and youth (one of them autistic), 1 dementia and 1 mental illness. Six of them (IL-005, IL-006, IL-008, IL-013 and nearly IL-002 and IL-011) have the found point within about 1.5 km of the LKP, which is the easy case for any distance model and says little.
 
-**Two of the 10 were found outside the mapped area** (the map ends about where the book's 95% distance does): IL-007 (61.7 km, book 95% radius 10.0 km) and IL-019 (13.9 km against 8.1 km). Both models miss them. They count as misses in the containment tables and are left out of the area figures. IL-007 is doubtful: its two sources disagree on where the child was found, one of them giving the home town, and the dataset follows the other.
+**Two of the 10 were found outside the mapped area** (the map reaches 1.2 times the book's 95% distance): IL-007 (61.7 km, book 95% radius 10.0 km) and IL-019 (13.9 km against 8.1 km). Both models miss them. They count as misses in the containment tables and are left out of the area figures. Both are doubtful. IL-007: its two sources disagree on where the child was found, one of them giving the home town, and the dataset follows the other. IL-019: its points are the towns only, and its source speaks of tens of kilometres, more than lies between them.
 
 ## Results
 
@@ -95,11 +95,11 @@ Area before the find, over the 8 cases inside the map (km², mean / median): rin
 
 ### Against the first run (13 cases, 6 run)
 
-The six cases of the first run kept the same ranks and areas in both readings, except IL-002 within 1 km (map 1.15 against 1.53 km²). IL-002 in its own cell moved from the 25% to the 50% area in both models, and IL-008 (autism) can now be run. The engine changed between the two runs, which is the likely reason; this was not tested.
+The six cases of the first run kept the same ranks and areas in both readings, except IL-002 within 1 km (map 1.15 against 1.53 km²). IL-002 in its own cell moved from the 25% to the 50% area in both models, and IL-008 (autism) can now be run. IL-008 runs because the missing autism distance tables were added to the data (#920). The engine also changed between the runs, which is the likely reason for the IL-002 differences; this was not tested.
 
 ## Where the model was weak
 
-- **Far finds (IL-007, IL-019):** outside the map in both models. Terrain weights cannot help with a person who is beyond the book's 95% distance, for example after a ride.
+- **Far finds (IL-007, IL-019):** outside the map in both models. Terrain weights cannot help with a person who is beyond the book's 95% distance, for example after a ride: the map stops at 1.2 times that distance.
 - **IL-001 (child, dunes, found 4.4 km away):** the find lies in the 95% area of both models and would take 31 to 61 km² of searching. The terrain weight of its cell is 1.00, so the map's gain comes from shifting probability elsewhere.
 - **IL-015 (child, desert, found 3.5 km away):** also in the 95% area of both models, 27 to 39 km². The book's 95% distance for this age is only 4.5 km. The weight of the found cell is 1.01.
 - **IL-011 (hiker, forest):** the map needed slightly more area than the rings (7.1 against 6.3 km²); the found cell weighs 0.87.
@@ -110,8 +110,8 @@ The causes above are read from the weights of the found cell; they were not test
 
 ## Limits and what can be concluded
 
-- Ten cases, of which two are outside both maps. Points are approximate to about 1 km (some are only the town) and placed from the text of articles, with publicity bias (the press covers children and dramatic searches). The intervals above are wide. Nothing here is statistically significant.
+- Ten cases, of which two are outside both maps. Points are approximate, to about 1 km at best and several km where only a place name is known (which also weakens the within 1 km reading) and placed from the text of articles, with publicity bias (the press covers children and dramatic searches). The intervals above are wide. Nothing here is statistically significant.
 - The cases are where the person was found, not where they walked: the rings model and the map both describe the find location, which is what the book's tables give.
-- Careful reading: on these ten cases the map held **the same cases** as the rings in every containment area in its own-cell reading, and needed less area in 4 and more in 2. That leans toward the map, but the data cannot tell a real effect from chance.
+- Careful reading: on these ten cases the map held **the same cases** as the rings in every containment area in its own-cell reading, and, of the 8 inside the map, needed less area in 4, more in 2 and the same in 2. That leans toward the map, but the data cannot tell a real effect from chance.
 - What would settle it: more usable cases (19 are in the dataset and 10 could be run; 7 lack a point), points known to 100 m, and cases from rescue units with the real search area (needs a team decision, #600).
 - The category weights of the terrain come from the book (US and temperate), applied to Israeli ground. A larger gap on a larger sample would be a reason to look at them, not a reason to tune them to these cases.
