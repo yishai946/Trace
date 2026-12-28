@@ -16,6 +16,8 @@ export interface ProbabilityInfo {
   hasMap: boolean;
   /** A newer map is being calculated or read, and the one drawn is the previous one. */
   updating: boolean;
+  /** A split of the search into areas is being calculated from the map: the map itself is not changing. */
+  splitting?: boolean;
   /** Which version is drawn and the last known point it grows from; null without a map. */
   version: number | null;
   origin: [number, number] | null;

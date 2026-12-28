@@ -147,4 +147,17 @@ describe('ProbabilityOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
     expect(screen.queryByRole('region', { name: 'פרטי החישוב' })).toBeNull();
   });
+
+  it('shows that a split is being calculated, also with the heat off, and does not say the map is updating', () => {
+    render(
+      <ProbabilityOverlay
+        mapRef={{ current: null }}
+        ready={false}
+        info={{ ...info, splitting: true }}
+        view={{ ...view, heat: false }}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('מחשב חלוקה לאזורי חיפוש');
+    expect(screen.queryByText(/מפה מעודכנת|לא עדכנית/)).toBeNull();
+  });
 });
