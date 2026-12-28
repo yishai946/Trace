@@ -45,7 +45,7 @@ export async function findPolygon(tx: Tx, missionId: string, polygonId: string):
  * Rejects geometry that is not a valid search area: crossing rings, holes outside the outer ring, nested holes.
  * The shared check gives the client's error; PostGIS has the final word on anything it does not cover.
  */
-async function assertValid(db: Db, geometry: CreatePolygonInput['geometry']) {
+export async function assertValid(db: Db, geometry: CreatePolygonInput['geometry']) {
   const invalid = () => new AppError(400, 'INVALID_GEOMETRY', 'The polygon is not a valid search area');
   if (!isValidPolygon(geometry)) throw invalid();
   const [row] = await db.execute<{ valid: boolean }>(

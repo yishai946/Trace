@@ -3,6 +3,7 @@ import {
   PolygonCoverageCellsList,
   PolygonTerrainList,
   CreatePolygonBody,
+  CreatePolygonsBody,
   DeletePolygonsBody,
   DeletePolygonsResponse,
   MissionParams,
@@ -20,6 +21,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { listCoverageCells } from './polygons.coverageCells';
 import { listPolygonTerrain } from './polygons.terrain';
 import { setPolygonStatus } from './polygons.status';
+import { createPolygons } from './polygons.createMany';
 import { deletePolygon, deletePolygons } from './polygons.delete';
 import { createPolygon, listPolygons, updatePolygon } from './polygons.service';
 
@@ -83,6 +85,31 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
     async (request, reply) => {
       const { missionId } = request.params;
       return reply.status(201).send(await createPolygon(deps, missionId, request.body, actorOf(request)));
+    },
+  );
+
+  app.post(
+    '/missions/:missionId/polygons/batch',
+    {
+      schema: {
+        tags: ['polygons'],
+        summary: 'Draw several polygons at once, all or none (UC-C06)',
+        params: MissionParams,
+        body: CreatePolygonsBody,
+        response: {
+          201: MissionPolygonList,
+          400: ApiError,
+          401: ApiError,
+          403: ApiError,
+          404: ApiError,
+          409: ApiError,
+        },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    async (request, reply) => {
+      const { missionId } = request.params;
+      return reply.status(201).send(await createPolygons(deps, missionId, request.body, actorOf(request)));
     },
   );
 
