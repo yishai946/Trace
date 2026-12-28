@@ -1,7 +1,7 @@
 import type { LngLat, Polygon } from '@trace/geo';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, type RefObject } from 'react';
-import type { TerraDraw } from 'terra-draw';
+import type { GeoJSONStoreFeatures, TerraDraw } from 'terra-draw';
 import type { MapTool } from '../MapToolbar';
 import { escapeDrawing } from './drawEscape';
 import { useLatestRef } from './useLatestRef';
@@ -83,14 +83,27 @@ export function useDrawMode({
   useEffect(() => {
     const draw = drawRef.current;
     if (!draw || !ready || !editing) return;
+    // Terra Draw refuses a polygon with holes: it edits the outer border, and each hole is shown beside it as a fixed
+    // outline (the inner level of a ring, which the commander does not reshape).
+    const [outer = [], ...holes] = editing.geometry.coordinates;
     const featureId = crypto.randomUUID();
-    draw.addFeatures([{ id: featureId, type: 'Feature', geometry: editing.geometry, properties: { mode: 'polygon' } }]);
+    const holeIds = holes.map(() => crypto.randomUUID());
+    const polygon = (id: string, ring: typeof outer, hole: boolean): GeoJSONStoreFeatures => ({
+      id,
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [ring] },
+      properties: { mode: 'polygon', hole },
+    });
+    draw.addFeatures([
+      ...holes.map((ring, i) => polygon(holeIds[i] ?? featureId, ring, true)),
+      polygon(featureId, outer, false),
+    ]);
     editFeatureRef.current = featureId;
     draw.setMode('select');
     draw.selectFeature(featureId);
     return () => {
       editFeatureRef.current = null;
-      if (draw.enabled) draw.removeFeatures([featureId]);
+      if (draw.enabled) draw.removeFeatures([featureId, ...holeIds]);
     };
     // Only a new polygon restarts editing; geometry updates come from the editor itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `editing` is read once per polygon: its geometry changes come from the editor
