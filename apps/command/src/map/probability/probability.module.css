@@ -81,8 +81,8 @@
 
 /*
  * On a phone the dock's two parts are placed apart: the messages under the app bar at the inline end, clear of the
- * navigation column at the inline start and of the controls above the bottom sheet; the tools just above the sheet,
- * beside the layers tile, since the navigation column takes the whole height above the tile.
+ * navigation column at the inline start and of the controls above the bottom sheet; the tools above the map's
+ * attribution strip, beside the layers tile, since the navigation column takes the whole height above the tile.
  * While drawing or measuring, the map's toolbar and its instructions take that place and the messages step aside.
  */
 @media (width <= 768px) {
@@ -97,23 +97,19 @@
     width: 240px;
     max-width: calc(100% - var(--space-6) * 3 - var(--touch-target) - var(--space-4));
 
-    /* Ends above the tools: with little room left (a short phone under an alert) the messages scroll. */
-    max-height: min(
-      20%,
-      100% - var(--space-6) * 4 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-        var(--touch-target) - var(--space-4)
-    );
+    max-height: 20%;
     overflow-y: auto;
   }
 
-  :global([data-tool]:not([data-tool='select'])) ~ .dock .notices {
+  :global([data-tool]:not([data-tool='select'])) ~ .dock .notices,
+  :global([data-tool]:not([data-tool='select'])) ~ .dock .tools {
     display: none;
   }
 
   .tools {
     position: absolute;
     inset-inline-start: calc(var(--space-6) * 2 + var(--map-thumb));
-    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
+    bottom: calc(min(var(--sheet-h), 45%) + var(--control-h));
   }
 }
 
@@ -122,5 +118,22 @@
   .notices {
     inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target));
     max-width: calc(100% - var(--space-6) * 4 - var(--touch-target) - var(--map-thumb));
+  }
+}
+
+/*
+ * On a narrow phone the messages reach over the tools' column, so with tools they end above them and scroll; they never
+ * shrink below the height of their close button.
+ */
+@media (width <= 480px) {
+  .dock:has(.tools) .notices {
+    max-height: max(
+      var(--touch-target),
+      min(
+        20%,
+        100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
+          var(--control-h) - var(--touch-target) - var(--space-4)
+      )
+    );
   }
 }
