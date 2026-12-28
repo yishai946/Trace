@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { usePolygons } from '../../mission/missionQueries';
-import { useSmartSplitFlow } from './useSmartSplitFlow';
+import { usePolygons } from '../../../mission/missionQueries';
+import { useSmartSplitFlow } from '.';
 
 const request = vi.hoisted(() => vi.fn());
-vi.mock('../../api', () => ({ apiRequest: request }));
+vi.mock('../../../api', () => ({ apiRequest: request }));
 
 const area = (priority: number) => ({ priority, polygon: { type: 'Polygon', coordinates: [] } });
 const wrapper = ({ children }: { children: ReactNode }) => (

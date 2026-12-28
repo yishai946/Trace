@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MapDraftArea } from '@trace/map';
-import { usePolygonMutations, useProbability } from '../../mission/missionQueries';
-import { useSmartSplit } from '../../mission/smartSplit';
+import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
+import { useSmartSplit } from '../../../mission/smartSplit';
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
@@ -31,7 +31,7 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
     } catch {
       setError('לא כל האזורים נשמרו. אפשר לנסות שוב לשמור את השאר.');
     } finally {
-      // Once for all of them: a read after each save makes the server redo work for every polygon saved so far.
+      // The list is read once for all of them, not after each save.
       await refresh();
       setSaving(false);
     }
