@@ -31,6 +31,7 @@ import { missionRoutes } from '../modules/missions';
 import type { GpsLossScheduler } from '../modules/gpsLoss';
 import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
 import { participantRoutes } from '../modules/participants';
+import { areaSplitRoutes } from '../modules/areaSplit';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
@@ -201,6 +202,7 @@ export async function buildApp({
         await signedIn.register(participantRoutes, deps);
         await signedIn.register(scanRouteRoutes, deps);
         await signedIn.register(probabilityRoutes, deps);
+        await signedIn.register(areaSplitRoutes, deps);
         await signedIn.register(trackingRoutes, deps);
         await signedIn.register(reportRoutes, deps);
         await signedIn.register(searcherRoutes, deps);

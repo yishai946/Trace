@@ -13,7 +13,7 @@ import { inputsKeyOf, missingOf, readInputs, type MissingInput, type Probability
 import { selectDistanceTable } from '@trace/domain';
 import { locatedOn } from './probability.located';
 
-async function latestMap(db: Db | Tx, missionId: string, status: 'ready' | 'failed') {
+export async function latestMap(db: Db | Tx, missionId: string, status: 'ready' | 'failed') {
   const [map] = await db
     .select()
     .from(probabilityMaps)
