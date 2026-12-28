@@ -158,7 +158,6 @@ describe('loading the terrain of a mission', () => {
     );
     expect(await findLease(db, missionId)).toMatchObject({ status: 'ready', error: null });
   });
-
 });
 
 describe('releasing the terrain of a mission', () => {
