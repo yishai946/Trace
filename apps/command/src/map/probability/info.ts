@@ -1,15 +1,5 @@
 import type { ProbabilityBasisResponse, ProbabilityResponse } from '@trace/schemas';
 
-/** How likely a cell is to hold the missing person, by the smallest Containment that reaches it. */
-export type PriorityTier = 'veryHigh' | 'high' | 'medium' | 'low';
-
-export const TIER_NAMES: Record<PriorityTier, string> = {
-  veryHigh: 'גבוהה מאוד',
-  high: 'גבוהה',
-  medium: 'בינונית',
-  low: 'נמוכה',
-};
-
 export interface ProbabilityNotice {
   /** `warning` for what makes the map less reliable than it looks. */
   kind: 'info' | 'warning';
@@ -27,8 +17,6 @@ export interface ProbabilityInfo {
   rangeRadiusMeters: number | null;
   /** The probability outside the map. */
   rowProbability: number | null;
-  /** The smallest cell probability inside the 50, 75 and 95% Containment, for the priority of an area. */
-  tierMinimums: { veryHigh: number | null; high: number | null; medium: number | null };
   /** What the map was calculated from, for the details of the calculation (UC-C24). */
   basis: ProbabilityBasisResponse | null;
   /** When the map was calculated and when its probabilities last changed. */
@@ -44,7 +32,6 @@ const NO_INFO: ProbabilityInfo = {
   radius95Meters: null,
   rangeRadiusMeters: null,
   rowProbability: null,
-  tierMinimums: { veryHigh: null, high: null, medium: null },
   basis: null,
   calculatedAt: null,
   updatedAt: null,
@@ -56,9 +43,6 @@ const MISSING_TEXT = {
   category: 'אין מפת הסתברות: חסר פרופיל הנעדר. הגדר את הקטגוריה כדי לחשב.',
   distance_table: 'אין מפת הסתברות: אין נתוני מרחק לקטגוריה הזאת.',
 } as const;
-
-const minimumAt = (response: ProbabilityResponse, level: number) =>
-  response.map?.containment.find((line) => line.level === level)?.minProbability ?? null;
 
 /** How much of the first probability the cells have lost to all the coverage searched. */
 function searchedShareOf(map: NonNullable<ProbabilityResponse['map']>): number {
@@ -74,14 +58,6 @@ function timingOf(map: ProbabilityResponse['map']) {
     updatedAt: map?.updatedAt ?? null,
     searchedShare: map ? searchedShareOf(map) : null,
   };
-}
-
-/** The tier of a cell by its probability, against the minimums of the Containment lines. */
-export function tierOf(p: number, minimums: ProbabilityInfo['tierMinimums']): PriorityTier {
-  if (minimums.veryHigh !== null && p >= minimums.veryHigh) return 'veryHigh';
-  if (minimums.high !== null && p >= minimums.high) return 'high';
-  if (minimums.medium !== null && p >= minimums.medium) return 'medium';
-  return 'low';
 }
 
 /** What to tell about the state of the map, as a notice each (decision 93 for the offline one). */
@@ -121,11 +97,6 @@ export function probabilityInfoOf(
     radius95Meters: map?.radius95Meters ?? null,
     rangeRadiusMeters: map?.rangeRadiusMeters ?? null,
     rowProbability: map?.rowProbability ?? null,
-    tierMinimums: {
-      veryHigh: minimumAt(response, 0.5),
-      high: minimumAt(response, 0.75),
-      medium: minimumAt(response, 0.95),
-    },
     basis: matching ?? null,
     ...timingOf(map),
   };

@@ -143,6 +143,10 @@ describe('probabilityOverlay', () => {
   });
 
   it('is empty and not hot without cells', () => {
-    expect(probabilityOverlay({ ...map, cells: [], containment: [] })).toEqual({ cells: [], containment: [] });
+    expect(probabilityOverlay({ ...map, cells: [], containment: [] })).toEqual({
+      cells: [],
+      containment: [],
+      patches: [],
+    });
   });
 });

@@ -26,7 +26,12 @@ export const PROBABILITY_LAYER = {
   containment: 'mission-probability-containment',
   containmentCasing: 'mission-probability-containment-casing',
   label: 'mission-probability-label',
+  patchFill: 'mission-probability-patch-fill',
+  patchLine: 'mission-probability-patch-line',
 } as const;
+
+/** The filter of the area check's layers: the marked area, or none (no area has the id -1). */
+export const patchFilter = (patch: number | null): ExpressionSpecification => ['==', ['get', 'patch'], patch ?? -1];
 
 /** What the commander chose to see of the probability map (UC-C23), kept on their device. */
 export interface ProbabilityView {
@@ -90,6 +95,22 @@ export function probabilityLayers(
         source: SOURCE.probabilityContainment,
         layout: { visibility: visibility(view.containment), 'line-join': 'round' },
         paint: { 'line-color': c.ink, 'line-width': 2, 'line-opacity': 1 },
+      },
+      {
+        // The area under the pointer while checking an area: a faint fill and a stronger outline in the accent.
+        id: PROBABILITY_LAYER.patchFill,
+        type: 'fill',
+        source: SOURCE.probability,
+        filter: patchFilter(null),
+        paint: { 'fill-antialias': false, 'fill-color': c.accent, 'fill-opacity': 0.2 },
+      },
+      {
+        id: PROBABILITY_LAYER.patchLine,
+        type: 'line',
+        source: SOURCE.probabilityPatches,
+        filter: patchFilter(null),
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': c.accent, 'line-width': 4, 'line-opacity': 1 },
       },
       {
         id: PROBABILITY_LAYER.label,

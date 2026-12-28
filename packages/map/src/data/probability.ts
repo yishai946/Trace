@@ -15,6 +15,8 @@ export interface MapProbabilityCell {
   /** The cell's coordinates on the probability grid, to find it again from a click. */
   q: number;
   r: number;
+  /** The area this cell belongs to (`MapPatch.id`): the connected cells between the same two Containment lines. */
+  patch: number;
 }
 
 /** A Containment line: the outline of the smallest area that holds `level` of the probability. */
@@ -23,21 +25,46 @@ export interface MapContainment {
   rings: LngLat[][];
 }
 
+/** An area of the probability map between two Containment lines, connected: what the area check marks and totals. */
+export interface MapPatch {
+  id: number;
+  /** The probability the whole area holds, 0 to 1. */
+  p: number;
+  areaSquareMeters: number;
+  /** Its outline, the outer ring and the holes. */
+  rings: LngLat[][];
+}
+
 /** The probability map over the mission: where to search first, as a relative priority. */
 export interface MapProbability {
   cells: MapProbabilityCell[];
   containment: MapContainment[];
+  patches: MapPatch[];
 }
 
 /** The cells of the probability map as polygons carrying what the layer paints and the tooltip reads. */
 export function probabilityCellFeatures(probability: MapProbability | null | undefined): FeatureCollection {
+  const patches = new Map((probability?.patches ?? []).map((patch) => [patch.id, patch]));
   return {
     type: 'FeatureCollection',
-    features: (probability?.cells ?? []).map((cell): Feature => ({
-      type: 'Feature',
-      geometry: { type: 'Polygon', coordinates: [cell.ring] },
-      properties: { heat: cell.heat, p: cell.p, weight: cell.weight, estimate: cell.estimate, q: cell.q, r: cell.r },
-    })),
+    features: (probability?.cells ?? []).map((cell): Feature => {
+      const patch = patches.get(cell.patch);
+      return {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [cell.ring] },
+        properties: {
+          heat: cell.heat,
+          p: cell.p,
+          weight: cell.weight,
+          estimate: cell.estimate,
+          q: cell.q,
+          r: cell.r,
+          patch: cell.patch,
+          patchP: patch?.p ?? 0,
+          patchArea: patch?.areaSquareMeters ?? 0,
+        },
+      };
+    }),
   };
 }
 
@@ -52,6 +79,18 @@ export function containmentFeatures(probability: MapProbability | null | undefin
         geometry: { type: 'MultiLineString', coordinates: line.rings },
         properties: { level: line.level, label: `${Math.round(line.level * 100)}%` },
       })),
+  };
+}
+
+/** The outline of each area, to mark the one under the pointer. */
+export function patchFeatures(probability: MapProbability | null | undefined): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: (probability?.patches ?? []).map((patch): Feature => ({
+      type: 'Feature',
+      geometry: { type: 'MultiLineString', coordinates: patch.rings },
+      properties: { patch: patch.id },
+    })),
   };
 }
 

@@ -157,3 +157,10 @@ describe.each([
     });
   }
 });
+
+describe('LoginPage password help', () => {
+  it('tells whoever forgot their password to ask the admin', () => {
+    renderPage();
+    expect(screen.getByText('שכחתם סיסמה? מנהל הכוח יאפס אותה.')).toBeInTheDocument();
+  });
+});

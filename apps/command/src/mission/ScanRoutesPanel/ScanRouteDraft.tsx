@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { routeFacts } from './routeFacts';
 import { SpacingField } from './SpacingField';
+import { TerrainNotice } from './TerrainNotice';
 import styles from './ScanRoutesPanel.module.css';
 
 interface ScanRouteDraftProps {
@@ -29,6 +30,7 @@ export function ScanRouteDraft({ draft, assigned, busy, onPropose, onSwap, onApp
   return (
     <>
       <p className={styles.hint}>הצעה בלבד: שום דבר לא נשמר ולא נשלח עד האישור.</p>
+      <TerrainNotice draft={draft} />
       <SpacingField key={draft.spacingMeters} spacingMeters={draft.spacingMeters} busy={busy} onPropose={onPropose} />
       <ol className={styles.routes} aria-label="מסלולים מוצעים">
         {draft.routes.map((route, index) => {

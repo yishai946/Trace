@@ -6,6 +6,8 @@ import { LoginPage } from '../pages/LoginPage';
 import { useTheme } from '../theme/theme';
 import { Backdrop } from './Backdrop';
 import { Console } from './Console';
+import { isSessionUnreadable } from './isSessionUnreadable';
+import { SessionError } from './SessionError';
 
 const provider = getMapProvider();
 
@@ -23,6 +25,10 @@ export function App() {
         </div>
       </main>
     );
+  }
+
+  if (isSessionUnreadable(session)) {
+    return <SessionError onRetry={() => void session.refetch()} />;
   }
 
   if (session.isPending) {

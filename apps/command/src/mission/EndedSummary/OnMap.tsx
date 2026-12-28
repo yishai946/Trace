@@ -13,7 +13,7 @@ export function OnMap({ found }: { found: ProbabilityLocated }) {
   }
   return (
     <>
-      <dt>אחוזון Containment</dt>
+      <dt>אחוז מההסתברות</dt>
       <dd>{percentOf(found.containment)}</dd>
       <dt>הסתברות התא</dt>
       <dd>{percentOf(found.probability)}</dd>

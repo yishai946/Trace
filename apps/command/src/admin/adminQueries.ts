@@ -76,6 +76,14 @@ export function useCreateCommander() {
   });
 }
 
+/** Gives a commander who forgot their password a new one; the server signs them out everywhere. */
+export function useResetCommanderPassword() {
+  return useMutation({
+    mutationFn: ({ id, password }: { id: string; password: string }) =>
+      apiRequest(`/admin/commanders/${id}/password`, { method: 'PUT', body: { password } }),
+  });
+}
+
 /** The summary numbers of the missions opened in a date range (UC-C30). */
 export function useAdminStats(query: Partial<AdminStatsQuery>) {
   return useQuery({

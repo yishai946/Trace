@@ -10,18 +10,34 @@ const ring = [
   [0, 0],
 ] as [number, number][];
 const probability = {
-  cells: [{ ring, heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 }],
+  cells: [{ ring, heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2, patch: 0 }],
   containment: [
     { level: 0.5, rings: [ring] },
     { level: 0.75, rings: [] },
   ],
+  patches: [{ id: 0, p: 0.3, areaSquareMeters: 2000, rings: [ring] }],
 };
 const data = { ...emptyMissionMapData, probability };
 
 describe('probability sources', () => {
   it('draws each cell with what the layer and the tooltip read', () => {
     const [feature] = toMissionSources(data)[SOURCE.probability].features;
-    expect(feature?.properties).toEqual({ heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 });
+    expect(feature?.properties).toEqual({
+      heat: 0.5,
+      p: 0.01,
+      weight: 1.2,
+      estimate: true,
+      q: 1,
+      r: 2,
+      patch: 0,
+      patchP: 0.3,
+      patchArea: 2000,
+    });
+  });
+
+  it('outlines each area for the area check', () => {
+    const { features } = toMissionSources(data)[SOURCE.probabilityPatches];
+    expect(features.map((f) => f.properties)).toEqual([{ patch: 0 }]);
   });
 
   it('draws a line with its label for each level that has an outline', () => {

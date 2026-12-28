@@ -12,7 +12,6 @@ const info: ProbabilityInfo = {
   radius95Meters: 1000,
   rangeRadiusMeters: 1200,
   rowProbability: 0.03,
-  tierMinimums: { veryHigh: 0.005, high: 0.002, medium: 0.0005 },
   basis: null,
   calculatedAt: null,
   updatedAt: null,
@@ -54,18 +53,13 @@ describe('ProbabilityTools', () => {
 });
 
 describe('ProbabilityTooltip', () => {
-  const cell = { x: 10, y: 20, p: 0.0123 };
-
-  it('shows the chance of the area and its priority, and nothing about how it came to be', () => {
-    const { container } = render(<ProbabilityTooltip cell={cell} info={info} />);
-    expect(screen.getByText('1.2%')).toBeInTheDocument();
-    expect(screen.getByText('עדיפות גבוהה מאוד')).toBeInTheDocument();
-    expect(container).not.toHaveTextContent(/ספר|הערכה|פי /);
-  });
-
-  it('puts a cell below the 95% area in the lowest priority', () => {
-    render(<ProbabilityTooltip cell={{ ...cell, p: 0 }} info={info} />);
-    expect(screen.getByText('עדיפות נמוכה')).toBeInTheDocument();
+  it('shows the chance the whole area holds and its size, and nothing about a single cell', () => {
+    const { container } = render(
+      <ProbabilityTooltip cell={{ x: 10, y: 20, p: 0.2468, areaSquareMeters: 2_300_000 }} />,
+    );
+    expect(screen.getByText('25%')).toBeInTheDocument();
+    expect(screen.getByText('2.3 קמ״ר')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/עדיפות|ספר|הערכה/);
   });
 });
 
