@@ -98,12 +98,20 @@ function applyMapEvent(queryClient: QueryClient, event: MissionEvent) {
       return;
     case 'sighting.saved':
       queryClient.setQueryData<Sighting[]>(missionKeys.sightings(missionId), upsertById(event.sighting));
+      // An included clue is an input of the probability map (UC-C29).
+      void queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) });
       return;
     case 'lkp.changed':
       // The mission's LKP is patched by applySharedEvent; whether a sighting is suggested depends on it, so refetch
       // them instead of patching by hand.
       void queryClient.invalidateQueries({ queryKey: missionKeys.lkps(missionId) });
+      // A moved last known point makes the probability map out of date: reading it now shows it is being made again.
+      void queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) });
       void queryClient.invalidateQueries({ queryKey: missionKeys.sightings(missionId) });
+      return;
+    case 'mission.updated':
+      // The profile is an input of the probability map.
+      void queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) });
       return;
     case 'participant.moved':
       participants(

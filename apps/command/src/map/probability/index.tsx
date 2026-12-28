@@ -6,12 +6,14 @@ import { ProbabilityNotices } from './ProbabilityNotices';
 import { ProbabilityTools } from './ProbabilityTools';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
 import { TransitionNotice } from './TransitionNotice';
+import { UpdatingMark } from './updating/UpdatingMark';
 import { useProbabilityTooltip } from './useProbabilityTooltip';
 import styles from './probability.module.css';
 import type { ProbabilityView } from '@trace/map';
 
 export { probabilityInfoOf, type ProbabilityInfo } from './info';
 export { useProbabilityView } from './useProbabilityView';
+export { useStuckUpdate } from './updating/useStuckUpdate';
 
 interface ProbabilityOverlayProps {
   mapRef: RefObject<MapLibreMap | null>;
@@ -39,6 +41,7 @@ export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOve
     <>
       <div className={styles.dock}>
         <ProbabilityNotices info={info} />
+        {info.updating && <UpdatingMark />}
         {info.hasMap && (
           <ProbabilityTools
             inspecting={available && inspecting}

@@ -3,7 +3,7 @@ import type { MapDraftArea, MapScanRoute } from '@trace/map';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, Sos } from '@trace/schemas';
 import { useMemo, useState } from 'react';
 import { useOnline } from '../../hooks/useOnline';
-import { probabilityInfoOf } from '../../map/probability';
+import { probabilityInfoOf, useStuckUpdate } from '../../map/probability';
 import { useCoverageCells, useProbability, useProbabilityBasis } from '../../mission/missionQueries';
 import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { probabilityOverlay } from '../../mission/probabilityOverlay';
@@ -84,7 +84,7 @@ export function useWorkspaceMapData({
   const online = useOnline();
   const probabilityMap = probabilityResponse?.map;
   const probability = useMemo(() => (probabilityMap ? probabilityOverlay(probabilityMap) : null), [probabilityMap]);
-  const probabilityInfo = useMemo(
+  const reported = useMemo(
     () => ({
       ...probabilityInfoOf(probabilityResponse, basis, online),
       // Only of a loaded map: until then there is no knowing which messages still hold.
@@ -92,6 +92,7 @@ export function useWorkspaceMapData({
     }),
     [probabilityResponse, basis, online, mission.id],
   );
+  const probabilityInfo = useStuckUpdate(reported);
 
   const priorities = usePolygonPriorities(mission.id, polygons);
 

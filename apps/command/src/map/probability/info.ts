@@ -14,6 +14,11 @@ export interface ProbabilityInfo {
   missionId?: string;
   /** There is a map to draw. */
   hasMap: boolean;
+  /** A newer map is being calculated or read, and the one drawn is the previous one. */
+  updating: boolean;
+  /** Which version is drawn and the last known point it grows from; null without a map. */
+  version: number | null;
+  origin: [number, number] | null;
   /** What is wrong or going on with the map, if anything. */
   notices: ProbabilityNotice[];
   /** The book's 95% radius, and how far the map goes, in meters. */
@@ -32,6 +37,9 @@ export interface ProbabilityInfo {
 
 const NO_INFO: ProbabilityInfo = {
   hasMap: false,
+  updating: false,
+  version: null,
+  origin: null,
   notices: [],
   radius95Meters: null,
   rangeRadiusMeters: null,
@@ -64,6 +72,15 @@ function timingOf(map: ProbabilityResponse['map']) {
   };
 }
 
+/** What the map draws, and whether a newer one is on its way. */
+function drawnOf({ map, status }: ProbabilityResponse, online: boolean) {
+  return {
+    updating: !!map && status === 'pending' && online,
+    version: map?.version ?? null,
+    origin: map?.origin ?? null,
+  };
+}
+
 /** What to tell about the state of the map, as a notice each (decision 93 for the offline one). */
 function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityNotice[] {
   const { map, status } = response;
@@ -72,9 +89,8 @@ function noticesOf(response: ProbabilityResponse, online: boolean): ProbabilityN
     text: MISSING_TEXT[missing],
     closable: true,
   }));
-  if (status === 'pending') {
-    notices.push({ kind: 'info', text: map ? 'מחשב מפה מעודכנת. מוצגת הגרסה הקודמת.' : 'מחשב את מפת ההסתברות…' });
-  }
+  // With a map on screen the calculation is shown on the map itself, not in words.
+  if (status === 'pending' && !map) notices.push({ kind: 'info', text: 'מחשב את מפת ההסתברות…' });
   if (status === 'not_updated') notices.push({ kind: 'warning', text: 'המפה לא עדכנית: החישוב האחרון נכשל.' });
   if (map?.terrain === 'missing') {
     notices.push({ kind: 'warning', text: 'אין נתוני תבליט וכיסוי קרקע: המפה לפי מרחק בלבד.' });
@@ -98,6 +114,7 @@ export function probabilityInfoOf(
   const matching = map && basis?.version === map.version ? basis : undefined;
   return {
     hasMap: !!map,
+    ...drawnOf(response, online),
     notices: noticesOf(response, online),
     radius95Meters: map?.radius95Meters ?? null,
     rangeRadiusMeters: map?.rangeRadiusMeters ?? null,
