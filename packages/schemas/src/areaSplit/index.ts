@@ -30,6 +30,9 @@ export const AreaSplitArea = z
     distanceMeters: z.number().min(0),
     /** The part of the area (0 to 1) whose mean slope is 20 degrees or more. */
     steepShare: z.number().min(0).max(1),
+    /** A short name and one sentence on why it is worth searching, when the language model could phrase them. */
+    title: z.string().max(60).optional(),
+    reason: z.string().max(200).optional(),
     /** True when the area takes longer than asked, because a barrier or one very slow cell keeps it from splitting. */
     oversized: z.boolean(),
   })

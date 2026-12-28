@@ -14,6 +14,8 @@ export function AreaRow({ area, onRemove }: { area: AreaSplitArea; onRemove: () 
         {area.priority}
       </span>
       <span className={styles.facts}>
+        {area.title && <strong>{area.title}</strong>}
+        {area.reason && <span className={styles.meta}>{area.reason}</span>}
         {squareKm(area.squareKm)} · {percentOf(area.poa)} · {durationName(area.minutes)}
         <span className={styles.meta}>
           {compassName(area.bearingDegrees)}, {distanceName(area.distanceMeters)}
