@@ -1,11 +1,11 @@
 import { terrainAreaFor, type GeoBbox, type LngLat } from '@trace/geo';
 import type { Db } from '../../db';
-import { terrainOsmChunks, terrainTiles } from '../../db/schema';
-import { osmChunksOf } from './terrain.chunks';
+import { terrainTiles } from '../../db/schema';
 import { importTerrain, type ImportSources } from './terrain.import';
 import { boxOf, findLease, growLease, pruneTerrain, setLeaseStatus } from './terrain.lease';
 import type { OsmFeature } from './terrain.osm';
-import { writeOsmFeatures } from './terrain.osmWrite';
+import { loadOsm } from './terrain.osmLoad';
+import { assertRoomForTerrain } from './terrain.room';
 
 /** Where the data comes from; tests give small stand-ins, production the public buckets and Overpass. */
 export interface TerrainSources {
@@ -35,16 +35,6 @@ export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) 
   });
 }
 
-async function loadOsm(db: Db, sources: TerrainSources, box: GeoBbox, pauseMs: number) {
-  const done = new Set((await db.select({ key: terrainOsmChunks.key }).from(terrainOsmChunks)).map((c) => c.key));
-  const missing = osmChunksOf(box).filter((chunk) => !done.has(chunk.key));
-  for (const [index, chunk] of missing.entries()) {
-    if (index > 0 && pauseMs > 0) await new Promise((resolve) => setTimeout(resolve, pauseMs));
-    await writeOsmFeatures(db, await sources.osm(chunk.box));
-    await db.insert(terrainOsmChunks).values({ key: chunk.key }).onConflictDoNothing();
-  }
-}
-
 /**
  * Loads the terrain a mission needs and nothing more: the elevation, slope and land cover tiles and the OpenStreetMap
  * blocks that are not stored yet. A failure marks the lease `failed` with the reason and is thrown, so the job queue
@@ -54,7 +44,7 @@ export async function loadMissionTerrain(
   db: Db,
   sources: TerrainSources,
   missionId: string,
-  options: { pauseMs?: number } = {},
+  options: { pauseMs?: number; maxDatabaseBytes?: number | undefined } = {},
 ): Promise<void> {
   const lease = await findLease(db, missionId);
   if (!lease) return;
@@ -62,8 +52,10 @@ export async function loadMissionTerrain(
   try {
     // A retry shows `pending` again, not the old failure.
     await setLeaseStatus(db, missionId, box, { status: 'pending' });
+    const { pauseMs = OSM_PAUSE_MS, maxDatabaseBytes } = options;
+    await assertRoomForTerrain(db, maxDatabaseBytes);
     await loadRaster(db, sources, box);
-    await loadOsm(db, sources, box, options.pauseMs ?? OSM_PAUSE_MS);
+    await loadOsm(db, box, { fetch: (chunk) => sources.osm(chunk), pauseMs, maxDatabaseBytes });
     await setLeaseStatus(db, missionId, box, { status: 'ready' });
   } catch (error) {
     await setLeaseStatus(db, missionId, box, {

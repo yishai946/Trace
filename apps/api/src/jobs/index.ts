@@ -26,8 +26,19 @@ const COVERAGE_CONCURRENCY = 3;
 /** Loading the terrain of a mission's area from the public services (#855). */
 const TERRAIN_QUEUE = 'terrain-load';
 
-/** The public services can be slow or down: try again many times, further apart each time. */
-const TERRAIN_RETRY = { retryLimit: 8, retryDelay: 30, retryBackoff: true } as const;
+/**
+ * The public services can be slow or down: try again many times, further apart each time, up to 5 minutes. A load takes
+ * longer than pg-boss's 15 minutes when they are slow, and one that a deploy killed stops sending heartbeats, so it is
+ * run again within minutes instead of when it would expire.
+ */
+const TERRAIN_JOB = {
+  retryLimit: 8,
+  retryDelay: 30,
+  retryBackoff: true,
+  retryDelayMax: 300,
+  heartbeatSeconds: 60,
+  expireInSeconds: 3600,
+} as const;
 
 /** Missions loaded at once; each load already makes many requests of its own. */
 const TERRAIN_CONCURRENCY = 2;
@@ -102,7 +113,7 @@ export function createJobs(connectionString: string): Jobs {
     terrainScheduler: {
       async schedule(missionId) {
         // One queued and one running job per mission: a change that arrives while one is queued is loaded by it.
-        await boss.send(TERRAIN_QUEUE, { missionId }, { singletonKey: missionId, ...TERRAIN_RETRY });
+        await boss.send(TERRAIN_QUEUE, { missionId }, { singletonKey: missionId, ...TERRAIN_JOB });
       },
     },
     probabilityScheduler: {
