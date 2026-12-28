@@ -63,6 +63,8 @@ const EnvInput = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** How large the database may grow before terrain stops loading. Defaults in production to what its disk holds. */
+  TERRAIN_MAX_DATABASE_MB: optional(z.coerce.number().int().positive()),
   /** Error tracking is off without a DSN. */
   SENTRY_DSN: optional(z.url()),
   /** Defaults to NODE_ENV. */

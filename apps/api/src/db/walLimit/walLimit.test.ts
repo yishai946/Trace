@@ -21,7 +21,7 @@ describe('the write-ahead log limit', () => {
         and sourcefile like '%postgresql.auto.conf' order by name`,
     );
     expect([...rows]).toEqual([
-      { name: 'max_wal_size', setting: '128MB' },
+      { name: 'max_wal_size', setting: '96MB' },
       { name: 'min_wal_size', setting: '32MB' },
     ]);
   });
