@@ -10,6 +10,8 @@ interface RequestOptions<S extends z.ZodType> {
   /** Validates the response. Omit for responses without a body. */
   schema?: S;
   signal?: AbortSignal;
+  /** Gives up after this long, as a network failure. Without it only `signal` limits the request. */
+  timeoutMs?: number;
 }
 
 function encode(body: unknown): { headers?: Record<string, string>; body?: BodyInit } {
@@ -30,7 +32,7 @@ export function apiRequest(
 ): Promise<undefined>;
 export function apiRequest<S extends z.ZodType>(
   path: string,
-  { method = 'GET', body, schema, signal }: RequestOptions<S> = {},
+  { method = 'GET', body, schema, signal, timeoutMs }: RequestOptions<S> = {},
 ): Promise<z.infer<S> | undefined> {
-  return request(`/api${path}`, { method, schema, signal, ...encode(body) });
+  return request(`/api${path}`, { method, schema, signal, timeoutMs, ...encode(body) });
 }

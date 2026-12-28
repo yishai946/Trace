@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SESSION_RETRY_MS } from '../auth';
+import { SESSION_RETRY_MS, SESSION_TIMEOUT_MS } from '../auth';
 import { ThemeProvider } from '../theme/theme';
 import { App } from '.';
 
@@ -73,6 +73,23 @@ describe('App when the session cannot be read', () => {
     server.answer = () => json(session);
     await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS);
     expect(await screen.findByText('הקונסולה')).toBeInTheDocument();
+  });
+
+  it('gives up on a server that takes the request and never answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ThemeProvider>
+          <App />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    await vi.advanceTimersByTimeAsync(SESSION_TIMEOUT_MS);
+    expect(await screen.findByText(UNREACHABLE)).toBeInTheDocument();
   });
 
   it.each([
