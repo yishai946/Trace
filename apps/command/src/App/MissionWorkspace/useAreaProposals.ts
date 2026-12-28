@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEFAULT_ZONE, type ZoneLevel } from '../../mission/smartSplit';
 import type { MapFocus } from '../../map/MissionMap';
 import type { usePolygonEdit } from './usePolygonEdit';
 import { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
@@ -14,12 +15,13 @@ export function useAreaProposals(
   fitMap: (focus: MapFocus) => void,
 ) {
   const recommended = useRecommendedAreaFlow(missionId, polygon);
-  const smartSplit = useSmartSplitFlow(
-    missionId,
-    recommended.close,
+  const [level, setLevel] = useState<ZoneLevel>(DEFAULT_ZONE);
+  const smartSplit = useSmartSplitFlow(missionId, {
+    closeOthers: recommended.close,
     fitMap,
-    polygon.polygons.map((p) => p.geometry),
-  );
+    existing: polygon.polygons.map((p) => p.geometry),
+    level,
+  });
   /** The panel is open and the commander has not yet chosen how to divide: nothing is calculated until they do. */
   const [choosing, setChoosing] = useState(false);
   return {
@@ -40,6 +42,9 @@ export function useAreaProposals(
     },
     division: {
       choosing,
+      /** The zone of the probability map the smart split works in, chosen before it calculates. */
+      level,
+      setLevel,
       hasMap: smartSplit.hasMap,
       /** Opens the panel with the choice between the two ways; nothing runs yet. */
       start: () => {

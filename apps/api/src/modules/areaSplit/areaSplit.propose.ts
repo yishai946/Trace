@@ -37,6 +37,10 @@ export interface ProposalInput {
   snapLines?: readonly LngLat[][];
   /** Areas the mission already has: a snapped border does not reach into them. */
   held?: readonly LngLatPolygon[];
+  /** Propose only this many areas, the most worth searching first (a wave); all of them when not given. */
+  waveSize?: number;
+  /** What the wave was sized from, passed on to the response. */
+  waveBasis?: { searchers: number; freeAreas: number };
   maxMinutes: number;
   teams?: number;
   /** How many cells of the level were left out because an area already holds them. */
@@ -129,10 +133,23 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
       },
     ];
   });
+  const wave = input.waveSize === undefined ? areas : areas.slice(0, input.waveSize);
+  const poaOf = (list: readonly AreaSplitArea[]) => list.reduce((sum, area) => sum + area.poa, 0);
   const square = (cells: number) => round((cells * cellArea) / 1_000_000, 3);
   return {
     status: 'ready',
-    areas,
+    areas: wave,
+    wave:
+      input.waveSize === undefined
+        ? undefined
+        : {
+            size: input.waveSize,
+            total: areas.length,
+            poaInWave: round(poaOf(wave), 4),
+            poaLeft: round(poaOf(areas.slice(wave.length)), 4),
+            searchers: input.waveBasis?.searchers ?? 0,
+            freeAreas: input.waveBasis?.freeAreas ?? 0,
+          },
     leftOut: { inAreasSquareKm: square(input.inAreasCells), unsearchableSquareKm: square(unsearchable) },
   };
 }

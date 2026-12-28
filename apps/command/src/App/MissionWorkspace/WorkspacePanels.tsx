@@ -4,6 +4,7 @@ import styles from '../App.module.css';
 import { BoundaryEditSlot } from './BoundaryEditSlot';
 import { LkpPanel } from '../../mission/LkpPanel';
 import type { ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
+import { NextWaveNotice } from './NextWaveNotice';
 import { PolygonPanel } from './PolygonPanel';
 import { ProposalPanel, isProposalOpen } from './ProposalPanel';
 import type { AreaProposals } from './useAreaProposals';
@@ -88,6 +89,11 @@ export function WorkspacePanels({
 
   return (
     <>
+      <NextWaveNotice
+        polygons={polygon.polygons}
+        canPropose={canEditPolygons && !offline && mission.status === 'active' && proposals.division.hasMap}
+        onPropose={proposals.division.start}
+      />
       {sighting.open && !edit && (
         <div className={`${styles.inspector} ${styles.scrolling}`}>
           <LkpPanel

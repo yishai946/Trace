@@ -23,7 +23,7 @@ describe('useSmartSplitFlow', () => {
       return Promise.resolve(path.endsWith('/polygons') && !options?.method ? [] : null);
     });
     const { result } = renderHook(
-      () => ({ flow: useSmartSplitFlow('m1', () => undefined), polygons: usePolygons('m1') }),
+      () => ({ flow: useSmartSplitFlow('m1', { closeOthers: () => undefined }), polygons: usePolygons('m1') }),
       { wrapper },
     );
     act(() => result.current.flow.start());
@@ -44,7 +44,7 @@ describe('useSmartSplitFlow', () => {
       if (path.endsWith('/batch')) return Promise.resolve([{ id: `p${++saved}` }, { id: `p${++saved}` }]);
       return Promise.resolve([]);
     });
-    const { result } = renderHook(() => useSmartSplitFlow('m1', () => undefined), { wrapper });
+    const { result } = renderHook(() => useSmartSplitFlow('m1', { closeOthers: () => undefined }), { wrapper });
     act(() => result.current.start());
     await waitFor(() => expect(result.current.kept).toHaveLength(2));
     await act(() => result.current.save());

@@ -5,18 +5,29 @@ import { useMemo, useState } from 'react';
 import { apiRequest } from '../../api';
 import { mergeAreas, reshapeArea } from './editDraft';
 
-/** What the split asks for: the middle containment level and the server's default time for one team to scan an area. */
-const REQUEST = { level: 0.75 } as const;
+/** The zones of the probability map the commander can search now, from the most likely to the widest. */
+export const ZONE_LEVELS = [0.25, 0.5, 0.75, 0.95] as const;
+export type ZoneLevel = (typeof ZONE_LEVELS)[number];
+/** The zone a split works in unless the commander chooses another. */
+export const DEFAULT_ZONE: ZoneLevel = 0.75;
+/** How many more areas one press of "suggest more areas" adds to the wave. */
+const MORE_STEP = 4;
 
 /**
  * The "smart split" of the search into areas (decision 134): what the commander asked for and the server's proposal for
  * it. There is nothing to choose: the server proposes areas of a size one team can scan, and nothing is saved until the
  * commander approves.
  */
-export function useSmartSplit(missionId: string, existing: readonly LngLatPolygon[] = []) {
+export function useSmartSplit(
+  missionId: string,
+  existing: readonly LngLatPolygon[] = [],
+  level: ZoneLevel = DEFAULT_ZONE,
+) {
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
-  const key = open ? String(run) : '';
+  /** Areas asked for beyond the wave the searchers call for. */
+  const [more, setMore] = useState(0);
+  const key = open ? `${run}:${level}:${more}` : '';
   /** The list the commander has edited (areas dropped or joined), for the proposal of this run. */
   const [edited, setEdited] = useState<{ key: string; areas: AreaSplitArea[] } | null>(null);
   const query = useQuery({
@@ -24,7 +35,7 @@ export function useSmartSplit(missionId: string, existing: readonly LngLatPolygo
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/area-split`, {
         method: 'POST',
-        body: REQUEST,
+        body: { level, more },
         schema: AreaSplitResponse,
         signal,
       }),
@@ -52,7 +63,10 @@ export function useSmartSplit(missionId: string, existing: readonly LngLatPolygo
     failed: query.isError,
     response,
     kept,
+    /** Asks for a few more areas on top of the wave. */
+    askMore: () => setMore((n) => n + MORE_STEP),
     start: () => {
+      setMore(0);
       setPicked([]);
       setEditing(null);
       setRun((n) => n + 1);
