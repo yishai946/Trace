@@ -323,6 +323,32 @@ describe('MissionDetailsPage', () => {
     expect(card.getByRole('note')).toHaveTextContent('בלי קטגוריה אין המלצה');
   });
 
+  it('opens the profile fields with "עריכה" and closes them again, keeping what was chosen', () => {
+    const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker' };
+    renderPage({ mission: { ...mission, missingPerson: { ...mission.missingPerson, profile } } });
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    const toggle = card.getByRole('button', { name: 'עריכה' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(card.getByRole('button', { name: 'סגור עריכה' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(card.getByRole('button', { name: 'סגור עריכה' }));
+    expect(card.queryByRole('combobox', { name: 'קטגוריית נעדר' })).not.toBeInTheDocument();
+  });
+
+  it('starts with the profile fields open while no category is set', () => {
+    renderPage();
+    const card = within(screen.getByRole('group', { name: 'פרופיל התנהגותי' }));
+    expect(card.getByRole('combobox', { name: 'קטגוריית נעדר' })).toBeInTheDocument();
+  });
+
+  it('shows the mission control in the strip and the rally point in the middle column', () => {
+    renderPage({ control: <section aria-label="בקרת מסע" />, rally: <section aria-label="נקודת כינוס" /> });
+    expect(
+      within(screen.getByRole('region', { name: 'תקציר מסע' })).getByRole('region', { name: 'בקרת מסע' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
+  });
+
   it('shows the profile of an ended mission and does not let it change', () => {
     const profile = { ...mission.missingPerson.profile, lpbCategory: 'hiker' };
     renderPage({

@@ -103,7 +103,7 @@ export function MissionDetailsPage({
                 map={map}
               />
               {/* Its own search and coordinate boxes are not part of this form: Enter there must not save the details. */}
-              <div onKeyDown={blockEnterSubmit}>{rally}</div>
+              {rally && <div onKeyDown={blockEnterSubmit}>{rally}</div>}
             </div>
             <div className={styles.col}>
               <JoinCodePanel mission={mission} compact />
