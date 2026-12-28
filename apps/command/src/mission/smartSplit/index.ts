@@ -1,3 +1,4 @@
+import { mergePolygons } from '@trace/geo';
 import { AreaSplitResponse, type AreaSplitArea } from '@trace/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -15,10 +16,8 @@ export function useSmartSplit(missionId: string) {
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
   const key = open ? String(run) : '';
-  const [removed, setRemoved] = useState<{ key: string; priorities: ReadonlySet<number> }>({
-    key: '',
-    priorities: new Set(),
-  });
+  /** The list the commander has edited (areas dropped or joined), for the proposal of this run. */
+  const [edited, setEdited] = useState<{ key: string; areas: AreaSplitArea[] } | null>(null);
   const query = useQuery({
     queryKey: ['area-split', missionId, key],
     queryFn: ({ signal }) =>
@@ -34,11 +33,12 @@ export function useSmartSplit(missionId: string) {
     retry: false,
   });
   const response = query.data ?? null;
-  const removedNow = removed.key === key ? removed.priorities : null;
   const kept: AreaSplitArea[] = useMemo(
-    () => (response?.areas ?? []).filter((area) => !removedNow?.has(area.priority)),
-    [response, removedNow],
+    () => (edited?.key === key ? edited.areas : (response?.areas ?? [])),
+    [edited, key, response],
   );
+  const change = (update: (areas: AreaSplitArea[]) => AreaSplitArea[]) =>
+    setEdited((prev) => ({ key, areas: update(prev?.key === key ? prev.areas : (response?.areas ?? [])) }));
   return {
     open,
     loading: query.isFetching,
@@ -50,8 +50,40 @@ export function useSmartSplit(missionId: string) {
       setOpen(true);
     },
     close: () => setOpen(false),
-    remove: (priority: number) =>
-      setRemoved((prev) => ({ key, priorities: new Set([...(prev.key === key ? prev.priorities : []), priority]) })),
+    remove: (priority: number) => change((areas) => areas.filter((area) => area.priority !== priority)),
+    /** Joins two neighbouring areas into one. False when they do not touch. */
+    merge: (first: number, second: number) => {
+      const one = kept.find((area) => area.priority === first);
+      const two = kept.find((area) => area.priority === second);
+      const polygon = one && two ? mergePolygons(one.polygon, two.polygon) : null;
+      if (!one || !two || !polygon) return false;
+      const joined = joinedArea(one, two, polygon);
+      change((areas) =>
+        areas
+          .filter((area) => area !== one && area !== two)
+          .concat(joined)
+          .sort((a, b) => a.priority - b.priority),
+      );
+      return true;
+    },
     retry: () => void query.refetch(),
+  };
+}
+
+/** The area two neighbours make: what they hold adds up, and it keeps the place of the one worth searching first. */
+function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: AreaSplitArea['polygon']): AreaSplitArea {
+  const first = one.priority <= two.priority ? one : two;
+  const squareKm = one.squareKm + two.squareKm;
+  const steep = squareKm > 0 ? (one.steepShare * one.squareKm + two.steepShare * two.squareKm) / squareKm : 0;
+  return {
+    priority: first.priority,
+    polygon,
+    squareKm: Math.round(squareKm * 1000) / 1000,
+    poa: Math.min(1, one.poa + two.poa),
+    minutes: one.minutes + two.minutes,
+    bearingDegrees: first.bearingDegrees,
+    distanceMeters: first.distanceMeters,
+    steepShare: Math.round(steep * 100) / 100,
+    oversized: one.oversized || two.oversized,
   };
 }

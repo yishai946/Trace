@@ -1,5 +1,6 @@
 import type { AreaSplitArea } from '@trace/schemas';
 import { Button } from '../../components/Button';
+import { Checkbox } from '../../components/Checkbox';
 import { percentOf } from '../../map/probability/percent';
 import { compassName, distanceName, durationName } from '../smartSplit/describeArea';
 import styles from './SmartSplitPanel.module.css';
@@ -7,9 +8,19 @@ import styles from './SmartSplitPanel.module.css';
 const squareKm = (value: number) => `${value < 10 ? value.toFixed(1) : Math.round(value)} קמ״ר`;
 
 /** One proposed area: its place in the order, what it holds, how long it takes, where it lies, and a way to drop it. */
-export function AreaRow({ area, onRemove }: { area: AreaSplitArea; onRemove: () => void }) {
+interface AreaRowProps {
+  area: AreaSplitArea;
+  picked: boolean;
+  onPick: () => void;
+  onRemove: () => void;
+}
+
+export function AreaRow({ area, picked, onPick, onRemove }: AreaRowProps) {
   return (
     <li className={styles.row}>
+      <Checkbox aria-label={`בחר אזור ${area.priority} לאיחוד`} isSelected={picked} onChange={onPick}>
+        {null}
+      </Checkbox>
       <span className={styles.rank} aria-label={`עדיפות ${area.priority}`}>
         {area.priority}
       </span>

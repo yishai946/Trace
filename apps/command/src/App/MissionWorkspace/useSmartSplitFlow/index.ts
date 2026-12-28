@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapDraftArea } from '@trace/map';
 import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
 import { useSmartSplit } from '../../../mission/smartSplit';
+import { geometryFocus } from '../../../map/focusTargets';
+import type { MapFocus } from '../../../map/MissionMap';
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
  * commander saves what remains of it as search areas in one request, all or none.
  */
-export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
+export function useSmartSplitFlow(missionId: string, closeOthers: () => void, fitMap?: (focus: MapFocus) => void) {
   const split = useSmartSplit(missionId);
   const { createMany, removeMany } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
@@ -16,6 +18,16 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void) {
   /** The areas this split saved and not yet taken back, so the commander can undo the whole split. */
   const [saved, setSaved] = useState<string[]>([]);
   const { open, kept } = split;
+  const proposal = split.response;
+  // The map moves to the whole proposal once, when it arrives; editing it afterwards leaves the view where it is.
+  const fitted = useRef<unknown>(null);
+  useEffect(() => {
+    if (!fitMap || proposal?.status !== 'ready' || proposal.areas.length === 0 || fitted.current === proposal) return;
+    fitted.current = proposal;
+    fitMap(
+      geometryFocus({ type: 'MultiPolygon', coordinates: proposal.areas.map((area) => area.polygon.coordinates) }),
+    );
+  }, [proposal, fitMap]);
   const draftAreas: MapDraftArea[] | undefined = useMemo(
     () => (open ? kept.map((area) => ({ rings: area.polygon.coordinates, priority: area.priority })) : undefined),
     [open, kept],
