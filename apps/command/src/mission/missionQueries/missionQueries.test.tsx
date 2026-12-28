@@ -6,6 +6,8 @@ import {
   messageCritical,
   messageNormal,
   mission,
+  polygonA,
+  polygonB,
   reportFinding,
   reportHazard,
   sightingA,
@@ -17,6 +19,7 @@ import {
   useActiveSos,
   useAssign,
   useCloseSos,
+  usePolygonMutations,
   useReportMutations,
   useSosList,
   useSendMessage,
@@ -64,6 +67,24 @@ describe('useSightingMutations', () => {
     act(() => result.current.decide(args, { onSettled: settled }));
     await waitFor(() => expect(settled).toHaveBeenCalledTimes(2));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('usePolygonMutations', () => {
+  it('takes a group of areas off the list before the server answers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(missionKeys.polygons(mission.id), [polygonA, polygonB]);
+    const { result } = renderHook(() => usePolygonMutations(mission.id), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    act(() => result.current.removeMany.mutate([polygonA.id]));
+    await waitFor(() => expect(queryClient.getQueryData(missionKeys.polygons(mission.id))).toEqual([polygonB]));
   });
 });
 
