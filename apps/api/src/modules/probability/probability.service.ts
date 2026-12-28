@@ -2,7 +2,7 @@ import { ProbabilityBasis, type TimelineEvent } from '@trace/schemas';
 import { featureWeightsOf } from './probability.terrain';
 import { recordEvent } from '../timeline/timeline.service';
 import { changeReasons } from './probability.reasons';
-import { and, desc, eq, max } from 'drizzle-orm';
+import { and, desc, eq, max, inArray, ne } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
@@ -52,6 +52,15 @@ async function lastReady(db: Db | Tx, missionId: string) {
 async function savedMeanwhile(tx: Tx, missionId: string, key: string): Promise<boolean> {
   const map = await lastReady(tx, missionId);
   return map?.key === key && ProbabilityBasis.safeParse(map.basis).data?.parametersVersion === PARAMETERS_VERSION;
+}
+
+/** Nothing reads the cells of an earlier version, and each version holds thousands of them: the disk is small. */
+async function dropEarlierCells(tx: Tx, missionId: string, latestId: string): Promise<void> {
+  const earlier = tx
+    .select({ id: probabilityMaps.id })
+    .from(probabilityMaps)
+    .where(and(eq(probabilityMaps.missionId, missionId), ne(probabilityMaps.id, latestId)));
+  await tx.delete(probabilityCells).where(inArray(probabilityCells.mapId, earlier));
 }
 
 /** Records a new version on the Timeline with what changed, unless it is the first one (#599). */
@@ -107,6 +116,7 @@ async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
       })
       .returning({ id: probabilityMaps.id, version: probabilityMaps.version, createdAt: probabilityMaps.createdAt });
     if (!map) throw new Error('The probability map insert returned no row');
+    await dropEarlierCells(tx, missionId, map.id);
     const rows = computed.cells.map(({ cell, p, weight }, index) => ({
       mapId: map.id,
       q: cell.q,

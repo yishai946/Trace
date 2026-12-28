@@ -1,5 +1,7 @@
 import { Mission, ProbabilityResponse, Sighting, TimelineEventList, type TimelineEvent } from '@trace/schemas';
+import { count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { probabilityCells, probabilityMaps } from '../../db/schema';
 import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
 
@@ -58,6 +60,20 @@ describe('the probability map on the timeline and at the end of the mission (#59
     );
   const read = async () =>
     ProbabilityResponse.parse((await inject({ method: 'GET', url: `/api/missions/${missionId}/probability` })).json());
+
+  it('keeps the cells of the latest version only', async () => {
+    await setProfile({ lpbCategory: 'hiker', terrainType: 'temperate-mountain' });
+    const rows = await ctx.db
+      .select({ version: probabilityMaps.version, cells: count(probabilityCells.mapId) })
+      .from(probabilityMaps)
+      .leftJoin(probabilityCells, eq(probabilityCells.mapId, probabilityMaps.id))
+      .groupBy(probabilityMaps.version)
+      .orderBy(probabilityMaps.version);
+    expect(rows.map(({ version, cells }) => [version, cells > 0])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
 
   it('records nothing for the first map', async () => {
     expect((await read()).map?.version).toBe(1);

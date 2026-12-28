@@ -372,6 +372,20 @@
       "when": 1798404280751,
       "tag": "0052_mission_destination_position",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798452998439,
+      "tag": "0053_drop_cells_map_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798452999522,
+      "tag": "0054_free_disk_space",
+      "breakpoints": true
     }
   ]
 }

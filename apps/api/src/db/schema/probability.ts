@@ -1,7 +1,6 @@
 import type { ProbabilityBasis, ProbabilityContainment } from '@trace/schemas';
 import {
   doublePrecision,
-  index,
   integer,
   jsonb,
   pgTable,
@@ -17,8 +16,9 @@ export const PROBABILITY_MAP_STATUSES = ['ready', 'failed'] as const;
 
 /**
  * One calculation of a mission's probability map (UC-S05). Every change of the inputs makes a new version and the older
- * ones stay (the history, and the check against what was found, #602); the screen shows the latest `ready` one. A
- * `failed` row records an attempt that did not finish and holds no cells.
+ * rows stay (the history: when, and from what); only the latest `ready` one keeps its cells, and it is the one the
+ * screen shows and the find is checked against (#602). A `failed` row records an attempt that did not finish and holds
+ * no cells.
  */
 export const probabilityMaps = pgTable(
   'probability_maps',
@@ -67,5 +67,5 @@ export const probabilityCells = pgTable(
     pCurrent: doublePrecision('p_current').notNull(),
     weight: doublePrecision().notNull().default(1),
   },
-  (t) => [primaryKey({ columns: [t.mapId, t.q, t.r] }), index('probability_cells_map_idx').on(t.mapId)],
+  (t) => [primaryKey({ columns: [t.mapId, t.q, t.r] })],
 );
