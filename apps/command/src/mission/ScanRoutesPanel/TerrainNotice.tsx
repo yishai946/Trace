@@ -10,10 +10,19 @@ const percent = (share: number) => `${Math.max(1, Math.round(share * 100))}%`;
  * What the commander must know about the ground under a proposal (#974): a part that gets no route because it is
  * water or too steep, which is not counted as searched, and a part with no terrain data, where nothing was checked.
  */
-export function TerrainNotice({ draft }: { draft: Pick<ScanRoutesProposal, 'blockedShare' | 'unknownShare'> }) {
-  const { blockedShare, unknownShare } = draft;
+export function TerrainNotice({
+  draft,
+}: {
+  draft: Pick<ScanRoutesProposal, 'blockedShare' | 'unknownShare' | 'coveredShare'>;
+}) {
+  const { blockedShare, unknownShare, coveredShare } = draft;
   return (
     <>
+      {coveredShare >= MIN_SHARE && (
+        <p className={styles.warning} role="status">
+          {percent(coveredShare)} מהפוליגון כבר נסרקו ולא נכללים במסלולים.
+        </p>
+      )}
       {blockedShare >= MIN_SHARE && (
         <p className={styles.warning} role="status">
           {percent(blockedShare)} מהפוליגון (מים או שיפוע מעל 30°, הערכה שלנו) לא קיבל מסלול ולא ייספר כנסרק.

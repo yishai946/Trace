@@ -43,6 +43,8 @@ export const ScanRoutesProposal = z
     blockedShare: z.number().min(0).max(1),
     /** The share of the polygon the terrain layers have no data for: nothing was checked there. */
     unknownShare: z.number().min(0).max(1),
+    /** The share of the polygon already searched: it gets no route, so nobody walks it again (#1049). */
+    coveredShare: z.number().min(0).max(1),
   })
   .meta({ id: 'ScanRoutesProposal' });
 

@@ -1,6 +1,8 @@
 import type { Feature, FeatureCollection, MultiLineString } from 'geojson';
+import { HEX_CIRCUMRADIUS_METERS } from '../hexGrid';
 import type { LngLat, Polygon } from '../types';
 import { accessAngle, accessShares, accessStripeCount } from './access';
+import { coveredAt } from './covered';
 import { cut, stepsOf } from './partition';
 import { distance, frameOf, fromFrame, ringsInFrame, toFrame, type Xy } from './planar';
 import { stripeLines, sweep, type Blocked } from './sweep';
@@ -32,6 +34,13 @@ export interface ScanRoutesInput {
    * across that edge (#670). Optional.
    */
   accessPoints?: readonly LngLat[];
+  /**
+   * Centers of the hex cells already searched (#1049): no stripe is laid over them, so a new split does not send
+   * anyone over ground that was covered. Optional.
+   */
+  covered?: readonly LngLat[];
+  /** How far from a covered center ground counts as covered. Meters; the hex circumradius by default. */
+  coveredRadiusMeters?: number;
   /** Overrides the spacing that follows from the land cover. Meters. */
   spacingMeters?: number;
   /** The narrowest spacing allowed when a trail lays a few more stripes so they split evenly (#670). Meters. */
@@ -122,6 +131,8 @@ function routesAt({
   searchers,
   terrain = [],
   accessPoints = [],
+  covered = [],
+  coveredRadiusMeters = HEX_CIRCUMRADIUS_METERS,
   spacingMeters,
   minSpacingMeters,
   angle,
@@ -147,9 +158,15 @@ function routesAt({
   const cos = Math.cos(frame.angle);
   const sin = Math.sin(frame.angle);
   // Nothing to check where no sample is blocked, which is most polygons: the stripes are then laid as before.
-  const blocked: Blocked | undefined = terrain.some((s) => isBlocked(s))
+  const terrainBlocked: Blocked | undefined = terrain.some((s) => isBlocked(s))
     ? (p) => isBlocked(sampleAt({ e: p.x * cos - p.y * sin, n: p.x * sin + p.y * cos }))
     : undefined;
+  const searched = coveredAt(
+    covered.map((p) => toFrame(frame, p)),
+    coveredRadiusMeters,
+  );
+  const blocked: Blocked | undefined =
+    terrainBlocked || searched ? (p) => !!terrainBlocked?.(p) || !!searched?.(p) : undefined;
   const gradeOf = (from: Xy, to: Xy) => {
     const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const local = { e: mid.x * cos - mid.y * sin, n: mid.x * sin + mid.y * cos };

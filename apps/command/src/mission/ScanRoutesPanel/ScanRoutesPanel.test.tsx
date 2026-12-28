@@ -23,7 +23,7 @@ const route = (participantId: string): ScanRoute => ({
   meanGradePercent: 6.4,
 });
 const routes = [route(dana?.id ?? ''), route(omer?.id ?? '')];
-const draft = { polygonId: polygonA.id, spacingMeters: 25, routes, blockedShare: 0, unknownShare: 0 };
+const draft = { polygonId: polygonA.id, spacingMeters: 25, routes, blockedShare: 0, unknownShare: 0, coveredShare: 0 };
 const approved = {
   polygonId: polygonA.id,
   spacingMeters: 25,
@@ -133,6 +133,11 @@ describe('ScanRoutesPanel', () => {
     const plan = planOf({ draft: { ...draft, blockedShare: 0.124 } });
     render(<ScanRoutesPanel plan={plan} assigned={assigned} canEdit />);
     expect(screen.getByText(/12% מהפוליגון.*לא קיבל מסלול ולא ייספר כנסרק/)).toBeTruthy();
+  });
+
+  it('says how much of the polygon was already searched and is left out (#1049)', () => {
+    render(<ScanRoutesPanel plan={planOf({ draft: { ...draft, coveredShare: 0.3 } })} assigned={assigned} canEdit />);
+    expect(screen.getByText(/30% מהפוליגון כבר נסרקו ולא נכללים/)).toBeTruthy();
   });
 
   it('warns that nothing was checked where there is no terrain data (#974)', () => {
