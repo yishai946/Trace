@@ -46,7 +46,6 @@ const info: ProbabilityInfo = {
   radius95Meters: 9700,
   rangeRadiusMeters: 11640,
   rowProbability: 0.05,
-  tierMinimums: { veryHigh: null, high: null, medium: null },
   basis: basisResponse,
   calculatedAt: '2026-12-25T10:00:00.000Z',
   updatedAt: '2026-12-25T11:00:00.000Z',

@@ -155,3 +155,16 @@ export function createCommander(auth: Auth, input: AccountInput): Promise<string
 export function createAdmin(auth: Auth, input: AccountInput): Promise<string> {
   return createStaff(auth, 'admin', input);
 }
+
+/**
+ * Sets a new password for an email account and signs the account out everywhere. There is no email reset (no mail
+ * is sent, Railway blocks SMTP on most plans): an admin does it for a commander, the `auth:reset-password` command for
+ * anyone. Returns false when the account has no password to replace (a searcher).
+ */
+export async function resetPassword(auth: Auth, userId: string, password: string): Promise<boolean> {
+  const ctx = await auth.$context;
+  if (!(await ctx.internalAdapter.findCredentialAccount(userId))) return false;
+  await ctx.internalAdapter.updatePassword(userId, await ctx.password.hash(password));
+  await ctx.internalAdapter.deleteUserSessions(userId);
+  return true;
+}

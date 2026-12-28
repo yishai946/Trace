@@ -8,7 +8,9 @@ export const SPLASH_DELAY_MS = 400;
 
 /** The console, with the launch splash on top only while the session is still loading after a moment. */
 export function Launch() {
-  const loading = useSession().isPending;
+  const session = useSession();
+  // A retry of a failed load is pending again: the splash must not cover the error screen then.
+  const loading = session.isPending && !session.errorUpdateCount;
   const [slow, setSlow] = useState(false);
   const [done, setDone] = useState(false);
 

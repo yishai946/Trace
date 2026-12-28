@@ -10,7 +10,7 @@ import { useProbabilityTooltip } from './useProbabilityTooltip';
 import styles from './probability.module.css';
 import type { ProbabilityView } from '@trace/map';
 
-export { probabilityInfoOf, tierOf, type ProbabilityInfo, type PriorityTier } from './info';
+export { probabilityInfoOf, type ProbabilityInfo } from './info';
 export { useProbabilityView } from './useProbabilityView';
 
 interface ProbabilityOverlayProps {
@@ -51,7 +51,7 @@ export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOve
       </div>
       {detailsOpen && info.hasMap && <BasisPanel info={info} onClose={() => setDetailsOpen(false)} />}
       {info.hasMap && <TransitionNotice basis={info.basis?.basis} />}
-      {cell && <ProbabilityTooltip cell={cell} info={info} />}
+      {cell && <ProbabilityTooltip cell={cell} />}
     </>
   );
 }

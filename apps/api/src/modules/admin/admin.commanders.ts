@@ -1,9 +1,9 @@
 import type { AdminCommander, CreateCommanderBody } from '@trace/schemas';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
-import { createCommander, type Auth } from '../../auth';
+import { createCommander, resetPassword, type Auth } from '../../auth';
 import type { Db } from '../../db';
 import { missions, users } from '../../db/schema';
-import { emailInUse } from '../../errors';
+import { emailInUse, notFound } from '../../errors';
 
 /** The commanders an admin may give a mission to, with how many missions each runs now. Never a password or an admin. */
 export async function listCommanders(db: Db): Promise<AdminCommander[]> {
@@ -31,4 +31,13 @@ export async function createCommanderAccount(auth: Auth, db: Db, input: CreateCo
   if (taken) throw emailInUse();
   const id = await createCommander(auth, { ...input, email });
   return { id, name: input.name, email, activeMissions: 0 };
+}
+
+/** An admin gives a commander who forgot their password a new one; the commander is signed out everywhere. */
+export async function resetCommanderPassword(auth: Auth, db: Db, commanderId: string, password: string) {
+  const [commander] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, commanderId), eq(users.role, 'commander')));
+  if (!commander || !(await resetPassword(auth, commander.id, password))) throw notFound('Commander');
 }

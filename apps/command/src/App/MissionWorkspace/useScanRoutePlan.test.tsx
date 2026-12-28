@@ -26,6 +26,8 @@ const proposal: ScanRoutesProposal = {
   polygonId: polygonA.id,
   spacingMeters: 25,
   routes: [route(dana?.id ?? '', 35.1), route(omer?.id ?? '', 35.2)],
+  blockedShare: 0,
+  unknownShare: 0,
 };
 const none = { polygonId: polygonA.id, spacingMeters: null, approvedAt: null, stale: false, routes: [] };
 

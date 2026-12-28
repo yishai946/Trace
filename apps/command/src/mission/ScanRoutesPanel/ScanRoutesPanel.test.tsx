@@ -23,7 +23,7 @@ const route = (participantId: string): ScanRoute => ({
   meanGradePercent: 6.4,
 });
 const routes = [route(dana?.id ?? ''), route(omer?.id ?? '')];
-const draft = { polygonId: polygonA.id, spacingMeters: 25, routes };
+const draft = { polygonId: polygonA.id, spacingMeters: 25, routes, blockedShare: 0, unknownShare: 0 };
 const approved = {
   polygonId: polygonA.id,
   spacingMeters: 25,
@@ -116,5 +116,26 @@ describe('ScanRoutesPanel', () => {
     const { rerender } = render(<ScanRoutesPanel plan={planOf()} assigned={assigned} canEdit />);
     rerender(<ScanRoutesPanel plan={planOf({ draft })} assigned={assigned} canEdit />);
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'מסלולי סריקה' }));
+  });
+
+  it('says nothing about the ground when all of it is walkable and known', () => {
+    render(<ScanRoutesPanel plan={planOf({ draft })} assigned={assigned} canEdit />);
+    expect(screen.queryByText(/לא ייספר כנסרק/)).toBeNull();
+    expect(screen.queryByText(/אין נתוני שטח/)).toBeNull();
+  });
+
+  it('tells how much of the polygon gets no route and is not counted as searched (#974)', () => {
+    const plan = planOf({ draft: { ...draft, blockedShare: 0.124 } });
+    render(<ScanRoutesPanel plan={plan} assigned={assigned} canEdit />);
+    expect(screen.getByText(/12% מהפוליגון.*לא קיבל מסלול ולא ייספר כנסרק/)).toBeTruthy();
+  });
+
+  it('warns that nothing was checked where there is no terrain data (#974)', () => {
+    const some = planOf({ draft: { ...draft, unknownShare: 0.4 } });
+    const { unmount } = render(<ScanRoutesPanel plan={some} assigned={assigned} canEdit />);
+    expect(screen.getByText(/אין נתוני שטח ל־40% מהפוליגון/)).toBeTruthy();
+    unmount();
+    render(<ScanRoutesPanel plan={planOf({ draft: { ...draft, unknownShare: 1 } })} assigned={assigned} canEdit />);
+    expect(screen.getByText(/אין נתוני שטח לפוליגון: המסלול לא נבדק/)).toBeTruthy();
   });
 });
