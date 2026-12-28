@@ -15,6 +15,8 @@ import { taskState } from './taskState';
 function noticeText(kind: AssignmentNotice['kind'], to: string): string {
   if (kind === 'moved') return `השיבוץ שונה ${to}. המשימה הקודמת נשמרה.`;
   if (kind === 'resumed') return "המסע חודש. יש ללחוץ שוב על 'התחל חיפוש' כדי לחזור לחפש.";
+  // A searcher taken off their polygon waits on the other screen; here it shows only until that screen takes over.
+  if (kind === 'unassigned') return 'השיבוץ שלך בוטל.';
   return `המנהל שיבץ אותך ${to}.`;
 }
 

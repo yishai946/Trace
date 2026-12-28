@@ -3,7 +3,7 @@ import type { Mission } from '@trace/schemas';
 import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { outsideIds } from './missionWarnings';
-import type { SearcherActions } from './useMissionActions';
+import type { SearcherActions } from '../../mission/useSearcherActions';
 import type { MissionData } from './useMissionData';
 
 /** The searcher pool page with the mission's searchers and polygons, and what the commander can do from a row. */

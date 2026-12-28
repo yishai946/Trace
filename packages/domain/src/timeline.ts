@@ -20,6 +20,7 @@ export const TIMELINE_EVENT_TYPES = [
   'participant.assigned',
   'participant.joined',
   'participant.ended',
+  'participant.unassigned',
   'message.sent',
   'report.submitted',
   'sighting.added',

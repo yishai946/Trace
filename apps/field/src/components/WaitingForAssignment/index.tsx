@@ -26,6 +26,8 @@ export interface WaitingForAssignmentProps {
   onOpenDetails: () => void;
   /** The mission is the copy saved on the phone and the server could not be reached (UC-F04). */
   notUpToDate?: boolean;
+  /** The commander just took the searcher off a polygon (decision 136). */
+  unassigned?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function WaitingForAssignment({
   participation,
   onOpenDetails,
   notUpToDate = false,
+  unassigned = false,
 }: WaitingForAssignmentProps) {
   const { color } = useTheme().theme;
   const profile = useSearcherProfile();
@@ -60,6 +63,11 @@ export function WaitingForAssignment({
         </View>
         <Badge label="זמין" tone="accent" />
       </View>
+      {unassigned ? (
+        <Notice tone="warn" live>
+          המנהל הסיר אותך מהאזור.
+        </Notice>
+      ) : null}
       {notUpToDate ? (
         <Notice icon="wifiOff" tone="warn" live>
           {NOT_UP_TO_DATE}

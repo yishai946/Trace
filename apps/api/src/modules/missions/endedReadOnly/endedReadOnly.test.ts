@@ -47,6 +47,7 @@ const REFUSED_ELSEWHERE = [
   'PUT /api/missions/:missionId/sightings/:sightingId/lkp-decision (sightings.test)',
   'PUT /api/missions/:missionId/sightings/:sightingId/heatmap (sightings.heatmap.test)',
   'PUT /api/missions/:missionId/participants/:participantId/assignment (participants.test)',
+  'DELETE /api/missions/:missionId/participants/:participantId/assignment (participants.unassign.test)',
   'POST /api/missions/:missionId/participation/search/start (participants.startSearch.test)',
   'POST /api/missions/:missionId/participation/search/pause (participants.pause.test)',
   'POST /api/missions/:missionId/participation/search/resume (participants.pause.test)',

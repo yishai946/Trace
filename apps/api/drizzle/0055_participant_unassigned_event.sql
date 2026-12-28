@@ -1,0 +1,1 @@
+ALTER TYPE "public"."timeline_event_type" ADD VALUE 'participant.unassigned' BEFORE 'message.sent';

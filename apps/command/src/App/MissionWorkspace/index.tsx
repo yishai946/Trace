@@ -117,7 +117,6 @@ export function MissionWorkspace({
     shownPointId: sighting.shownId,
     ...draft,
   });
-
   const slot = useSlotSelection({
     polygon,
     sighting,
@@ -146,7 +145,6 @@ export function MissionWorkspace({
         slot={slot}
       />
       {alerts}
-
       <CornerSlots
         mission={mission}
         provider={provider}
@@ -160,8 +158,8 @@ export function MissionWorkspace({
         taken={!!polygon.selected || !!polygon.edit}
         onClose={() => onSelectSearcher(null)}
         onShow={onPlaceFound}
+        actingOn={online ? mission : undefined}
       />
-
       <WorkspacePanels
         summary={summary}
         searcherOpen={!!searcherPanel.searcher}
@@ -179,9 +177,7 @@ export function MissionWorkspace({
         canEditPolygons={access.canEditPolygons}
         canChangeSightings={access.canChangeSightings}
         offline={!online}
-        onShowPoint={slot.showPoint}
-        onClosePolygon={() => slot.selectPolygon(null)}
-        onToggleAddSighting={slot.toggleAddSighting}
+        slot={slot}
       />
     </>
   );

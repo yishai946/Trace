@@ -7,6 +7,7 @@ import { recordEvent, type EventActor } from '../timeline/timeline.service';
 type ParticipantEvent =
   | { type: 'participant.joined'; details: { rejoined: boolean } }
   | { type: 'participant.ended'; details: Record<string, never> }
+  | { type: 'participant.unassigned'; details: { polygonName: string } }
   | {
       type: 'participant.assigned';
       details: { polygonId: string; polygonName: string; previousPolygonName: string | null };

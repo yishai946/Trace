@@ -24,6 +24,7 @@ interface SearcherRowProps {
   onOpen?: (participantId: string) => void;
   onShowOnMap?: (participantId: string) => void;
   onAssign?: (participantId: string, polygonId: string) => void;
+  onUnassign?: (participantId: string) => void;
   onEnd?: (participantId: string) => void;
 }
 
@@ -37,6 +38,7 @@ export function SearcherRow({
   onOpen,
   onShowOnMap,
   onAssign,
+  onUnassign,
   onEnd,
 }: SearcherRowProps) {
   const name = onOpen ? (
@@ -74,6 +76,7 @@ export function SearcherRow({
             polygons={polygons}
             advice={advice}
             onAssign={onAssign}
+            onUnassign={onUnassign}
           />
           {outside && <span className={styles.warning}>מחוץ לפוליגון</span>}
         </span>

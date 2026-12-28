@@ -22,13 +22,8 @@ import { SosDialogs } from './SosDialogs';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
 import { useConsoleNotifications } from './useConsoleNotifications';
-import {
-  useMessageSending,
-  useReportActions,
-  useSearcherActions,
-  useSightingActions,
-  useSosActions,
-} from './useMissionActions';
+import { useMessageSending, useReportActions, useSightingActions, useSosActions } from './useMissionActions';
+import { useSearcherActions } from '../../mission/useSearcherActions';
 import { useForgetMissingMission } from './useForgetMissingMission';
 import { useMissionData } from './useMissionData';
 

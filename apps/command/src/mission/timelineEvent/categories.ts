@@ -34,6 +34,7 @@ export const CATEGORY_OF: Record<TimelineEventType, TimelineCategory> = {
   'participant.assigned': 'people',
   'participant.joined': 'people',
   'participant.ended': 'people',
+  'participant.unassigned': 'people',
   'message.sent': 'messages',
   'polygon.renamed': 'mission',
   'report.submitted': 'reports',
