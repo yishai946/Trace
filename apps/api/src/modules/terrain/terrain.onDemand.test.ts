@@ -144,6 +144,25 @@ describe('loading the terrain of a mission', () => {
     );
     expect(await findLease(db, missionId)).toMatchObject({ status: 'ready', error: null });
   });
+
+  it('loads OpenStreetMap while the rasters load, and a failure waits for them to finish', async () => {
+    const missionId = await newMission();
+    await requestMissionTerrain(db, missionId, NEED);
+    const readWindow = vi.fn(async (_x: number, _y: number, w: number, h: number) => new Float32Array(w * h).fill(1));
+    let readsWhenAsked = -1;
+    const down: TerrainSources = {
+      raster: { dem: { pixel: DEM_PIXEL, readWindow }, landCover: grid(COVER_PIXEL, 10) },
+      osm: async () => {
+        readsWhenAsked = readWindow.mock.calls.length;
+        throw new Error('Overpass failed');
+      },
+    };
+    await expect(loadMissionTerrain(db, down, missionId, { pauseMs: 0 })).rejects.toThrow('Overpass failed');
+    const reads = readWindow.mock.calls.length;
+    expect(readsWhenAsked).toBeLessThan(reads);
+    const layers = await db.select({ layer: terrainTiles.layer }).from(terrainTiles);
+    expect(new Set(layers.map((row) => row.layer))).toEqual(new Set(['elevation', 'slope', 'land_cover']));
+  });
 });
 
 describe('releasing the terrain of a mission', () => {

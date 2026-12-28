@@ -62,8 +62,13 @@ export async function loadMissionTerrain(
   try {
     // A retry shows `pending` again, not the old failure.
     await setLeaseStatus(db, missionId, box, { status: 'pending' });
-    await loadRaster(db, sources, box);
-    await loadOsm(db, sources, box, options.pauseMs ?? OSM_PAUSE_MS);
+    // Different servers, so the two load side by side. Both are waited for, so a failure of one never leaves the other
+    // writing after the lease was already marked.
+    const loads = await Promise.allSettled([
+      loadRaster(db, sources, box),
+      loadOsm(db, sources, box, options.pauseMs ?? OSM_PAUSE_MS),
+    ]);
+    for (const load of loads) if (load.status === 'rejected') throw load.reason;
     await setLeaseStatus(db, missionId, box, { status: 'ready' });
   } catch (error) {
     await setLeaseStatus(db, missionId, box, {
