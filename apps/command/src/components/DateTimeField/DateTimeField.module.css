@@ -260,3 +260,42 @@
   color: var(--ink-faint);
   cursor: default;
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .group {
+    height: auto;
+    min-height: var(--touch-target);
+  }
+
+  /* The slashes stay level with the taller segments. */
+  .input {
+    align-items: center;
+  }
+
+  .segment {
+    display: inline-flex;
+    min-height: var(--touch-target);
+    align-items: center;
+  }
+
+  .trigger,
+  .navButton,
+  .cell {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .timeOption {
+    height: var(--touch-target);
+  }
+
+  .timeList {
+    min-width: var(--touch-target);
+  }
+
+  /* The taller clock button does not fit a fixed time column, so the time takes the width it needs. */
+  .splitTime {
+    width: auto;
+  }
+}

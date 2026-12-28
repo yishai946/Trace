@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyProfileFields, type ProfileFormFields } from '../../../../mission/missingPersonForm';
 import { ProfileCard } from '.';
+import { useProfileRun } from './useProfileRun';
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -19,7 +20,8 @@ const review = { ...asking, next: null, stopReason: 'confident', categories: [{ 
 
 function Harness() {
   const [profile, setProfile] = useState<ProfileFormFields>(emptyProfileFields);
-  return <ProfileCard profile={profile} age={34} lkp={null} onChange={(c) => setProfile((p) => ({ ...p, ...c }))} />;
+  const run = useProfileRun(34);
+  return <ProfileCard profile={profile} run={run} lkp={null} onChange={(c) => setProfile((p) => ({ ...p, ...c }))} />;
 }
 
 const renderCard = () =>
@@ -45,6 +47,18 @@ describe('ProfileCard', () => {
     expect(await screen.findByText('נקבע')).toBeInTheDocument();
     const sent = JSON.parse(String(fetch.mock.calls[1]?.[1]?.body));
     expect(sent).toEqual({ answers: [{ questionId: 'activity', optionId: 'hike' }], age: 34 });
+  });
+
+  it('says so when an answer fails, keeps the question and offers a category by hand', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(reply(asking))
+      .mockResolvedValueOnce(reply({ error: 'x' }, 503));
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'התחלת שאלון' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'טיול רגלי' }));
+    expect(await screen.findByText(/הסיווג האוטומטי לא זמין/)).toBeInTheDocument();
+    expect(screen.getByText('מה הנעדר עשה?')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'קטגוריה (ידני)' })).toBeInTheDocument();
   });
 
   it('offers a manual category and a retry when the classifier is down', async () => {

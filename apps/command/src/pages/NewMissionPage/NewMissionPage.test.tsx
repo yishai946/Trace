@@ -243,6 +243,9 @@ describe('NewMissionPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'טיול רגלי' }));
     await screen.findByText(/שאלה 2|מה הנעדר עשה/);
     await vi.waitFor(() => expect(warnsOnUnload()).toBe(true));
+    press('חזרה');
+    press(/הבא: הנעדר/);
+    expect(screen.getByText(/שאלה 2 מתוך/)).toBeInTheDocument();
   });
 
   it('cannot open without a connection', async () => {

@@ -3,6 +3,8 @@ import type { ProfileQuestionnaire } from '@trace/schemas';
 import { useState } from 'react';
 import { Button } from '../../../../components/Button';
 import { TextField } from '../../../../components/TextField';
+import type { ProfileFormFields } from '../../../../mission/missingPersonForm';
+import { ManualCategory } from './ManualCategory';
 import type { useProfileRun } from './useProfileRun';
 import styles from './ProfileCard.module.css';
 
@@ -14,8 +16,14 @@ type Run = ReturnType<typeof useProfileRun>;
 /** How sure the best category is so far, in percent; nothing while there is no category. */
 const confidence = (state: ProfileQuestionnaire) => Math.round((state.categories[0]?.probability ?? 0) * 100);
 
+interface AskingProps {
+  run: Run;
+  category: string;
+  onChange: (changes: Partial<ProfileFormFields>) => void;
+}
+
 /** One question, with its answers, the best category so far as a meter, and a way back or to stop with what there is. */
-export function Asking({ run }: { run: Run }) {
+export function Asking({ run, category, onChange }: AskingProps) {
   const { state, pending, answered } = run;
   const [text, setText] = useState('');
   const next = state?.next;
@@ -78,6 +86,16 @@ export function Asking({ run }: { run: Run }) {
           סיום עכשיו
         </Button>
       </div>
+      {run.failure !== null && (
+        // An answer can be sent again; a category chosen here ends the questionnaire instead.
+        <ManualCategory
+          value={category}
+          onChange={(lpbCategory) => {
+            onChange({ lpbCategory });
+            if (lpbCategory) run.reset();
+          }}
+        />
+      )}
     </>
   );
 }
