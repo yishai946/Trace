@@ -20,7 +20,7 @@
   gap: var(--space-6);
 }
 
-/* The same date field as the missions list, so the two screens cannot drift apart. */
+/* The missions list's date field. Its phone height comes to that screen with PR 1044. */
 .field {
   composes: field from '../AdminMissionsPage/AdminMissionsPage.module.css';
 }

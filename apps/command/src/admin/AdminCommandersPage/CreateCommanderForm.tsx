@@ -1,12 +1,10 @@
-import { CreateCommanderBody } from '@trace/schemas';
-import { useState, type FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 import { ApiRequestError } from '../../api';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
-import { useCreateCommander } from '../adminQueries';
 import { NewPasswordField } from './NewPasswordField';
 import { isAcceptedPassword } from './passwordRules';
+import { useCreateCommanderForm } from './useCreateCommanderForm';
 import styles from './AdminCommandersPage.module.css';
 
 /** The reason a commander account was not created, in words for the admin. */
@@ -18,26 +16,8 @@ function failureText(error: unknown): string {
 
 /** Name, email and the first password the admin hands over by hand; the password is shown once after the account exists (decision 123). */
 export function CreateCommanderForm() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [emailInvalid, setEmailInvalid] = useState(false);
-  const [created, setCreated] = useState<{ name: string; email: string; password: string } | null>(null);
-  const create = useCreateCommander();
-
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const body = { name: name.trim(), email: email.trim(), password };
-    if (!CreateCommanderBody.shape.email.safeParse(body.email).success) return setEmailInvalid(true);
-    create.mutate(body, {
-      onSuccess: () => {
-        setCreated(body);
-        setName('');
-        setEmail('');
-        setPassword('');
-      },
-    });
-  };
+  const { name, setName, email, changeEmail, emailInvalid, password, setPassword, created, create, submit } =
+    useCreateCommanderForm();
 
   return (
     <Form className={styles.form} aria-label="חשבון מנהל מסע חדש" onSubmit={submit} validationBehavior="aria">
@@ -50,11 +30,7 @@ export function CreateCommanderForm() {
         isInvalid={emailInvalid}
         errorMessage="כתובת אימייל לא תקינה."
         value={email}
-        onChange={(value) => {
-          setEmail(value);
-          setEmailInvalid(false);
-          create.reset();
-        }}
+        onChange={changeEmail}
       />
       <NewPasswordField label="סיסמה ראשונה" isRequired value={password} onChange={setPassword} />
       <Button

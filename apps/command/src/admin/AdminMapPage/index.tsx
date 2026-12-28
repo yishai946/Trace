@@ -41,7 +41,7 @@ export function AdminMapPage({ provider, themeId }: AdminMapPageProps) {
         )}
         {missions.data && missions.data.total > items.length && (
           <p className={styles.notice}>
-            מוצגים המסעות האחרונים בלבד: {items.length} מתוך {missions.data.total}.
+            המפה כוללת את {items.length} המסעות האחרונים בלבד, מתוך {missions.data.total}.
           </p>
         )}
       </div>

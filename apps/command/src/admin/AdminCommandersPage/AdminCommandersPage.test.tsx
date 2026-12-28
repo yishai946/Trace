@@ -75,6 +75,27 @@ describe('AdminCommandersPage (UC-C31)', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
+  it('still shows the password when the email is edited while the account is being created', async () => {
+    let answer: (res: Response) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) =>
+      init?.method === 'POST'
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : Promise.resolve(reply(200, [ronit])),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AdminCommandersPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'צור חשבון' }));
+    await screen.findByRole('button', { name: 'יוצר…' });
+    fireEvent.change(screen.getByRole('textbox', { name: /^אימייל/ }), { target: { value: 'other@x.il' } });
+    answer(reply(201, { ...ronit, id: 'c2' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('a-long-first-password');
+  });
+
   it('creates the account and shows the first password once', async () => {
     const fetch = show(() => reply(201, { ...ronit, id: 'c2', name: 'דן כהן', email: 'dan@x.il', activeMissions: 0 }));
     await screen.findByRole('rowheader', { name: 'רונית לוי' });

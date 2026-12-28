@@ -74,13 +74,13 @@ describe('AdminMapPage (UC-C30)', () => {
 
   it('says when only the newest missions are shown', async () => {
     show([ronit({})], 130);
-    expect(await screen.findByText('מוצגים המסעות האחרונים בלבד: 1 מתוך 130.')).toBeInTheDocument();
+    expect(await screen.findByText('המפה כוללת את 1 המסעות האחרונים בלבד, מתוך 130.')).toBeInTheDocument();
   });
 
   it('says nothing about a limit when every mission is shown', async () => {
     show([ronit({})]);
     await screen.findByRole('button', { name: 'מסע 0412' });
-    expect(screen.queryByText(/מוצגים/)).toBeNull();
+    expect(screen.queryByText(/המפה כוללת/)).toBeNull();
   });
 
   it('keeps the same dots when one is chosen, so keyboard focus stays on it', async () => {

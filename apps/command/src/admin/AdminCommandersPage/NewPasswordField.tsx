@@ -16,6 +16,7 @@ export function NewPasswordField(props: NewPasswordFieldProps) {
       {...props}
       type="text"
       ltr
+      maxLength={200}
       validationBehavior="aria"
       isInvalid={isBlankPassword(props.value)}
       errorMessage="סיסמה לא יכולה להיות רווחים בלבד."
