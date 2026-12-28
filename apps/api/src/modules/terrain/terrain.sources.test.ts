@@ -22,7 +22,7 @@ describe('the public raster sources', () => {
     ['land cover', worldCover],
   ])('keeps the downloaded blocks of the %s files, and opens each file once', async (_name, source) => {
     fromUrl.mockClear();
-    const grid = source();
+    const grid = source({ keepBlocks: true });
     await grid.readWindow(0, 0, 1, 1);
     await grid.readWindow(1, 0, 1, 1);
     expect(fromUrl).toHaveBeenCalledTimes(1);
@@ -55,5 +55,31 @@ describe('the public raster sources', () => {
     await expect(grid.readWindow(0, 0, 1, 1)).resolves.toEqual(new Float32Array([Number.NaN]));
     await grid.readWindow(0, 0, 1, 1);
     expect(fromUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['answers 403, as for a file that is not there', () => bucketAnswers(403), true],
+    [
+      'cannot be asked',
+      () =>
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => Promise.reject(new Error('down'))),
+        ),
+      false,
+    ],
+  ])('when the bucket %s', async (_what, bucket, missing) => {
+    fromUrl.mockClear();
+    fromUrl.mockRejectedValueOnce(new Error('Request failed'));
+    bucket();
+    const read = copernicusDem().readWindow(0, 0, 1, 1);
+    if (missing) await expect(read).resolves.toEqual(new Float32Array([Number.NaN]));
+    else await expect(read).rejects.toThrow('Request failed');
+  });
+
+  it('keeps no blocks for a source that lives on', async () => {
+    fromUrl.mockClear();
+    await copernicusDem().readWindow(0, 0, 1, 1);
+    expect(fromUrl.mock.calls[0]?.[1]).toBeUndefined();
   });
 });

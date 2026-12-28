@@ -39,13 +39,25 @@ export function worldCoverUrl(lng: number, lat: number): string {
  */
 const BYTE_CACHE = { maxRanges: 0, blockSize: 64 * 1024, cacheSize: 256 };
 
+export interface RasterSourceOptions {
+  /**
+   * Keep the downloaded blocks. The limit is per file and files are never dropped, so only for a source that lives as
+   * long as one load: a long-lived one would grow with every new place it is asked about.
+   */
+  keepBlocks?: boolean;
+}
+
 /**
  * The files of a source, opened once. A missing file (HTTP 404, as for open sea in Copernicus) is remembered as `null`.
  * A file that failed to open or to read is dropped, so the next use opens it again: after a failed download geotiff's
  * block cache still asks for that block on its next request with nothing waiting for it, and a second failure there
  * would be an unhandled rejection.
  */
-function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees: number) {
+function fileOpener(
+  addressOf: (lng: number, lat: number) => string,
+  tileDegrees: number,
+  { keepBlocks = false }: RasterSourceOptions,
+) {
   const opened = new Map<string, Promise<TileReader | null>>();
   return (tileX: number, tileY: number): Promise<TileReader | null> => {
     const key = `${tileX},${tileY}`;
@@ -54,17 +66,17 @@ function fileOpener(addressOf: (lng: number, lat: number) => string, tileDegrees
       // Tile (0, 0) has its top-left corner at 180°W, 90°N.
       const lng = tileX * tileDegrees - 180;
       const lat = 90 - (tileY + 1) * tileDegrees;
-      tile = open(addressOf(lng, lat), () => opened.delete(key));
+      tile = open(addressOf(lng, lat), keepBlocks, () => opened.delete(key));
       opened.set(key, tile);
     }
     return tile;
   };
 }
 
-async function open(url: string, forget: () => void): Promise<TileReader | null> {
+async function open(url: string, keepBlocks: boolean, forget: () => void): Promise<TileReader | null> {
   let tiff: GeoTIFF;
   try {
-    tiff = await fromUrl(url, BYTE_CACHE);
+    tiff = await fromUrl(url, keepBlocks ? BYTE_CACHE : undefined);
   } catch (error) {
     if (await isMissing(url)) return null;
     forget();
@@ -96,14 +108,14 @@ async function isMissing(url: string): Promise<boolean> {
   }
 }
 
-export function copernicusDem(): GridSource {
+export function copernicusDem(options: RasterSourceOptions = {}): GridSource {
   const pixel = 1 / 3600;
-  const openTile = fileOpener(copernicusUrl, 1);
+  const openTile = fileOpener(copernicusUrl, 1, options);
   return { pixel, readWindow: (x, y, width, height) => readAcrossTiles({ x, y, width, height }, 3600, openTile) };
 }
 
-export function worldCover(): GridSource {
+export function worldCover(options: RasterSourceOptions = {}): GridSource {
   const pixel = 1 / 12000;
-  const openTile = fileOpener(worldCoverUrl, 3);
+  const openTile = fileOpener(worldCoverUrl, 3, options);
   return { pixel, readWindow: (x, y, width, height) => readAcrossTiles({ x, y, width, height }, 36000, openTile) };
 }
