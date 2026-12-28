@@ -31,7 +31,7 @@ interface ScanRoutesPanelProps {
 export function ScanRoutesPanel({ plan, assigned, canEdit }: ScanRoutesPanelProps) {
   const { saved, draft, busy, error } = plan;
   const approved = saved?.approvedAt ? saved : null;
-  const canSplit = canEdit && assigned.length >= 2;
+  const canSplit = canEdit && assigned.length >= 1;
   const reviewing = !!draft && canEdit;
   const titleRef = useFocusOnChange<HTMLHeadingElement>(reviewing);
 

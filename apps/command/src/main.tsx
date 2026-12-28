@@ -6,6 +6,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nProvider } from 'react-aria-components';
 import { Entry } from './App/Entry';
+import { ErrorBoundary } from './App/ErrorBoundary';
 import { isSignedOutError, signedOut } from './auth';
 import { initMonitoring, reportQueryError } from './monitoring';
 import { ThemeProvider } from './theme/theme';
@@ -31,7 +32,9 @@ createRoot(root, { onUncaughtError: reactErrorHandler(), onCaughtError: reactErr
     <I18nProvider locale="he-IL">
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <Entry />
+          <ErrorBoundary>
+            <Entry />
+          </ErrorBoundary>
         </QueryClientProvider>
       </ThemeProvider>
     </I18nProvider>

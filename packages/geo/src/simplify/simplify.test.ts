@@ -67,3 +67,24 @@ describe('ringOrientation', () => {
     expect(signs).toEqual([-1, 1]);
   });
 });
+
+describe('simplifiedPolygon with holes and a check', () => {
+  const hole = (): LngLat[] => hexRegionRings(ORIGIN, cellsWithinRadius(ORIGIN, 300, 40), 40)[0] ?? [];
+
+  it('keeps a hole as its own ring', () => {
+    const polygon = simplifiedPolygon(outline(), 20, { holes: [[...hole()].reverse()] });
+    expect(polygon?.coordinates).toHaveLength(2);
+  });
+
+  it('uses a finer outline when the check refuses the first', () => {
+    const tried: number[] = [];
+    const polygon = simplifiedPolygon(outline(), 40, {
+      accept: (p) => {
+        tried.push(p.coordinates[0]?.length ?? 0);
+        return tried.length > 1;
+      },
+    });
+    expect(polygon).not.toBeNull();
+    expect(tried[1]).toBeGreaterThan(tried[0] ?? 0);
+  });
+});

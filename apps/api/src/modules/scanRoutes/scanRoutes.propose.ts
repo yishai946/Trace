@@ -1,17 +1,31 @@
 import { isActiveInPolygon, routeWeightOf } from '@trace/domain';
-import { boundsOf, fromItm, isInsidePolygon, scanRoutes, toItm, type LngLat, type TerrainSample } from '@trace/geo';
+import {
+  areaSquareMeters,
+  boundsOf,
+  fromItm,
+  HEX_AREA_SQUARE_METERS,
+  hexCenter,
+  isCellInside,
+  isInsidePolygon,
+  scanRoutes,
+  toItm,
+  type LngLat,
+  type TerrainSample,
+} from '@trace/geo';
 import {
   SCAN_SPACING_MIN_METERS,
   type Participant,
   type PolygonGeometry,
   type ScanRoutesProposal,
 } from '@trace/schemas';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
-import { SRID } from '../../db/geometry';
+import { asGeoJson, SRID } from '../../db/geometry';
+import { polygonCells, polygons } from '../../db/schema';
 import { AppError, notFound } from '../../errors';
 import { listParticipants, type ParticipantReadDeps } from '../participants/participants.read';
 import { listPolygons, lockActiveMission } from '../polygons/polygons.service';
+import { originOf } from '../polygons/polygons.coverageCells';
 import { terrainAtPoints } from '../terrain';
 
 /** At most this many terrain samples for one proposal: enough for the slope and cover, fast to read. */
@@ -46,6 +60,25 @@ async function terrainOf(db: Db, polygon: PolygonGeometry): Promise<TerrainSampl
   }));
 }
 
+/**
+ * The cells of the polygon already searched, by anyone (#1049): their centers, and the share of the polygon they cover.
+ * A new split leaves them out, so nobody is sent over ground that was covered.
+ */
+async function coveredOf(db: Db, polygonId: string, geometry: PolygonGeometry) {
+  const [row] = await db
+    .select({ origin: asGeoJson(polygons.gridOrigin) })
+    .from(polygons)
+    .where(eq(polygons.id, polygonId));
+  const origin = originOf(geometry, row?.origin ?? null);
+  const cells = await db
+    .selectDistinct({ q: polygonCells.q, r: polygonCells.r })
+    .from(polygonCells)
+    .where(eq(polygonCells.polygonId, polygonId));
+  const inside = cells.filter((cell) => isCellInside(origin, cell, geometry));
+  const share = Math.min(1, (inside.length * HEX_AREA_SQUARE_METERS) / areaSquareMeters(geometry));
+  return { centers: inside.map((cell) => hexCenter(origin, cell)), share };
+}
+
 /** How near a trail or a road the polygon edge must pass for a searcher to walk in from there, meters (#670). */
 const ACCESS_METERS = 50;
 /** How finely the polygon edge is checked for a trail or a road, meters. */
@@ -76,15 +109,15 @@ export async function polygonOf(db: Db, missionId: string, polygonId: string) {
   return polygon;
 }
 
-/** The searchers assigned to the polygon now, by callsign. Splitting needs at least two (#605). */
+/** The searchers assigned to the polygon now, by callsign. A route needs at least one: a single searcher gets the whole polygon. */
 export async function searchersOfPolygon(
   deps: ParticipantReadDeps,
   missionId: string,
   polygonId: string,
 ): Promise<Participant[]> {
   const assigned = (await listParticipants(deps, missionId)).filter((p) => isActiveInPolygon(p, polygonId));
-  if (assigned.length < 2) {
-    throw new AppError(409, 'TOO_FEW_SEARCHERS', 'Splitting into routes needs at least two searchers in the polygon');
+  if (assigned.length < 1) {
+    throw new AppError(409, 'TOO_FEW_SEARCHERS', 'A scan route needs at least one searcher in the polygon');
   }
   return assigned;
 }
@@ -101,8 +134,10 @@ export async function proposeScanRoutes(
   await deps.db.transaction((tx) => lockActiveMission(tx, input.missionId));
   const polygon = await polygonOf(deps.db, input.missionId, input.polygonId);
   const searchers = await searchersOfPolygon(deps, input.missionId, input.polygonId);
+  const covered = await coveredOf(deps.db, input.polygonId, polygon.geometry);
   const routes = scanRoutes({
     polygon: polygon.geometry,
+    covered: covered.centers,
     searchers: searchers.map((s) => ({ id: s.id, weight: routeWeightOf(s.fieldProfile?.fitness ?? null) })),
     terrain: await terrainOf(deps.db, polygon.geometry),
     accessPoints: await accessPointsOf(deps.db, polygon.geometry),
@@ -111,9 +146,20 @@ export async function proposeScanRoutes(
   });
   // A trail lays a few more stripes so they split evenly (#670): the spacing to the decimeter is enough to show.
   const spacing = routes.features[0]?.properties.spacingMeters;
+  // Water and steep ground take no stripe: a polygon with too little ground left cannot be split between everyone.
+  if (routes.features.length === 0 || routes.features.some((f) => f.geometry.coordinates.length === 0)) {
+    throw new AppError(
+      409,
+      'NO_WALKABLE_GROUND',
+      'The polygon has too little ground left (water, steep or already searched) to give every searcher a route',
+    );
+  }
   return {
     polygonId: input.polygonId,
     spacingMeters: spacing === undefined ? (input.spacingMeters ?? 0) : Math.round(spacing * 10) / 10,
+    blockedShare: routes.blockedShare,
+    unknownShare: routes.unknownShare,
+    coveredShare: covered.share,
     routes: routes.features.map(({ geometry, properties }) => ({
       participantId: properties.searcherId,
       route: {

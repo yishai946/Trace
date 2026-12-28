@@ -1,13 +1,11 @@
-import { useId } from 'react';
-import type { ThemeId } from '@trace/design';
-import type { MapProvider } from '@trace/map';
+import { useId, useState } from 'react';
 import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { useGroundType } from '../../mission/missionQueries';
 import { ProfileFields } from '../../mission/ProfileFields';
 import { profileSummary } from '../../mission/ProfileFields/profileSummary';
 import { ProfileQuestionnairePanel, useQuestionnaire } from '../../mission/ProfileQuestionnaire';
-import type { ProfileFormFields } from '../../mission/missingPersonForm';
+import { hasCategory, type ProfileFormFields } from '../../mission/missingPersonForm';
 import type { MissionDetailsForm } from './missionDetailsForm';
 import styles from './MissionDetailsPage.module.css';
 
@@ -19,15 +17,15 @@ interface ProfileCardProps {
   /** The description and extra information as typed now, saved or not: what the questionnaire reads. */
   caseText: string;
   update: (changes: Partial<MissionDetailsForm>) => void;
-  /** The map of the destination's location (search and a click on a map); without it the destination has no location field. */
-  map?: { provider: MapProvider; themeId: ThemeId };
 }
 
 /**
- * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, its fields and a button that starts the questionnaire. Shown, not editable, once the mission ended.
+ * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, and its fields once "עריכה" opens them (open from
+ * the start while no category is set) beside the button that starts the questionnaire. Only the line once the mission ended.
  */
-export function ProfileCard({ mission, form, readOnly, online, caseText, update, map }: ProfileCardProps) {
+export function ProfileCard({ mission, form, readOnly, online, caseText, update }: ProfileCardProps) {
   const heading = useId();
+  const [editing, setEditing] = useState(() => !hasCategory(form));
   const run = useQuestionnaire(mission.id, caseText);
   const ground = useGroundType(mission.id);
   const adopt = (changes: Partial<ProfileFormFields>) => {
@@ -38,11 +36,16 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update,
     update({ ...changes, adopted: { ...form.adopted, ...taken } });
   };
   return (
-    <section className={styles.profile} role="group" aria-labelledby={heading}>
+    <section className={`${styles.tile} ${styles.profile}`} role="group" aria-labelledby={heading}>
       <div className={styles.profileHead}>
         <h2 id={heading} className={styles.cardTitle}>
           פרופיל התנהגותי
         </h2>
+        {!readOnly && (
+          <Button size="sm" aria-expanded={editing} onPress={() => setEditing(!editing)}>
+            {editing ? 'סגור עריכה' : 'עריכה'}
+          </Button>
+        )}
         {!readOnly && (
           <Button size="sm" isDisabled={!online || run.pending || run.phase !== 'idle'} onPress={run.start}>
             {run.pending ? 'מכין שאלה…' : 'שאלון פרופיל'}
@@ -56,13 +59,14 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update,
         </p>
       )}
       <ProfileQuestionnairePanel run={run} onAdopt={adopt} current={form} />
-      <ProfileFields
-        values={form}
-        onChange={update}
-        readOnly={readOnly}
-        inferredGround={ground.data?.reason ?? null}
-        destinationMap={map ? { ...map, near: (mission.lkp?.position ?? mission.rallyPoint).coordinates } : undefined}
-      />
+      {editing && !readOnly && (
+        <ProfileFields
+          values={form}
+          onChange={update}
+          readOnly={readOnly}
+          inferredGround={ground.data?.reason ?? null}
+        />
+      )}
     </section>
   );
 }

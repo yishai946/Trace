@@ -4,13 +4,21 @@ import { ApiRequestError, apiRequest } from '../api';
 
 export const sessionKey = ['session'] as const;
 
+/** How often an unread session is asked for again. */
+export const SESSION_RETRY_MS = 5000;
+/** A server that takes the session request and never answers counts as unreachable after this long. */
+export const SESSION_TIMEOUT_MS = 10_000;
+
 /** The signed-in commander, or null. The session itself is an HttpOnly cookie the API sets. */
 export function useSession() {
   return useQuery({
     queryKey: sessionKey,
-    queryFn: ({ signal }) => apiRequest('/auth/get-session', { schema: AuthSession, signal }),
+    queryFn: ({ signal }) =>
+      apiRequest('/auth/get-session', { schema: AuthSession, signal, timeoutMs: SESSION_TIMEOUT_MS }),
     staleTime: Infinity,
     retry: false,
+    refetchInterval: (query) =>
+      query.state.data === undefined && query.state.errorUpdateCount > 0 ? SESSION_RETRY_MS : false,
   });
 }
 

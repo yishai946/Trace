@@ -7,7 +7,9 @@ const MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   NOT_FOUND: 'הפוליגון כבר לא קיים. רעננו את המפה.',
   MISSION_NOT_ACTIVE: 'אפשר לחלק למסלולים רק כשהמסע פעיל.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר לחלק למסלולים.',
-  TOO_FEW_SEARCHERS: 'צריך לפחות שני מחפשים משובצים לפוליגון.',
+  NO_WALKABLE_GROUND:
+    'בפוליגון לא נשאר מספיק שטח שאפשר ללכת בו (מים, שיפוע תלול או שטח שכבר נסרק) כדי לתת מסלול לכל מחפש.',
+  TOO_FEW_SEARCHERS: 'צריך לפחות מחפש אחד משובץ לפוליגון.',
   VALIDATION_ERROR: 'השיבוץ או הגבול השתנו בינתיים. הציעו חלוקה מחדש.',
 };
 

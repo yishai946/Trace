@@ -32,8 +32,10 @@ export const ERROR_CODES = [
   'SEARCHERS_OUTSIDE_POLYGON',
   /** A boundary change that leaves an Offline searcher outside is blocked until they are back (decision 86). */
   'SEARCHER_OFFLINE',
-  /** Splitting a polygon into scan routes needs at least two searchers assigned to it (#605). */
+  /** Splitting a polygon into scan routes needs at least one searcher assigned to it (#605); the code keeps its name. */
   'TOO_FEW_SEARCHERS',
+  /** Too little of the polygon is ground to walk (water, steep) to split a route to every searcher (#974). */
+  'NO_WALKABLE_GROUND',
   'UNSUPPORTED_PHOTO',
   'PHOTO_TOO_LARGE',
   'SIGHTING_NOT_LKP_CANDIDATE',

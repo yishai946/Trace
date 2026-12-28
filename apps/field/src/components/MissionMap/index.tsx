@@ -1,7 +1,7 @@
 import type { MapRef } from '@maplibre/maplibre-react-native';
 import type { LngLat } from '@trace/geo';
 import { buildMapStyle, ISRAEL_BOUNDS } from '@trace/map';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ownPolygonId, type MissionArea } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
@@ -14,6 +14,7 @@ import { framePadding } from './framePadding';
 import { MarkerLabels } from './MarkerLabels';
 import { missionMarkers } from './missionMarkers';
 import { withoutMarkerLayers } from './nativeStyle';
+import { FOCUS_ZOOM, useMapFocus } from './mapFocus';
 import { useCameraControls } from './useCameraControls';
 import { useCenterOnMe } from './useCenterOnMe';
 import { UserDot } from './UserDot';
@@ -57,6 +58,11 @@ export function MissionMap({
   const { camera, showArea } = useCameraControls(framed, controls, ownPolygonId(area), area.ownBounds);
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
+  const focus = useMapFocus((s) => s.target);
+  // A card over the map asked to see a point, e.g. the nearest point of the route (#1032).
+  useEffect(() => {
+    if (focus) camera.current?.easeTo({ center: focus.point, zoom: FOCUS_ZOOM, duration: 400 });
+  }, [focus, camera]);
   const markers = missionMarkers(area.data, marker);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),

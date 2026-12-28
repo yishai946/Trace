@@ -23,7 +23,7 @@ const route = (participantId: string): ScanRoute => ({
   meanGradePercent: 6.4,
 });
 const routes = [route(dana?.id ?? ''), route(omer?.id ?? '')];
-const draft = { polygonId: polygonA.id, spacingMeters: 25, routes };
+const draft = { polygonId: polygonA.id, spacingMeters: 25, routes, blockedShare: 0, unknownShare: 0, coveredShare: 0 };
 const approved = {
   polygonId: polygonA.id,
   spacingMeters: 25,
@@ -47,17 +47,22 @@ const planOf = (change: Partial<ScanRoutesPlan> = {}): ScanRoutesPlan => ({
 });
 
 describe('ScanRoutesPanel', () => {
-  it('offers a split once two searchers are assigned, and asks for a proposal with the land cover spacing', () => {
+  it('offers a split once searchers are assigned, and asks for a proposal with the land cover spacing', () => {
     const plan = planOf();
     render(<ScanRoutesPanel plan={plan} assigned={assigned} canEdit />);
     fireEvent.click(screen.getByRole('button', { name: 'חלק למסלולים' }));
     expect(plan.propose).toHaveBeenCalledWith();
   });
 
-  it('explains why there is no split with one searcher', () => {
+  it('offers a route to a single searcher too', () => {
     render(<ScanRoutesPanel plan={planOf()} assigned={assigned.slice(0, 1)} canEdit />);
+    expect(screen.getByRole('button', { name: 'חלק למסלולים' })).toBeTruthy();
+  });
+
+  it('explains why there is no split with no searcher', () => {
+    render(<ScanRoutesPanel plan={planOf()} assigned={[]} canEdit />);
     expect(screen.queryByRole('button', { name: 'חלק למסלולים' })).toBeNull();
-    expect(screen.getByText(/לפחות שני מחפשים/)).toBeTruthy();
+    expect(screen.getByText(/לפחות מחפש אחד/)).toBeTruthy();
   });
 
   it('shows each route of a proposal, swaps two searchers and approves', () => {
@@ -116,5 +121,31 @@ describe('ScanRoutesPanel', () => {
     const { rerender } = render(<ScanRoutesPanel plan={planOf()} assigned={assigned} canEdit />);
     rerender(<ScanRoutesPanel plan={planOf({ draft })} assigned={assigned} canEdit />);
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'מסלולי סריקה' }));
+  });
+
+  it('says nothing about the ground when all of it is walkable and known', () => {
+    render(<ScanRoutesPanel plan={planOf({ draft })} assigned={assigned} canEdit />);
+    expect(screen.queryByText(/לא ייספר כנסרק/)).toBeNull();
+    expect(screen.queryByText(/אין נתוני שטח/)).toBeNull();
+  });
+
+  it('tells how much of the polygon gets no route and is not counted as searched (#974)', () => {
+    const plan = planOf({ draft: { ...draft, blockedShare: 0.124 } });
+    render(<ScanRoutesPanel plan={plan} assigned={assigned} canEdit />);
+    expect(screen.getByText(/12% מהפוליגון.*לא קיבל מסלול ולא ייספר כנסרק/)).toBeTruthy();
+  });
+
+  it('says how much of the polygon was already searched and is left out (#1049)', () => {
+    render(<ScanRoutesPanel plan={planOf({ draft: { ...draft, coveredShare: 0.3 } })} assigned={assigned} canEdit />);
+    expect(screen.getByText(/30% מהפוליגון כבר נסרקו ולא נכללים/)).toBeTruthy();
+  });
+
+  it('warns that nothing was checked where there is no terrain data (#974)', () => {
+    const some = planOf({ draft: { ...draft, unknownShare: 0.4 } });
+    const { unmount } = render(<ScanRoutesPanel plan={some} assigned={assigned} canEdit />);
+    expect(screen.getByText(/אין נתוני שטח ל־40% מהפוליגון/)).toBeTruthy();
+    unmount();
+    render(<ScanRoutesPanel plan={planOf({ draft: { ...draft, unknownShare: 1 } })} assigned={assigned} canEdit />);
+    expect(screen.getByText(/אין נתוני שטח לפוליגון: המסלול לא נבדק/)).toBeTruthy();
   });
 });

@@ -10,18 +10,34 @@ const ring = [
   [0, 0],
 ] as [number, number][];
 const probability = {
-  cells: [{ ring, heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 }],
+  cells: [{ ring, heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2, patch: 0 }],
   containment: [
     { level: 0.5, rings: [ring] },
     { level: 0.75, rings: [] },
   ],
+  patches: [{ id: 0, p: 0.3, areaSquareMeters: 2000, rings: [ring] }],
 };
 const data = { ...emptyMissionMapData, probability };
 
 describe('probability sources', () => {
   it('draws each cell with what the layer and the tooltip read', () => {
     const [feature] = toMissionSources(data)[SOURCE.probability].features;
-    expect(feature?.properties).toEqual({ heat: 0.5, p: 0.01, weight: 1.2, estimate: true, q: 1, r: 2 });
+    expect(feature?.properties).toEqual({
+      heat: 0.5,
+      p: 0.01,
+      weight: 1.2,
+      estimate: true,
+      q: 1,
+      r: 2,
+      patch: 0,
+      patchP: 0.3,
+      patchArea: 2000,
+    });
+  });
+
+  it('outlines each area for the area check', () => {
+    const { features } = toMissionSources(data)[SOURCE.probabilityPatches];
+    expect(features.map((f) => f.properties)).toEqual([{ patch: 0 }]);
   });
 
   it('draws a line with its label for each level that has an outline', () => {
@@ -66,8 +82,15 @@ describe('probability layers', () => {
 
 describe('the recommended area draft', () => {
   it('is one polygon when there is a draft, and nothing without', () => {
-    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: ring })[SOURCE.draftArea];
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring] })[SOURCE.draftArea];
     expect(draft.features).toHaveLength(1);
     expect(toMissionSources(emptyMissionMapData)[SOURCE.draftArea].features).toEqual([]);
+  });
+
+  it('keeps the rings of a hole in the polygon', () => {
+    const hole: [number, number][] = [ring[0] ?? [0, 0], ring[1] ?? [0, 0], ring[2] ?? [0, 0], ring[0] ?? [0, 0]];
+    const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring, hole] })[SOURCE.draftArea];
+    const geometry = draft.features[0]?.geometry;
+    expect(geometry?.type === 'Polygon' ? geometry.coordinates : []).toHaveLength(2);
   });
 });

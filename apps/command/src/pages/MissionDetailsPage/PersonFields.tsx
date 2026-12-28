@@ -14,75 +14,58 @@ interface PersonFieldsProps {
 }
 
 /**
- * The mission's and the missing person's fields: the two names side by side; age, disappearance date and time on one
- * row, each with its own label and the width of its content; the description and the other details below.
+ * The mission's and the missing person's short fields, each as wide as its content: the mission name, the person's
+ * name with the age beside it, then the disappearance date and time.
  */
 export function PersonFields({ form, errors, readOnly, update, autoFocus }: PersonFieldsProps) {
   const ageError = useId();
   return (
-    <>
-      <div className={styles.pair}>
-        <TextField
-          label="שם המסע"
-          autoFocus={autoFocus}
-          isReadOnly={readOnly}
-          value={form.name}
-          onChange={(name) => update({ name })}
-          isInvalid={!!errors.name}
-          errorMessage={errors.name}
-        />
-        <TextField
-          label="שם הנעדר"
-          isReadOnly={readOnly}
-          value={form.personName}
-          onChange={(personName) => update({ personName })}
-        />
-      </div>
-      <div className={styles.when}>
-        <div className={styles.whenRow}>
-          <TextField
-            className={styles.age}
-            label="גיל"
-            ltr
-            inputMode="numeric"
-            isReadOnly={readOnly}
-            value={form.age}
-            onChange={(age) => update({ age })}
-            isInvalid={!!errors.age}
-            aria-describedby={errors.age ? ageError : undefined}
-          />
-          <DateTimeField
-            label="תאריך היעלמות"
-            timeLabel="שעה"
-            isReadOnly={readOnly}
-            value={form.disappearedAt}
-            onChange={(disappearedAt) => update({ disappearedAt })}
-            keepHalf
-            isInvalid={!!errors.disappearedAt}
-            errorMessage={errors.disappearedAt}
-          />
-        </div>
-        {/* Under the row, not under the narrow age field, so the message reads in one line. */}
-        {errors.age && (
-          <p id={ageError} className={styles.error} role="alert">
-            {errors.age}
-          </p>
-        )}
-      </div>
+    <div className={styles.personGrid}>
       <TextField
-        label="תיאור ולבוש"
-        rows={3}
+        className={styles.span}
+        label="שם המסע"
+        autoFocus={autoFocus}
         isReadOnly={readOnly}
-        value={form.description}
-        onChange={(description) => update({ description })}
+        value={form.name}
+        onChange={(name) => update({ name })}
+        isInvalid={!!errors.name}
+        errorMessage={errors.name}
       />
       <TextField
-        label="מידע רלוונטי"
-        rows={3}
+        label="שם הנעדר"
         isReadOnly={readOnly}
-        value={form.additionalInfo}
-        onChange={(additionalInfo) => update({ additionalInfo })}
+        value={form.personName}
+        onChange={(personName) => update({ personName })}
       />
-    </>
+      <TextField
+        className={styles.age}
+        label="גיל"
+        ltr
+        inputMode="numeric"
+        isReadOnly={readOnly}
+        value={form.age}
+        onChange={(age) => update({ age })}
+        isInvalid={!!errors.age}
+        aria-describedby={errors.age ? ageError : undefined}
+      />
+      {/* Under the row, not under the narrow age field, so the message reads in one line. */}
+      {errors.age && (
+        <p id={ageError} className={`${styles.error} ${styles.span}`} role="alert">
+          {errors.age}
+        </p>
+      )}
+      <div className={`${styles.when} ${styles.span}`}>
+        <DateTimeField
+          label="תאריך היעלמות"
+          timeLabel="שעה"
+          isReadOnly={readOnly}
+          value={form.disappearedAt}
+          onChange={(disappearedAt) => update({ disappearedAt })}
+          keepHalf
+          isInvalid={!!errors.disappearedAt}
+          errorMessage={errors.disappearedAt}
+        />
+      </div>
+    </div>
   );
 }

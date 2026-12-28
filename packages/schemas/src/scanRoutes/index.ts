@@ -35,7 +35,17 @@ export const ScanRoute = z
 
 /** What TRACE suggests: nothing is saved or sent until the commander approves it (#605). */
 export const ScanRoutesProposal = z
-  .object({ polygonId: z.uuid(), spacingMeters: Spacing, routes: z.array(ScanRoute) })
+  .object({
+    polygonId: z.uuid(),
+    spacingMeters: Spacing,
+    routes: z.array(ScanRoute),
+    /** The share of the polygon that is water or too steep (our estimate, #974): it gets no route, so it is not searched. */
+    blockedShare: z.number().min(0).max(1),
+    /** The share of the polygon the terrain layers have no data for: nothing was checked there. */
+    unknownShare: z.number().min(0).max(1),
+    /** The share of the polygon already searched: it gets no route, so nobody walks it again (#1049). */
+    coveredShare: z.number().min(0).max(1),
+  })
   .meta({ id: 'ScanRoutesProposal' });
 
 /**
@@ -43,7 +53,7 @@ export const ScanRoutesProposal = z
  * the polygon gets exactly one route.
  */
 export const SaveScanRoutesBody = z
-  .object({ spacingMeters: Spacing, routes: z.array(ScanRoute).min(2) })
+  .object({ spacingMeters: Spacing, routes: z.array(ScanRoute).min(1) })
   .meta({ id: 'SaveScanRoutesBody' });
 
 /**

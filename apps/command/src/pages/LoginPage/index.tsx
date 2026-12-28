@@ -83,6 +83,7 @@ export function LoginPage() {
         >
           {signIn.isPending ? 'נכנס…' : 'כניסה'}
         </Button>
+        <p className={styles.forgot}>שכחתם סיסמה? מנהל הכוח יאפס אותה.</p>
       </Form>
     </>
   );

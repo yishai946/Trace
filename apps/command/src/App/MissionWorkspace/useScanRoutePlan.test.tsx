@@ -26,6 +26,9 @@ const proposal: ScanRoutesProposal = {
   polygonId: polygonA.id,
   spacingMeters: 25,
   routes: [route(dana?.id ?? '', 35.1), route(omer?.id ?? '', 35.2)],
+  blockedShare: 0,
+  unknownShare: 0,
+  coveredShare: 0,
 };
 const none = { polygonId: polygonA.id, spacingMeters: null, approvedAt: null, stale: false, routes: [] };
 
@@ -61,6 +64,18 @@ describe('swapSearchers', () => {
 });
 
 describe('useScanRoutePlan', () => {
+  it('makes a fresh proposal by itself once when approved routes go stale (#1049)', async () => {
+    const stale = { ...none, approvedAt: '2026-12-23T20:00:00.000Z', spacingMeters: 25, stale: true };
+    const fetchMock = respond((url) => (url.endsWith('/proposal') ? proposal : stale));
+    const { result } = render();
+    await waitFor(() => expect(result.current.draft).toEqual(proposal));
+    const proposals = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/proposal')).length;
+    expect(proposals()).toBe(1);
+    act(() => result.current.cancel());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(proposals()).toBe(1);
+  });
+
   it('draws a proposal dashed, sends nothing until the approval, then saves the swapped routes', async () => {
     const fetchMock = respond((url, init) => {
       if (url.endsWith('/proposal')) return proposal;

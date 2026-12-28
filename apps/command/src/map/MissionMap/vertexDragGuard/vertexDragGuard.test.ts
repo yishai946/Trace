@@ -34,21 +34,21 @@ const square: [number, number][] = [
 describe('guardVertexDrag', () => {
   it('stops the map from panning when a press lands on a vertex', () => {
     const { map, dragPan, fire } = fakeMap();
-    guardVertexDrag(map, () => square);
+    guardVertexDrag(map, () => [square]);
     fire('mousedown', 100 + HANDLE_RADIUS_PX - 1, 100);
     expect(dragPan.enabled).toBe(false);
   });
 
   it('stops the map from panning on a midpoint (a vertex added by dragging)', () => {
     const { map, dragPan, fire } = fakeMap();
-    guardVertexDrag(map, () => square);
+    guardVertexDrag(map, () => [square]);
     fire('touchstart', 200, 100);
     expect(dragPan.enabled).toBe(false);
   });
 
   it('leaves panning alone when the press is away from every handle', () => {
     const { map, dragPan, fire } = fakeMap();
-    guardVertexDrag(map, () => square);
+    guardVertexDrag(map, () => [square]);
     fire('mousedown', 200, 200);
     expect(dragPan.enabled).toBe(true);
   });
@@ -62,7 +62,7 @@ describe('guardVertexDrag', () => {
 
   it('turns panning back on when the press ends', () => {
     const { map, dragPan, fire } = fakeMap();
-    guardVertexDrag(map, () => square);
+    guardVertexDrag(map, () => [square]);
     fire('mousedown', 100, 100);
     fire('mouseup');
     expect(dragPan.enabled).toBe(true);
@@ -71,7 +71,7 @@ describe('guardVertexDrag', () => {
   it('does not turn on a pan that was off before the press', () => {
     const { map, dragPan, fire } = fakeMap();
     dragPan.enabled = false;
-    guardVertexDrag(map, () => square);
+    guardVertexDrag(map, () => [square]);
     fire('mousedown', 100, 100);
     fire('mouseup');
     expect(dragPan.enabled).toBe(false);
@@ -79,7 +79,7 @@ describe('guardVertexDrag', () => {
 
   it('stops listening when disposed', () => {
     const { map, dragPan, fire } = fakeMap();
-    guardVertexDrag(map, () => square)();
+    guardVertexDrag(map, () => [square])();
     fire('mousedown', 100, 100);
     expect(dragPan.enabled).toBe(true);
   });

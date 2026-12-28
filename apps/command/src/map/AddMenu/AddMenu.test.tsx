@@ -9,7 +9,7 @@ describe('AddMenu', () => {
     render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items).toEqual(['הוסף אזור חיפוש', 'צור אזור חיפוש מאזור מומלץ', 'תצפית חדשה', 'הוסף מד מרחק']);
+    expect(items).toEqual(['הוסף אזור חיפוש', 'יצירת אזור על בסיס פילוג הסתברות', 'תצפית חדשה', 'הוסף מד מרחק']);
   });
 
   it('shows an icon before the label of every item, and reports the open state on the button', () => {
@@ -27,12 +27,12 @@ describe('AddMenu', () => {
     const onRecommended = vi.fn();
     const { unmount } = render(<AddMenu onSearchArea={vi.fn()} onRecommended={onRecommended} />);
     open();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'צור אזור חיפוש מאזור מומלץ' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'יצירת אזור על בסיס פילוג הסתברות' }));
     expect(onRecommended).toHaveBeenCalledOnce();
     unmount();
     render(<AddMenu onSearchArea={vi.fn()} />);
     open();
-    expect(screen.getByRole('menuitem', { name: 'צור אזור חיפוש מאזור מומלץ' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'יצירת אזור על בסיס פילוג הסתברות' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );

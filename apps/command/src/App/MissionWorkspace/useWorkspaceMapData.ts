@@ -30,7 +30,7 @@ interface WorkspaceMapInput {
   /** The selected polygon's scan routes: a proposal under review, else the approved ones. */
   scanRoutes?: MapScanRoute[];
   /** The recommended area waiting to be saved (UC-C25). */
-  draftArea?: LngLat[] | null;
+  draftArea?: LngLat[][] | null;
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */

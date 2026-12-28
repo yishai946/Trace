@@ -10,8 +10,11 @@ import {
 } from '@trace/schemas';
 import type { Polygon } from 'geojson';
 import { eq } from 'drizzle-orm';
+import { asGeoJson } from '../../db/geometry';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions } from '../../db/schema';
+import { cellsOfPolygon } from '@trace/geo';
+import { missions, polygonCells, polygons } from '../../db/schema';
+import { originOf } from '../polygons/polygons.coverageCells';
 import { ASHKELON_DUNES, clearTerrain, insertTerrainFixture } from '../terrain/fixtures';
 import {
   addParticipant,
@@ -108,8 +111,41 @@ describe('scan routes (#605)', () => {
     expect((await proposalOf()).spacingMeters).toBe(25);
   });
 
-  it('needs at least two searchers in the polygon', async () => {
+  it('tells the commander that no terrain data means nothing was checked for water or steep ground (#974)', async () => {
     await assign(1);
+    await assign(2);
+    // No terrain is imported in the test database: all of the polygon is unknown, none is known to be blocked.
+    expect(await proposalOf()).toMatchObject({ blockedShare: 0, unknownShare: 1 });
+  });
+
+  it('leaves out the ground already searched and says how much it is (#1049)', async () => {
+    const first = await assign(1);
+    const whole = await proposalOf({ spacingMeters: 20 });
+    expect(whole.coveredShare).toBe(0);
+    const [{ origin } = { origin: null }] = await ctx.db
+      .select({ origin: asGeoJson(polygons.gridOrigin) })
+      .from(polygons)
+      .where(eq(polygons.id, polygonId));
+    const grid = originOf(AREA, origin);
+    const west = cellsOfPolygon(grid, AREA).filter((cell) => cell.q < 0);
+    const now = new Date();
+    await ctx.db
+      .insert(polygonCells)
+      .values(west.map((cell) => ({ polygonId, ...cell, participationId: first, firstAt: now, lastAt: now })));
+    const left = await proposalOf({ spacingMeters: 20 });
+    expect(left.coveredShare).toBeGreaterThan(0.2);
+    const length = (p: ScanRoutesProposal) => p.routes.reduce((sum, r) => sum + r.lengthMeters, 0);
+    expect(length(left)).toBeLessThan(length(whole));
+  });
+
+  it('gives a single searcher the whole polygon as one route', async () => {
+    await assign(1);
+    const proposal = await proposalOf({ spacingMeters: 20 });
+    expect(proposal.routes).toHaveLength(1);
+    expect((await save({ spacingMeters: 20, routes: proposal.routes })).statusCode).toBe(200);
+  });
+
+  it('needs a searcher in the polygon', async () => {
     const res = await propose();
     expect(res.statusCode).toBe(409);
     expect(errorCode(res)).toBe('TOO_FEW_SEARCHERS');

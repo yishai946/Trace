@@ -9,11 +9,12 @@ const piece = (squareKm: number, poa: number) => ({
 });
 
 const renderPanel = (props: Partial<Parameters<typeof RecommendedAreaPanel>[0]> = {}) => {
-  const handlers = { onLevel: vi.fn(), onIndex: vi.fn(), onSave: vi.fn(), onClose: vi.fn() };
+  const handlers = { onLevel: vi.fn(), onIncludeInner: vi.fn(), onIndex: vi.fn(), onSave: vi.fn(), onClose: vi.fn() };
   render(
     <RecommendedAreaPanel
       levels={[0.25, 0.5, 0.75]}
       level={0.5}
+      includeInner={false}
       pieces={[piece(2.4, 0.5)]}
       index={0}
       busy={false}
@@ -37,6 +38,17 @@ describe('RecommendedAreaPanel', () => {
     const { onLevel } = renderPanel();
     fireEvent.click(screen.getByRole('radio', { name: '75%' }));
     expect(onLevel).toHaveBeenCalledWith(0.75);
+  });
+
+  it('offers to include what is inside, except for the innermost level', () => {
+    const { onIncludeInner } = renderPanel();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'כולל מה שבפנים' }));
+    expect(onIncludeInner).toHaveBeenCalledWith(true);
+  });
+
+  it('has no inside to include at the innermost level', () => {
+    renderPanel({ level: 0.25 });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('says what the piece holds and saves it only when the commander presses save', () => {

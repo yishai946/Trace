@@ -90,7 +90,7 @@ export function MissionWorkspace({
 }: MissionWorkspaceProps) {
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
-  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants);
+  const scanRoutes = useScanRoutePlan(mission.id, polygon, participants, mission.status === 'active');
   const control = useEndLocated(mission, online);
   const searcherPanel = useSearcherPanel({
     missionId: mission.id,
@@ -115,7 +115,7 @@ export function MissionWorkspace({
     scanRoutes: scanRoutes.mapRoutes,
     draft: draftSpot(sighting.draftPosition, controlOpen && control.locating ? control.point : null),
     shownPointId: sighting.shownId,
-    draftArea: recommended.draftRing,
+    draftArea: recommended.draftRings,
   });
 
   const slot = useSlotSelection({
