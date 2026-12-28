@@ -13,7 +13,7 @@ import {
   updateForSearch,
   type CurrentProbabilities,
 } from './probability.update';
-import { basisOf } from './probability.basis';
+import { basisOf, PARAMETERS_VERSION } from './probability.basis';
 import { inputsKeyOf, missingOf, readInputs, type ProbabilityInputs } from './probability.inputs';
 
 export type RefreshOutcome = 'saved' | 'updated' | 'skipped' | 'stale' | 'failed';
@@ -25,8 +25,6 @@ interface Calculation {
   /** The cells after the coverage searched so far: what an old search does to a new map (UC-S06). */
   current: CurrentProbabilities;
   computeMs: number;
-  /** Calculated although the inputs did not change (newer parameters). */
-  force: boolean;
 }
 
 interface Saved {
@@ -47,6 +45,15 @@ async function lastReady(db: Db | Tx, missionId: string) {
   return map ?? null;
 }
 
+/**
+ * The periodic checks and the job queue can calculate the same inputs at once: the first one saves it. A map made
+ * with older parameters does not count, since that one is calculated again on purpose.
+ */
+async function savedMeanwhile(tx: Tx, missionId: string, key: string): Promise<boolean> {
+  const map = await lastReady(tx, missionId);
+  return map?.key === key && ProbabilityBasis.safeParse(map.basis).data?.parametersVersion === PARAMETERS_VERSION;
+}
+
 /** Records a new version on the Timeline with what changed, unless it is the first one (#599). */
 async function recordVersion(tx: Tx, missionId: string, version: number, basis: ProbabilityBasis) {
   const previous = await lastReady(tx, missionId);
@@ -63,7 +70,7 @@ async function recordVersion(tx: Tx, missionId: string, version: number, basis: 
 }
 
 async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
-  const { missionId, inputs, computed, current, computeMs, force } = calculation;
+  const { missionId, inputs, computed, current, computeMs } = calculation;
   const lkp = inputs.lkp;
   if (!lkp || !inputs.categoryId) return null;
   const key = inputsKeyOf(inputs);
@@ -72,8 +79,7 @@ async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
     await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, missionId)).for('update');
     const now = await readInputs(tx, missionId);
     if (!now || now.ended || inputsKeyOf(now) !== key) return null; // changed while calculating: the newer job decides
-    // The periodic checks and the job queue can calculate the same inputs at once: the first one saves it.
-    if (!force && (await lastReady(tx, missionId))?.key === key) return null;
+    if (await savedMeanwhile(tx, missionId, key)) return null;
     const [latest] = await tx
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)
@@ -129,6 +135,8 @@ export async function recordFailure(
     await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, missionId)).for('update');
     const now = await readInputs(tx, missionId);
     if (!now || now.ended || inputsKeyOf(now) !== inputsKeyOf(inputs)) return;
+    // Another calculation of these inputs succeeded: a failed version on top of it would only mislead.
+    if (await savedMeanwhile(tx, missionId, inputsKeyOf(inputs))) return;
     const [latest] = await tx
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)
@@ -206,7 +214,6 @@ export async function refreshProbability(
       computed,
       current,
       computeMs: Date.now() - started,
-      force: options.force === true,
     });
     const computeMs = Date.now() - started;
     if (!saved) {

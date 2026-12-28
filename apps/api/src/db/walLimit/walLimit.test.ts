@@ -6,7 +6,7 @@ import { limitWal } from '.';
 
 describe('the write-ahead log limit', () => {
   const { db, close } = createDb(TEST_DATABASE_URL);
-  // The settings belong to the whole server, so the developer's own are put back.
+  // The settings belong to the whole server, so they go back to the server's own.
   afterAll(async () => {
     await db.execute(sql`alter system reset max_wal_size`);
     await db.execute(sql`alter system reset min_wal_size`);
