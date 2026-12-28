@@ -10,13 +10,17 @@ export function draftAreaLayers(c: ThemeColors, boldFont: string[]): LayerSpecif
       id: 'mission-draft-area-fill',
       type: 'fill',
       source: SOURCE.draftArea,
-      paint: { 'fill-color': c.accent, 'fill-opacity': 0.14 },
+      paint: { 'fill-color': c.accent, 'fill-opacity': ['case', ['==', ['get', 'selected'], true], 0.34, 0.14] },
     },
     {
       id: 'mission-draft-area-line',
       type: 'line',
       source: SOURCE.draftArea,
-      paint: { 'line-color': c.accent, 'line-width': 2.4, 'line-dasharray': ['literal', [3, 2]] },
+      paint: {
+        'line-color': c.accent,
+        'line-width': ['case', ['==', ['get', 'selected'], true], 4, 2.4],
+        'line-dasharray': ['literal', [3, 2]],
+      },
     },
     {
       id: 'mission-draft-area-label',

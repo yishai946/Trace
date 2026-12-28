@@ -143,6 +143,7 @@ export function MissionWorkspace({
         add={add}
         onMapClick={onMapClick}
         slot={slot}
+        split={proposals.smartSplit}
       />
       {alerts}
       <CornerSlots

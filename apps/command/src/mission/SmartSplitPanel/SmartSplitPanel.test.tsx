@@ -33,6 +33,13 @@ const render_ = (
     close: vi.fn(),
     remove: vi.fn(),
     merge: vi.fn(() => true),
+    picked: [],
+    pick: vi.fn(),
+    editing: null,
+    startEdit: vi.fn(),
+    changeEdit: vi.fn(),
+    cancelEdit: vi.fn(),
+    finishEdit: vi.fn(),
     retry: vi.fn(),
     ...overrides,
   };
@@ -98,14 +105,41 @@ describe('SmartSplitPanel', () => {
     expect(screen.getByText('הכי הרבה הסתברות לגודל')).toBeTruthy();
   });
 
-  it('joins two chosen areas, and says when they do not touch', () => {
+  it('joins the chosen areas, and says when they do not touch', () => {
     const merge = vi.fn(() => false);
-    render_({ merge });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 1 לאיחוד' }));
-    expect(screen.queryByRole('button', { name: 'איחוד שני האזורים' })).toBeNull();
+    const pick = vi.fn();
+    render_({ merge, pick, picked: [1] });
     fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 2 לאיחוד' }));
-    fireEvent.click(screen.getByRole('button', { name: 'איחוד שני האזורים' }));
-    expect(merge).toHaveBeenCalledWith(1, 2);
+    expect(pick).toHaveBeenCalledWith(2);
+    expect(screen.queryByRole('button', { name: 'איחוד האזורים שנבחרו' })).toBeNull();
+  });
+
+  it('joins three or more areas with one press', () => {
+    const merge = vi.fn(() => false);
+    render_({ merge, picked: [1, 2, 3] });
+    fireEvent.click(screen.getByRole('button', { name: 'איחוד האזורים שנבחרו' }));
+    expect(merge).toHaveBeenCalledWith([1, 2, 3]);
     expect(screen.getByText('האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.')).toBeTruthy();
+  });
+
+  it('starts moving the border of an area, and keeps or drops the new border', () => {
+    const startEdit = vi.fn();
+    render_({ startEdit });
+    fireEvent.click(screen.getByRole('button', { name: 'ערוך גבול אזור 2' }));
+    expect(startEdit).toHaveBeenCalledWith(2);
+  });
+
+  it('shows the border being moved with a way to keep or cancel it', () => {
+    const finishEdit = vi.fn();
+    const cancelEdit = vi.fn();
+    render_({
+      editing: { priority: 1, original: area(1).polygon, draft: area(1).polygon },
+      finishEdit,
+      cancelEdit,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'שמירת הגבול' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'ביטול' })[0] as HTMLElement);
+    expect(finishEdit).toHaveBeenCalled();
+    expect(cancelEdit).toHaveBeenCalled();
   });
 });

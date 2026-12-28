@@ -25,18 +25,14 @@ function leftOutOf(left: LeftOut | undefined): string[] {
 
 /** What the server proposed: the areas to review, what was left out, or why there is nothing to show. */
 export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> }) {
-  const { response, kept } = split;
-  const [picked, setPicked] = useState<number[]>([]);
+  const { response, kept, picked } = split;
   const [apart, setApart] = useState(false);
   const pick = (priority: number) => {
     setApart(false);
-    setPicked((now) => (now.includes(priority) ? now.filter((p) => p !== priority) : [...now.slice(-1), priority]));
+    split.pick(priority);
   };
   const join = () => {
-    const [first, second] = picked;
-    if (first === undefined || second === undefined) return;
-    if (split.merge(first, second)) setPicked([]);
-    else setApart(true);
+    if (!split.merge(picked)) setApart(true);
   };
   const message = response && response.status !== 'ready' ? MESSAGES[response.status] : null;
   const leftOut = leftOutOf(response?.leftOut);
@@ -57,6 +53,17 @@ export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> })
       )}
       {message && <p className={styles.note}>{message}</p>}
       {response?.status === 'ready' && response.areas.length === 0 && <p className={styles.note}>אין שטח לחלק.</p>}
+      {split.editing && (
+        <div role="status" className={styles.note}>
+          גוררים את הנקודות במפה כדי להזיז את הגבול של אזור {split.editing.priority}. אזורים אחרים ייחתכו סביבו.
+          <Button variant="primary" size="sm" onPress={split.finishEdit}>
+            שמירת הגבול
+          </Button>
+          <Button variant="secondary" size="sm" onPress={split.cancelEdit}>
+            ביטול
+          </Button>
+        </div>
+      )}
       {kept.length > 0 && (
         <ol className={styles.list}>
           {kept.map((area) => (
@@ -65,17 +72,15 @@ export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> })
               area={area}
               picked={picked.includes(area.priority)}
               onPick={() => pick(area.priority)}
-              onRemove={() => {
-                setPicked((now) => now.filter((p) => p !== area.priority));
-                split.remove(area.priority);
-              }}
+              onEdit={() => split.startEdit(area.priority)}
+              onRemove={() => split.remove(area.priority)}
             />
           ))}
         </ol>
       )}
-      {picked.length === 2 && (
+      {picked.length >= 2 && (
         <Button variant="secondary" size="sm" onPress={join}>
-          איחוד שני האזורים
+          איחוד האזורים שנבחרו
         </Button>
       )}
       {apart && <p className={styles.note}>האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.</p>}
