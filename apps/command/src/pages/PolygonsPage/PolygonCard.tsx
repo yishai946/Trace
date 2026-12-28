@@ -9,6 +9,8 @@ import type { PolygonPriority } from '../../mission/polygonPriority';
 import { Density } from './Density';
 import { Poa } from './Poa';
 import { RowActions, type PolygonRowActions } from './RowActions';
+import { SelectBox } from './SelectBox';
+import type { Selection } from './useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonCardProps {
@@ -18,10 +20,12 @@ interface PolygonCardProps {
   actions?: PolygonRowActions;
   priority?: PolygonPriority;
   showPriority?: boolean;
+  /** The marks for a group delete; missing once the polygons can no longer change. */
+  selection?: Selection;
 }
 
 /** One search area on the phone (wireframe Cm07): its status, coverage, who searches it, who is assigned and its actions. The card opens it on the map. */
-export function PolygonCard({ row, onOpen, actions, priority, showPriority }: PolygonCardProps) {
+export function PolygonCard({ row, onOpen, actions, priority, showPriority, selection }: PolygonCardProps) {
   const { polygon, status } = row;
   return (
     <li
@@ -32,6 +36,7 @@ export function PolygonCard({ row, onOpen, actions, priority, showPriority }: Po
     >
       <div className={styles.cardHead}>
         <span className={styles.who}>
+          {selection && <SelectBox polygon={polygon} selection={selection} />}
           <PolygonMark status={status} />
           <AriaButton className={[styles.nameButton, styles.cardName].join(' ')} onPress={() => onOpen(polygon)}>
             {polygon.name}

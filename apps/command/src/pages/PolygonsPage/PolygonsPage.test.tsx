@@ -88,7 +88,13 @@ describe('PolygonsPage', () => {
   });
 
   describe('actions on each area', () => {
-    const actions = () => ({ disabled: false, onSetStatus: vi.fn(), onEditBoundary: vi.fn(), onDelete: vi.fn() });
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
 
     it('puts the actions in every row as icon buttons that do not open the map', () => {
       const onOpen = vi.fn();
@@ -229,6 +235,54 @@ describe('PolygonsPage', () => {
       expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
       rerender(<PolygonsPage {...props({ phone: true, polygons: undefined })} />);
       expect(screen.getByText('טוען אזורי חיפוש…')).toBeTruthy();
+    });
+  });
+
+  describe('deleting several areas', () => {
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
+    const confirm = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+      return screen.getByRole('dialog', { name: 'אישור מחיקה' });
+    };
+
+    it('deletes every marked area after one confirmation, saying which ones stay', () => {
+      const given = actions();
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ actions: given, onOpen })} />);
+      expect(screen.queryByRole('button', { name: 'מחק את הנבחרים' })).toBeNull();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'סימון כל האזורים' }));
+      expect(screen.getByText('2 נבחרו')).toBeTruthy();
+      const dialog = confirm();
+      expect(dialog.textContent).toContain('אזור אחד עם מחפשים פעילים');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'מחק' }));
+      expect(given.onDeleteMany).toHaveBeenCalledWith([polygonA.id, polygonB.id]);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('marks one area from its box, without opening it', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ actions: actions(), onOpen, phone: true })} />);
+      fireEvent.click(screen.getByRole('checkbox', { name: `בחירת ${polygonB.name}` }));
+      expect(screen.getByText('נבחר אחד')).toBeTruthy();
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('explains instead of deleting when every marked area has active searchers', () => {
+      render(<PolygonsPage {...props({ actions: actions() })} />);
+      fireEvent.click(screen.getByRole('checkbox', { name: `בחירת ${polygonA.name}` }));
+      const dialog = confirm();
+      expect(within(dialog).queryByRole('button', { name: 'מחק' })).toBeNull();
+    });
+
+    it('offers no marks once the areas can no longer change', () => {
+      render(<PolygonsPage {...props()} />);
+      expect(screen.queryByRole('checkbox')).toBeNull();
     });
   });
 });

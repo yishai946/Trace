@@ -9,6 +9,7 @@ const handlers = (overrides: Partial<PolygonRowActions> = {}): PolygonRowActions
   onSetStatus: vi.fn(),
   onEditBoundary: vi.fn(),
   onDelete: vi.fn(),
+  onDeleteMany: vi.fn(),
   ...overrides,
 });
 
