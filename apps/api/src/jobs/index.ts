@@ -20,8 +20,8 @@ const COVERAGE_QUEUE = 'coverage-refresh';
 /** Batches that arrive within this time of each other are counted by one recalculation. */
 const COVERAGE_DELAY_SECONDS = 2;
 
-/** Polygons recalculated at once, so one large first count does not hold back the others. */
-const COVERAGE_CONCURRENCY = 3;
+/** One polygon at a time: saving many at once queues many counts, and the database is small. */
+const COVERAGE_CONCURRENCY = 1;
 
 /** Loading the terrain of a mission's area from the public services (#855). */
 const TERRAIN_QUEUE = 'terrain-load';
@@ -40,8 +40,8 @@ const TERRAIN_JOB = {
   expireInSeconds: 3600,
 } as const;
 
-/** Missions loaded at once; each load already makes many requests of its own. */
-const TERRAIN_CONCURRENCY = 2;
+/** Missions loaded at once; each load already makes many requests of its own, and writes much. */
+const TERRAIN_CONCURRENCY = 1;
 
 /** Calculating a mission's probability map (#593). */
 const PROBABILITY_QUEUE = 'probability-refresh';
@@ -88,7 +88,8 @@ export interface Jobs {
  * with several API instances.
  */
 export function createJobs(connectionString: string): Jobs {
-  const boss = new PgBoss(connectionString);
+  // The queue's own few connections: its queries are small, and each open one costs the database memory.
+  const boss = new PgBoss({ connectionString, max: 3 });
   let started = false;
   return {
     scheduler: {
