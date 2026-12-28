@@ -5,7 +5,7 @@ import styles from './ScanRoutesPanel.module.css';
 interface ApprovedRoutesProps {
   /** The approved routes, or null while the polygon has none. */
   approved: PolygonScanRoutes | null;
-  /** The commander may split: the mission is active and two searchers or more are assigned. */
+  /** The commander may split: the mission is active and a searcher or more is assigned. */
   canSplit: boolean;
   /** The mission is active, but too few searchers are assigned. */
   needsSearchers: boolean;
@@ -38,7 +38,7 @@ export function ApprovedRoutes({
           {approved.stale && ' הגבול או השיבוץ השתנו מאז.'}
         </p>
       )}
-      {needsSearchers && <p className={styles.hint}>אפשר לחלק למסלולים כשמשובצים לפחות שני מחפשים.</p>}
+      {needsSearchers && <p className={styles.hint}>אפשר לחלק למסלולים כשמשובץ לפחות מחפש אחד.</p>}
       {canSplit && (
         <Button variant="secondary" isDisabled={busy} onPress={onSplit}>
           {approved ? 'חלק מחדש' : 'חלק למסלולים'}

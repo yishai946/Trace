@@ -115,8 +115,14 @@ describe('scan routes (#605)', () => {
     expect(await proposalOf()).toMatchObject({ blockedShare: 0, unknownShare: 1 });
   });
 
-  it('needs at least two searchers in the polygon', async () => {
+  it('gives a single searcher the whole polygon as one route', async () => {
     await assign(1);
+    const proposal = await proposalOf({ spacingMeters: 20 });
+    expect(proposal.routes).toHaveLength(1);
+    expect((await save({ spacingMeters: 20, routes: proposal.routes })).statusCode).toBe(200);
+  });
+
+  it('needs a searcher in the polygon', async () => {
     const res = await propose();
     expect(res.statusCode).toBe(409);
     expect(errorCode(res)).toBe('TOO_FEW_SEARCHERS');

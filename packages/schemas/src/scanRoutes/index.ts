@@ -51,7 +51,7 @@ export const ScanRoutesProposal = z
  * the polygon gets exactly one route.
  */
 export const SaveScanRoutesBody = z
-  .object({ spacingMeters: Spacing, routes: z.array(ScanRoute).min(2) })
+  .object({ spacingMeters: Spacing, routes: z.array(ScanRoute).min(1) })
   .meta({ id: 'SaveScanRoutesBody' });
 
 /**

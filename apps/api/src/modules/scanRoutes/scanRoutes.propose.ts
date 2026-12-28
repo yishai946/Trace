@@ -76,15 +76,15 @@ export async function polygonOf(db: Db, missionId: string, polygonId: string) {
   return polygon;
 }
 
-/** The searchers assigned to the polygon now, by callsign. Splitting needs at least two (#605). */
+/** The searchers assigned to the polygon now, by callsign. A route needs at least one: a single searcher gets the whole polygon. */
 export async function searchersOfPolygon(
   deps: ParticipantReadDeps,
   missionId: string,
   polygonId: string,
 ): Promise<Participant[]> {
   const assigned = (await listParticipants(deps, missionId)).filter((p) => isActiveInPolygon(p, polygonId));
-  if (assigned.length < 2) {
-    throw new AppError(409, 'TOO_FEW_SEARCHERS', 'Splitting into routes needs at least two searchers in the polygon');
+  if (assigned.length < 1) {
+    throw new AppError(409, 'TOO_FEW_SEARCHERS', 'A scan route needs at least one searcher in the polygon');
   }
   return assigned;
 }
