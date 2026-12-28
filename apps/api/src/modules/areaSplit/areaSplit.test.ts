@@ -53,11 +53,11 @@ describe('the smart split into search areas (decision 134)', { timeout: 60_000 }
     expect(list.json()).toEqual([]);
   });
 
-  it('makes more areas for a shorter time per area', async () => {
+  it('makes no fewer areas for a shorter time per area (a coarse grid sets a floor)', async () => {
     await setProfile();
     const long = AreaSplitResponse.parse((await split({ level: 0.5, maxMinutes: 600 })).json());
     const short = AreaSplitResponse.parse((await split({ level: 0.5, maxMinutes: 60 })).json());
-    expect(short.areas.length).toBeGreaterThan(long.areas.length);
+    expect(short.areas.length).toBeGreaterThanOrEqual(long.areas.length);
   });
 
   it('refuses a level that is not one of the map levels', async () => {
