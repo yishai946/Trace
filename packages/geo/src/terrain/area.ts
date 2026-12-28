@@ -20,7 +20,7 @@ export const TERRAIN_MARGIN_FRACTION = 0.25;
 /**
  * The furthest from the last known point that terrain is loaded, whatever the category: the database is small, and the
  * user chose this over a map that is exact further out (it changes the probability by a few percent). Search areas
- * beyond it still get their terrain.
+ * beyond it still get their terrain (decision 135).
  */
 export const TERRAIN_REACH_MAX_METERS = 15_000;
 
