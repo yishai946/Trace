@@ -137,7 +137,34 @@
   cursor: default;
 }
 
+.hint {
+  margin: 0;
+  color: var(--ink-secondary);
+  font: var(--text-body);
+}
+
+.error {
+  margin: 0;
+  color: var(--warning);
+  font: var(--text-meta);
+}
+
+.dialogActions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.dialogActions > :first-child {
+  flex: 1;
+}
+
 @media (width <= 700px) {
+  .field select,
+  .field input,
+  .pager button {
+    min-height: var(--touch-target);
+  }
+
   .table {
     display: block;
     overflow-x: auto;

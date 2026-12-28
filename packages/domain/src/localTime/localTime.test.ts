@@ -3,6 +3,7 @@ import {
   clockOf,
   israelDateTimeOf,
   israelDateTimeToIso,
+  israelDayRange,
   isIsraelDateTimeInFuture,
   localDateTimeOf,
   padNumber,
@@ -80,5 +81,37 @@ describe('isIsraelDateTimeInFuture', () => {
   it('is false for an empty or invalid value', () => {
     expect(isIsraelDateTimeInFuture('', now)).toBe(false);
     expect(isIsraelDateTimeInFuture('soon', now)).toBe(false);
+  });
+});
+
+describe('israelDayRange', () => {
+  it('bounds a winter day at midnight in Israel, two hours ahead of UTC', () => {
+    expect(israelDayRange('2026-12-28', '2026-12-28')).toEqual({
+      from: '2026-12-27T22:00:00.000Z',
+      to: '2026-12-28T21:59:59.999Z',
+    });
+  });
+
+  it('bounds a summer day three hours ahead of UTC, and crosses a year', () => {
+    expect(israelDayRange('2026-07-01', '2026-12-31')).toEqual({
+      from: '2026-06-30T21:00:00.000Z',
+      to: '2026-12-31T21:59:59.999Z',
+    });
+  });
+
+  it('covers the whole of a day on which the clocks change', () => {
+    expect(israelDayRange('2026-03-27', '2026-03-27')).toEqual({
+      from: '2026-03-26T22:00:00.000Z',
+      to: '2026-03-27T20:59:59.999Z',
+    });
+    expect(israelDayRange('2026-10-25', '2026-10-25')).toEqual({
+      from: '2026-10-24T21:00:00.000Z',
+      to: '2026-10-25T21:59:59.999Z',
+    });
+  });
+
+  it('sets no bound for a day that is empty or cannot be read', () => {
+    expect(israelDayRange('', '')).toEqual({ from: undefined, to: undefined });
+    expect(israelDayRange('0001-01-01', '9999-12-31')).toEqual({ from: undefined, to: undefined });
   });
 });

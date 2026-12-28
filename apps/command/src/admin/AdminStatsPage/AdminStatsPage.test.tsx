@@ -49,7 +49,7 @@ describe('AdminStatsPage (UC-C30)', () => {
     fireEvent.change(screen.getByLabelText('נפתח מתאריך'), { target: { value: '2026-12-01' } });
     await waitFor(() =>
       expect(fetch).toHaveBeenLastCalledWith(
-        expect.stringContaining('from=2026-12-01T00%3A00%3A00.000Z'),
+        expect.stringContaining('from=2026-11-30T22%3A00%3A00.000Z'),
         expect.anything(),
       ),
     );
