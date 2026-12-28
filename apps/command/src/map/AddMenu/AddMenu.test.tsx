@@ -9,7 +9,25 @@ describe('AddMenu', () => {
     render(<AddMenu onSearchArea={vi.fn()} onSighting={vi.fn()} onMeasure={vi.fn()} />);
     open();
     const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
-    expect(items).toEqual(['הוסף אזור חיפוש', 'יצירת אזור על בסיס פילוג הסתברות', 'תצפית חדשה', 'הוסף מד מרחק']);
+    expect(items).toEqual([
+      'הוסף אזור חיפוש',
+      'חלוקה חכמה לאזורי חיפוש',
+      'יצירת אזור על בסיס פילוג הסתברות',
+      'תצפית חדשה',
+      'הוסף מד מרחק',
+    ]);
+  });
+
+  it('starts the smart split, and disables it without a probability map', () => {
+    const onSmartSplit = vi.fn();
+    const { unmount } = render(<AddMenu onSearchArea={vi.fn()} onSmartSplit={onSmartSplit} />);
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'חלוקה חכמה לאזורי חיפוש' }));
+    expect(onSmartSplit).toHaveBeenCalledOnce();
+    unmount();
+    render(<AddMenu onSearchArea={vi.fn()} />);
+    open();
+    expect(screen.getByRole('menuitem', { name: 'חלוקה חכמה לאזורי חיפוש' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows an icon before the label of every item, and reports the open state on the button', () => {

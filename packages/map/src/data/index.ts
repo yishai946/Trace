@@ -6,12 +6,13 @@ import { coarseCoverageFeatures, coverageFeatures, focusFeatures, gridFeatures }
 import {
   containmentFeatures,
   draftAreaFeatures,
+  type MapDraftArea,
   patchFeatures,
   probabilityCellFeatures,
   type MapProbability,
 } from './probability';
 
-export type { MapContainment, MapPatch, MapProbability, MapProbabilityCell } from './probability';
+export type { MapContainment, MapDraftArea, MapPatch, MapProbability, MapProbabilityCell } from './probability';
 import { scanRouteFeatures, type MapScanRoute } from './scanRoutes';
 
 export type { MapScanRoute } from './scanRoutes';
@@ -124,6 +125,8 @@ export interface MissionMapData {
   probability?: MapProbability | null;
   /** The outline of a search area TRACE recommends, not saved yet (UC-C25). */
   draftArea?: LngLat[][] | null;
+  /** The areas of a proposed split, not saved yet, numbered by priority. */
+  draftAreas?: MapDraftArea[];
 }
 
 export const emptyMissionMapData: MissionMapData = {
@@ -224,7 +227,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
   [SOURCE.probability]: ({ probability }) => probabilityCellFeatures(probability),
   [SOURCE.probabilityContainment]: ({ probability }) => containmentFeatures(probability),
   [SOURCE.probabilityPatches]: ({ probability }) => patchFeatures(probability),
-  [SOURCE.draftArea]: ({ draftArea }) => draftAreaFeatures(draftArea),
+  [SOURCE.draftArea]: ({ draftArea, draftAreas }) => draftAreaFeatures(draftArea, draftAreas),
   [SOURCE.sos]: (data) =>
     collection(data.sos.map((s) => point(s.position, { id: s.id, label: `SOS ${formatCallsign(s.callsign)}` }))),
 };

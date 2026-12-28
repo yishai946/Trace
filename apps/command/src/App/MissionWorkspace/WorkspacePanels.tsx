@@ -9,8 +9,8 @@ import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPa
 import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { suitedSection } from '../../mission/SuitedSearchers/suitedSection';
 import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
-import { RecommendedAreaPanel } from '../../mission/RecommendedAreaPanel';
-import type { useRecommendedAreaFlow } from './useRecommendedAreaFlow';
+import { ProposalPanel, isProposalOpen } from './ProposalPanel';
+import type { AreaProposals } from './useAreaProposals';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
@@ -18,8 +18,8 @@ interface WorkspacePanelsProps {
   mission: Mission;
   participants: Participant[];
   polygon: ReturnType<typeof usePolygonEdit>;
-  /** The recommended-area proposal (UC-C25), open or not. */
-  recommended: ReturnType<typeof useRecommendedAreaFlow>;
+  /** The recommended area (UC-C25) and the smart split (decision 134), open or not. */
+  proposals: AreaProposals;
   /** The selected polygon's scan routes (#605). */
   scanRoutes: ScanRoutesPlan;
   sighting: ReturnType<typeof useSightingPanel>;
@@ -50,7 +50,7 @@ export function WorkspacePanels({
   mission,
   participants,
   polygon,
-  recommended,
+  proposals,
   scanRoutes,
   sighting,
   sightings,
@@ -74,26 +74,8 @@ export function WorkspacePanels({
     return <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />;
   }
 
-  if (recommended.open && !selected) {
-    return (
-      <div className={styles.editBar}>
-        <RecommendedAreaPanel
-          levels={recommended.levels}
-          level={recommended.level}
-          onLevel={recommended.setLevel}
-          includeInner={recommended.includeInner}
-          onIncludeInner={recommended.setIncludeInner}
-          pieces={recommended.pieces}
-          index={recommended.index}
-          onIndex={recommended.setIndex}
-          busy={polygon.busy}
-          offline={offline}
-          error={polygon.error}
-          onSave={recommended.save}
-          onClose={recommended.close}
-        />
-      </div>
-    );
+  if (!selected && isProposalOpen(proposals)) {
+    return <ProposalPanel {...proposals} polygon={polygon} offline={offline} />;
   }
 
   if (selected) {
