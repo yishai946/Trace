@@ -66,7 +66,7 @@ async function open(url: string, forget: () => void): Promise<TileReader | null>
   try {
     tiff = await fromUrl(url, BYTE_CACHE);
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (await isMissing(url)) return null;
     forget();
     throw error;
   }
@@ -83,8 +83,17 @@ async function open(url: string, forget: () => void): Promise<TileReader | null>
   };
 }
 
-function isNotFound(error: unknown): boolean {
-  return error instanceof Error && /\b(404|403)\b|not found|NoSuchKey/i.test(error.message);
+/**
+ * Whether the bucket has no such file. geotiff's error for a failed request does not carry the status (it says only
+ * `Request failed`), so the bucket is asked again. An unanswered question is not "missing".
+ */
+async function isMissing(url: string): Promise<boolean> {
+  try {
+    const { status } = await fetch(url, { method: 'HEAD' });
+    return status === 404 || status === 403;
+  } catch {
+    return false;
+  }
 }
 
 export function copernicusDem(): GridSource {

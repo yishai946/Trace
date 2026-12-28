@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copernicusDem, worldCover } from './terrain.sources';
 
 const { fromUrl } = vi.hoisted(() => ({
@@ -9,6 +9,13 @@ const { fromUrl } = vi.hoisted(() => ({
 vi.mock('geotiff', () => ({ fromUrl }));
 
 describe('the public raster sources', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const bucketAnswers = (status: number) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status })),
+    );
+
   // Without a cache every window downloads the file's internal blocks again, which made a mission's load take minutes.
   it.each([
     ['elevation', copernicusDem],
@@ -31,10 +38,22 @@ describe('the public raster sources', () => {
     ],
   ])('opens a file again after it failed to %s', async (_what, failOnce) => {
     fromUrl.mockClear();
+    bucketAnswers(200);
     failOnce();
     const grid = copernicusDem();
     await expect(grid.readWindow(0, 0, 1, 1)).rejects.toThrow('network down');
     await expect(grid.readWindow(0, 0, 1, 1)).resolves.toHaveLength(1);
     expect(fromUrl).toHaveBeenCalledTimes(2);
+  });
+
+  // Open sea has no Copernicus file, and geotiff's error for the 404 does not say so.
+  it('reads a file the bucket does not have as no data, and does not ask for it again', async () => {
+    fromUrl.mockClear();
+    fromUrl.mockRejectedValueOnce(new AggregateError([], 'Request failed'));
+    bucketAnswers(404);
+    const grid = copernicusDem();
+    await expect(grid.readWindow(0, 0, 1, 1)).resolves.toEqual(new Float32Array([Number.NaN]));
+    await grid.readWindow(0, 0, 1, 1);
+    expect(fromUrl).toHaveBeenCalledTimes(1);
   });
 });
