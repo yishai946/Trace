@@ -17,3 +17,4 @@ export * from './labelPoint';
 export * from './hexRegion';
 export * from './hexSmooth';
 export * from './simplify';
+export * from './areaSplit';
