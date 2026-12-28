@@ -8,10 +8,16 @@ const rings = (coordinates: number[][][]): LngLatPolygon['coordinates'] =>
 
 /**
  * What is left of `area` once `cut` is taken out of it: the biggest piece when it falls apart in several, and null when
- * nothing is left.
+ * nothing is left. The area itself when the cut cannot be done.
  */
 export function clipPolygon(area: LngLatPolygon, cut: LngLatPolygon): LngLatPolygon | null {
-  const left = turfDifference(featureCollection([feature(area), feature(cut)]));
+  let left;
+  try {
+    left = turfDifference(featureCollection([feature(area), feature(cut)]));
+  } catch {
+    // The polygon library cannot finish a cut between edges that are almost the same; the area is left as it was.
+    return area;
+  }
   if (!left) return null;
   const pieces: LngLatPolygon[] =
     left.geometry.type === 'Polygon'

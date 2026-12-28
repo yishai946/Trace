@@ -45,7 +45,13 @@ function densify(ring: readonly Meters[], step: number): Meters[] {
   return out;
 }
 
-/** Each point that has a line within `tolerance` meters moves onto the nearest point of it. */
+/** A point within this share of the tolerance of a line moves all the way onto it; beyond that it moves less and less. */
+const FULL_PULL = 0.6;
+
+/**
+ * Each point that has a line within `tolerance` meters moves toward the nearest point of it, all the way when it is
+ * close and less the further it is, so the border bends smoothly where it leaves the road instead of making a spike.
+ */
 function snapPoints(points: readonly Meters[], lines: readonly Meters[][], tolerance: number): Meters[] {
   return points.map((point) => {
     let best: Meters = point;
@@ -63,7 +69,9 @@ function snapPoints(points: readonly Meters[], lines: readonly Meters[][], toler
         }
       }
     }
-    return best;
+    if (best === point) return point;
+    const pull = bestDistance <= tolerance * FULL_PULL ? 1 : (tolerance - bestDistance) / (tolerance * (1 - FULL_PULL));
+    return [point[0] + (best[0] - point[0]) * pull, point[1] + (best[1] - point[1]) * pull];
   });
 }
 
