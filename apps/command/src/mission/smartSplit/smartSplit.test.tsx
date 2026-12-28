@@ -79,11 +79,11 @@ describe('useSmartSplit', () => {
     await waitFor(() => expect(result.current.kept).toHaveLength(3));
     let joined = false;
     act(() => {
-      joined = result.current.merge(1, 3);
+      joined = result.current.merge([1, 3]);
     });
     expect(joined).toBe(false);
     act(() => {
-      joined = result.current.merge(1, 2);
+      joined = result.current.merge([1, 2]);
     });
     expect(joined).toBe(true);
     expect(result.current.kept.map((a) => a.priority)).toEqual([1, 3]);

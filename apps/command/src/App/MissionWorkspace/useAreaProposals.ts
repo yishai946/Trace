@@ -13,7 +13,12 @@ export function useAreaProposals(
   fitMap: (focus: MapFocus) => void,
 ) {
   const recommended = useRecommendedAreaFlow(missionId, polygon);
-  const smartSplit = useSmartSplitFlow(missionId, recommended.close, fitMap);
+  const smartSplit = useSmartSplitFlow(
+    missionId,
+    recommended.close,
+    fitMap,
+    polygon.polygons.map((p) => p.geometry),
+  );
   return {
     recommended: {
       ...recommended,

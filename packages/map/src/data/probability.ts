@@ -98,6 +98,8 @@ export function patchFeatures(probability: MapProbability | null | undefined): F
 export interface MapDraftArea {
   rings: LngLat[][];
   priority: number;
+  /** Marked to be joined or edited: drawn stronger. */
+  selected?: boolean;
 }
 
 /**
@@ -114,7 +116,7 @@ export function draftAreaFeatures(
   const proposed = areas.map((area): Feature => ({
     type: 'Feature',
     geometry: { type: 'Polygon', coordinates: area.rings },
-    properties: { priority: area.priority },
+    properties: { priority: area.priority, selected: area.selected === true },
   }));
   return { type: 'FeatureCollection', features: [...own, ...proposed] };
 }
