@@ -3,9 +3,20 @@ import type { LngLatPolygon, Polygon } from '@trace/geo';
 import { PolygonGeometry } from '@trace/schemas';
 import type { MapDraftArea } from '@trace/map';
 import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
-import { useSmartSplit } from '../../../mission/smartSplit';
+import { useSmartSplit, type ZoneLevel } from '../../../mission/smartSplit';
 import { geometryFocus } from '../../../map/focusTargets';
 import type { MapFocus } from '../../../map/MissionMap';
+
+interface SmartSplitFlowOptions {
+  /** Closes the other proposal when this one opens. */
+  closeOthers: () => void;
+  /** Moves the map to a proposal once it arrives. */
+  fitMap?: (focus: MapFocus) => void;
+  /** The areas the mission already has: a moved border stays out of them. */
+  existing?: readonly LngLatPolygon[];
+  /** The zone of the probability map the split works in. */
+  level?: ZoneLevel;
+}
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
@@ -13,11 +24,9 @@ import type { MapFocus } from '../../../map/MissionMap';
  */
 export function useSmartSplitFlow(
   missionId: string,
-  closeOthers: () => void,
-  fitMap?: (focus: MapFocus) => void,
-  existing: readonly LngLatPolygon[] = [],
+  { closeOthers, fitMap, existing = [], level }: SmartSplitFlowOptions,
 ) {
-  const split = useSmartSplit(missionId, existing);
+  const split = useSmartSplit(missionId, existing, level);
   const { createMany, removeMany } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);

@@ -7,6 +7,7 @@ import { withWording } from './areaSplit.wording';
 import type { AreaDescriber } from './areaSplit.describe';
 import { SNAP_LINES, SOFT_LINES, barrierLines, freeCells, readLevelCells, terrainOfCells } from './areaSplit.load';
 import { proposeAreas } from './areaSplit.propose';
+import { waveInputsOf, waveSizeOf } from './areaSplit.wave';
 
 /** More cells than this are not split: the terrain read and the split would take too long on the small server. */
 const MAX_CELLS = 40_000;
@@ -48,6 +49,7 @@ export async function proposeSplit(
     const inAreasSquareKm = Math.round((held * probabilityCellArea(size)) / 1000) / 1000;
     return { status: 'ready', areas: [], leftOut: { inAreasSquareKm, unsearchableSquareKm: 0 } };
   }
+  const waveBasis = await waveInputsOf(db, missionId);
   const box = boxOf(origin, size, free);
   const [cells, lines, borders, snapLines] = await Promise.all([
     terrainOfCells(db, origin, size, free),
@@ -63,6 +65,8 @@ export async function proposeSplit(
     borders: barrierEdgesOf(borders, origin, size),
     snapLines,
     held: existing,
+    waveSize: waveSizeOf(waveBasis, request.more),
+    waveBasis,
     maxMinutes: request.maxMinutes,
     teams: request.teams,
     inAreasCells: held,

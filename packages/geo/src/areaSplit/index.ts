@@ -161,8 +161,9 @@ export function splitIntoAreas(cells: readonly SplitCell[], options: SplitOption
     priority: 0,
   }));
   const minCell = (area: SplitArea) => [...area.cells].sort(byCell)[0] ?? { q: 0, r: 0 };
-  const density = (area: SplitArea) => area.probability / area.cells.length;
-  areas.sort((a, b) => density(b) - density(a) || byCell(minCell(a), minCell(b)));
+  // The most worth searching first: the most probability for the time one team needs.
+  const value = (area: SplitArea) => (area.cost > 0 ? area.probability / area.cost : area.probability);
+  areas.sort((a, b) => value(b) - value(a) || byCell(minCell(a), minCell(b)));
   return areas.map((area, index) => ({ ...area, priority: index + 1 }));
 }
 

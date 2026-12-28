@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
-import type { useSmartSplit } from '../smartSplit';
+import type { useSmartSplit, ZoneLevel } from '../smartSplit';
 import { AreaRow } from './AreaRow';
+import { WaveSummary } from './WaveSummary';
 import styles from './SmartSplitPanel.module.css';
 
 const MESSAGES = {
@@ -24,7 +25,15 @@ function leftOutOf(left: LeftOut | undefined): string[] {
 }
 
 /** What the server proposed: the areas to review, what was left out, or why there is nothing to show. */
-export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> }) {
+export function Proposal({
+  split,
+  level,
+  onLevel,
+}: {
+  split: ReturnType<typeof useSmartSplit>;
+  level: ZoneLevel;
+  onLevel: (level: ZoneLevel) => void;
+}) {
   const { response, kept, picked } = split;
   const [apart, setApart] = useState(false);
   const pick = (priority: number) => {
@@ -52,7 +61,7 @@ export function Proposal({ split }: { split: ReturnType<typeof useSmartSplit> })
         </p>
       )}
       {message && <p className={styles.note}>{message}</p>}
-      {response?.status === 'ready' && response.areas.length === 0 && <p className={styles.note}>אין שטח לחלק.</p>}
+      <WaveSummary split={split} level={level} onLevel={onLevel} />
       {split.editing && (
         <div role="status" className={styles.note}>
           גוררים את הנקודות במפה כדי להזיז את הגבול של אזור {split.editing.priority}. אזורים אחרים ייחתכו סביבו.

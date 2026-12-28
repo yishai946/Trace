@@ -40,6 +40,7 @@ const render_ = (
     changeEdit: vi.fn(),
     cancelEdit: vi.fn(),
     finishEdit: vi.fn(),
+    askMore: vi.fn(),
     retry: vi.fn(),
     ...overrides,
   };
@@ -53,6 +54,8 @@ const render_ = (
       onSave={onSave}
       saved={0}
       onUndo={vi.fn()}
+      level={0.75}
+      onLevel={vi.fn()}
       {...props}
     />,
   );
@@ -88,7 +91,7 @@ describe('SmartSplitPanel', () => {
       kept: [],
     });
     expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
-    expect(screen.getByText('אין שטח לחלק.')).toBeTruthy();
+    expect(screen.getByText(/אין עוד אזורים להציע ב־75%/)).toBeTruthy();
   });
 
   it('after saving, offers to take the whole split back', () => {
