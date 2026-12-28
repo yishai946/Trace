@@ -3,8 +3,8 @@ import { typography } from '@trace/design';
 import { SOURCE } from '../data';
 import type { ThemeColors } from './types';
 
-/** The recommended area not saved yet: a faint accent fill inside a dashed accent outline. */
-export function draftAreaLayers(c: ThemeColors): LayerSpecification[] {
+/** The areas not saved yet: a faint accent fill inside a dashed accent outline, numbered when they come from a split. */
+export function draftAreaLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   return [
     {
       id: 'mission-draft-area-fill',
@@ -17,6 +17,14 @@ export function draftAreaLayers(c: ThemeColors): LayerSpecification[] {
       type: 'line',
       source: SOURCE.draftArea,
       paint: { 'line-color': c.accent, 'line-width': 2.4, 'line-dasharray': ['literal', [3, 2]] },
+    },
+    {
+      id: 'mission-draft-area-label',
+      type: 'symbol',
+      source: SOURCE.draftArea,
+      filter: ['has', 'label'],
+      layout: { 'text-field': ['get', 'label'], 'text-font': boldFont, 'text-size': typography.mapLabel.fontSize },
+      paint: { 'text-color': c.ink, 'text-halo-color': c.mapHalo, 'text-halo-width': 1.5 },
     },
   ];
 }

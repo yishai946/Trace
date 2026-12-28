@@ -5,7 +5,7 @@ import {
   type ProbabilityResponse,
 } from '@trace/schemas';
 import { and, desc, eq } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import { notFound } from '../../errors';
@@ -13,7 +13,7 @@ import { inputsKeyOf, missingOf, readInputs, type MissingInput, type Probability
 import { selectDistanceTable } from '@trace/domain';
 import { locatedOn } from './probability.located';
 
-async function latestMap(db: Db, missionId: string, status: 'ready' | 'failed') {
+export async function latestMap(db: Db | Tx, missionId: string, status: 'ready' | 'failed') {
   const [map] = await db
     .select()
     .from(probabilityMaps)
@@ -21,6 +21,31 @@ async function latestMap(db: Db, missionId: string, status: 'ready' | 'failed') 
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
   return map ?? null;
+}
+
+/**
+ * The latest ready map and its cells, seen at one moment: a newer version saved in between would otherwise have
+ * already dropped them.
+ */
+function readyMapWithCells(db: Db, missionId: string) {
+  return db.transaction(
+    async (tx) => {
+      const ready = await latestMap(tx, missionId, 'ready');
+      if (!ready) return { ready, cells: [] };
+      const cells = await tx
+        .select({
+          q: probabilityCells.q,
+          r: probabilityCells.r,
+          p: probabilityCells.pCurrent,
+          pInitial: probabilityCells.pInitial,
+          weight: probabilityCells.weight,
+        })
+        .from(probabilityCells)
+        .where(eq(probabilityCells.mapId, ready.id));
+      return { ready, cells };
+    },
+    { isolationLevel: 'repeatable read' },
+  );
 }
 
 function missingNow(inputs: ProbabilityInputs): MissingInput[] {
@@ -42,19 +67,12 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
   const terrain = inputs.terrainStatus;
   // An ended mission keeps the last map it had even if an input was cleared after it was made (decision 53).
   if (missing.length > 0 && !inputs.ended) return { status: 'missing_input', missing, terrain, map: null };
-  const [ready, failed] = await Promise.all([latestMap(db, missionId, 'ready'), latestMap(db, missionId, 'failed')]);
+  const [{ ready, cells }, failed] = await Promise.all([
+    readyMapWithCells(db, missionId),
+    latestMap(db, missionId, 'failed'),
+  ]);
   if (!ready && missing.length > 0) return { status: 'missing_input', missing, terrain, map: null };
   if (!ready) return { status: failed ? 'not_updated' : 'pending', missing, terrain, map: null };
-  const cells = await db
-    .select({
-      q: probabilityCells.q,
-      r: probabilityCells.r,
-      p: probabilityCells.pCurrent,
-      pInitial: probabilityCells.pInitial,
-      weight: probabilityCells.weight,
-    })
-    .from(probabilityCells)
-    .where(eq(probabilityCells.mapId, ready.id));
   const failedSince = failed !== null && failed.version > ready.version;
   // An ended mission keeps its last map as it is (decision 53): nothing is calculated again, so it is never out of date.
   const current = inputs.ended || ready.inputsKey === inputsKeyOf(inputs);

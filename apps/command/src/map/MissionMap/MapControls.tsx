@@ -11,6 +11,7 @@ import styles from './MissionMap.module.css';
 export interface AddActions {
   onSighting?: () => void;
   onRecommended?: () => void;
+  onSmartSplit?: () => void;
 }
 
 interface MapControlsProps {
@@ -68,6 +69,13 @@ export function MapControls({
             (() => {
               onToolChange('select');
               add.onRecommended?.();
+            })
+          }
+          onSmartSplit={
+            add.onSmartSplit &&
+            (() => {
+              onToolChange('select');
+              add.onSmartSplit?.();
             })
           }
           onSighting={

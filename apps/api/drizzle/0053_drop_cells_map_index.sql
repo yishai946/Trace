@@ -1,0 +1,1 @@
+DROP INDEX "probability_cells_map_idx";

@@ -80,6 +80,19 @@ describe('probability layers', () => {
   });
 });
 
+describe('the proposed split draft', () => {
+  it('draws each proposed area as a polygon labelled with its priority', () => {
+    const draft = toMissionSources({
+      ...emptyMissionMapData,
+      draftAreas: [
+        { rings: [ring], priority: 1 },
+        { rings: [ring], priority: 2 },
+      ],
+    })[SOURCE.draftArea];
+    expect(draft.features.map((feature) => feature.properties?.['label'])).toEqual(['1', '2']);
+  });
+});
+
 describe('the recommended area draft', () => {
   it('is one polygon when there is a draft, and nothing without', () => {
     const draft = toMissionSources({ ...emptyMissionMapData, draftArea: [ring] })[SOURCE.draftArea];

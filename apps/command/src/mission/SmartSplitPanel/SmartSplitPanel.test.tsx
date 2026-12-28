@@ -1,0 +1,81 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { AreaSplitArea } from '@trace/schemas';
+import { describe, expect, it, vi } from 'vitest';
+import type { useSmartSplit } from '../smartSplit';
+import { SmartSplitPanel } from '.';
+
+const area = (priority: number, extra: Partial<AreaSplitArea> = {}): AreaSplitArea => ({
+  priority,
+  polygon: { type: 'Polygon', coordinates: [] },
+  squareKm: 2.4,
+  poa: 0.18,
+  minutes: 150,
+  bearingDegrees: 45,
+  distanceMeters: 1240,
+  steepShare: 0,
+  oversized: false,
+  ...extra,
+});
+
+type Split = ReturnType<typeof useSmartSplit>;
+
+const render_ = (overrides: Partial<Split> = {}, props: { offline?: boolean; error?: string | null } = {}) => {
+  const split: Split = {
+    open: true,
+    params: { level: 0.75, hours: 3, teams: null },
+    loading: false,
+    failed: false,
+    response: { status: 'ready', areas: [area(1), area(2)], leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 } },
+    kept: [area(1), area(2)],
+    start: vi.fn(),
+    close: vi.fn(),
+    change: vi.fn(),
+    remove: vi.fn(),
+    retry: vi.fn(),
+    ...overrides,
+  };
+  const onSave = vi.fn();
+  render(<SmartSplitPanel split={split} busy={false} offline={false} error={null} onSave={onSave} {...props} />);
+  return { split, onSave };
+};
+
+describe('SmartSplitPanel', () => {
+  it('lists each proposed area with its priority, size, time and place', () => {
+    render_({ kept: [area(1), area(2, { steepShare: 0.5, oversized: true })] });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getAllByText(/2\.4 קמ״ר/)).toHaveLength(2);
+    expect(screen.getAllByText(/צפון־מזרח, 1\.2 ק״מ/)).toHaveLength(2);
+    expect(screen.getByText(/תלול · ארוך מהמבוקש/)).toBeTruthy();
+  });
+
+  it('asks again with a changed choice', () => {
+    const { split } = render_();
+    fireEvent.click(screen.getByRole('radio', { name: '95%' }));
+    expect(split.change).toHaveBeenCalledWith({ level: 0.95 });
+    fireEvent.click(screen.getByRole('radio', { name: '4' }));
+    expect(split.change).toHaveBeenCalledWith({ teams: 4 });
+  });
+
+  it('drops an area, and saves what is left', () => {
+    const { split, onSave } = render_({ kept: [area(2)] });
+    fireEvent.click(screen.getByRole('button', { name: 'הסר אזור 2' }));
+    expect(split.remove).toHaveBeenCalledWith(2);
+    fireEvent.click(screen.getByRole('button', { name: 'שמור אזור' }));
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it('cannot save when nothing is left or the connection is down', () => {
+    render_({ kept: [] }, { offline: true });
+    expect(screen.getByRole('button', { name: 'שמור אזור' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(/אין חיבור לאינטרנט/)).toBeTruthy();
+  });
+
+  it('says what was left out and why nothing is shown', () => {
+    render_({
+      response: { status: 'ready', areas: [], leftOut: { inAreasSquareKm: 1.2, unsearchableSquareKm: 3 } },
+      kept: [],
+    });
+    expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
+    expect(screen.getByText('אין שטח לחלק ברמה הזאת.')).toBeTruthy();
+  });
+});
