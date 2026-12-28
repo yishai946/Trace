@@ -7,16 +7,23 @@ import { EndConfirm } from '../EndConfirm';
 export function EndButton({
   participant,
   onEnd,
+  isDisabled = false,
 }: {
   participant: Participant;
   onEnd?: (participantId: string) => void;
+  isDisabled?: boolean;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
   return (
     <>
-      <Button ref={triggerRef} variant="danger-outline" isDisabled={!onEnd} onPress={() => setConfirming(true)}>
-        הוצא מהמסע
+      <Button
+        ref={triggerRef}
+        variant="danger-outline"
+        isDisabled={isDisabled || !onEnd}
+        onPress={() => setConfirming(true)}
+      >
+        הוצא מהמסע…
       </Button>
       <EndConfirm
         participant={participant}

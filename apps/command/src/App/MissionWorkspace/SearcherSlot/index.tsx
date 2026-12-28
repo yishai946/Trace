@@ -43,7 +43,7 @@ export function SearcherSlot({ panel, taken, onClose, onShow, actingOn }: Search
         coverageFailed={panel.coverageFailed}
         onRetryCoverage={panel.retryCoverage}
         onShowOnMap={() => searcher.position && onShow({ center: searcher.position })}
-        removal={actingOn && <SearcherRemoval mission={actingOn} searcher={searcher} />}
+        removal={actingOn && <SearcherRemoval key={searcher.id} mission={actingOn} searcher={searcher} />}
         onClose={onClose}
       />
     </div>

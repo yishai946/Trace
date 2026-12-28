@@ -77,6 +77,7 @@ const UNASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   PARTICIPATION_ENDED: 'המחפש סיים את הפעילות במסע.',
   SEARCHER_OFFLINE: 'המחפש לא מקוון. אפשר להסיר אותו כשיתחבר.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר לשנות שיבוץ.',
+  SOS_ACTIVE: 'יש למחפש SOS פתוח. סגרו אותו לפני ההסרה.',
 };
 
 /** A Hebrew message for a failed removal from a polygon (decision 136). */

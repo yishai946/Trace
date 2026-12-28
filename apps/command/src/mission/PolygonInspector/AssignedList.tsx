@@ -7,9 +7,11 @@ import styles from './PolygonInspector.module.css';
 export function AssignedList({
   assigned,
   onUnassign,
+  busy,
 }: {
   assigned: Participant[];
   onUnassign?: (participantId: string) => void;
+  busy?: boolean;
 }) {
   return (
     <ul className={styles.searchers} aria-label="מחפשים משובצים">
@@ -21,6 +23,7 @@ export function AssignedList({
             <UnassignButton
               participant={p}
               onUnassign={onUnassign}
+              isDisabled={busy}
               variant="icon"
               aria-label={`הסר את ${p.name} מהאזור`}
             >

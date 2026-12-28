@@ -2,7 +2,15 @@ import { Mission, MissionPolygon, MissionPolygonList, Participant, TimelineEvent
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assignments, sosAlerts } from '../../db/schema';
-import { addParticipant, createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
+import {
+  addParticipant,
+  createTestApp,
+  injectAs,
+  resetDb,
+  signInCommander,
+  signInSearcher,
+  type TestContext,
+} from '../../testing';
 
 const square = {
   type: 'Polygon',
@@ -97,13 +105,31 @@ describe('taking a searcher off their polygon (decision 136)', () => {
     expect((await unassign(id)).json()).toMatchObject({ error: { code: 'PARTICIPATION_ENDED' } });
   });
 
-  it('keeps a searcher with an active SOS in the mission', async () => {
+  it('tells the searcher with a push, also when removed from the mission', async () => {
+    const searcher = await signInSearcher(ctx);
+    const id = await addParticipant(ctx.db, { missionId, callsign: 3, searcherId: searcher.searcherId });
+    await ctx.app.inject({
+      method: 'PUT',
+      url: '/api/push-token',
+      headers: searcher.headers,
+      payload: { token: 'ExponentPushToken[removed]' },
+    });
+    await commander({ method: 'PUT', url: url(id, 'assignment'), payload: { polygonId } });
+    ctx.pushSender.sent.length = 0;
+
+    await unassign(id);
+    await expect.poll(() => ctx.pushSender.sent.map((push) => push.message.title)).toEqual(['השיבוץ שלך בוטל']);
+    await commander({ method: 'POST', url: url(id, 'end') });
+    await expect.poll(() => ctx.pushSender.sent.at(-1)?.message.title).toBe('הפעילות שלך הסתיימה');
+  });
+
+  it('keeps a searcher with an active SOS on the polygon and in the mission', async () => {
     const id = await assigned();
     await ctx.db.insert(sosAlerts).values({ missionId, participationId: id, polygonId });
 
     const res = await commander({ method: 'POST', url: url(id, 'end') });
     expect(res.statusCode).toBe(409);
     expect(res.json()).toMatchObject({ error: { code: 'SOS_ACTIVE' } });
-    expect((await unassign(id)).statusCode).toBe(200);
+    expect((await unassign(id)).json()).toMatchObject({ error: { code: 'SOS_ACTIVE' } });
   });
 });

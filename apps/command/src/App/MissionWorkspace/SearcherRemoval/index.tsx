@@ -8,8 +8,9 @@ export function SearcherRemoval({ mission, searcher }: { mission: Mission; searc
   return (
     <RemovalActions
       searcher={searcher}
-      onUnassign={actions.assigning ? undefined : actions.onUnassign}
-      onEnd={actions.assigning ? undefined : actions.onEnd}
+      onUnassign={actions.onUnassign}
+      onEnd={actions.onEnd}
+      busy={actions.assigning}
       error={actions.assignError}
     />
   );

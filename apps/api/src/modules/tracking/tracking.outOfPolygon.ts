@@ -29,12 +29,7 @@ async function wasOutside(tx: Tx, input: { missionId: string; participantId: str
     .where(
       and(
         eq(timelineEvents.missionId, input.missionId),
-        inArray(timelineEvents.type, [
-          'searcher.left_polygon',
-          'searcher.returned_to_polygon',
-          'participant.assigned',
-          'participant.unassigned',
-        ]),
+        inArray(timelineEvents.type, ['searcher.left_polygon', 'searcher.returned_to_polygon', 'participant.assigned']),
         sql`${timelineEvents.subject}->>'id' = ${input.participantId}`,
         sql`${timelineEvents.details}->>'polygonId' = ${input.polygonId}`,
       ),

@@ -42,12 +42,13 @@ export function PolygonPanel({
         assigned={assigned}
         canEdit={canEditPolygons}
         busy={polygon.busy}
-        error={polygon.error ?? searchers.assignError}
+        error={searchers.assignError ?? polygon.error}
         onClose={onClose}
         onRename={polygon.rename}
         onEditBoundary={polygon.startBoundaryEdit}
         onDelete={polygon.remove}
-        onUnassign={searchers.assigning ? undefined : searchers.onUnassign}
+        onUnassign={searchers.onUnassign}
+        unassigning={searchers.assigning}
         onSetStatus={polygon.setStatus}
         priority={priorities.get(selected.id)}
         suited={suitedSection(advice, participants, selected, canEditPolygons)}

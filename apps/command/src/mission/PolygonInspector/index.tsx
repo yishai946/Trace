@@ -29,6 +29,8 @@ interface PolygonInspectorProps {
   onDelete: () => void;
   /** Takes an assigned searcher off the polygon (decision 136); without it there is no button. */
   onUnassign?: (participantId: string) => void;
+  /** A removal is on its way to the server. */
+  unassigning?: boolean;
   /** Completed or back to Active; `confirmed` once the commander accepted the active-searchers warning. */
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
   /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
@@ -51,6 +53,7 @@ export function PolygonInspector({
   onEditBoundary,
   onDelete,
   onUnassign,
+  unassigning,
   onSetStatus,
   priority,
   suited,
@@ -110,7 +113,7 @@ export function PolygonInspector({
             <dd>{polygon.activeSearchers}</dd>
           </div>
         </dl>
-        {assigned.length > 0 && <AssignedList assigned={assigned} onUnassign={onUnassign} />}
+        {assigned.length > 0 && <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} />}
       </div>
 
       {suited && <div className={styles.section}>{suited}</div>}
