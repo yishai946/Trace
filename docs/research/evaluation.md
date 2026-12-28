@@ -39,7 +39,7 @@ The first run, and a parallel sensitivity check (#601), found that rings narrowe
 
 So **10 cases** were run: 2 hikers, 6 children and youth (one of them autistic), 1 dementia and 1 mental illness. Six of them (IL-005, IL-006, IL-008, IL-013 and nearly IL-002 and IL-011) have the found point within about 1.5 km of the LKP, which is the easy case for any distance model and says little.
 
-**Two of the 10 were found outside the mapped area** (the map reaches 1.2 times the book's 95% distance): IL-007 (61.7 km, book 95% radius 10.0 km) and IL-019 (13.9 km against 8.1 km). Both models miss them. They count as misses in the containment tables and are left out of the area figures. Their points were checked against further reports (#1078) and stand. IL-007: two of three sources put the find in Kochav HaShachar and one in the home town; the dataset follows the two. IL-019: both publishers put the find in Sderot; the points are the towns only, and one source's "tens of kilometres" is more than lies between them.
+**Two of the 10 were found outside the mapped area** (the map reaches 1.2 times the book's 95% distance): IL-007 (61.7 km, book 95% radius 10.0 km) and IL-019 (13.9 km against 8.1 km). Both models miss them. They count as misses in the containment tables and are left out of the area figures. Their points were checked against further reports (#1078) and stand. IL-007: two of three sources put the find in Kochav HaShachar and one in the home town; the dataset follows the two, though no opened source says how the child got about 60 km away. IL-019: both publishers put the find in Sderot; the points are the towns only, and one source's unexplained "tens of kilometres" is more than lies between them.
 
 ## Results
 
