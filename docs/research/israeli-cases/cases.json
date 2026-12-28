@@ -207,9 +207,10 @@
         "url": "https://www.maariv.co.il/news/israel/Article-879389",
         "publisher": "Maariv",
         "publishedOn": "2021-11-22"
-      }
+      },
+      { "url": "https://www.walla.co.il/news/israel/3472704", "publisher": "Walla", "publishedOn": "2021-11-23" }
     ],
-    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar says in Kochav HaShachar; Maariv says Kiryat Malachi. The found point follows Kikar, which gives the settlement, and is the settlement only.",
+    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar and Walla say he was found in Kochav HaShachar, Walla adding that he was with friends and that a bus driver had seen him at a junction near home; Maariv says Kiryat Malachi. The found point follows the two, and is the settlement only. No opened source says how he got there.",
     "id": "IL-007",
     "lastKnownPoint": {
       "lat": 31.73,
@@ -553,8 +554,10 @@
         "url": "https://www.maariv.co.il/news/israel/Article-628070",
         "publisher": "Maariv",
         "publishedOn": "2018-03-17"
-      }
+      },
+      { "url": "https://www.walla.co.il/news/israel/3143205", "publisher": "Walla", "publishedOn": "2018-03-16" },
+      { "url": "https://www.walla.co.il/news/israel/3143278", "publisher": "Walla", "publishedOn": "2018-03-18" }
     ],
-    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. The source says tens of kilometres; the two towns are closer than that. Points are the towns only."
+    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. Walla also says he was found in Sderot, by a police patrol behind a bakery, and gives his age as 28 where Maariv says 31. Maariv says tens of kilometres; the two towns are closer than that. Points are the towns only."
   }
 ]
