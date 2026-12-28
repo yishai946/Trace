@@ -32,7 +32,7 @@ export const AreaSplitArea = z
     steepShare: z.number().min(0).max(1),
     /**
      * The part of the area (0 to 1) with no terrain data, e.g. farther from the last known point than terrain is loaded
-     * (decision 135). That ground was split as open flat land, with no roads, streams or water.
+     * (decision 135). There the split may miss roads, streams, water and slopes.
      */
     unmappedShare: z.number().min(0).max(1),
     /** A short name and one sentence on why it is worth searching, when the language model could phrase them. */

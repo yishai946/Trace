@@ -73,11 +73,13 @@ describe('the smart split into search areas (decision 134)', { timeout: 60_000 }
     expect(new Set(await unmappedShares())).toEqual(new Set([0]));
   });
 
-  it('marks the ground outside the loaded area, and everything when the load failed', async () => {
+  it('marks the ground outside the loaded area, and everything while a load is not done', async () => {
     await setProfile();
     await loadMissionTerrain(ctx.db, SOURCES, missionId, { pauseMs: 0 });
-    await ctx.db.update(terrainLeases).set({ status: 'failed' });
-    expect(new Set(await unmappedShares())).toEqual(new Set([1]));
+    for (const status of ['pending', 'failed'] as const) {
+      await ctx.db.update(terrainLeases).set({ status });
+      expect(new Set(await unmappedShares())).toEqual(new Set([1]));
+    }
     await ctx.db.update(terrainLeases).set({ status: 'ready', north: sql`south + 0.0001` });
     expect(new Set(await unmappedShares())).toEqual(new Set([1]));
   });
