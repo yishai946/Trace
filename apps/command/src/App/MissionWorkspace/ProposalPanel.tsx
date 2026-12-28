@@ -1,6 +1,5 @@
-import { Button } from '../../components/Button';
 import { RecommendedAreaPanel } from '../../mission/RecommendedAreaPanel';
-import { ZoneChoice } from '../../mission/SmartSplitPanel/ZoneChoice';
+import { DivisionChoice } from '../../mission/SmartSplitPanel/DivisionChoice';
 import { SmartSplitPanel } from '../../mission/SmartSplitPanel';
 import styles from '../App.module.css';
 import { DivisionModes } from './DivisionModes';
@@ -28,11 +27,13 @@ export function ProposalPanel({ recommended, smartSplit, division, polygon, offl
   if (division.choosing) {
     return (
       <div className={`${styles.inspector} ${styles.scrolling}`}>
-        {modes(null)}
-        <ZoneChoice level={division.level} onLevel={division.setLevel} />
-        <Button variant="secondary" size="sm" onPress={division.cancel}>
-          ביטול
-        </Button>
+        <DivisionChoice
+          level={division.level}
+          onLevel={division.setLevel}
+          onSmart={smartSplit.start}
+          onProbability={recommended.start}
+          onCancel={division.cancel}
+        />
       </div>
     );
   }

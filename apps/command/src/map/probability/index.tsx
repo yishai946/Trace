@@ -42,6 +42,7 @@ export function ProbabilityOverlay({ mapRef, ready, info, view }: ProbabilityOve
       <div className={styles.dock}>
         <ProbabilityNotices info={info} />
         {info.updating && <UpdatingMark />}
+        {!info.updating && info.splitting && <UpdatingMark label="מחשב חלוקה לאזורי חיפוש" />}
         {info.hasMap && (
           <ProbabilityTools
             inspecting={available && inspecting}

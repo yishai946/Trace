@@ -54,7 +54,11 @@ export function useAreaProposals(
       },
       cancel: () => setChoosing(false),
     },
-    draft: { draftArea: recommended.draftRings, draftAreas: smartSplit.draftAreas },
+    draft: {
+      draftArea: recommended.draftRings,
+      draftAreas: smartSplit.draftAreas,
+      splitCalculating: smartSplit.open && smartSplit.loading,
+    },
   };
 }
 

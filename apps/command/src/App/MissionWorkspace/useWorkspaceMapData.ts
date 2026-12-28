@@ -33,6 +33,8 @@ interface WorkspaceMapInput {
   draftArea?: LngLat[][] | null;
   /** The areas of a proposed split, numbered by priority. */
   draftAreas?: MapDraftArea[];
+  /** A split of the search into areas is being calculated. */
+  splitCalculating?: boolean;
 }
 
 /** The unsaved spot to draw: a new sighting's, else the place where the missing person was found. */
@@ -58,6 +60,7 @@ export function useWorkspaceMapData({
   scanRoutes,
   draftArea = null,
   draftAreas,
+  splitCalculating = false,
 }: WorkspaceMapInput) {
   // The map opens on everything the mission has placed: polygons, rally point and LKP. Read once, at mount.
   const [initialView] = useState(() => {
@@ -92,7 +95,12 @@ export function useWorkspaceMapData({
     }),
     [probabilityResponse, basis, online, mission.id],
   );
-  const probabilityInfo = useStuckUpdate(reported);
+  const stuckChecked = useStuckUpdate(reported);
+  // The split's calculation is not the map's: it never counts toward "the map is not up to date".
+  const probabilityInfo = useMemo(
+    () => ({ ...stuckChecked, splitting: splitCalculating }),
+    [stuckChecked, splitCalculating],
+  );
 
   const priorities = usePolygonPriorities(mission.id, polygons);
 
