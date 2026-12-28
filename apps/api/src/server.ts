@@ -6,6 +6,7 @@ import { escalateGpsLoss } from './modules/gpsLoss';
 import { updatePolygonCoverage } from './modules/polygons/polygons.coverage';
 import { loadMissionTerrain } from './modules/terrain/terrain.onDemand';
 import { requestMissingTerrain } from './modules/terrain';
+import { databaseLimitBytes } from './modules/terrain/terrain.room';
 import { productionTerrainSources } from './modules/terrain/terrain.sources.production';
 import {
   RECONCILE_EVERY_MS,
@@ -47,7 +48,9 @@ try {
     {
       refreshCoverage: (polygonId) => updatePolygonCoverage(deps, polygonId),
       loadTerrain: async (missionId) => {
-        await loadMissionTerrain(database.db, productionTerrainSources(), missionId);
+        await loadMissionTerrain(database.db, productionTerrainSources(), missionId, {
+          maxDatabaseBytes: databaseLimitBytes(env.NODE_ENV, env.TERRAIN_MAX_DATABASE_MB),
+        });
         // The terrain is there now: the map made without it is made again with it.
         await requestProbability(deps, missionId);
       },

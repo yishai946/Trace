@@ -1,11 +1,11 @@
 import { terrainAreaFor, type GeoBbox, type LngLat } from '@trace/geo';
 import type { Db } from '../../db';
-import { terrainOsmChunks, terrainTiles } from '../../db/schema';
-import { osmChunksOf } from './terrain.chunks';
+import { terrainTiles } from '../../db/schema';
 import { importTerrain, type ImportSources } from './terrain.import';
 import { boxOf, findLease, growLease, pruneTerrain, setLeaseStatus } from './terrain.lease';
 import type { OsmFeature } from './terrain.osm';
-import { writeOsmFeatures } from './terrain.osmWrite';
+import { loadOsm } from './terrain.osmLoad';
+import { assertRoomForTerrain } from './terrain.room';
 
 /** Where the data comes from; tests give small stand-ins, production the public buckets and Overpass. */
 export interface TerrainSources {
@@ -21,11 +21,12 @@ async function storedTileKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((row) => `${row.layer}:${row.key}`));
 }
 
-export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) {
+export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox, maxDatabaseBytes?: number) {
   const stored = await storedTileKeys(db);
   await importTerrain(db, sources.raster, {
     bbox: box,
     onDemand: true,
+    beforeWrite: () => assertRoomForTerrain(db, maxDatabaseBytes),
     // A block counts as stored only when both its elevation and slope tiles are, so a load cut off between the
     // two (they are written in batches) is finished by the next one.
     skip: (layer, key) =>
@@ -33,16 +34,6 @@ export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) 
         ? stored.has(`elevation:${key}`) && stored.has(`slope:${key}`)
         : stored.has(`${layer}:${key}`),
   });
-}
-
-async function loadOsm(db: Db, sources: TerrainSources, box: GeoBbox, pauseMs: number) {
-  const done = new Set((await db.select({ key: terrainOsmChunks.key }).from(terrainOsmChunks)).map((c) => c.key));
-  const missing = osmChunksOf(box).filter((chunk) => !done.has(chunk.key));
-  for (const [index, chunk] of missing.entries()) {
-    if (index > 0 && pauseMs > 0) await new Promise((resolve) => setTimeout(resolve, pauseMs));
-    await writeOsmFeatures(db, await sources.osm(chunk.box));
-    await db.insert(terrainOsmChunks).values({ key: chunk.key }).onConflictDoNothing();
-  }
 }
 
 /**
@@ -54,7 +45,7 @@ export async function loadMissionTerrain(
   db: Db,
   sources: TerrainSources,
   missionId: string,
-  options: { pauseMs?: number } = {},
+  options: { pauseMs?: number; maxDatabaseBytes?: number | undefined } = {},
 ): Promise<void> {
   const lease = await findLease(db, missionId);
   if (!lease) return;
@@ -62,8 +53,9 @@ export async function loadMissionTerrain(
   try {
     // A retry shows `pending` again, not the old failure.
     await setLeaseStatus(db, missionId, box, { status: 'pending' });
-    await loadRaster(db, sources, box);
-    await loadOsm(db, sources, box, options.pauseMs ?? OSM_PAUSE_MS);
+    const { pauseMs = OSM_PAUSE_MS, maxDatabaseBytes } = options;
+    await loadRaster(db, sources, box, maxDatabaseBytes);
+    await loadOsm(db, box, { fetch: (chunk) => sources.osm(chunk), pauseMs, maxDatabaseBytes });
     await setLeaseStatus(db, missionId, box, { status: 'ready' });
   } catch (error) {
     await setLeaseStatus(db, missionId, box, {

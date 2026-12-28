@@ -13,7 +13,7 @@ Root Directory ריק בשני שירותי הריפו: זה monorepo של pnpm,
 ## `Trace` (API)
 
 - Build: `pnpm install --frozen-lockfile`
-- Pre-deploy: `pnpm db:migrate` (המיגרציות רצות לפני כל פריסה; הראשונה מפעילה PostGIS. לפניהן הפקודה מגבילה את ה-WAL עם `ALTER SYSTEM` ל-`max_wal_size=128MB` ו-`min_wal_size=32MB`, כי הדיסק קטן. זה דורש superuser; אם זה נכשל, הפריסה ממשיכה עם אזהרה בלוג. בדיקה: `show max_wal_size`)
+- Pre-deploy: `pnpm db:migrate` (המיגרציות רצות לפני כל פריסה; הראשונה מפעילה PostGIS. לפניהן הפקודה מגבילה את ה-WAL עם `ALTER SYSTEM` ל-`max_wal_size=96MB` ו-`min_wal_size=32MB`, כי הדיסק קטן. זה דורש superuser; אם זה נכשל, הפריסה ממשיכה עם אזהרה בלוג. בדיקה: `show max_wal_size`). טעינת השטח נעצרת כשהמסד מגיע ל-280MB, כדי לא למלא את הדיסק; משתנה `TERRAIN_MAX_DATABASE_MB` משנה את הגבול (למשל אחרי הגדלת ה-volume)
 - Start: `pnpm --filter @trace/api start`
 - Healthcheck: `/api/health`
 - משתנים: `NODE_ENV=production`, `DATABASE_URL` (הפניה ל-`postgis`), `AUTH_SECRET` (אקראי, 32 תווים ומעלה), `API_URL` (הכתובת הציבורית של ה-API), `WEB_ORIGIN` (הכתובת הציבורית של Command: CORS ו-Better Auth).
