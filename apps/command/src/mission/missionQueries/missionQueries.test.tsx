@@ -71,12 +71,9 @@ describe('useSightingMutations', () => {
 });
 
 describe('usePolygonMutations', () => {
-  it('takes a group of areas off the list before the server answers', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>(() => {})),
-    );
-    const queryClient = new QueryClient();
+  function removeOne(reply: () => Promise<Response>) {
+    vi.stubGlobal('fetch', vi.fn(reply));
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     queryClient.setQueryData(missionKeys.polygons(mission.id), [polygonA, polygonB]);
     const { result } = renderHook(() => usePolygonMutations(mission.id), {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -84,7 +81,18 @@ describe('usePolygonMutations', () => {
       ),
     });
     act(() => result.current.removeMany.mutate([polygonA.id]));
-    await waitFor(() => expect(queryClient.getQueryData(missionKeys.polygons(mission.id))).toEqual([polygonB]));
+    return { result, list: () => queryClient.getQueryData(missionKeys.polygons(mission.id)) };
+  }
+
+  it('takes a group of areas off the list before the server answers', async () => {
+    const { list } = removeOne(() => new Promise<Response>(() => {}));
+    await waitFor(() => expect(list()).toEqual([polygonB]));
+  });
+
+  it('puts them back when the request fails, also with no connection to reload the list', async () => {
+    const { result, list } = removeOne(() => Promise.reject(new TypeError('offline')));
+    await waitFor(() => expect(result.current.removeMany.isError).toBe(true));
+    expect(list()).toEqual([polygonB, polygonA]);
   });
 });
 

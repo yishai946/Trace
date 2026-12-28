@@ -95,9 +95,20 @@ export function usePolygonMutations(missionId: string) {
       onMutate: async (polygonIds: string[]) => {
         const queryKey = missionKeys.polygons(missionId);
         await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData<MissionPolygon[]>(queryKey, (list) => list?.filter((p) => !polygonIds.includes(p.id)));
+        const list = queryClient.getQueryData<MissionPolygon[]>(queryKey);
+        queryClient.setQueryData(
+          queryKey,
+          list?.filter((p) => !polygonIds.includes(p.id)),
+        );
+        return { removed: list?.filter((p) => polygonIds.includes(p.id)) ?? [] };
       },
-      // Also after a failure: the server's list is the truth, and puts back what was not deleted.
+      // Offline, the reload below fails too: put them back here, beside whatever changed meanwhile.
+      onError: (_error, _ids, context) =>
+        queryClient.setQueryData<MissionPolygon[]>(
+          missionKeys.polygons(missionId),
+          (list) => list && [...list, ...(context?.removed ?? [])],
+        ),
+      // The server's list is the truth: it also brings back an area it kept.
       onSettled: onSuccess,
     }),
   };
