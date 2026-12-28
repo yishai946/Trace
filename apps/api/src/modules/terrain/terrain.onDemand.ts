@@ -21,7 +21,7 @@ async function storedTileKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((row) => `${row.layer}:${row.key}`));
 }
 
-async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) {
+export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) {
   const stored = await storedTileKeys(db);
   await importTerrain(db, sources.raster, {
     bbox: box,

@@ -1,5 +1,4 @@
 import {
-  MAX_DESTINATION_LENGTH,
   MOBILITY_LABELS,
   MOBILITY_LEVELS,
   TERRAIN_TYPES,
@@ -7,11 +6,12 @@ import {
   TRAVEL_DIRECTIONS,
   TRAVEL_DIRECTION_LABELS,
 } from '@trace/domain';
+import type { ThemeId } from '@trace/design';
+import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import { CATEGORY_OPTIONS } from '../categoryOptions';
 import { ComboField } from '../../components/SelectField/ComboField';
 import { SelectField } from '../../components/SelectField';
-import { TextField } from '../../components/TextField';
 import { DestinationPoint } from './DestinationPoint';
 import { hasCategory, type ProfileFormFields } from '../missingPersonForm';
 import styles from './ProfileFields.module.css';
@@ -31,8 +31,8 @@ interface ProfileFieldsProps {
   readOnly?: boolean;
   /** Why the ground type is set from the last known point while none is chosen; null or missing before it is known. */
   inferredGround?: string | null;
-  /** With a map provider the commander can place the known destination, so it acts as a direction (#945). */
-  provider?: MapProvider;
+  /** With a map and the last known point the commander can place the known destination, so it acts as a direction (#945). */
+  destinationMap?: { provider: MapProvider; themeId: ThemeId; near: LngLat };
 }
 
 /**
@@ -46,7 +46,7 @@ export function ProfileFields({
   onChange,
   readOnly = false,
   inferredGround = null,
-  provider,
+  destinationMap,
 }: ProfileFieldsProps) {
   return (
     <div className={styles.fields}>
@@ -88,25 +88,15 @@ export function ProfileFields({
           onChange={(travelDirection) => onChange({ travelDirection })}
           options={DIRECTION_OPTIONS}
           noneLabel="לא ידוע"
-          description="מכוון את מפת ההסתברות. גובר על מיקום היעד."
           isReadOnly={readOnly}
         />
       )}
-      {values.destination && (
-        <TextField
-          className={styles.wide}
-          label="יעד ידוע"
-          maxLength={MAX_DESTINATION_LENGTH}
-          isReadOnly={readOnly}
-          value={values.destination}
-          onChange={(destination) => onChange({ destination })}
-        />
-      )}
-      {provider && (values.destination || values.destinationPosition) && (
+      {destinationMap && (
         <DestinationPoint
-          provider={provider}
+          {...destinationMap}
+          name={values.destination}
           point={values.destinationPosition}
-          onChange={(destinationPosition) => onChange({ destinationPosition })}
+          onChange={onChange}
           readOnly={readOnly}
         />
       )}

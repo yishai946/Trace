@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import { Button } from '../../components/Button';
@@ -18,14 +19,14 @@ interface ProfileCardProps {
   /** The description and extra information as typed now, saved or not: what the questionnaire reads. */
   caseText: string;
   update: (changes: Partial<MissionDetailsForm>) => void;
-  /** The map provider of the place search for the destination; without it the destination has no location field. */
-  provider?: MapProvider;
+  /** The map of the destination's location (search and a click on a map); without it the destination has no location field. */
+  map?: { provider: MapProvider; themeId: ThemeId };
 }
 
 /**
  * "פרופיל התנהגותי" (UC-C21, UC-C22): the saved profile in a line, its fields and a button that starts the questionnaire. Shown, not editable, once the mission ended.
  */
-export function ProfileCard({ mission, form, readOnly, online, caseText, update, provider }: ProfileCardProps) {
+export function ProfileCard({ mission, form, readOnly, online, caseText, update, map }: ProfileCardProps) {
   const heading = useId();
   const run = useQuestionnaire(mission.id, caseText);
   const ground = useGroundType(mission.id);
@@ -60,7 +61,7 @@ export function ProfileCard({ mission, form, readOnly, online, caseText, update,
         onChange={update}
         readOnly={readOnly}
         inferredGround={ground.data?.reason ?? null}
-        provider={provider}
+        destinationMap={map ? { ...map, near: (mission.lkp?.position ?? mission.rallyPoint).coordinates } : undefined}
       />
     </section>
   );
