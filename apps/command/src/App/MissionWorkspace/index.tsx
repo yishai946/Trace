@@ -127,7 +127,7 @@ export function MissionWorkspace({
     onPlaceFound,
   });
   const onMapClick = useMapClick({ control, sighting, controlOpen });
-  const add = addActions({ access, startAddSighting: slot.startAddSighting, ...proposals });
+  const add = addActions({ access, startAddSighting: slot.startAddSighting, smartSplit: proposals.division });
   useWorkspaceRequests(requests, { add, slot, polygon, access });
 
   return (

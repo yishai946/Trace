@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button';
 import { RecommendedAreaPanel } from '../../mission/RecommendedAreaPanel';
 import { SmartSplitPanel } from '../../mission/SmartSplitPanel';
 import styles from '../App.module.css';
@@ -11,17 +12,28 @@ interface ProposalPanelProps extends AreaProposals {
 }
 
 /** Whether either proposal is open. */
-export const isProposalOpen = ({ recommended, smartSplit }: AreaProposals) => recommended.open || smartSplit.open;
+export const isProposalOpen = ({ recommended, smartSplit, division }: AreaProposals) =>
+  recommended.open || smartSplit.open || division.choosing;
 
 /** The panel of the proposal that is open, the smart split or the recommended area; nothing when neither is. */
-export function ProposalPanel({ recommended, smartSplit, polygon, offline }: ProposalPanelProps) {
-  const modes = (mode: 'smart' | 'probability') => (
+export function ProposalPanel({ recommended, smartSplit, division, polygon, offline }: ProposalPanelProps) {
+  const modes = (mode: 'smart' | 'probability' | null) => (
     <DivisionModes
       mode={mode}
       onSmart={() => mode !== 'smart' && smartSplit.start()}
       onProbability={() => mode !== 'probability' && recommended.start()}
     />
   );
+  if (division.choosing) {
+    return (
+      <div className={`${styles.inspector} ${styles.scrolling}`}>
+        {modes(null)}
+        <Button variant="secondary" size="sm" onPress={division.cancel}>
+          ביטול
+        </Button>
+      </div>
+    );
+  }
   if (smartSplit.open) {
     return (
       <div className={`${styles.inspector} ${styles.scrolling}`}>
