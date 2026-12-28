@@ -17,10 +17,20 @@ export const HEAT_MAP_REACH_FACTOR = 1.2;
 export const TERRAIN_MARGIN_MIN_METERS = 2000;
 export const TERRAIN_MARGIN_FRACTION = 0.25;
 
-/** The distance from the last known point (or the sighting) up to which the terrain is needed, margin included. */
+/**
+ * The furthest from the last known point that terrain is loaded, whatever the category: the database is small, and the
+ * user chose this over a map that is exact further out (it changes the probability by a few percent). Search areas
+ * beyond it still get their terrain.
+ */
+export const TERRAIN_REACH_MAX_METERS = 15_000;
+
+/** The distance from the last known point (or the sighting) up to which the terrain is loaded, margin included. */
 export function terrainReachMeters(radius95Meters: number): number {
   const reach = radius95Meters * HEAT_MAP_REACH_FACTOR;
-  return reach + Math.max(TERRAIN_MARGIN_MIN_METERS, reach * TERRAIN_MARGIN_FRACTION);
+  return Math.min(
+    TERRAIN_REACH_MAX_METERS,
+    reach + Math.max(TERRAIN_MARGIN_MIN_METERS, reach * TERRAIN_MARGIN_FRACTION),
+  );
 }
 
 /** The box that holds the circle of `meters` around `center`. */
@@ -76,8 +86,8 @@ export interface TerrainNeed {
 }
 
 /**
- * The area whose terrain a mission needs: the whole reach of the heat map around the center with a margin, and every
- * search area with the same margin, as one box.
+ * The area whose terrain a mission needs: the reach of the heat map around the center with a margin, up to
+ * `TERRAIN_REACH_MAX_METERS`, and every search area with the minimum margin, as one box.
  */
 export function terrainAreaFor(need: TerrainNeed): GeoBbox {
   let box = bboxAround(need.center, terrainReachMeters(need.radius95Meters));
