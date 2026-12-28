@@ -171,3 +171,4 @@ export { IMPASSABLE_SLOPE_DEGREES, SEARCH_SPEED_METERS_PER_MINUTE, scanMinutesOf
 
 export { mergePolygons } from './merge';
 export { clipPolygon } from './clip';
+export { snapAreas, snapToLines } from './snap';

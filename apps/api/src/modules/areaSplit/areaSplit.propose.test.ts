@@ -90,4 +90,19 @@ describe('proposeAreas', () => {
   it('gives nothing for no cells', () => {
     expect(proposeAreas(input([])).areas).toEqual([]);
   });
+
+  it('moves the borders of an area onto a road that runs beside them', () => {
+    const lon = ORIGIN[0] + 100 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
+    const road: LngLat[] = [
+      [lon, ORIGIN[1] - 0.01],
+      [lon, ORIGIN[1] + 0.01],
+    ];
+    const cells = disc(14, () => ({ p: 0.01 }));
+    const onRoad = (response: ReturnType<typeof proposeAreas>) =>
+      response.areas
+        .flatMap((area) => area.polygon.coordinates.flat())
+        .filter((p) => Math.abs((p[0] ?? 0) - lon) < 1e-7);
+    expect(onRoad(proposeAreas(input(cells)))).toHaveLength(0);
+    expect(onRoad(proposeAreas(input(cells, { snapLines: [road] }))).length).toBeGreaterThan(3);
+  });
 });
