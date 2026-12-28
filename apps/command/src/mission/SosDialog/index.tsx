@@ -1,9 +1,10 @@
 import { formatLatLng } from '@trace/geo';
 import type { Sos } from '@trace/schemas';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import { Checkbox } from '../../components/Checkbox';
+import { ModalDialog } from '../../components/ModalDialog';
 import { useSeenIds } from '../seenIds';
 import { timeLabel } from '../timeLabel';
 import styles from './SosDialog.module.css';
@@ -40,49 +41,54 @@ export function SosDialog({ missionId, sos, onOpen, missionName }: SosDialogProp
   };
 
   return (
-    <ModalOverlay className={styles.overlay} isOpen isDismissable={false} isKeyboardDismissDisabled>
-      <Modal className={styles.modal}>
-        <Dialog role="alertdialog" className={styles.dialog} aria-label="SOS חדש">
-          <Heading slot="title" className={styles.title}>
-            <span className={styles.tag}>{waiting.length > 1 ? `SOS · ${waiting.length}` : 'SOS'}</span>
-            קריאת SOS חדשה
-          </Heading>
-          <div className={styles.who}>
-            <CallsignChip callsign={callsign} state="sos" />
-            <b className={styles.name}>{name}</b>
-          </div>
-          <p className={styles.facts}>
-            {missionName ? `${missionName}, ` : ''}
-            {latest.polygon ? `${latest.polygon.name}, ` : ''}
-            <time className={styles.num} dateTime={latest.activatedAt}>
-              {timeLabel(latest.activatedAt)}
-            </time>
-            {', '}
-            {latest.location ? (
-              <span className={styles.num}>{formatLatLng(latest.location.position.coordinates)}</span>
-            ) : (
-              'מיקום לא ידוע'
-            )}
-          </p>
-          {latest.message && <blockquote className={styles.quote}>{latest.message}</blockquote>}
-          <div className={styles.actions}>
-            <Button
-              variant="danger"
-              autoFocus
-              onPress={() => {
-                acknowledge();
-                onOpen();
-              }}
-            >
-              פתח SOS
-            </Button>
-            <Button onPress={acknowledge}>ראיתי</Button>
-            <Checkbox className={styles.sound} isSelected={alarm.soundOn} onChange={alarm.setSoundOn}>
-              צליל התראה
-            </Checkbox>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <ModalDialog
+      isOpen
+      role="alertdialog"
+      layer="alert"
+      label="SOS חדש"
+      isDismissable={false}
+      keepOnEscape
+      modalClassName={styles.modal}
+      dialogClassName={styles.dialog}
+    >
+      <Heading slot="title" className={styles.title}>
+        <span className={styles.tag}>{waiting.length > 1 ? `SOS · ${waiting.length}` : 'SOS'}</span>
+        קריאת SOS חדשה
+      </Heading>
+      <div className={styles.who}>
+        <CallsignChip callsign={callsign} state="sos" />
+        <b className={styles.name}>{name}</b>
+      </div>
+      <p className={styles.facts}>
+        {missionName ? `${missionName}, ` : ''}
+        {latest.polygon ? `${latest.polygon.name}, ` : ''}
+        <time className={styles.num} dateTime={latest.activatedAt}>
+          {timeLabel(latest.activatedAt)}
+        </time>
+        {', '}
+        {latest.location ? (
+          <span className={styles.num}>{formatLatLng(latest.location.position.coordinates)}</span>
+        ) : (
+          'מיקום לא ידוע'
+        )}
+      </p>
+      {latest.message && <blockquote className={styles.quote}>{latest.message}</blockquote>}
+      <div className={styles.actions}>
+        <Button
+          variant="danger"
+          autoFocus
+          onPress={() => {
+            acknowledge();
+            onOpen();
+          }}
+        >
+          פתח SOS
+        </Button>
+        <Button onPress={acknowledge}>ראיתי</Button>
+        <Checkbox className={styles.sound} isSelected={alarm.soundOn} onChange={alarm.setSoundOn}>
+          צליל התראה
+        </Checkbox>
+      </div>
+    </ModalDialog>
   );
 }

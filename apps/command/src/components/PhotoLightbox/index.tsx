@@ -1,6 +1,7 @@
-import { Button as AriaButton, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components';
+import { Button as AriaButton, DialogTrigger } from 'react-aria-components';
 import { Button } from '../Button';
 import { CloseIcon } from '../icons';
+import { ModalDialog } from '../ModalDialog';
 import styles from './PhotoLightbox.module.css';
 
 export interface PhotoLightboxProps {
@@ -23,20 +24,16 @@ export function PhotoLightbox({ src, alt, imageClassName, className }: PhotoLigh
       >
         <img className={imageClassName} src={src} alt={alt} />
       </AriaButton>
-      <ModalOverlay className={styles.overlay} isDismissable>
-        <Modal className={styles.modal}>
-          <Dialog className={styles.dialog} aria-label={alt}>
-            {({ close }) => (
-              <>
-                <img className={styles.large} src={src} alt={alt} />
-                <Button className={styles.close} variant="icon" aria-label="סגור" onPress={close}>
-                  <CloseIcon />
-                </Button>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <ModalDialog label={alt} modalClassName={styles.modal} dialogClassName={styles.dialog}>
+        {(close) => (
+          <>
+            <img className={styles.large} src={src} alt={alt} />
+            <Button className={styles.close} variant="icon" aria-label="סגור" onPress={close}>
+              <CloseIcon />
+            </Button>
+          </>
+        )}
+      </ModalDialog>
     </DialogTrigger>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { Button, type ButtonVariant } from '../Button';
+import { ModalDialog } from '../ModalDialog';
 import styles from './ConfirmDialog.module.css';
 
 interface ConfirmDialogProps {
@@ -29,23 +29,16 @@ export function ConfirmDialog({
   onBack,
 }: ConfirmDialogProps) {
   return (
-    <ModalOverlay className={styles.overlay} isOpen isDismissable onOpenChange={(open) => !open && onBack()}>
-      <Modal className={styles.modal}>
-        <Dialog role="alertdialog" className={styles.dialog}>
-          <Heading slot="title" className={styles.title}>
-            {title}
-          </Heading>
-          <p className={styles.hint}>{children}</p>
-          <div className={styles.actions}>
-            <Button variant={confirmVariant} isDisabled={confirmDisabled} onPress={onConfirm}>
-              {confirmLabel}
-            </Button>
-            <Button autoFocus onPress={onBack}>
-              {backLabel}
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <ModalDialog isOpen role="alertdialog" layer="alert" title={title} onClose={onBack}>
+      <p className={styles.hint}>{children}</p>
+      <div className={styles.actions}>
+        <Button variant={confirmVariant} isDisabled={confirmDisabled} onPress={onConfirm}>
+          {confirmLabel}
+        </Button>
+        <Button autoFocus onPress={onBack}>
+          {backLabel}
+        </Button>
+      </div>
+    </ModalDialog>
   );
 }

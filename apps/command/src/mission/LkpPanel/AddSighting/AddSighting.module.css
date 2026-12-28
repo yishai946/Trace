@@ -1,43 +1,16 @@
 /* The add-sighting dialog: one form over the map, with a bar in its place while the commander picks the spot. */
-.overlay {
-  /* Above the map's controls, attribution and every panel. */
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-}
-
-/* The scrim: the map ground at 60%, as a layer so only it is translucent. */
-.overlay::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--map-ground);
-  opacity: 0.6;
-}
-
+/* The head and the foot stay; only the body between them scrolls. */
 .modal {
-  position: relative;
   display: flex;
   flex-direction: column;
-  width: var(--alert-w);
-  max-width: 100%;
-  max-height: 100%;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  overflow-y: hidden;
 }
 
 .dialog {
-  display: flex;
   flex: 1;
-  flex-direction: column;
+  gap: 0;
   min-height: 0;
-  outline: none;
+  padding: 0;
 }
 
 .head {
