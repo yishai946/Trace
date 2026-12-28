@@ -16,6 +16,8 @@ export interface ImportOptions extends LandCoverOptions {
   bbox: Bbox;
   /** Mark the tiles as loaded for a mission, so they are removed when no mission needs them (#855). */
   onDemand?: boolean;
+  /** Called before every batch of tiles is written; throwing stops the import. */
+  beforeWrite?: () => Promise<void>;
   /** Called after every written tile, for progress output. */
   onTile?: (tile: BuiltTile, written: number) => void;
 }
@@ -28,13 +30,14 @@ const MAX_LATITUDE = 50;
 async function writeTiles(
   db: Db,
   tiles: AsyncIterable<BuiltTile>,
-  options: { onTile?: ImportOptions['onTile']; onDemand: boolean },
+  options: Pick<ImportOptions, 'onTile' | 'beforeWrite'> & { onDemand: boolean },
 ): Promise<number> {
-  const { onTile, onDemand } = options;
+  const { onTile, beforeWrite, onDemand } = options;
   let written = 0;
   let batch: BuiltTile[] = [];
   const flush = async () => {
     if (batch.length === 0) return;
+    await beforeWrite?.();
     await db
       .insert(terrainTiles)
       .values(batch.map((t) => ({ layer: t.layer, tileKey: t.tileKey, rast: rasterToHexWkb(t.tile), onDemand })))
@@ -58,7 +61,7 @@ async function writeTiles(
 
 /** Loads elevation, slope and land cover of `bbox` into `terrain_tiles`; returns how many tiles were written. */
 export async function importTerrain(db: Db, sources: ImportSources, options: ImportOptions): Promise<number> {
-  const { bbox, onTile, onDemand = false, ...landCover } = options;
+  const { bbox, onTile, beforeWrite, onDemand = false, ...landCover } = options;
   if (bbox.south < -MAX_LATITUDE || bbox.north > MAX_LATITUDE) {
     throw new Error(
       `The area must lie between ${MAX_LATITUDE}°S and ${MAX_LATITUDE}°N: further out the DEM pixels are wider than the grid assumes`,
@@ -66,8 +69,10 @@ export async function importTerrain(db: Db, sources: ImportSources, options: Imp
   }
   const elevation = await writeTiles(db, elevationTiles(sources.dem, bbox, undefined, landCover.skip), {
     onTile,
+    beforeWrite,
     onDemand,
   });
-  const cover = await writeTiles(db, landCoverTiles(sources.landCover, bbox, landCover), { onTile, onDemand });
+  const covers = landCoverTiles(sources.landCover, bbox, landCover);
+  const cover = await writeTiles(db, covers, { onTile, beforeWrite, onDemand });
   return elevation + cover;
 }

@@ -21,11 +21,12 @@ async function storedTileKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((row) => `${row.layer}:${row.key}`));
 }
 
-export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox) {
+export async function loadRaster(db: Db, sources: TerrainSources, box: GeoBbox, maxDatabaseBytes?: number) {
   const stored = await storedTileKeys(db);
   await importTerrain(db, sources.raster, {
     bbox: box,
     onDemand: true,
+    beforeWrite: () => assertRoomForTerrain(db, maxDatabaseBytes),
     // A block counts as stored only when both its elevation and slope tiles are, so a load cut off between the
     // two (they are written in batches) is finished by the next one.
     skip: (layer, key) =>
@@ -53,8 +54,7 @@ export async function loadMissionTerrain(
     // A retry shows `pending` again, not the old failure.
     await setLeaseStatus(db, missionId, box, { status: 'pending' });
     const { pauseMs = OSM_PAUSE_MS, maxDatabaseBytes } = options;
-    await assertRoomForTerrain(db, maxDatabaseBytes);
-    await loadRaster(db, sources, box);
+    await loadRaster(db, sources, box, maxDatabaseBytes);
     await loadOsm(db, box, { fetch: (chunk) => sources.osm(chunk), pauseMs, maxDatabaseBytes });
     await setLeaseStatus(db, missionId, box, { status: 'ready' });
   } catch (error) {

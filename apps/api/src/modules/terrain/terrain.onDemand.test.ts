@@ -82,6 +82,20 @@ describe('loading the terrain of a mission', () => {
     expect(row?.on_demand).toBe(true);
   });
 
+  it('writes nothing past the database limit, and still counts stored terrain as ready', async () => {
+    const missionId = await newMission();
+    const osm = vi.fn(async () => [road(1)]);
+    await requestMissionTerrain(db, missionId, NEED);
+    await expect(loadMissionTerrain(db, sources(osm), missionId, { pauseMs: 0, maxDatabaseBytes: 1 })).rejects.toThrow(
+      'size of its disk',
+    );
+    expect(await count('terrain_tiles')).toBe(0);
+    expect((await findLease(db, missionId))?.status).toBe('failed');
+    await loadMissionTerrain(db, sources(osm), missionId, { pauseMs: 0 });
+    await loadMissionTerrain(db, sources(osm), missionId, { pauseMs: 0, maxDatabaseBytes: 1 });
+    expect((await findLease(db, missionId))?.status).toBe('ready');
+  });
+
   it('does not read again what is already stored, and a larger need loads only the new part', async () => {
     const missionId = await newMission();
     const osm = vi.fn(async () => [road(1)]);

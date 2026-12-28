@@ -3,10 +3,10 @@ import type { Db } from '../../db';
 
 /**
  * How large the deployed database may grow before terrain stops loading. Its volume holds 434MB, of which the
- * write-ahead log takes up to 96MB and Postgres's own databases about 30MB: a load past this would fill the disk, and
+ * write-ahead log takes up to 96MB and Postgres's own databases about 35MB: a load past this would fill the disk, and
  * Postgres does not start on a full one.
  */
-export const DEPLOYED_DATABASE_LIMIT_MB = 290;
+export const DEPLOYED_DATABASE_LIMIT_MB = 280;
 
 /** The limit of this environment: the variable when set, the deployed disk's in production, none elsewhere. */
 export function databaseLimitBytes(nodeEnv: string, limitMb: number | undefined): number | undefined {

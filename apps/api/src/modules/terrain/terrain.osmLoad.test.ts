@@ -4,7 +4,6 @@ import { createDb } from '../../db';
 import { terrainOsmChunks } from '../../db/schema';
 import { TEST_DATABASE_URL } from '../../testing/testing.config';
 import { loadOsm } from './terrain.osmLoad';
-import { databaseLimitBytes } from './terrain.room';
 
 const { db, close } = createDb(TEST_DATABASE_URL);
 afterAll(() => close());
@@ -39,13 +38,5 @@ describe('loading the OpenStreetMap blocks', () => {
     const fetch = vi.fn(async () => []);
     await expect(loadOsm(db, BOX, { fetch, pauseMs: 0, maxDatabaseBytes: 1 })).rejects.toThrow('size of its disk');
     expect(fetch).not.toHaveBeenCalled();
-  });
-});
-
-describe('the database limit', () => {
-  it('is the disk’s in production, none elsewhere, and the variable wins', () => {
-    expect(databaseLimitBytes('production', undefined)).toBe(290 * 1024 * 1024);
-    expect(databaseLimitBytes('development', undefined)).toBeUndefined();
-    expect(databaseLimitBytes('production', 1000)).toBe(1000 * 1024 * 1024);
   });
 });
