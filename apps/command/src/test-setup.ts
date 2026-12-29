@@ -14,7 +14,7 @@ Object.defineProperty(Element.prototype, 'clientHeight', {
 Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
   configurable: true,
   get(this: HTMLElement) {
-    return this.tagName === 'TR' && this.hasAttribute('data-index') ? 40 : 0;
+    return this.hasAttribute('data-index') ? 40 : 0;
   },
 });
 Object.defineProperty(Element.prototype, 'scrollHeight', {
