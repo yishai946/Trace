@@ -139,6 +139,7 @@ export function ComposeMessage({
         <TemplateChoice body={form.body} onChange={(body) => change({ body })} />
 
         <TextField
+          className={styles.message}
           label="טקסט חופשי"
           rows={phone ? 3 : 4}
           maxLength={2000}

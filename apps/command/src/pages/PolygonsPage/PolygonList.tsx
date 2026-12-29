@@ -2,6 +2,7 @@ import type { MissionPolygon } from '@trace/schemas';
 import type { PolygonPriority } from '../../mission/polygonPriority';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import type { AreaAssignment } from './AssignSearcher';
+import { PoaHint } from './PoaHint';
 import { PolygonCard } from './PolygonCard';
 import { PolygonRow } from './PolygonRow';
 import type { PolygonRowActions } from './RowActions';
@@ -58,7 +59,10 @@ export function PolygonList({ rows, phone, onOpen, actions, assignment, prioriti
           <th scope="col">כיסוי</th>
           {showPriority && (
             <>
-              <th scope="col">הסתברות (POA)</th>
+              <th scope="col">
+                הסתברות (POA)
+                <PoaHint />
+              </th>
               <th scope="col">צפיפות</th>
             </>
           )}
