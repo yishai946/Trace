@@ -91,11 +91,12 @@ export function ReportsScreen() {
         </>
       ) : (
         <View style={styles.fill}>
-          <View style={styles.padded}>
+          {/* One box for all of them: a notice that draws nothing must not leave its padding over the map. */}
+          <View style={[styles.padded, styles.choices]}>
             <RejectedReportsNotice />
+            {staleNotice}
+            {choices}
           </View>
-          {staleNotice ? <View style={styles.padded}>{staleNotice}</View> : null}
-          <View style={styles.padded}>{choices}</View>
           <ReportsMapView screen={screen} list={list} onEdit={edit} />
         </View>
       )}
@@ -104,7 +105,8 @@ export function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // `minHeight: 0` lets the map give up room to the open card, so the new-report button stays on the screen.
+  fill: { flex: 1, minHeight: 0 },
   padded: { padding: spacing.space6 },
   choices: { gap: spacing.space4 },
 });

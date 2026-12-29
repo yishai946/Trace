@@ -166,7 +166,7 @@ describe('the reports screen (Fm10)', () => {
     server.reports = [makeReport({ text: 'של חבר' }), mineReport];
     show();
     await screen.findByRole('button', { name: /של חבר/ });
-    fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
+    fireEvent.click(screen.getByRole('button', { name: /^עריכה/ }));
     expect(router.push).toHaveBeenCalledWith(
       { pathname: '/report-edit', params: { id: mineReport.id } },
       { dangerouslySingular: true },

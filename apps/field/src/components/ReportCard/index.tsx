@@ -51,7 +51,14 @@ export function ReportCard({ item, selected, onPress, onEdit }: ReportCardProps)
           </View>
         ) : null}
       </Pressable>
-      {editable ? <Button label="עריכה" size="sm" onPress={onEdit} /> : null}
+      {editable ? (
+        <Button
+          label="עריכה"
+          accessibilityLabel={`עריכה: ${item.typeLabel}, ${item.time}`}
+          size="sm"
+          onPress={onEdit}
+        />
+      ) : null}
     </View>
   );
 }

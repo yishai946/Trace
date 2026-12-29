@@ -130,7 +130,7 @@ describe('ReportCard edit (UC-C11, decision 88)', () => {
   it('offers "עריכה" on my own open report that the server has', () => {
     const onEdit = vi.fn();
     show(mine, true, undefined, onEdit);
-    fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
+    fireEvent.click(screen.getByRole('button', { name: /^עריכה/ }));
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
@@ -138,24 +138,24 @@ describe('ReportCard edit (UC-C11, decision 88)', () => {
     const onEdit = vi.fn();
     const onPress = vi.fn();
     show(mine, false, onPress, onEdit);
-    fireEvent.click(screen.getByRole('button', { name: 'עריכה' }));
+    fireEvent.click(screen.getByRole('button', { name: /^עריכה/ }));
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();
   });
 
   it('does not offer it on someone else’s report', () => {
     show(item(), true, undefined, vi.fn());
-    expect(screen.queryByRole('button', { name: 'עריכה' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^עריכה/ })).toBeNull();
   });
 
   it('does not offer it on a report that waits for sync', () => {
     show({ ...mine, pending: true }, true, undefined, vi.fn());
-    expect(screen.queryByRole('button', { name: 'עריכה' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^עריכה/ })).toBeNull();
   });
 
   it('does not offer it when no edit handler is given', () => {
     show(mine, true);
-    expect(screen.queryByRole('button', { name: 'עריכה' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^עריכה/ })).toBeNull();
   });
 });
 
@@ -172,6 +172,6 @@ describe('ReportCard identity', () => {
     rerender(<ReportCard item={mine} selected onPress={() => undefined} onEdit={onEdit} />);
     expect(screen.getByRole('button', { expanded: true })).toBe(card);
     expect(document.activeElement).toBe(card);
-    expect(screen.getByRole('button', { name: 'עריכה' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^עריכה/ })).toBeInTheDocument();
   });
 });
