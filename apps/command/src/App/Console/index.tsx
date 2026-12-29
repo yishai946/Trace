@@ -77,7 +77,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     setFocus(geometryFocus(polygon.geometry));
   };
 
-  // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
+  // The phone shows the map under everything but its Reports, Messages and Timeline screens; the desktop only in the map view.
   const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
   const workspace = mission && showMap && (
     <MapSlot

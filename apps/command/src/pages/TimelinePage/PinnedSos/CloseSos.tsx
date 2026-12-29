@@ -1,7 +1,7 @@
 import type { Sos } from '@trace/schemas';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
-import { Button } from '../../components/Button';
-import styles from './SosPage.module.css';
+import { Button } from '../../../components/Button';
+import styles from './PinnedSos.module.css';
 
 interface CloseSosProps {
   sos: Sos;

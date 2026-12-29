@@ -17,7 +17,6 @@ export type MissionView =
   | 'reports'
   | 'sightings'
   | 'messages'
-  | 'sos'
   | 'timeline'
   | 'control'
   | 'details'
@@ -46,8 +45,8 @@ interface MissionNavProps {
 }
 
 /**
- * Under this window height the menu of the map's "+" button, which opens upward, would reach the eight rows of the
- * navigation: the rows are grouped into five.
+ * Under this window height the menu of the map's "+" button, which opens upward, would reach the seven rows of the
+ * navigation: the rows are grouped into four.
  */
 export const SHORT_NAV_QUERY = '(height < 660px)';
 

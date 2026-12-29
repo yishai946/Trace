@@ -66,11 +66,11 @@ describe('SOS dialog on the mission list (UC-C14)', () => {
     expect(dialog).toHaveTextContent('מסע 0413');
   });
 
-  it('opens that mission on its SOS page', async () => {
+  it('opens that mission on its Timeline', async () => {
     renderApp([sosElsewhere]);
     fireEvent.click(await screen.findByRole('button', { name: 'פתח SOS' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(await screen.findByRole('heading', { name: /SOS/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'ציר זמן מבצעי' })).toBeInTheDocument();
     expect(screen.getByText('מסע 0413')).toBeInTheDocument();
   });
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SightingRequest } from '../../MissionWorkspace/useSightingRequest';
+import type { SosRequest } from '../../../pages/TimelinePage/useSosRequest';
 import type { MissionView } from '../../../mission/MissionNav';
 import { consolePath, parseConsolePath } from '../../../navigation/consoleRoute';
 import { currentUrl, goBack, navigate, openScreen, usePathname } from '../../../navigation/location';
@@ -54,6 +55,9 @@ export function useConsoleNav() {
   /** A sighting to open on the map: a notification or an arrival asked for it, and the map's panel takes the request. */
   const [sightingRequest, setSightingRequest] = useState<SightingRequest | null>(null);
 
+  /** A notification asked for one SOS's entry: the Timeline takes the request. */
+  const sos = useRequest<SosRequest>();
+
   const panel = asPanel(view);
   const requestSighting = (request: SightingRequest) => {
     setSightingRequest(request);
@@ -91,6 +95,7 @@ export function useConsoleNav() {
       newArea.clear();
       setAddSightingRequested(false);
       setSightingRequest(null);
+      sos.clear();
     },
     /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) => {
@@ -98,8 +103,17 @@ export function useConsoleNav() {
       // Back, not a new entry, so the browser's back does not open again what was just closed.
       else if (parseConsolePath(currentUrl().pathname).view === target) goBack(viewPath('map'));
     },
-    /** The alert opens the SOS page, or the SOS screen on the phone. */
-    openSos: () => setView('sos'),
+    /** The alert opens the Timeline, which pins the active SOS. */
+    openSos: () => setView('timeline'),
+    /** Opens the Timeline on one SOS's entry, from its notification. */
+    openSosEntry: (sosId: string) => {
+      sos.set({ sosId });
+      setView('timeline');
+      // Here and not while the page renders: the list shows the SOS events whatever filter it had.
+      setQueryParam('kind', 'sos');
+    },
+    sosRequest: sos.value,
+    clearSosRequest: sos.clear,
     /** Shows a searcher's panel on the map, in place of an open polygon panel, which would hold its slot. */
     openSearcher: (id: string) => selectOnMap(null, id),
     /** Selects a polygon on the map, in place of an open searcher panel. */

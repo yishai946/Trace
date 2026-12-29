@@ -20,7 +20,6 @@ const SCREENS = {
   reports: <div>מסך הדיווחים</div>,
   sightings: <div>מסך התצפיות</div>,
   messages: <div>מסך ההודעות</div>,
-  sos: <div>מסך ה-SOS</div>,
   notifications: <div>מסך ההתראות</div>,
   details: <div>מסך פרטי המסע</div>,
   timeline: <div>מסך ציר הזמן</div>,
@@ -155,10 +154,10 @@ describe('PhoneMissionScreen', () => {
     expect(screen.getByRole('link', { name: 'מחפשים' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows the Timeline screen with no tab marked', () => {
+  it('shows the Timeline screen with its tab marked', () => {
     renderScreen({ screen: 'timeline' });
     expect(screen.getByText('מסך ציר הזמן')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { current: 'page' })).toBeNull();
+    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('ציר זמן');
   });
 
   it('opens the mission details from "עוד", with no tab marked, and the board brings the map back', () => {
@@ -361,7 +360,7 @@ describe('PhoneMissionScreen', () => {
     expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
   });
 
-  it('PM7: shows the SOS alert compact, above the critical report alert, and opens the SOS screen', () => {
+  it('PM7: shows the SOS alert compact, above the critical report alert, and opens the SOS', () => {
     const { onOpenSos } = renderScreen({ sos: [sosActive] });
     const alerts = screen.getAllByRole('alert').map((a) => a.getAttribute('aria-label'));
     expect(alerts).toEqual(['התראת SOS', 'התראה קריטית']);
@@ -377,13 +376,13 @@ describe('PhoneMissionScreen', () => {
     expect(screen.queryByRole('alert', { name: 'התראה קריטית' })).not.toBeInTheDocument();
   });
 
-  it('PM9: the SOS item shows the SOS screen in place of the map, with the active count, and has no alert', () => {
+  it('PM9: the Timeline item shows the Timeline screen in place of the map, with the active count, and has no alert', () => {
     renderScreen({ sos: [sosActive] });
-    fireEvent.click(screen.getByRole('link', { name: 'SOS, אחת פעילה' }));
-    expect(screen.getByText('מסך ה-SOS')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'ציר זמן, קריאת SOS פעילה אחת' }));
+    expect(screen.getByText('מסך ציר הזמן')).toBeInTheDocument();
     expect(screen.queryByText('המפה')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'התראת SOS' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SOS, אחת פעילה' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'ציר זמן, קריאת SOS פעילה אחת' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('link', { name: 'לוח' }));
     expect(screen.getByText('המפה')).toBeInTheDocument();
   });
@@ -409,8 +408,8 @@ describe('PhoneMissionScreen', () => {
       expect(screen.getByText('מסך ההודעות')).toBeInTheDocument();
     });
 
-    it('is not repeated on the SOS screen', () => {
-      renderScreen({ sos: [sosActive], screen: 'sos' });
+    it('is not repeated on the Timeline screen, which pins it', () => {
+      renderScreen({ sos: [sosActive], screen: 'timeline' });
       expect(screen.queryByRole('alert', { name: 'התראת SOS' })).toBeNull();
     });
 
@@ -419,7 +418,7 @@ describe('PhoneMissionScreen', () => {
       const { unmount } = renderScreen({ sos: undefined, sosFailed: true, onRetrySos });
       fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
       expect(onRetrySos).toHaveBeenCalledOnce();
-      expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
       unmount();
       renderScreen({ sos: undefined, sosFailed: true, screen: 'messages' });
       expect(screen.getByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
@@ -429,12 +428,12 @@ describe('PhoneMissionScreen', () => {
   describe('new reports and sightings on every screen', () => {
     const feed = { banner: newReport, unseenReports: 1, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() };
 
-    it('shows the banner on the Messages and SOS screens, and opens the arrival from it', () => {
+    it('shows the banner on the Messages and Timeline screens, and opens the arrival from it', () => {
       renderScreen({ arrivals: feed, screen: 'messages' });
       expect(screen.getByRole('alert', { name: /^חדש: דיווח/ })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'פתח' }));
       expect(feed.onOpen).toHaveBeenCalledWith(newReport[0]);
-      fireEvent.click(screen.getByRole('link', { name: /SOS/ }));
+      fireEvent.click(screen.getByRole('link', { name: /ציר זמן/ }));
       expect(screen.getByRole('alert', { name: /^חדש: דיווח/ })).toBeInTheDocument();
     });
 

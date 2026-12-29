@@ -8,7 +8,6 @@ const VIEWS = [
   'reports',
   'sightings',
   'messages',
-  'sos',
   'timeline',
   'control',
   'details',
