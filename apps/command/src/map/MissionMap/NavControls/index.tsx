@@ -20,8 +20,10 @@ export interface NavControlsProps {
   locating: boolean;
   onLkp: (() => void) | undefined;
   onRally: (() => void) | undefined;
-  /** More tools in their own box under the column (beside it on a phone): the probability map's two. */
-  footer?: ReactNode;
+  /** More tools at the end of the unfolding ones: the probability map's two. */
+  tools?: ReactNode;
+  /** One of them is on: the tab says so, also while they are folded away. */
+  toolsActive?: boolean;
 }
 
 const MORE_ID = 'map-nav-more';
@@ -41,8 +43,8 @@ const icon = (children: ReactNode) => (
 
 /**
  * Google Maps-style column. Three of its tools stay in view (my location and the zoom); a small tab on the column's top edge
- * unfolds the rest upward with an animation (none under reduced motion): the compass and the jumps to the LKP and the
- * rally point. The tab stays on the top edge, open or closed. Closed, those tools stay in the page only to fold away,
+ * unfolds the rest upward with an animation (none under reduced motion): the compass, the jumps to the LKP and the
+ * rally point, and the probability map's tools. The tab stays on the top edge, open or closed. Closed, those tools stay in the page only to fold away,
  * inert and hidden from assistive technology.
  */
 export function NavControls({
@@ -55,17 +57,20 @@ export function NavControls({
   onMyLocation,
   onLkp,
   onRally,
-  footer,
+  tools,
+  toolsActive,
 }: NavControlsProps) {
   const [more, setMore] = useState(false);
   return (
-    <div className={styles.nav} role="group" aria-label="ניווט במפה">
+    <div className={styles.nav} role="group" aria-label="ניווט במפה" data-map-tools={more ? 'open' : 'closed'}>
       <Tip label={more ? 'פחות כלים' : 'עוד כלים'} placement="start">
         <Button
           className={styles.tab}
           aria-label={more ? 'פחות כלים' : 'עוד כלים'}
           aria-expanded={more}
           aria-controls={MORE_ID}
+          data-active={toolsActive || undefined}
+          aria-description={toolsActive ? 'כלי פעיל' : undefined}
           onPress={() => setMore((open) => !open)}
         >
           {icon(<path className={styles.chevron} d="M6 15l6-6 6 6" strokeLinecap="round" />)}
@@ -86,6 +91,7 @@ export function NavControls({
             <ActionButton large tipPlacement="start" aria-label="נקודת כינוס" isDisabled={!onRally} onPress={onRally}>
               {icon(<path d="M6 21V4M6 4h11l-2 4 2 4H6" />)}
             </ActionButton>
+            {tools}
           </div>
         </div>
         <ActionButton
@@ -111,7 +117,6 @@ export function NavControls({
           {icon(<path d="M5 12h14" />)}
         </ActionButton>
       </div>
-      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 }

@@ -3,9 +3,9 @@ import { CloseIcon } from '../../components/icons';
 import type { ProbabilityInfo } from './info';
 import styles from './probability.module.css';
 import { useDismissedNotices } from './useDismissedNotices';
+import { focusMap } from '../focusMap';
 
 /** The map takes the focus of a button that goes away, so the keyboard stays where the commander was looking. */
-const focusMap = () => document.querySelector<HTMLElement>('.maplibregl-canvas')?.focus();
 
 /**
  * What is wrong with the probability map, or going on with it: why there is none, a calculation, a stale or offline map.

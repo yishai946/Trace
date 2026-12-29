@@ -5,8 +5,8 @@ import type { ProbabilityInfo } from './info';
 import { useProbabilityTooltip } from './useProbabilityTooltip';
 
 /**
- * The state of the probability map's two tools: inspecting an area under the pointer (Escape ends it), and the details
- * of the calculation. Held above both the buttons, which sit in the map's navigation column, and what they open.
+ * The state of inspecting an area under the pointer (Escape ends it). Held above both the button, which sits in the
+ * map's navigation column, and the tooltip it opens.
  */
 export function useProbabilityTools(
   mapRef: RefObject<MapLibreMap | null>,
@@ -15,7 +15,6 @@ export function useProbabilityTools(
   view: ProbabilityView,
 ) {
   const [inspectOn, setInspecting] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const inspecting = inspectOn && !!info?.hasMap && view.heat;
   const cell = useProbabilityTooltip(mapRef, ready, inspecting);
   useEffect(() => {
@@ -28,8 +27,6 @@ export function useProbabilityTools(
     inspecting,
     inspectDisabled: !view.heat,
     onInspectingChange: setInspecting,
-    detailsOpen,
-    onDetailsChange: setDetailsOpen,
     cell,
   };
 }

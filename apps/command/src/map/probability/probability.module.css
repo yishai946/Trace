@@ -3,7 +3,7 @@
 .dock {
   position: absolute;
   bottom: calc(var(--space-6) + var(--control-h));
-  inset-inline-end: calc(var(--space-6) * 2 + var(--map-thumb));
+  inset-inline-end: calc(var(--space-6) * 3 + var(--map-column-w) + var(--map-thumb));
   display: flex;
   flex-direction: column;
   align-items: flex-end;

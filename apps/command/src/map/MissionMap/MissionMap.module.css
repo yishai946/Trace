@@ -5,6 +5,9 @@
   /* MapLibre's controls (z-index 2) stay inside the map and never cover panels above it. */
   isolation: isolate;
   background-color: var(--map-ground);
+
+  /* The navigation column: one button wide plus its padding and border. The layers picker stands beside it. */
+  --map-column-w: calc(var(--touch-target) + var(--space-2) * 2 + var(--stroke-hairline) * 2);
 }
 
 .map {
@@ -30,14 +33,9 @@
 .layers {
   position: absolute;
   bottom: var(--space-6);
-  inset-inline-end: var(--space-6);
+  inset-inline-end: calc(var(--space-6) * 2 + var(--map-column-w));
 }
 
-/*
- * Beside the zoom buttons, not over them. `direction: ltr` (for the numbers) flips logical insets on this element, so
- * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
- * The offset is the zoom box: one button wide plus its padding and border.
- */
 /*
  * The commander's own position (useCommanderMarker): a green dot with a ring and a pulsing LIVE halo. Searchers are
  * drawn in the accent color, so the commander's dot is not.
@@ -148,7 +146,8 @@
 .coords {
   position: absolute;
   bottom: var(--space-6);
-  left: calc(var(--space-6) * 2 + var(--map-thumb));
+  /* Past the column and the layers picker. A physical `left`: `direction: ltr` (for the numbers) flips logical insets. */
+  left: calc(var(--space-6) * 3 + var(--map-column-w) + var(--map-thumb));
   display: flex;
   gap: var(--space-5);
   padding-block: var(--space-2);

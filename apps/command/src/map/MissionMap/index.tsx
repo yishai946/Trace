@@ -79,7 +79,16 @@ export interface MissionMapProps {
   measureKey?: string;
   /** The probability map's key and notices; without it the map has none (UC-C23). */
   probability?: ProbabilityInfo;
+  /** Asks for the details of the probability map's calculation (UC-C24). */
+  onShowBasis?: () => void;
 }
+
+/** The probability map's part of the layers panel; the details of the calculation need a map to explain. */
+const probabilityControlOf = (
+  info: ProbabilityInfo | undefined,
+  { view, change }: ReturnType<typeof useProbabilityView>,
+  onShowBasis: (() => void) | undefined,
+) => info && { view, onChange: change, onDetails: info.hasMap ? onShowBasis : undefined };
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
 export function MissionMap({
@@ -101,6 +110,7 @@ export function MissionMap({
   coverageFailed,
   measureKey,
   probability,
+  onShowBasis,
 }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -183,13 +193,14 @@ export function MissionMap({
           add={add}
           terrain={terrain}
           onTerrainChange={setTerrain}
-          probability={probability && { view: probabilityView.view, onChange: probabilityView.change }}
+          probability={probabilityControlOf(probability, probabilityView, onShowBasis)}
           view={mapView.view}
           onViewChange={mapView.change}
           themeId={themeId}
           satelliteTile={satelliteSampleTile(provider)}
           nav={nav}
-          navFooter={probability?.hasMap && <ProbabilityTools {...probabilityTools} />}
+          navTools={probability?.hasMap && <ProbabilityTools {...probabilityTools} />}
+          navToolsActive={probabilityTools.inspecting}
           cursor={cursor}
         />
       )}

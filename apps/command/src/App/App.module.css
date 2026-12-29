@@ -2,9 +2,16 @@
   position: relative;
   height: 100%;
 
-  /* From the map's bottom edge up past the layers picker and the navigation column with its tools open (6 rows, the tab, padding, border). */
+  /* From the map's bottom edge up past the navigation column in its corner, closed (3 buttons, the tab, padding, border). */
   --map-controls-h: calc(
-    var(--space-6) * 3 + var(--map-thumb) + var(--touch-target) * 6 + var(--badge-h) + var(--space-2) * 2 + 2px
+    var(--space-6) * 2 + var(--touch-target) * 3 + var(--badge-h) + var(--space-2) * 2 + var(--stroke-hairline) * 2
+  );
+}
+
+/* The column's tools are unfolded (up to 4 more buttons): the panels above it make room. */
+.screen:has([data-map-tools='open']) {
+  --map-controls-h: calc(
+    var(--space-6) * 2 + var(--touch-target) * 7 + var(--badge-h) + var(--space-2) * 2 + var(--stroke-hairline) * 2
   );
 }
 
@@ -43,21 +50,17 @@
 }
 
 .scrolling {
-  /* A tall panel scrolls inside its own height and stays above the layers picker and the navigation column at this edge. */
-  bottom: var(--map-controls-h);
+  /*
+   * A tall panel scrolls inside its own height and stays above the navigation column at this edge. In a window too short
+   * for both, it keeps three rows of height over the column.
+   */
+  bottom: min(var(--map-controls-h), calc(100dvh - var(--header-h) - var(--space-6) * 3 - var(--touch-target) * 3));
 }
 
 /* Focus moves into a searcher's panel when it opens. */
 .inspector:focus-visible {
   outline: var(--stroke-strong) solid var(--focus);
   outline-offset: var(--stroke-strong);
-}
-
-/* A short window: keep a usable height for the panel instead of clamping it to its header above the navigation column. */
-@media (height <= 600px) {
-  .scrolling {
-    bottom: var(--space-6);
-  }
 }
 
 .rallyPanel {

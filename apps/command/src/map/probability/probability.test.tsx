@@ -93,23 +93,13 @@ describe('closing a probability notice', () => {
 });
 
 describe('ProbabilityTools', () => {
-  it('turns inspecting and the details on and off by button, which are reachable by keyboard', () => {
+  it('turns inspecting on by a button that is reachable by keyboard', () => {
     const onInspectingChange = vi.fn();
-    const onDetailsChange = vi.fn();
-    render(
-      <ProbabilityTools
-        inspecting={false}
-        onInspectingChange={onInspectingChange}
-        detailsOpen={false}
-        onDetailsChange={onDetailsChange}
-      />,
-    );
+    render(<ProbabilityTools inspecting={false} onInspectingChange={onInspectingChange} />);
     const inspect = screen.getByRole('button', { name: 'בדיקת אזור' });
     expect(inspect).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(inspect);
     expect(onInspectingChange).toHaveBeenCalledWith(true);
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
-    expect(onDetailsChange).toHaveBeenCalledWith(true);
   });
 });
 
@@ -145,14 +135,6 @@ describe('ProbabilityOverlay', () => {
     expect(inspect).toHaveAttribute('aria-pressed', 'false');
     rerender(<Probe heat={false} />);
     expect(screen.getByRole('button', { name: 'בדיקת אזור' })).toBeDisabled();
-  });
-
-  it('opens and closes the details', () => {
-    render(<Probe />);
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
-    expect(screen.getByRole('region', { name: 'פרטי החישוב' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(screen.queryByRole('region', { name: 'פרטי החישוב' })).toBeNull();
   });
 
   it('shows that a split is being calculated, also with the heat off, and does not say the map is updating', () => {

@@ -120,8 +120,8 @@ export const InfoIcon = () => (
 /** Inspect the map under the pointer: a crosshair. */
 export const InspectIcon = () => (
   <svg {...base}>
-    <circle cx="12" cy="12" r="6" />
-    <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+    <path d="M9.5 14.5l5-5M9.5 9.5h.01M14.5 14.5h.01" />
   </svg>
 );
 

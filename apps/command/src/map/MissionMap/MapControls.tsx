@@ -34,8 +34,9 @@ interface MapControlsProps {
   /** A satellite image tile for the layer picker, when the provider has imagery. */
   satelliteTile: string | undefined;
   nav: NavControlsProps;
-  /** The tools at the bottom of the navigation column. */
-  navFooter?: ReactNode;
+  /** The probability map's tools, in the navigation column, and whether one of them is on. */
+  navTools?: ReactNode;
+  navToolsActive?: boolean;
   /** Where the pointer is on the map, if it is over it. */
   cursor: LngLat | null;
 }
@@ -55,7 +56,8 @@ export function MapControls({
   themeId,
   satelliteTile,
   nav,
-  navFooter,
+  navTools,
+  navToolsActive,
   cursor,
 }: MapControlsProps) {
   useDrawRequest(add.drawRequest, drawingDisabled, () => onToolChange('polygon'));
@@ -88,7 +90,7 @@ export function MapControls({
         />
       </div>
 
-      <NavControls {...nav} footer={navFooter} />
+      <NavControls {...nav} tools={navTools} toolsActive={navToolsActive} />
 
       <div className={styles.layers}>
         <MapLayersControl
