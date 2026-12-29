@@ -17,7 +17,7 @@ import { Icon } from '../Icon';
  * says it itself, larger, until the searcher goes back to the search actions. It also says, on every screen, that an
  * SOS was not delivered (#1209).
  */
-export function ActiveSosBar() {
+export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const { color } = useTheme().theme;
@@ -33,7 +33,11 @@ export function ActiveSosBar() {
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${title}, פתח את מסך ה-SOS`}
-      onPress={() => openScreen(router, routes.sos)}
+      onPress={() => {
+        // A dialog that covers the screen closes first, so the SOS screen is not opened behind it.
+        onOpen?.();
+        openScreen(router, routes.sos);
+      }}
       style={[styles.bar, { backgroundColor: color.danger, borderTopColor: color.dangerBorder }]}
     >
       <Icon name="sos" color={color.onDanger} large />

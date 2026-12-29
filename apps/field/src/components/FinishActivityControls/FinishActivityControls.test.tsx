@@ -1,10 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinishActivityControls } from '.';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { TestProviders } from '../../test/providers';
 
 const fix = vi.hoisted(() => ({ current: { state: 'locating', fix: null } as unknown }));
 vi.mock('../../location/useCurrentFix', () => ({ useCurrentFix: () => fix.current }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }), usePathname: () => '/more' }));
 vi.mock('../SosButton', () => ({ SosButton: () => null }));
 
 const RALLY: [number, number] = [35.13, 31.78];
@@ -71,6 +74,17 @@ describe('FinishActivityControls (UC-F15)', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
     expect(screen.getByRole('button', { name: 'סיימתי פעילות…' })).toBeInTheDocument();
+  });
+
+  // The dialog covers the SOS screen, so it closes before that one opens (#1209).
+  it('closes when the bar about an SOS that was not delivered is pressed', () => {
+    useUndeliveredSos.setState({ failure: 'offline' });
+    renderControls({ onFinish: () => {} });
+    open();
+    fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
+    expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
+    expect(screen.queryByRole('dialog', { name: 'סיום פעילות' })).toBeNull();
+    useUndeliveredSos.setState({ failure: null });
   });
 
   it('leads to the mission with "חזרה למסע" only', () => {
