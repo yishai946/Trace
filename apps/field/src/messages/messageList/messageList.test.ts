@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countNeedingAttention, needsAttention, upsertMessage } from '.';
+import { countNeedingAttention, needsAttention, upsertMessage, urgentFirst } from '.';
 import { makeCritical, makeMessage } from '../fixtures';
 
 describe('upsertMessage', () => {
@@ -25,5 +25,15 @@ describe('needsAttention', () => {
 
   it('counts the messages that need it', () => {
     expect(countNeedingAttention([makeMessage(), makeMessage({ status: 'read' }), makeCritical()])).toBe(2);
+  });
+});
+
+describe('urgentFirst', () => {
+  it('puts what waits for a confirmation first and keeps the order within each side', () => {
+    const newest = makeMessage({ body: 'a' });
+    const waiting = makeCritical({ body: 'b' });
+    const confirmed = makeCritical({ body: 'c', status: 'acknowledged' });
+    const oldest = makeCritical({ body: 'd', status: 'read' });
+    expect(urgentFirst([newest, waiting, confirmed, oldest]).map((m) => m.body)).toEqual(['b', 'd', 'a', 'c']);
   });
 });

@@ -90,7 +90,17 @@ describe('MessagesScreen', () => {
     );
     expect(await screen.findByRole('radio', { name: 'מהמנהל (2)' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getAllByLabelText(/^הודעה /)).toHaveLength(3);
-    expect(screen.getByText(/ללא מענה בצ'אט/)).toBeInTheDocument();
+    expect(screen.getByText("מהמנהל, בלי מענה בצ'אט")).toBeInTheDocument();
+  });
+
+  it('shows what waits for a confirmation above newer messages', async () => {
+    const older = makeCritical({ sentAt: '2026-10-03T10:00:00.000Z' });
+    show(() => json([makeMessage({ sentAt: '2026-10-03T11:00:00.000Z' }), older]));
+    await screen.findByLabelText('הודעה קריטית');
+    expect(screen.getAllByLabelText(/^הודעה /).map((card) => card.getAttribute('aria-label'))).toEqual([
+      'הודעה קריטית',
+      'הודעה רגילה',
+    ]);
   });
 
   it('says it could not load and tries again on request', async () => {
@@ -155,6 +165,7 @@ describe('MessagesScreen', () => {
       show(() => json([makeMessage()]));
       await screen.findByLabelText('הודעה רגילה');
       expect(screen.queryByRole('button', { name: 'התקשר למנהל' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('screen-footer')).not.toBeInTheDocument();
     });
 
     it('says the call did not open and keeps the messages', async () => {

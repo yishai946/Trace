@@ -1,10 +1,8 @@
-import { spacing } from '@trace/design';
-import { StyleSheet, View } from 'react-native';
 import { countNeedingAttention } from '../../messages/messageList';
 import { useMissionMessages } from '../../messages/useMissionMessages';
 import { unreadCount, useNotificationCenter } from '../../notifications/center';
 import { CallCommanderButton } from '../CallCommanderButton';
-import { Notice } from '../Notice';
+import { useCallCommander } from '../CallCommanderButton/useCallCommander';
 import { NotificationList } from '../NotificationList';
 import { Screen } from '../Screen';
 import { SegmentedChoice } from '../SegmentedChoice';
@@ -19,22 +17,15 @@ export function MessagesScreen() {
   const unreadMessages = countNeedingAttention(useMissionMessages().data ?? []);
   const unreadAlerts = useNotificationCenter(unreadCount);
   const fromCommander = view === 'messages';
+  // The button shows nothing without a phone, and then there is no footer to draw around it.
+  const { call } = useCallCommander();
 
   return (
     <Screen
       title="הודעות"
       subtitle={fromCommander ? "מהמנהל, בלי מענה בצ'אט" : 'התראות במסע הזה'}
       tabbed
-      footer={
-        fromCommander ? (
-          <View style={styles.footer}>
-            <Notice icon="messages">
-              הודעות חד-כיווניות מהמנהל, ללא מענה בצ'אט. הודעה שנשלחה כשהיית לא מקוון מופיעה כאן עם החיבור.
-            </Notice>
-            <CallCommanderButton />
-          </View>
-        ) : undefined
-      }
+      footer={fromCommander && call ? <CallCommanderButton size="xl" /> : undefined}
     >
       <SegmentedChoice
         label="מה להציג"
@@ -49,5 +40,3 @@ export function MessagesScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ footer: { gap: spacing.space4 } });
