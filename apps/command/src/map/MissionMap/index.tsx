@@ -35,6 +35,8 @@ export type { VisibleArea };
 export interface MapFocus {
   center: LngLat;
   bounds?: Bounds;
+  /** Screen pixels from the map's centre to show the place at, when a panel covers part of the map. */
+  offset?: [number, number];
 }
 
 /** What a click on an LKP, sighting, report or searcher symbol hit. The current LKP has the id `lkp`; a searcher's id is the participant's. */

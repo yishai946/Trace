@@ -1,5 +1,4 @@
 import type { ThemeId } from '@trace/design';
-import type { LngLat, Bounds } from '@trace/geo';
 import { changedMissionSources, type MapView, type MissionMapData, type TerrainOptions } from '@trace/map';
 import { GeoJSONSource, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, type RefObject } from 'react';
@@ -13,14 +12,17 @@ import type {
 } from 'terra-draw';
 import { DRAW_PREFIX } from './createDraw';
 import { drawStyles, measureStyles, selectStyles } from './drawStyles';
+import type { MapFocus } from '.';
 
 /** Screen pixels kept free around a place when zooming to it: camera behavior, not a design value. */
 export const FIT_BOUNDS_PADDING_PX = 80;
 
 /** Moves the camera to a place: its bounds when it has them, else its center. */
-export function moveMapTo(map: MapLibreMap, focus: { center: LngLat; bounds?: Bounds }) {
-  if (focus.bounds) map.fitBounds(focus.bounds, { padding: FIT_BOUNDS_PADDING_PX, maxZoom: 15, duration: 900 });
-  else map.flyTo({ center: focus.center, zoom: 14, duration: 900 });
+export function moveMapTo(map: MapLibreMap, focus: MapFocus) {
+  const offset = focus.offset && { offset: focus.offset };
+  if (focus.bounds)
+    map.fitBounds(focus.bounds, { padding: FIT_BOUNDS_PADDING_PX, maxZoom: 15, duration: 900, ...offset });
+  else map.flyTo({ center: focus.center, zoom: 14, duration: 900, ...offset });
 }
 
 interface MapSyncInput {
@@ -32,7 +34,7 @@ interface MapSyncInput {
   view: MapView;
   data: MissionMapData;
   /** Moves the map, e.g. to a place-search result. A new object triggers a new move. */
-  focus: { center: LngLat; bounds?: Bounds } | null | undefined;
+  focus: MapFocus | null | undefined;
   /** Builds the map style from the current props. */
   style: () => StyleSpecification;
 }
