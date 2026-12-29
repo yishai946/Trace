@@ -436,6 +436,11 @@ describe('PhoneMissionScreen', () => {
     expect(screen.queryByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeNull();
   });
 
+  it('keeps a known SOS on screen with no connection', () => {
+    renderScreen({ sos: [sosActive], sosFailed: true });
+    expect(screen.getByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
+  });
+
   describe('new reports and sightings on every screen', () => {
     const feed = { banner: newReport, unseenReports: 1, unseenSightings: 0, onOpen: vi.fn(), onDismiss: vi.fn() };
 

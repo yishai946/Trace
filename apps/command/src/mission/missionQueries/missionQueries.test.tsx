@@ -14,6 +14,7 @@ import {
   sosActive,
   sosClosed,
 } from '../fixtures';
+import { ApiRequestError } from '../../api';
 import {
   missionKeys,
   alertsUnknownSos,
@@ -27,7 +28,6 @@ import {
   useSightingMutations,
   useUpdateMissionDetails,
 } from '.';
-import { ApiRequestError } from '../../api';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
