@@ -1,4 +1,4 @@
-import { MIN_PASSWORD_LENGTH } from '@trace/schemas';
+import { isBlankPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@trace/schemas';
 import { useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useChangePassword } from '../../auth';
@@ -7,6 +7,8 @@ import { TextField } from '../TextField';
 import styles from './PasswordSection.module.css';
 
 const TOO_SHORT = `הסיסמה החדשה חייבת להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים.`;
+const BLANK = 'הסיסמה החדשה לא יכולה להיות רווחים בלבד.';
+const TOO_LONG = `הסיסמה החדשה יכולה להכיל עד ${MAX_PASSWORD_LENGTH} תווים.`;
 const MISMATCH = 'שתי הסיסמאות החדשות אינן זהות.';
 
 function failureMessage(error: unknown): string {
@@ -16,13 +18,15 @@ function failureMessage(error: unknown): string {
   return 'הסיסמה לא הוחלפה. נסו שוב.';
 }
 
+const NEXT_PROBLEMS = { short: TOO_SHORT, long: TOO_LONG, blank: BLANK };
+
 /** The signed-in user's own password: a button that opens a three-field form (no email reset exists). */
 export function PasswordSection() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
-  const [problem, setProblem] = useState<'short' | 'mismatch' | null>(null);
+  const [problem, setProblem] = useState<keyof typeof NEXT_PROBLEMS | 'mismatch' | null>(null);
   const change = useChangePassword();
 
   const edit = (set: (value: string) => void) => (value: string) => {
@@ -34,6 +38,8 @@ export function PasswordSection() {
   const submit = () => {
     if (change.isPending) return;
     if (next.length < MIN_PASSWORD_LENGTH) return setProblem('short');
+    if (isBlankPassword(next)) return setProblem('blank');
+    if (next.length > MAX_PASSWORD_LENGTH) return setProblem('long');
     if (next !== again) return setProblem('mismatch');
     change.mutate(
       { currentPassword: current, newPassword: next },
@@ -87,8 +93,8 @@ export function PasswordSection() {
         ltr
         value={next}
         onChange={edit(setNext)}
-        isInvalid={problem === 'short'}
-        errorMessage={TOO_SHORT}
+        isInvalid={problem !== null && problem !== 'mismatch'}
+        errorMessage={problem !== null && problem !== 'mismatch' ? NEXT_PROBLEMS[problem] : undefined}
       />
       <TextField
         label="הסיסמה החדשה שוב"

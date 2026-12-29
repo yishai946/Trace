@@ -10,6 +10,7 @@ const facts: AreaFacts = {
   bearingDegrees: 90,
   distanceMeters: 1200,
   steepShare: 0,
+  unmappedShare: 0,
 };
 
 const answer = (text: string) => ({

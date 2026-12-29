@@ -25,6 +25,12 @@
   pointer-events: none;
 }
 
+.legend,
+.notice {
+  /* A tap on them must not open a mission hidden under them. */
+  pointer-events: auto;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

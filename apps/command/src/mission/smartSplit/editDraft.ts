@@ -5,7 +5,7 @@ import type { AreaSplitArea } from '@trace/schemas';
 export function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: AreaSplitArea['polygon']): AreaSplitArea {
   const first = one.priority <= two.priority ? one : two;
   const squareKm = one.squareKm + two.squareKm;
-  const steep = squareKm > 0 ? (one.steepShare * one.squareKm + two.steepShare * two.squareKm) / squareKm : 0;
+  const shareOf = (a: number, b: number) => (squareKm > 0 ? (a * one.squareKm + b * two.squareKm) / squareKm : 0);
   // No place: the joined area is named by the server from what it now covers.
   return {
     priority: first.priority,
@@ -15,7 +15,8 @@ export function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: Area
     minutes: one.minutes + two.minutes,
     bearingDegrees: first.bearingDegrees,
     distanceMeters: first.distanceMeters,
-    steepShare: Math.round(steep * 100) / 100,
+    steepShare: Math.round(shareOf(one.steepShare, two.steepShare) * 100) / 100,
+    unmappedShare: Math.ceil(shareOf(one.unmappedShare, two.unmappedShare) * 100) / 100,
     oversized: one.oversized || two.oversized,
   };
 }

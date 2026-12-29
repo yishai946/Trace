@@ -1,5 +1,5 @@
 import { cellSamplePoints } from './areaSplit.samples';
-import { hexCenter, type LngLat, type LngLatPolygon } from '@trace/geo';
+import { bboxContains, hexCenter, type GeoBbox, type LngLat, type LngLatPolygon } from '@trace/geo';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { polygons, probabilityCells } from '../../db/schema';
@@ -70,13 +70,17 @@ export async function freeCells(
   return { free, held: cells.length - free.length, areas };
 }
 
-/** The land cover and mean slope of each cell, from the middle of the cell and six points around it. */
+/**
+ * The land cover and mean slope of each cell, from the middle of the cell and six points around it. `loaded` is the box
+ * whose terrain the mission has (null when none): a cell outside it, or with no data, is `unmapped`.
+ */
 export async function terrainOfCells(
   db: Db,
-  origin: LngLat,
-  size: number,
+  { origin, size, loaded }: { origin: LngLat; size: number; loaded: GeoBbox | null },
   cells: readonly MapCell[],
 ): Promise<ProposalCell[]> {
+  const isLoaded = ([lng, lat]: LngLat) =>
+    loaded !== null && bboxContains(loaded, { west: lng, south: lat, east: lng, north: lat });
   const samples = cells.map((cell) => cellSamplePoints(hexCenter(origin, cell, size), size));
   const points = samples.flat();
   const terrain: Terrain[] = [];
@@ -88,7 +92,10 @@ export async function terrainOfCells(
     const count = samples[index]?.length ?? 1;
     const own = terrain.slice(at, at + count);
     at += count;
-    return { ...cell, landCover: coverOf(own), slopeMeanDeg: slopeOf(own)?.meanDeg ?? null };
+    const landCover = coverOf(own);
+    const slopeMeanDeg = slopeOf(own)?.meanDeg ?? null;
+    const unmapped = !isLoaded(hexCenter(origin, cell, size)) || (landCover === null && slopeMeanDeg === null);
+    return { ...cell, landCover, slopeMeanDeg, unmapped };
   });
 }
 

@@ -454,6 +454,94 @@ describe('SosScreen active state', () => {
   });
 });
 
+// The server got the SOS but its answer was lost on the way back (#1178).
+describe('SosScreen after a lost answer', () => {
+  const loseAnswer = () =>
+    fetchMock.mockImplementation(async (url: string, init?: { method?: string }) => {
+      if (String(url).endsWith('/sos') && init?.method === 'POST') throw new TypeError('Network request failed');
+      return json(String(url).endsWith('/sos') ? existing : []);
+    });
+  const failSend = async () => {
+    loseAnswer();
+    view();
+    await waitFor(() => expect(client.getQueryData(missionKeys.sos(MISSION_ID))).toBeDefined());
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    fireEvent.mouseUp(sosButton());
+  };
+  const arrives = (sos: object) => act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [sos, ...existing]));
+  const newId = '00000000-0000-4000-8000-0000000005a2';
+
+  it('drops the not-delivered card when that SOS shows up already closed by the commander', async () => {
+    await failSend();
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull();
+    expect(screen.queryByText('החזק לניסיון נוסף')).toBeNull();
+  });
+
+  it('drops the not-delivered card when that SOS shows up active, and does not bring it back once closed', async () => {
+    await failSend();
+    arrives(makeSos());
+    await screen.findByLabelText('SOS פעיל');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull();
+  });
+
+  it('keeps the not-delivered card when only an older SOS of the searcher is there', async () => {
+    existing = [closedByCommander];
+    await failSend();
+    act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [{ ...closedByCommander }]));
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  it('drops it for a new SOS although an older one was there', async () => {
+    existing = [closedByCommander];
+    await failSend();
+    arrives({ ...closedByCommander, id: newId });
+    await waitFor(() => expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull());
+  });
+
+  it('keeps the card of a retry that failed when the SOS of the first try shows up closed', async () => {
+    await failSend();
+    hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(2));
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  it('still knows about the earlier try after the screen was left and opened again', async () => {
+    loseAnswer();
+    const first = view();
+    await waitFor(() => expect(client.getQueryData(missionKeys.sos(MISSION_ID))).toBeDefined());
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    first.unmount();
+    view();
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  // With no list at send time a closed SOS may be an old one: the clocks of phone and server are not compared.
+  it('keeps the card when the list was not read at send time and a closed SOS loads', async () => {
+    fetchMock.mockImplementation(async () => {
+      throw new TypeError('Network request failed');
+    });
+    view();
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives({ ...closedByCommander, activatedAt: new Date(Date.now() + 60_000).toISOString() });
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+});
+
 describe('SosScreen calls (UC-F14, decision 79)', () => {
   it('shows the commander and emergency call buttons together, before and after an SOS, and both open the dialer', async () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);

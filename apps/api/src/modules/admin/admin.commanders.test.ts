@@ -65,6 +65,15 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
     expect(spaces.statusCode).toBe(400);
   });
 
+  it('makes one account when requests for one email arrive together', async () => {
+    const inject = injectAs(ctx, await signInAdmin(ctx));
+    const send = () => inject({ method: 'POST', url: '/api/admin/commanders', payload: body });
+    const answers = await Promise.all(Array.from({ length: 6 }, send));
+    expect(answers.map((res) => res.statusCode).sort()).toEqual([201, 409, 409, 409, 409, 409]);
+    const refused = answers.filter((res) => res.statusCode === 409).map((res) => res.json().error.code);
+    expect(new Set(refused)).toEqual(new Set(['EMAIL_IN_USE']));
+  });
+
   it('lists only commanders, with no password, and counts their running missions', async () => {
     const admin = await signInAdmin(ctx);
     const commander = await signInCommander(ctx);

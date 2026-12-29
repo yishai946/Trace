@@ -23,6 +23,8 @@ export interface ProposalCell {
   p: number;
   landCover: LandCover | null;
   slopeMeanDeg: number | null;
+  /** There is no terrain data for the cell. */
+  unmapped: boolean;
 }
 
 export interface ProposalInput {
@@ -119,6 +121,7 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
     const polygon = outlines[index] ? snapped[next++] : null;
     if (!polygon) return [];
     const steep = area.cells.filter((cell) => (byKey.get(`${cell.q},${cell.r}`)?.slopeMeanDeg ?? 0) >= STEEP_DEGREES);
+    const unmapped = area.cells.filter((cell) => byKey.get(`${cell.q},${cell.r}`)?.unmapped);
     return [
       {
         priority: area.priority,
@@ -129,6 +132,8 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
         bearingDegrees: bearingDegrees(input.origin, labelPoint(polygon)),
         distanceMeters: Math.round(distanceMeters(input.origin, labelPoint(polygon))),
         steepShare: round(steep.length / area.cells.length, 2),
+        // Rounded up, so a few cells without data still show.
+        unmappedShare: Math.ceil((unmapped.length / area.cells.length) * 100) / 100,
         oversized: area.cost > cap * 1.001,
       },
     ];

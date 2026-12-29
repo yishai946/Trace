@@ -13,6 +13,7 @@ const area = (priority: number, extra: Partial<AreaSplitArea> = {}): AreaSplitAr
   bearingDegrees: 45,
   distanceMeters: 1240,
   steepShare: 0,
+  unmappedShare: 0,
   oversized: false,
   ...extra,
 });
@@ -69,6 +70,17 @@ describe('SmartSplitPanel', () => {
     expect(screen.getAllByText(/2\.4 קמ״ר/)).toHaveLength(2);
     expect(screen.getAllByText(/צפון־מזרח, 1\.2 ק״מ/)).toHaveLength(2);
     expect(screen.getByText(/תלול · ארוך מהמבוקש/)).toBeTruthy();
+  });
+
+  it('marks an area with missing terrain data and says what that means', () => {
+    render_({ kept: [area(1), area(2, { unmappedShare: 0.4 })] });
+    expect(screen.getAllByText(/· חסרים נתוני שטח/)).toHaveLength(1);
+    expect(screen.getByText(/ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון/)).toBeTruthy();
+  });
+
+  it('says nothing about terrain data when none is missing', () => {
+    render_();
+    expect(screen.queryByText(/נתוני שטח/)).toBeNull();
   });
 
   it('drops an area, and saves what is left', () => {

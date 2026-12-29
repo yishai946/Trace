@@ -29,6 +29,7 @@ const area = (priority: number, west: number): AreaSplitArea => ({
   bearingDegrees: 0,
   distanceMeters: 1000,
   steepShare: 0,
+  unmappedShare: 0,
   oversized: false,
 });
 

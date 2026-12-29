@@ -1,6 +1,7 @@
-import { ApiError, OwnActivity } from '@trace/schemas';
+import { ActivitySummary, ApiError, OwnActivity } from '@trace/schemas';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions, reports, sightings } from '../../db/schema';
+import { missions, participations, reports, sightings, timelineEvents } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -111,6 +112,59 @@ describe('GET /missions/:id/my-activity', () => {
     await addParticipant(ctx.db, { missionId, callsign: 9, searcherId: lone.searcherId });
     await end();
     expect(OwnActivity.parse((await get(lone)).json()).polygon).toBeNull();
+  });
+
+  const summary = (as: TestUser, id = missionId) =>
+    injectAs(ctx, as)({ method: 'GET', url: `/api/missions/${id}/my-activity/summary` });
+  const finish = () =>
+    injectAs(ctx, me)({ method: 'POST', url: `/api/missions/${missionId}/participation/finish-activity` });
+
+  it('sums up my activity once I finished it, while the mission is still active', async () => {
+    await addReport(ID_1, me, 'שלי');
+    await addReport(ID_2, other, 'של אחר');
+    await addSighting(me, 'שלי');
+    await addSighting(me, 'שלי שנייה');
+    await addSighting(other, 'של אחר');
+    const joinedAt = new Date(Date.now() - 90 * 60_000);
+    await ctx.db.update(participations).set({ joinedAt }).where(eq(participations.searcherId, me.searcherId));
+    await finish();
+
+    const res = await summary(me);
+    expect(res.statusCode).toBe(200);
+    const body = ActivitySummary.parse(res.json());
+    expect(body).toMatchObject({ reportCount: 1, sightingCount: 2 });
+    const [ended] = await ctx.db.select().from(timelineEvents).where(eq(timelineEvents.type, 'participant.ended'));
+    expect(body.activeSeconds).toBe(Math.floor((Number(ended?.occurredAt) - joinedAt.getTime()) / 1000));
+  });
+
+  it('leaves out the time away of a searcher who joined again', async () => {
+    const hourAgo = new Date(Date.now() - 60 * 60_000);
+    await ctx.db.update(participations).set({ joinedAt: hourAgo }).where(eq(participations.searcherId, me.searcherId));
+    await finish();
+    const first = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
+    const [mission] = await ctx.db.select({ joinCode: missions.joinCode }).from(missions);
+    await injectAs(ctx, me)({ method: 'POST', url: `/api/join/${mission?.joinCode}` });
+    expect((await summary(me)).statusCode).toBe(404);
+    await finish();
+
+    const second = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
+    expect(second).toBeGreaterThanOrEqual(first);
+    expect(second).toBeLessThan(first + 60);
+  });
+
+  it('has no summary while I am still taking part', async () => {
+    const res = await summary(me);
+    expect(res.statusCode).toBe(404);
+    expect(errorCode(res)).toBe('NOT_FOUND');
+  });
+
+  it('keeps the summary to searchers of the mission', async () => {
+    await finish();
+    const outsider = await signInSearcher(ctx);
+    expect((await summary(outsider)).statusCode).toBe(404);
+    expect((await summary(commander)).statusCode).toBe(403);
+    const anonymous = await ctx.app.inject({ method: 'GET', url: `/api/missions/${missionId}/my-activity/summary` });
+    expect(anonymous.statusCode).toBe(401);
   });
 
   it('answers 404 while the mission has not ended', async () => {

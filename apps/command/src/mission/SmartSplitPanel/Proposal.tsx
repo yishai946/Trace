@@ -93,6 +93,9 @@ export function Proposal({
         </Button>
       )}
       {apart && <p className={styles.note}>האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.</p>}
+      {kept.some((area) => area.unmappedShare > 0) && (
+        <p className={styles.note}>באזורים המסומנים ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון.</p>
+      )}
       {leftOut.length > 0 && <p className={styles.note}>לא נכללו: {leftOut.join(', ')}</p>}
     </>
   );

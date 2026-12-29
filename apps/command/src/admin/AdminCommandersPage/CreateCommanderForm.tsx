@@ -1,9 +1,9 @@
+import { NewPassword } from '@trace/schemas';
 import { Form } from 'react-aria-components';
 import { ApiRequestError } from '../../api';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { NewPasswordField } from './NewPasswordField';
-import { isAcceptedPassword } from './passwordRules';
 import { useCreateCommanderForm } from './useCreateCommanderForm';
 import styles from './AdminCommandersPage.module.css';
 
@@ -36,7 +36,7 @@ export function CreateCommanderForm() {
       <Button
         type="submit"
         variant="primary"
-        isDisabled={create.isPending || !name.trim() || !email.trim() || !isAcceptedPassword(password)}
+        isDisabled={create.isPending || !name.trim() || !email.trim() || !NewPassword.safeParse(password).success}
       >
         {create.isPending ? 'יוצר…' : 'צור חשבון'}
       </Button>

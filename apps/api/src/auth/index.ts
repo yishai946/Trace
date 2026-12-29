@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { bearer, phoneNumber } from 'better-auth/plugins';
-import { MIN_PASSWORD_LENGTH, OTP_LENGTH } from '@trace/schemas';
+import { isBlankPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, OTP_LENGTH } from '@trace/schemas';
 import { asc, eq, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, otpRequests, sessions, users, verifications } from '../db/schema';
@@ -63,6 +63,12 @@ async function claimOtpRequest(db: Db, phone: string) {
   });
 }
 
+/** Better Auth checks only the length of a new password. */
+function refuseBlankPassword(password: unknown) {
+  if (typeof password !== 'string' || !isBlankPassword(password)) return;
+  throw new APIError('BAD_REQUEST', { code: 'BLANK_PASSWORD', message: 'A password cannot be only spaces' });
+}
+
 /**
  * Sign-in for both apps (TECH_STACK.md): commanders with email and password, searchers with a phone OTP. Command uses
  * the session cookie; Field can send the session token as `Authorization: Bearer <token>` instead. A searcher gets a
@@ -100,9 +106,17 @@ export function createAuth({ env, db, sendOtp, log }: AuthOptions) {
       },
     },
     // Commander accounts are created by an operator (UC-C01 precondition), never by signing up.
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: MIN_PASSWORD_LENGTH },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
+    },
+    // Unused by both apps, and they set a password without the rules above (a searcher has none to reset).
+    disabledPaths: ['/phone-number/request-password-reset', '/phone-number/reset-password'],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/change-password') refuseBlankPassword(ctx.body?.newPassword);
         if (ctx.path !== '/phone-number/send-otp') return;
         const phone: unknown = ctx.body?.phoneNumber;
         // Malformed numbers are rejected by the plugin and not counted.

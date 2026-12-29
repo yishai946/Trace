@@ -1,6 +1,7 @@
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
+import { NewPassword } from '@trace/schemas';
 import { z } from 'zod';
 import { createAuth, resetPassword, type Auth } from '../auth';
 import { createDb } from '../db';
@@ -14,7 +15,7 @@ import { eq } from 'drizzle-orm';
 const Args = z.object({
   email: z.email(),
   name: z.string().trim().min(1),
-  password: z.string().min(12, 'Use a password of at least 12 characters'),
+  password: NewPassword,
 });
 
 const flags = Object.fromEntries(

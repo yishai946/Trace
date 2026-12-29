@@ -32,6 +32,11 @@ export const AreaSplitArea = z
     distanceMeters: z.number().min(0),
     /** The part of the area (0 to 1) whose mean slope is 20 degrees or more. */
     steepShare: z.number().min(0).max(1),
+    /**
+     * The part of the area (0 to 1) with no terrain data, e.g. farther from the last known point than terrain is loaded
+     * (decision 135). There the split may miss roads, streams, water and slopes.
+     */
+    unmappedShare: z.number().min(0).max(1),
     /** Where it lies, for its name; absent after its border was edited, and the server finds it on saving. */
     place: z.string().max(60).optional(),
     /** One sentence on why it is worth searching, when the language model could phrase it. */

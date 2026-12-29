@@ -16,6 +16,7 @@ const area = (priority: number) => ({
   bearingDegrees: 0,
   distanceMeters: 100,
   steepShare: 0,
+  unmappedShare: 0,
   oversized: false,
 });
 
@@ -69,7 +70,7 @@ describe('useSmartSplit', () => {
       status: 'ready',
       areas: [
         { ...area(1), polygon: square(35) },
-        { ...area(2), polygon: square(35.01) },
+        { ...area(2), polygon: square(35.01), unmappedShare: 0.5 },
         { ...area(3), polygon: square(35.5) },
       ],
       leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 },
@@ -88,5 +89,6 @@ describe('useSmartSplit', () => {
     expect(joined).toBe(true);
     expect(result.current.kept.map((a) => a.priority)).toEqual([1, 3]);
     expect(result.current.kept[0]?.squareKm).toBe(2);
+    expect(result.current.kept[0]?.unmappedShare).toBe(0.25);
   });
 });

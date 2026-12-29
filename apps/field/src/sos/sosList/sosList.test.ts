@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endedSentence, ownActiveSos, ownClosedSos, sosLocationOf } from '.';
+import { endedSentence, ownActiveSos, ownClosedSos, reachedServer, sosLocationOf } from '.';
 import { makeSos, OWN_PARTICIPANT_ID } from '../fixtures';
 
 const other = {
@@ -47,5 +47,28 @@ describe('sosLocationOf', () => {
       accuracy: 4,
     });
     expect(sosLocationOf(null)).toBeNull();
+  });
+});
+
+describe('reachedServer', () => {
+  const old = makeSos({ id: '00000000-0000-4000-8000-000000000008', status: 'closed' });
+  const closed = makeSos({ status: 'closed' });
+
+  it('is true for an active own SOS, also with no list at send time', () => {
+    expect(reachedServer([makeSos()], OWN_PARTICIPANT_ID, undefined)).toBe(true);
+  });
+
+  it('is true for a closed own SOS that was not in the list at send time', () => {
+    expect(reachedServer([closed, old], OWN_PARTICIPANT_ID, [old])).toBe(true);
+  });
+
+  it('is false for a closed SOS already known or with no list to compare with', () => {
+    expect(reachedServer([old], OWN_PARTICIPANT_ID, [old])).toBe(false);
+    expect(reachedServer([closed], OWN_PARTICIPANT_ID, undefined)).toBe(false);
+  });
+
+  it('is false for an SOS of somebody else and for none at all', () => {
+    expect(reachedServer([makeSos({ sender: other })], OWN_PARTICIPANT_ID, [])).toBe(false);
+    expect(reachedServer([], OWN_PARTICIPANT_ID, [])).toBe(false);
   });
 });

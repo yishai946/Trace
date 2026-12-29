@@ -9,7 +9,7 @@ const disc = (radius: number, make: (q: number, r: number) => Partial<ProposalCe
   const cells: ProposalCell[] = [];
   for (let q = -radius; q <= radius; q++) {
     for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
-      cells.push({ q, r, p: 0.001, landCover: 'grass', slopeMeanDeg: 5, ...make(q, r) });
+      cells.push({ q, r, p: 0.001, landCover: 'grass', slopeMeanDeg: 5, unmapped: false, ...make(q, r) });
     }
   }
   return cells;
@@ -66,6 +66,7 @@ describe('proposeAreas', () => {
       p: 0.01,
       landCover: 'grass',
       slopeMeanDeg: 5,
+      unmapped: false,
     }));
     const barriers = new Set([barrierKey({ q: 3, r: 0 }, { q: 4, r: 0 })]);
     const response = proposeAreas(input(cells, { barriers, maxMinutes: 1000 }));
@@ -85,6 +86,18 @@ describe('proposeAreas', () => {
   it('says how steep an area is', () => {
     const response = proposeAreas(input(disc(3, () => ({ slopeMeanDeg: 30 }))));
     expect(response.areas[0]?.steepShare).toBe(1);
+  });
+
+  it('says how much of an area has no terrain data', () => {
+    expect(proposeAreas(input(disc(3))).areas[0]?.unmappedShare).toBe(0);
+    expect(proposeAreas(input(disc(3, () => ({ unmapped: true })))).areas[0]?.unmappedShare).toBe(1);
+    const some = proposeAreas(
+      input(
+        disc(14, (q, r) => ({ unmapped: q === 0 && r === 0 })),
+        { maxMinutes: 1440 },
+      ),
+    );
+    expect(Math.max(...some.areas.map((area) => area.unmappedShare))).toBeGreaterThan(0);
   });
 
   it('gives nothing for no cells', () => {

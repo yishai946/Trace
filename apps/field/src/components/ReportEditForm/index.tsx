@@ -1,8 +1,9 @@
 import { REPORT_TEXT_MAX, UpdateReportBody, type Report } from '@trace/schemas';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useUpdateReport } from '../../reports/useUpdateReport';
 import { Button } from '../Button';
+import { CancelDraft } from '../CancelDraft';
 import { Notice } from '../Notice';
 import { ReportTypePicker } from '../ReportTypePicker';
 import { Screen } from '../Screen';
@@ -25,6 +26,8 @@ export const EDIT_MESSAGES = {
   other: 'לא ניתן לשמור את השינויים. אפשר לנסות שוב.',
 } as const;
 
+const DISCARD_TEXTS = { title: 'לבטל את השינויים?', body: 'הדיווח יישאר כפי שנשלח.', confirm: 'בטל שינויים' };
+
 function failureMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError)) return EDIT_MESSAGES.other;
   if (error.code === 'NETWORK_ERROR') return EDIT_MESSAGES.offline;
@@ -40,37 +43,43 @@ function failureMessage(error: unknown): string {
  */
 export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps) {
   const update = useUpdateReport();
+  // Changes are measured from what the form opened with, not from a later refresh of the report.
+  const [opened] = useState(report);
   const [type, setType] = useState(report.type);
   const [text, setText] = useState(report.text);
   const [textError, setTextError] = useState<string | null>(null);
 
   const trimmed = text.trim();
-  const changed = type !== report.type || trimmed !== report.text;
+  const changed = type !== opened.type || trimmed !== opened.text;
   const saving = update.isPending;
+  // State updates are not instant, so a second press in the same moment is stopped here.
+  const sending = useRef(false);
 
   function save() {
-    if (saving || !changed) return;
+    if (sending.current || !changed) return;
     if (!trimmed) {
       setTextError('יש לתאר מה נצפה.');
       return;
     }
     setTextError(null);
     const body = {
-      ...(type !== report.type && { type }),
-      ...(trimmed !== report.text && { text: trimmed }),
+      ...(type !== opened.type && { type }),
+      ...(trimmed !== opened.text && { text: trimmed }),
     };
     if (!UpdateReportBody.safeParse(body).success) {
       setTextError('הדיווח לא תקין.');
       return;
     }
-    update.mutate({ reportId: report.id, body }, { onSuccess: onDone });
+    sending.current = true;
+    // After a success the form closes, so only a failure lets it send again.
+    update.mutate({ reportId: report.id, body }, { onSuccess: onDone, onError: () => (sending.current = false) });
   }
 
   return (
     <Screen
       title="עריכת דיווח"
       action={<SosButton />}
-      leading={<Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} />}
+      leading={<CancelDraft dirty={changed} disabled={saving} texts={DISCARD_TEXTS} onCancel={onCancel} />}
       footer={
         <Button
           label={saving ? 'שומר…' : 'שמור שינויים'}

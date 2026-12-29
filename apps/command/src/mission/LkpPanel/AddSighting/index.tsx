@@ -2,9 +2,10 @@ import { isLkpCandidate } from '@trace/domain';
 import type { LngLat } from '@trace/geo';
 import type { CreateSightingBody, SightingSource } from '@trace/schemas';
 import { useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Heading } from 'react-aria-components';
 import { Button } from '../../../components/Button';
 import { CloseIcon } from '../../../components/icons';
+import { ModalDialog } from '../../../components/ModalDialog';
 import { nowLocal, toCreateBody, validate, type SightingFormErrors } from '../sightingForm';
 import styles from './AddSighting.module.css';
 import { LastSeenCompare } from './LastSeenCompare';
@@ -73,64 +74,63 @@ export function AddSighting({ position, current, busy, error, onSubmit, onCancel
   }
   return (
     <>
-      <ModalOverlay
-        className={styles.overlay}
+      <ModalDialog
         isOpen
+        layer="alert"
+        label="תצפית חדשה"
         isDismissable={false}
-        onOpenChange={(open) => !open && onCancel()}
+        onClose={onCancel}
+        modalClassName={styles.modal}
+        dialogClassName={styles.dialog}
       >
-        <Modal className={styles.modal}>
-          <Dialog className={styles.dialog} aria-label="תצפית חדשה">
-            <div className={styles.head}>
-              <Heading slot="title" className={styles.title}>
-                תצפית חדשה
-              </Heading>
-              <Button variant="icon" aria-label="סגור" isDisabled={busy} onPress={onCancel}>
-                <CloseIcon />
-              </Button>
-            </div>
-            <form
-              className={styles.form}
-              aria-label="תצפית חדשה"
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
-              }}
-            >
-              <div className={styles.body}>
-                <SightingFields
-                  position={position}
-                  source={source}
-                  when={when}
-                  resolved={observedAtFor(when, exact)}
-                  exact={exact}
-                  description={description}
-                  errors={errors}
-                  onChangeSpot={() => setPicking({ from: position })}
-                  onSource={edit(setSource)}
-                  onWhen={edit(setWhen)}
-                  onExact={edit(setExact)}
-                  onDescription={edit(setDescription)}
-                />
-                {error && (
-                  <p role="alert" className={styles.error}>
-                    {error}
-                  </p>
-                )}
-              </div>
-              <div className={styles.foot}>
-                <Button type="submit" variant="primary" isDisabled={busy || !source}>
-                  שמור תצפית
-                </Button>
-                <Button onPress={onCancel} isDisabled={busy}>
-                  בטל
-                </Button>
-              </div>
-            </form>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+        <div className={styles.head}>
+          <Heading slot="title" className={styles.title}>
+            תצפית חדשה
+          </Heading>
+          <Button variant="icon" aria-label="סגור" isDisabled={busy} onPress={onCancel}>
+            <CloseIcon />
+          </Button>
+        </div>
+        <form
+          className={styles.form}
+          aria-label="תצפית חדשה"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <div className={styles.body}>
+            <SightingFields
+              position={position}
+              source={source}
+              when={when}
+              resolved={observedAtFor(when, exact)}
+              exact={exact}
+              description={description}
+              errors={errors}
+              onChangeSpot={() => setPicking({ from: position })}
+              onSource={edit(setSource)}
+              onWhen={edit(setWhen)}
+              onExact={edit(setExact)}
+              onDescription={edit(setDescription)}
+            />
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
+          </div>
+          <div className={styles.foot}>
+            <Button type="submit" variant="primary" isDisabled={busy || !source}>
+              שמור תצפית
+            </Button>
+            <Button onPress={onCancel} isDisabled={busy}>
+              בטל
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
       {asking && (
         <LastSeenCompare
           current={current}
