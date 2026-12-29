@@ -1,6 +1,6 @@
 import { startSearchBlockers } from '@trace/domain';
-import { useOfflinePackage } from '../../../offline/useOfflinePackage';
-import { usePermissions } from '../../../permissions/usePermissions';
+import { useOfflinePackage } from '../../../../offline/useOfflinePackage';
+import { usePermissions } from '../../../../permissions/usePermissions';
 
 /**
  * What still blocks Start Search (UC-F03 decision 85, UC-F06 decision 73), and how to grant a missing permission.

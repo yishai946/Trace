@@ -48,28 +48,12 @@ beforeEach(() => {
 });
 
 describe('the map sheet actions', () => {
-  it('asks what to report with "דווח על ממצא", then opens the sighting form', () => {
+  it('opens the sighting and the report forms, each with one tap (#1144)', () => {
     render(<MapScreen />, { wrapper: TestProviders });
-    expect(screen.queryByRole('button', { name: /^תצפית בנעדר/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'דווח על ממצא' }));
-    fireEvent.click(screen.getByRole('button', { name: /^תצפית בנעדר/ }));
-    expect(router.push).toHaveBeenCalledWith('/sighting', { dangerouslySingular: true });
-    expect(screen.queryByRole('button', { name: /^תצפית בנעדר/ })).not.toBeInTheDocument();
-  });
-
-  it('opens the report form with "דיווח שטח"', () => {
-    render(<MapScreen />, { wrapper: TestProviders });
-    fireEvent.click(screen.getByRole('button', { name: 'דווח על ממצא' }));
-    fireEvent.click(screen.getByRole('button', { name: /^דיווח שטח/ }));
-    expect(router.push).toHaveBeenCalledWith('/report', { dangerouslySingular: true });
-  });
-
-  it('keeps the choice open on "ביטול" and opens nothing', () => {
-    render(<MapScreen />, { wrapper: TestProviders });
-    fireEvent.click(screen.getByRole('button', { name: 'דווח על ממצא' }));
-    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.queryByText('על מה לדווח?')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'תצפית בנעדר' }));
+    expect(router.push).toHaveBeenLastCalledWith('/sighting', { dangerouslySingular: true });
+    fireEvent.click(screen.getByRole('button', { name: 'דיווח שטח' }));
+    expect(router.push).toHaveBeenLastCalledWith('/report', { dangerouslySingular: true });
   });
 
   describe('the reports of the polygon (UC-F11)', () => {
@@ -157,7 +141,7 @@ describe('the map sheet height', () => {
     fireEvent.click(toggle);
     const expand = screen.getByRole('button', { name: 'הרחב את החלונית' });
     expect(expand).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: 'דווח על ממצא' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'תצפית בנעדר' })).toBeInTheDocument();
     fireEvent.click(expand);
     expect(screen.getByRole('button', { name: 'הקטן את החלונית' })).toBeInTheDocument();
   });

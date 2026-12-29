@@ -1,7 +1,7 @@
-import { STOP_REASON_LABELS } from '@trace/domain';
 import { useOwnPosition } from '../../location/useOwnPosition';
 import { toMissionArea } from '../../mission/missionArea';
 import { useScanRouteOnMap } from '../../mission/ownScanRoute/useScanRouteOnMap';
+import { missionEnd } from '../../mission/missionEnd';
 import { useMission, useMissionPolygons } from '../../mission/queries';
 import { filterItems, toMapReports, toReportItems } from '../../reports/reportItems';
 import { useMissionReports } from '../../reports/useMissionReports';
@@ -34,11 +34,9 @@ export function useMapArea() {
   });
   // The searcher's own scan route (#688), with the part walked apart (#606).
   const area = { ...missionArea, data: { ...missionArea.data, scanRoutes: scanRoute.lines } };
-  // The stop reason the searcher is told when the commander ended the mission as stopped (UC-C17).
-  const stopped = mission.data?.status === 'ended_stopped' ? mission.data.stopped : null;
   return {
     mission,
-    missionStopped: stopped ? STOP_REASON_LABELS[stopped.reason] : null,
+    missionEnd: missionEnd(mission.data),
     // The map may be out of date when its route is the copy saved on the phone, even if the polygons were read (#696).
     polygons: { ...polygons, notUpToDate: polygons.notUpToDate || scanRoute.notUpToDate },
     assigned,
