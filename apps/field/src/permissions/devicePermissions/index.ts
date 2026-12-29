@@ -41,8 +41,12 @@ export async function readPermissions(): Promise<FieldPermissions> {
   return { location, backgroundLocation, push, camera };
 }
 
-/** Shows the phone's prompt for one required permission. Background location is only asked once foreground is granted. */
-export async function requestPermission(permission: RequiredPermission): Promise<void> {
+/** Shows the phone's prompt for one permission. Background location is only asked once foreground is granted. */
+export async function requestPermission(permission: keyof FieldPermissions): Promise<void> {
+  if (permission === 'camera') {
+    await Camera.requestCameraPermissionsAsync();
+    return;
+  }
   if (permission === 'push') {
     await requestPermissionsAsync();
     return;

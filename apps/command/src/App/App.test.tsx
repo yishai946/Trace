@@ -62,7 +62,7 @@ function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
 
 async function openDetails() {
   fireEvent.click(await screen.findByText(mission.name));
-  const link = await screen.findByRole('link', { name: 'פרטי מסע' });
+  const link = await screen.findByRole('button', { name: 'פרטי מסע' });
   fireEvent.click(link);
   return link;
 }
@@ -90,7 +90,7 @@ describe('App ended mission', () => {
   it('shows no summary on a live mission', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.queryByRole('complementary', { name: 'סיכום מסע' })).not.toBeInTheDocument();
   });
 });
@@ -134,7 +134,7 @@ describe('App mission details', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
-  it('opens the details as a page of the navigation and returns to the map from it', async () => {
+  it('opens the details from the top bar and returns to the map from it', async () => {
     renderApp();
     const link = await openDetails();
     expect(link).toHaveAttribute('aria-current', 'page');
@@ -149,14 +149,14 @@ describe('App mission details', () => {
   it('has no rally point item in the navigation: the rally point, the control and the join code live in the details', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.queryByRole('link', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
 
     expect(screen.queryByRole('link', { name: 'בקרת מסע' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'קוד הצטרפות' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'פרטי מסע' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פרטי מסע' }));
     expect(await screen.findByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('App mission details', () => {
   it('puts one color-scheme button in the app bar', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.getByRole('button', { name: /^ערכת צבעים: / })).toBeInTheDocument();
   });
 
@@ -190,7 +190,7 @@ describe('App mission details', () => {
     expect(await screen.findByText('עוד לא נשלחו הודעות במסע הזה.')).toBeInTheDocument();
   });
 
-  it('keeps the SOS alert on the Messages and Timeline pages, not on the SOS page', async () => {
+  it('keeps the SOS alert on the Messages page, and pins the SOS on the Timeline instead', async () => {
     renderApp([sosActive]);
     fireEvent.click(await screen.findByText(mission.name));
     // The window that blocks the screen comes first; the alert stays after it is acknowledged.
@@ -198,9 +198,7 @@ describe('App mission details', () => {
     fireEvent.click(await screen.findByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /ציר זמן/ }));
-    expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: /SOS/ }));
-    await screen.findByRole('heading', { name: /SOS/ });
+    expect(await screen.findByRole('region', { name: 'SOS פעיל' })).toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'התראת SOS' })).toBeNull();
   });
 
@@ -210,7 +208,7 @@ describe('App mission details', () => {
     expect(await screen.findByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
   });
 
   it('opens the reports screen from the mission navigation', async () => {
@@ -332,7 +330,7 @@ describe('App on the phone: reports', () => {
     expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'סגור' }));
-    expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'בקרת מסע', expanded: false })).toBeInTheDocument();
   });
 

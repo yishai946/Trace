@@ -45,7 +45,10 @@ export function createFakePushSender() {
 }
 
 /** Builds the app on the test database. Call `close` in `afterAll`. */
-export async function createTestApp(envOverrides: Record<string, string> = {}) {
+export async function createTestApp(
+  envOverrides: Record<string, string> = {},
+  services: Pick<Parameters<typeof buildApp>[0], 'areaNameChooser'> = {},
+) {
   const database = createDb(TEST_DATABASE_URL);
   /** The last sign-in code sent to each phone number. */
   const sentCodes = new Map<string, string>();
@@ -65,6 +68,7 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
     pushSender: pushSender.sender,
     photoStorage: photos,
     categoryClassifier: classifier.classifier,
+    ...services,
     gpsLossScheduler: {
       schedule: async (job, afterSeconds) => {
         if (gpsLossQueue.down) throw new Error('queue down');

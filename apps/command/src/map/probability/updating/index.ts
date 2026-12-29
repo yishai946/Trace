@@ -21,7 +21,7 @@ interface UpdatingInput extends UpdatingSource {
 }
 
 /**
- * Shows that the probability map changes: a wave over its cells while a newer one is calculated, and once when it
+ * Shows that the probability map changes, or that a split is calculated from it: a wave over its cells while a newer one is calculated, and once when it
  * arrives, and a fade from the old picture to the new one. Call it before the data is sent to the map.
  */
 export function useProbabilityUpdating({ mapRef, ready, themeId, data, info, shown }: UpdatingInput) {
@@ -29,7 +29,7 @@ export function useProbabilityUpdating({ mapRef, ready, themeId, data, info, sho
   useCrossfade(mapRef, ready, data.probability);
   useRipple({
     mapRef,
-    active: ready && shown && (!!info?.updating || arrived),
+    active: ready && shown && (!!info?.updating || !!info?.splitting || arrived),
     themeId,
     cells: data.probability?.cells,
     origin: info?.origin ?? null,

@@ -124,3 +124,11 @@
   font: var(--text-meta);
   text-decoration: underline;
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .edit {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}

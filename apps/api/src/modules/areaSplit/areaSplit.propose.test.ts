@@ -103,4 +103,32 @@ describe('proposeAreas', () => {
   it('gives nothing for no cells', () => {
     expect(proposeAreas(input([])).areas).toEqual([]);
   });
+
+  it('moves the borders of an area onto a road that runs beside them', () => {
+    const lon = ORIGIN[0] + 100 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
+    const road: LngLat[] = [
+      [lon, ORIGIN[1] - 0.01],
+      [lon, ORIGIN[1] + 0.01],
+    ];
+    const cells = disc(14, () => ({ p: 0.01 }));
+    const onRoad = (response: ReturnType<typeof proposeAreas>) =>
+      response.areas
+        .flatMap((area) => area.polygon.coordinates.flat())
+        .filter((p) => Math.abs((p[0] ?? 0) - lon) < 1e-7);
+    expect(onRoad(proposeAreas(input(cells)))).toHaveLength(0);
+    expect(onRoad(proposeAreas(input(cells, { snapLines: [road] }))).length).toBeGreaterThan(3);
+  });
+
+  it('proposes only the wave: the areas worth most for their time, and says what the rest holds', () => {
+    const cells = disc(14, (q) => ({ p: q > 7 ? 0.01 : 0.001 }));
+    const all = proposeAreas(input(cells));
+    const wave = proposeAreas(input(cells, { waveSize: 2, waveBasis: { searchers: 1, freeAreas: 0 } }));
+    expect(wave.areas).toHaveLength(2);
+    expect(wave.areas.map((a) => a.priority)).toEqual(all.areas.slice(0, 2).map((a) => a.priority));
+    expect(wave.wave?.total).toBe(all.areas.length);
+    const poa = (list: { poa: number }[]) => list.reduce((sum, a) => sum + a.poa, 0);
+    expect((wave.wave?.poaInWave ?? 0) + (wave.wave?.poaLeft ?? 0)).toBeCloseTo(poa(all.areas), 3);
+    expect(proposeAreas(input(cells, { waveSize: 0 })).areas).toHaveLength(0);
+    expect(all.wave).toBeUndefined();
+  });
 });

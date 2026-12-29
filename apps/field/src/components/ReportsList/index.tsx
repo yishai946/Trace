@@ -62,6 +62,6 @@ export function ReportsList({ items, state, empty, selectedId, onSelect, onRetry
 
 const styles = StyleSheet.create({
   stack: { gap: spacing.space6 },
-  list: { gap: spacing.space1 },
+  list: { gap: spacing.space4 },
   message: { gap: spacing.space5, alignItems: 'flex-start' },
 });

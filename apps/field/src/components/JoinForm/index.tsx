@@ -1,18 +1,16 @@
-import { radius, size, spacing, stroke, typography } from '@trace/design';
-import { isJoinCode, isMissionEnded, joinCodeFromLink } from '@trace/domain';
-import type { JoinPreview } from '@trace/schemas';
+import { radius, size, spacing, typography } from '@trace/design';
+import { isJoinCode, joinCodeFromLink } from '@trace/domain';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ApiRequestError } from '../../api';
 import { ltr } from '../../i18n/rtl';
 import { useJoinMission, useJoinPreview } from '../../mission/queries';
 import { useSession } from '../../state/session';
 import { useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
-import { Badge, type BadgeTone } from '../Badge';
 import { Button } from '../Button';
 import { FieldError } from '../FieldError';
-import { JoinHint } from './JoinHint';
+import { joinErrorMessage, previewErrorMessage } from './joinMessages';
+import { MissionCard } from './MissionCard';
 import { QrScanner } from '../QrScanner';
 import { Screen } from '../Screen';
 
@@ -40,38 +38,12 @@ export function toTypedCode(text: string): string {
 
 // A Latin keyboard: the code is letters and digits, and the searcher's keyboard is Hebrew.
 const CODE_KEYBOARD = Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password';
-const NETWORK = 'אין חיבור לשרת. יש לבדוק את החיבור ולנסות שוב.';
-const UNKNOWN_CODE = 'לא נמצא מסע עם הקוד הזה. יש לבדוק את הקוד ולנסות שוב.';
-const TOO_MANY = 'יותר מדי קודים שגויים. יש להמתין דקה ולנסות שוב.';
-
-function previewErrorMessage(error: unknown): string {
-  const code = error instanceof ApiRequestError ? error.code : null;
-  if (code === 'NETWORK_ERROR') return NETWORK;
-  if (code === 'NOT_FOUND') return UNKNOWN_CODE;
-  if (code === 'TOO_MANY_JOIN_ATTEMPTS') return TOO_MANY;
-  return 'לא ניתן לבדוק את הקוד. אפשר לנסות שוב.';
-}
-
-function joinErrorMessage(error: unknown): string {
-  const code = error instanceof ApiRequestError ? error.code : null;
-  if (code === 'NETWORK_ERROR') return NETWORK;
-  if (code === 'NOT_FOUND') return UNKNOWN_CODE;
-  if (code === 'TOO_MANY_JOIN_ATTEMPTS') return TOO_MANY;
-  if (code === 'MISSION_NOT_ACTIVE') return 'המסע אינו פעיל כרגע, ואי אפשר להצטרף אליו.';
-  if (code === 'MISSION_FULL') return 'המסע מלא. יש לפנות למנהל המסע.';
-  return 'ההצטרפות נכשלה. אפשר לנסות שוב.';
-}
-
-function statusBadge(status: JoinPreview['status']): { label: string; tone: BadgeTone } {
-  if (status === 'active') return { label: 'פעיל', tone: 'ok' };
-  if (isMissionEnded(status)) return { label: 'הסתיים', tone: 'neutral' };
-  return { label: 'מושהה', tone: 'warn' };
-}
 
 export interface JoinFormProps {
   /** The searcher is in the mission: a new participation, or the one they already had. */
   onJoined: () => void;
   onOpenMyMissions: () => void;
+  onOpenProfile: () => void;
   /** False while another screen covers this one: only one camera preview can run at a time. */
   scanning?: boolean;
 }
@@ -103,7 +75,7 @@ function shownError(
  * Fm02: join a mission by scanning its QR, opening its link or typing its code (UC-F02, decision 6). All three end in
  * the same code; the mission behind it is shown before the searcher confirms.
  */
-export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFormProps) {
+export function JoinForm({ onJoined, onOpenMyMissions, onOpenProfile, scanning = true }: JoinFormProps) {
   const { color } = useTheme().theme;
   const [code, setCode, linkCount] = useJoinCode();
   const formatted = toJoinCode(code);
@@ -131,30 +103,22 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
   return (
     <Screen
       title="הצטרפות למסע"
-      action={<Button label="המסעות שלי" variant="ghost" onPress={onOpenMyMissions} />}
+      subtitle="סורקים או מקלידים קוד"
       footer={
-        <>
-          <JoinHint show={!mission && !join.isPending} checking={!!complete && preview.isPending} />
-          <Button
-            label="אשר והצטרף"
-            variant="primary"
-            size="lg"
-            block
-            disabled={!mission || join.isPending}
-            onPress={() => complete && join.mutate(complete, { onSuccess: onJoined })}
-          />
-        </>
+        <View style={styles.links}>
+          <View style={styles.link}>
+            <Button label="המסעות שלי" icon="history" block onPress={onOpenMyMissions} />
+          </View>
+          <View style={styles.link}>
+            <Button label="הפרופיל שלי" icon="person" block onPress={onOpenProfile} />
+          </View>
+        </View>
       }
     >
-      {scanning ? <QrScanner onScan={scanned} /> : null}
-      <View style={styles.or}>
-        <View style={[styles.rule, { backgroundColor: color.borderSubtle }]} />
-        <Text style={[typography.meta, { color: color.inkMuted }]}>או</Text>
-        <View style={[styles.rule, { backgroundColor: color.borderSubtle }]} />
-      </View>
+      {scanning ? <QrScanner onScan={scanned} autoAsk={!code} /> : null}
       <View style={styles.field}>
-        <Text importantForAccessibility="no" aria-hidden style={[typography.meta, { color: color.inkMuted }]}>
-          קוד הצטרפות
+        <Text importantForAccessibility="no" aria-hidden style={[typography.fieldBodyStrong, { color: color.ink }]}>
+          או קוד הצטרפות
         </Text>
         <TextInput
           accessibilityLabel="קוד הצטרפות"
@@ -170,6 +134,7 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
           placeholderTextColor={color.inkMuted}
           style={[
             styles.input,
+            typography.fieldHeading,
             styles.code,
             {
               color: color.ink,
@@ -178,54 +143,31 @@ export function JoinForm({ onJoined, onOpenMyMissions, scanning = true }: JoinFo
             },
           ]}
         />
-        <Text style={[typography.caption, { color: color.inkMuted }]}>קישור הצטרפות פותח מסך זה עם הקוד ממולא</Text>
       </View>
       {error ? <FieldError message={error} /> : null}
       {complete && preview.isPending ? (
         <ActivityIndicator color={color.inkMuted} accessibilityLabel="בודק את הקוד" />
       ) : null}
-      {mission ? (
-        <View
-          accessibilityLabel="אישור הצטרפות"
-          style={[styles.card, { backgroundColor: color.surfaceSunken, borderColor: color.borderStrong }]}
-        >
-          <Text style={[typography.meta, { color: color.inkMuted }]}>אישור הצטרפות</Text>
-          <Text style={[typography.title, { color: color.ink }]}>{mission.name}</Text>
-          {mission.missingPerson.name ? (
-            <Text style={[typography.body, { color: color.inkSecondary }]}>
-              {`נעדר: ${mission.missingPerson.name}`}
-              {mission.missingPerson.age === null ? '' : `, ${ltr(mission.missingPerson.age)}`}
-            </Text>
-          ) : null}
-          <Badge dot {...statusBadge(mission.status)} />
-        </View>
+      {mission && complete ? (
+        <MissionCard
+          mission={mission}
+          busy={join.isPending}
+          onJoin={() => join.mutate(complete, { onSuccess: onJoined })}
+        />
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  or: { flexDirection: 'row', alignItems: 'center', gap: spacing.space5 },
-  rule: { flex: 1, height: StyleSheet.hairlineWidth },
   field: { gap: spacing.space2 },
   input: {
-    minHeight: size.controlHLg,
+    minHeight: size.controlHXl,
     paddingHorizontal: spacing.space5,
     borderWidth: 1,
     borderRadius: radius.radiusMd,
   },
-  code: {
-    fontFamily: typography.bodyStrong.fontFamily,
-    fontWeight: typography.callsign.fontWeight,
-    fontSize: typography.code.fontSize,
-    letterSpacing: pendingTokens.joinCodeSpacing,
-    textAlign: 'center',
-    writingDirection: 'ltr',
-  },
-  card: {
-    gap: spacing.space2,
-    padding: spacing.space6,
-    borderWidth: stroke.strokeStrong,
-    borderRadius: radius.radiusLg,
-  },
+  code: { letterSpacing: pendingTokens.joinCodeSpacing, textAlign: 'center', writingDirection: 'ltr' },
+  links: { flexDirection: 'row', gap: spacing.space4 },
+  link: { flex: 1 },
 });

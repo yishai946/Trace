@@ -1,34 +1,35 @@
-import { typography } from '@trace/design';
-import { StyleSheet, Text } from 'react-native';
-import { useTheme } from '../../theme';
+import { useRouter } from 'expo-router';
+import { openScreen } from '../../navigation/navigate';
+import { routes } from '../../navigation/routes';
 import { Button } from '../Button';
 import { FieldError } from '../FieldError';
 import type { SightingStatus } from './useSightingDraft';
 
-/** Under the form: the send button, and why the last try could not be saved on the phone. */
+/**
+ * Under the form: the send button, why the last try could not be saved on the phone, and the way to the field report for
+ * who found the missing person, which is an alert of its own (UC-F09) and not a sighting.
+ */
 export function SightingFooter({ status, onSubmit }: { status: SightingStatus; onSubmit: () => void }) {
-  const { color } = useTheme().theme;
+  const router = useRouter();
   const sending = status === 'sending';
   return (
     <>
       {status === 'save-failed' ? <FieldError message="לא ניתן לשמור את התצפית בטלפון. אפשר לנסות שוב." /> : null}
       <Button
         key="send"
-        label={sending ? 'שולח…' : 'שלח תצפית'}
+        label={sending ? 'שולח…' : 'שלח תצפית למנהל'}
         variant="primary"
-        size="lg"
+        size="xl"
         block
-        icon="send"
         disabled={sending}
         onPress={onSubmit}
       />
-      <Text style={[typography.caption, styles.caption, { color: color.inkMuted }]}>
-        התצפית תופיע מיד במפה של המנהל
-      </Text>
+      <Button
+        label="מצאת את הנעדר? לדיווח שטח"
+        variant="ghost"
+        block
+        onPress={() => openScreen(router, routes.report)}
+      />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  caption: { textAlign: 'center' },
-});

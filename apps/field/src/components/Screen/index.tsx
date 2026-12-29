@@ -1,15 +1,17 @@
-import { size, spacing, typography } from '@trace/design';
+import { size, spacing } from '@trace/design';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
-import { NotificationBell } from '../NotificationBell';
 import { PhoneColumn } from '../PhoneColumn';
 import { SosButton } from '../SosButton';
+import { ScreenTitle } from './ScreenTitle';
 
 export interface ScreenProps {
   /** Shown in the top bar and announced as the screen's heading. */
   title: string;
+  /** A second line under the title, such as the polygon's name. */
+  subtitle?: string;
   /** Before the title, at the start of the bar (e.g. "ביטול" on a new report, Fm08). */
   leading?: ReactNode;
   /** After the title, at the end of the bar (e.g. "המסעות שלי" on the join screen, Fm02). */
@@ -17,7 +19,7 @@ export interface ScreenProps {
   children: ReactNode;
   /** Pinned under the content, e.g. the screen's main action. */
   footer?: ReactNode;
-  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the SOS circle and the notifications bell. */
+  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the SOS circle. */
   tabbed?: boolean;
   /** False for a screen whose content fills the space itself, such as a map, instead of scrolling (Fm10 map view). */
   scroll?: boolean;
@@ -32,6 +34,7 @@ export interface ScreenProps {
  */
 export function Screen({
   title,
+  subtitle,
   leading,
   action,
   children,
@@ -49,21 +52,10 @@ export function Screen({
       <SafeAreaView testID="screen" edges={['top']} style={[styles.screen, { backgroundColor: color.surface }]}>
         <View style={[styles.bar, { borderBottomColor: color.border }]}>
           {leading}
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={[typography.title, styles.title, { color: color.ink }]}
-          >
-            {title}
-          </Text>
+          <ScreenTitle title={title} subtitle={subtitle} />
           {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
           {action ? <View>{action}</View> : null}
-          {tabbed ? (
-            <>
-              {sos ? <SosButton /> : null}
-              <NotificationBell />
-            </>
-          ) : null}
+          {tabbed && sos ? <SosButton /> : null}
         </View>
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
@@ -96,14 +88,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { flex: 1 },
   bar: {
-    height: size.headerH,
+    minHeight: size.controlHXxl,
+    paddingVertical: spacing.space4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space4,
     paddingHorizontal: spacing.space6,
     borderBottomWidth: 1,
   },
-  title: { flex: 1 },
   content: { gap: spacing.space6, padding: spacing.space7 },
   footer: { gap: spacing.space4, padding: spacing.space6, borderTopWidth: 1 },
 });

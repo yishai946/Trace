@@ -11,6 +11,8 @@ export const AreaSplitRequest = z
     maxMinutes: z.number().int().min(15).max(1440).default(180),
     /** The number of teams to split for; the areas are joined until there are no more than this many. */
     teams: z.number().int().min(1).max(50).optional(),
+    /** How many areas to propose beyond the wave the mission's searchers call for ("suggest more areas"). */
+    more: z.number().int().min(0).max(50).default(0),
   })
   .meta({ id: 'AreaSplitRequest' });
 
@@ -35,13 +37,33 @@ export const AreaSplitArea = z
      * (decision 135). There the split may miss roads, streams, water and slopes.
      */
     unmappedShare: z.number().min(0).max(1),
-    /** A short name and one sentence on why it is worth searching, when the language model could phrase them. */
-    title: z.string().max(60).optional(),
+    /** Where it lies, for its name; absent after its border was edited, and the server finds it on saving. */
+    place: z.string().max(60).optional(),
+    /** One sentence on why it is worth searching, when the language model could phrase it. */
     reason: z.string().max(200).optional(),
     /** True when the area takes longer than asked, because a barrier or one very slow cell keeps it from splitting. */
     oversized: z.boolean(),
   })
   .meta({ id: 'AreaSplitArea' });
+
+/**
+ * The proposal is a wave, not the whole level: the areas most worth searching now, as many as the searchers on the
+ * mission and the free areas it already has call for. The rest stays a heat map.
+ */
+export const AreaSplitWave = z
+  .object({
+    /** How many areas this wave holds, at most. */
+    size: z.number().int().min(0),
+    /** How many areas the whole level splits into. */
+    total: z.number().int().min(0),
+    /** The probability the areas of this wave hold, and what the rest of the level holds. */
+    poaInWave: z.number().min(0),
+    poaLeft: z.number().min(0),
+    /** What the size came from: the searchers on the mission, and the saved areas nobody searches yet. */
+    searchers: z.number().int().min(0),
+    freeAreas: z.number().int().min(0),
+  })
+  .meta({ id: 'AreaSplitWave' });
 
 export const AreaSplitResponse = z
   .object({
@@ -50,9 +72,11 @@ export const AreaSplitResponse = z
     areas: z.array(AreaSplitArea),
     /** Ground of the level that was left out, in square km: held by an area already, or not searchable on foot. */
     leftOut: z.object({ inAreasSquareKm: z.number().min(0), unsearchableSquareKm: z.number().min(0) }),
+    wave: AreaSplitWave.optional(),
   })
   .meta({ id: 'AreaSplitResponse' });
 
 export type AreaSplitRequest = z.output<typeof AreaSplitRequest>;
+export type AreaSplitWave = z.output<typeof AreaSplitWave>;
 export type AreaSplitArea = z.output<typeof AreaSplitArea>;
 export type AreaSplitResponse = z.output<typeof AreaSplitResponse>;

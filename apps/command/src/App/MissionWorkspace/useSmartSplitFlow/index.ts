@@ -1,16 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LngLatPolygon, Polygon } from '@trace/geo';
+import { PolygonGeometry } from '@trace/schemas';
 import type { MapDraftArea } from '@trace/map';
 import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
-import { useSmartSplit } from '../../../mission/smartSplit';
+import { hasZones, useSmartSplit, type ZoneLevel } from '../../../mission/smartSplit';
 import { geometryFocus } from '../../../map/focusTargets';
 import type { MapFocus } from '../../../map/MissionMap';
+
+interface SmartSplitFlowOptions {
+  /** Closes the other proposal when this one opens. */
+  closeOthers: () => void;
+  /** Moves the map to a proposal once it arrives. */
+  fitMap?: (focus: MapFocus) => void;
+  /** The areas the mission already has: a moved border stays out of them. */
+  existing?: readonly LngLatPolygon[];
+  /** The zone of the probability map the split works in. */
+  level?: ZoneLevel;
+}
 
 /**
  * "Smart split of the search into areas" (decision 134): the proposal is drawn on the map as numbered drafts, and the
  * commander saves what remains of it as search areas in one request, all or none.
  */
-export function useSmartSplitFlow(missionId: string, closeOthers: () => void, fitMap?: (focus: MapFocus) => void) {
-  const split = useSmartSplit(missionId);
+export function useSmartSplitFlow(
+  missionId: string,
+  { closeOthers, fitMap, existing = [], level }: SmartSplitFlowOptions,
+) {
+  const split = useSmartSplit(missionId, existing, level);
   const { createMany, removeMany } = usePolygonMutations(missionId);
   const { data } = useProbability(missionId);
   const [saving, setSaving] = useState(false);
@@ -28,15 +44,28 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void, fi
       geometryFocus({ type: 'MultiPolygon', coordinates: proposal.areas.map((area) => area.polygon.coordinates) }),
     );
   }, [proposal, fitMap]);
+  const { picked, editing } = split;
+  // The area whose border is being moved is on the map as the editable shape, so it is left out of the drafts.
   const draftAreas: MapDraftArea[] | undefined = useMemo(
-    () => (open ? kept.map((area) => ({ rings: area.polygon.coordinates, priority: area.priority })) : undefined),
-    [open, kept],
+    () =>
+      open
+        ? kept
+            .filter((area) => area.priority !== editing?.priority)
+            .map((area) => ({
+              rings: area.polygon.coordinates,
+              priority: area.priority,
+              selected: picked.includes(area.priority),
+            }))
+        : undefined,
+    [open, kept, picked, editing],
   );
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
-      const created = await createMany.mutateAsync(split.kept.map((area) => ({ geometry: area.polygon })));
+      const created = await createMany.mutateAsync(
+        split.kept.map((area) => ({ geometry: area.polygon, place: area.place })),
+      );
       setSaved((ids) => [...ids, ...created.map((polygon) => polygon.id)]);
       for (const area of split.kept) split.remove(area.priority);
     } catch {
@@ -69,7 +98,14 @@ export function useSmartSplitFlow(missionId: string, closeOthers: () => void, fi
       split.close();
     },
     draftAreas,
-    hasMap: (data?.map?.containment ?? []).some((line) => line.minProbability !== null),
+    /** What the map needs to move the border of the area being edited. */
+    mapEditing: editing ? { polygonId: `draft-${editing.priority}`, geometry: editing.original } : null,
+    /** The border as the commander moves it on the map. */
+    changeBorder: (moved: Polygon) => {
+      const border = PolygonGeometry.safeParse(moved);
+      if (border.success) split.changeEdit(border.data);
+    },
+    hasMap: hasZones(data),
     saving,
     error,
     save,

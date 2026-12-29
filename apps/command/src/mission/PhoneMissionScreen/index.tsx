@@ -36,9 +36,9 @@ interface PhoneMissionScreenProps {
   workspace: ReactNode;
   /** The place search, shown under the bar; `close` hides it. */
   renderSearch: (close: () => void) => ReactNode;
-  /** The map stage, or the Reports, Messages or SOS screen in its place. */
+  /** The map stage, or the Reports, Messages or Timeline screen in its place. */
   screen: PhoneScreen;
-  onScreenChange: (screen: PhoneScreen) => void;
+  onScreenChange: (screen: PhoneScreen | 'searchers') => void;
   /** The screens that take the place of the map. */
   screens: Record<Exclude<PhoneScreen, 'map' | 'more'>, ReactNode>;
   /** "עוד", given the rows for what the bar has no room for. */
@@ -71,8 +71,8 @@ interface PhoneMissionScreenProps {
 /**
  * Command on the phone, the mission screen (Console "Command בטלפון", wireframe Cm04): the map full screen, a compact
  * top bar, a bottom sheet with alerts, searchers and reports, and a bottom tab bar. The "דיווחים" item replaces the map
- * with the Reports screen (wireframe Cm10), the "הודעות" item with the Messages screen (Cm11), and the "SOS" item with
- * the SOS screen (Cm12). Remount it per mission.
+ * with the Reports screen (wireframe Cm10), the "הודעות" item with the Messages screen (Cm11), and the "ציר זמן" item with
+ * the Timeline (Cm14), where an active SOS is pinned. Remount it per mission.
  */
 export function PhoneMissionScreen({
   mission,
@@ -181,7 +181,7 @@ export function PhoneMissionScreen({
           sos={sos}
           sosFailed={sosFailed}
           onRetrySos={onRetrySos}
-          onOpenSos={() => onScreenChange('sos')}
+          onOpenSos={() => onScreenChange('timeline')}
           status={mission.status}
           arrivals={arrivals}
           onResume={resume}

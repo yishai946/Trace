@@ -4,7 +4,7 @@ import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MorePage } from '../../pages/MorePage';
 import { NotificationsPage } from '../../pages/NotificationsPage';
-import { TimelinePage } from '../../pages/TimelinePage';
+import { TimelineSlot } from './TimelineSlot';
 import type { MoreRow } from '../../mission/PhoneMissionScreen/useBarToggles';
 import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
@@ -12,7 +12,6 @@ import { DetailsSlot } from './DetailsSlot';
 import { PolygonsSlot } from './PolygonsSlot';
 import { SightingsSlot } from './SightingsSlot';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
-import { SosPage } from '../../pages/SosPage';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
@@ -38,7 +37,7 @@ interface PhoneScreensInput {
   account: Omit<ProfileMenuProps, 'user'>;
 }
 
-/** "עוד" of the open mission: the rows the phone bar has no room for, then the Timeline and the account. */
+/** "עוד" of the open mission: the rows the phone bar has no room for, then the account. */
 export function phoneMore({ user, account, connection, nav }: PhoneScreensInput) {
   return (barRows: MoreRow[]) => (
     <MorePage
@@ -46,12 +45,12 @@ export function phoneMore({ user, account, connection, nav }: PhoneScreensInput)
       {...account}
       connection={connection}
       onShowAllMissions={() => nav.openMission(null)}
-      missionRows={[...barRows, { label: 'ציר זמן', onOpen: () => nav.setView('timeline') }]}
+      missionRows={barRows}
     />
   );
 }
 
-/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), SOS (Cm12), the notifications and the mission details (Cm05). */
+/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), the Timeline (Cm14), the notifications and the mission details (Cm05). */
 export function phoneScreens({
   mission,
   user,
@@ -72,27 +71,8 @@ export function phoneScreens({
   return {
     details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
     polygons: <PolygonsSlot {...{ mission, operational, data, nav }} onOpen={onOpenPolygon} phone />,
-    timeline: (
-      <TimelinePage
-        phone={{ connection }}
-        events={data.timeline.data}
-        loadFailed={data.timeline.isError}
-        onRetry={() => void data.timeline.refetch()}
-        onGo={nav.setView}
-        sos={data.sos.data}
-      />
-    ),
+    timeline: <TimelineSlot {...{ data, nav, sosActions }} phone={{ connection }} />,
     notifications: <NotificationsPage phone={{ connection }} {...notifications.pageProps} />,
-    sos: (
-      <SosPage
-        phone
-        sos={data.sos.data}
-        loadFailed={data.sos.isError}
-        onRetry={() => void data.sos.refetch()}
-        participants={data.participants.data ?? []}
-        {...sosActions}
-      />
-    ),
     messages: (
       <PhoneMessagesPage
         key={mission.id}
@@ -132,7 +112,7 @@ export function phoneScreens({
         data={data}
         nav={nav}
         actions={sightingActions}
-        phone={{ connection, onBack: () => nav.setView('reports') }}
+        phone={{ connection, onBack: () => nav.back('reports') }}
       />
     ),
   };

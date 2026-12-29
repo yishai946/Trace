@@ -5,6 +5,8 @@ import { ApiRequestError } from '../../api';
 import { useAdminCreateMission } from '../../admin/adminQueries';
 import { useWarnBeforeUnload } from '../../hooks/useWarnBeforeUnload';
 import type { MapFocus } from '../../map/MissionMap';
+import { ageError } from '../../mission/missingPersonForm';
+import { useProfileRun } from './PersonStep/ProfileCard/useProfileRun';
 import { emptyForm, hasUnsavedChanges, missingItems, toCreateBody, type NewMissionForm } from './newMissionForm';
 
 export type PointKind = 'lkp' | 'rally';
@@ -30,8 +32,9 @@ export function useNewMissionForm({ online }: Input) {
   const create = useAdminCreateMission();
   // A second click lands before `isPending` has re-rendered the button, so the send is remembered here.
   const sending = useRef(false);
-  const [unconfirmedProfile, setUnconfirmedProfile] = useState(false);
-  const unsaved = !create.data && (unconfirmedProfile || hasUnsavedChanges(form, photo, commanderId));
+  // The questionnaire lives here, not in its card, so its answers survive a move between the steps.
+  const profileRun = useProfileRun(form.age.trim() && !ageError(form.age) ? Number(form.age) : null);
+  const unsaved = !create.data && (profileRun.answered > 0 || hasUnsavedChanges(form, photo, commanderId));
   useWarnBeforeUnload(unsaved);
 
   const update = (changes: Partial<NewMissionForm>) => setForm((current) => ({ ...current, ...changes }));
@@ -87,7 +90,7 @@ export function useNewMissionForm({ online }: Input) {
     submit,
     failure,
     unsaved,
-    setUnconfirmedProfile,
+    profileRun,
     creating: create.isPending,
     created: create.data ?? null,
   };

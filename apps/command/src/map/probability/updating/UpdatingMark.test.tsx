@@ -7,4 +7,10 @@ describe('UpdatingMark', () => {
     render(<UpdatingMark />);
     expect(screen.getByRole('status')).toHaveTextContent('מחשב מפה מעודכנת');
   });
+
+  it('can say it is a split being calculated, not the map', () => {
+    render(<UpdatingMark label="מחשב חלוקה לאזורי חיפוש" />);
+    expect(screen.getByRole('status')).toHaveTextContent('מחשב חלוקה לאזורי חיפוש');
+    expect(screen.getByRole('status')).not.toHaveTextContent('מפה מעודכנת');
+  });
 });

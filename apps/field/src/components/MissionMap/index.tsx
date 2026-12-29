@@ -59,10 +59,11 @@ export function MissionMap({
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const focus = useMapFocus((s) => s.target);
-  // A card over the map asked to see a point, e.g. the nearest point of the route (#1032).
+  // A card over the map asked to see a point, e.g. the nearest point of the route (#1032). Only the mission
+  // map moves: a map opened later to place a sighting must not start at a point asked for before it (#1139).
   useEffect(() => {
-    if (focus) camera.current?.easeTo({ center: focus.point, zoom: FOCUS_ZOOM, duration: 400 });
-  }, [focus, camera]);
+    if (focus && controls) camera.current?.easeTo({ center: focus.point, zoom: FOCUS_ZOOM, duration: 400 });
+  }, [focus, camera, controls]);
   const markers = missionMarkers(area.data, marker);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
@@ -81,7 +82,7 @@ export function MissionMap({
         // new map.
         key={themeId}
         ref={map}
-        // On the mission map the sources open from the controls, which the bell does not cover.
+        // On the mission map the sources open from the controls, so they are not covered.
         attribution={!controls}
         style={styles.fill}
         mapStyle={mapStyle}

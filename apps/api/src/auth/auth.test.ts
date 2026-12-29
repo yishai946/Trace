@@ -322,6 +322,38 @@ describe('auth', () => {
       expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(200);
     });
 
+    it('refuses a new password of spaces only', async () => {
+      const user = await signInCommander(ctx);
+      const email = await emailOf(user);
+      const res = await change(user, { currentPassword: 'correct-horse-battery', newPassword: ' '.repeat(12) });
+      expect(res.statusCode).toBe(400);
+      expect((await signIn(email, 'correct-horse-battery')).statusCode).toBe(200);
+    });
+
+    it('has no way to reset a password by phone, which would skip the password rules', async () => {
+      for (const path of ['request-password-reset', 'reset-password']) {
+        const res = await ctx.app.inject({
+          method: 'POST',
+          url: `/api/auth/phone-number/${path}`,
+          payload: { phoneNumber: '+972501234567', otp: '123456', newPassword: ' '.repeat(12) },
+        });
+        expect(res.statusCode).toBe(404);
+      }
+    });
+
+    it('takes a password of up to 128 characters, the longest that can sign in', async () => {
+      const admin = await signInAdmin(ctx);
+      const commander = await signInCommander(ctx);
+      const reset = (password: string) =>
+        injectAs(
+          ctx,
+          admin,
+        )({ method: 'PUT', url: `/api/admin/commanders/${commander.userId}/password`, payload: { password } });
+      expect((await reset('a'.repeat(129))).statusCode).toBe(400);
+      expect((await reset('a'.repeat(128))).statusCode).toBe(204);
+      expect((await signIn(await emailOf(commander), 'a'.repeat(128))).statusCode).toBe(200);
+    });
+
     it('needs a session', async () => {
       const res = await ctx.app.inject({
         method: 'POST',

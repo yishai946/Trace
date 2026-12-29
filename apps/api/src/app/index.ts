@@ -33,6 +33,7 @@ import type { GpsLossScheduler } from '../modules/gpsLoss';
 import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
 import { participantRoutes } from '../modules/participants';
 import { areaSplitRoutes } from '../modules/areaSplit';
+import { chooserFromEnv, type AreaNameChooser } from '../modules/areaNames/areaNames.choose';
 import { describerFromEnv, type AreaDescriber } from '../modules/areaSplit/areaSplit.describe';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
@@ -87,6 +88,7 @@ interface AppOptions {
   categoryClassifier?: CategoryClassifier;
   /** Words the areas of the smart split. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
   areaDescriber?: AreaDescriber;
+  areaNameChooser?: AreaNameChooser;
 }
 
 /** A log line while test phones are on, so a production run with them is easy to spot. */
@@ -113,6 +115,7 @@ export async function buildApp({
   probabilityScheduler,
   categoryClassifier,
   areaDescriber,
+  areaNameChooser,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -171,6 +174,7 @@ export async function buildApp({
     terrainSources,
     probabilityScheduler,
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
+    areaNameChooser: areaNameChooser ?? chooserFromEnv(env, (message) => app.log.warn(message)),
     areaDescriber: areaDescriber ?? describerFromEnv(env, (message) => app.log.warn(message)),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
@@ -182,6 +186,8 @@ export async function buildApp({
   await app.register(cors, {
     origin: env.WEB_ORIGIN,
     credentials: true,
+    // The web build reads how long to wait after a 429.
+    exposedHeaders: ['Retry-After'],
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   });
   await app.register(swagger, {

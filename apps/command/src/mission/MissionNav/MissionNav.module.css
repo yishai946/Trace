@@ -66,13 +66,6 @@
   height: 16px;
 }
 
-/* Between the pages and the mission's own views. */
-.divider {
-  height: 1px;
-  margin-block: var(--space-2);
-  background-color: var(--border-subtle);
-}
-
 /* Collapsed: icons only; the count becomes a dot at the icon's corner. */
 .nav[data-collapsed] {
   inline-size: max-content;
@@ -101,6 +94,11 @@
 }
 
 .item {
+  /* A group row is a button: without its own border, background and font it looks like the links. */
+  border: 0;
+  background-color: transparent;
+  font: inherit;
+  text-align: start;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -117,7 +115,7 @@
   background-color: var(--surface-hover);
 }
 
-.item[aria-current='page'] {
+.item[aria-current] {
   background-color: var(--surface-raised);
   color: var(--ink);
   font-weight: 600;
@@ -146,4 +144,39 @@
 .count[data-danger] {
   color: var(--danger-ink);
   font-weight: 700;
+}
+
+/* A group row: the arrow at its end points to where its screens open. */
+.chevron {
+  display: flex;
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+}
+
+.count + .chevron {
+  margin-inline-start: 0;
+}
+
+.item[aria-expanded='true'] {
+  background-color: var(--surface-hover);
+}
+
+.nav[data-collapsed] .chevron {
+  display: none;
+}
+
+/* The screens of a group, beside the navigation. */
+.flyout {
+  min-inline-size: calc(var(--touch-target) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
 }

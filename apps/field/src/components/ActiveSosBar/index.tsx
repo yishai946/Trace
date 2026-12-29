@@ -1,25 +1,26 @@
 import { size, spacing, stroke, typography } from '@trace/design';
 import { usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
-import { ownActiveSos } from '../../sos/sosList';
-import { useMissionSos } from '../../sos/useMissionSos';
-import { useSession } from '../../state/session';
+import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
+import { useSosOnMap } from '../../sos/useSosOnMap';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
 
 /**
  * A bar above the tab bar on every mission screen but the SOS screen while the searcher's own SOS is active (#638),
- * so the state is never lost from sight after the searcher moves to the map or the reports. It opens the SOS screen.
+ * so the state is never lost from sight in any tab (#1151). It opens the SOS screen, where the SOS is closed. The map
+ * says it itself, larger, until the searcher goes back to the search actions.
  */
 export function ActiveSosBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { color } = useTheme().theme;
-  const participantId = useSession((s) => s.participation?.id);
-  const list = useMissionSos();
-  if (pathname === routes.sos || !ownActiveSos(list.data ?? [], participantId)) return null;
+  const active = useOwnActiveSos();
+  const { sos: onMap } = useSosOnMap();
+  if (!active || pathname === routes.sos || (pathname === routes.map && onMap)) return null;
   return (
     <Pressable
       accessibilityRole="link"
@@ -27,9 +28,9 @@ export function ActiveSosBar() {
       onPress={() => openScreen(router, routes.sos)}
       style={[styles.bar, { backgroundColor: color.danger, borderTopColor: color.dangerBorder }]}
     >
-      <Icon name="sos" color={color.onDanger} />
-      <Text style={[typography.bodyStrong, styles.text, { color: color.onDanger }]}>SOS פעיל</Text>
-      <Text style={[typography.meta, { color: color.onDanger }]}>פתח</Text>
+      <Icon name="sos" color={color.onDanger} large />
+      <Text style={[typography.fieldTitle, styles.text, { color: color.onDanger }]}>{`${RLM}SOS פעיל`}</Text>
+      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>פרטים וסגירה</Text>
     </Pressable>
   );
 }
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space4,
-    minHeight: size.touchTarget,
+    minHeight: size.controlHXl,
     paddingHorizontal: spacing.space6,
     borderTopWidth: stroke.strokeStrong,
   },

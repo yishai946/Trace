@@ -33,3 +33,37 @@
 .more[open] > summary::before {
   content: '–';
 }
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .more > summary {
+    min-height: var(--touch-target);
+  }
+}
+
+/*
+ * A short, wide window (the panel stands in two columns): the photo keeps a small box, chosen or not, instead of its own
+ * proportions.
+ */
+@media (height <= 700px) and (width > 1100px) {
+  .photo {
+    height: calc(var(--control-h) * 3);
+  }
+
+  .photo > button:first-of-type {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .photo img,
+  .photo span {
+    min-height: 0;
+  }
+
+  .photo img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+}

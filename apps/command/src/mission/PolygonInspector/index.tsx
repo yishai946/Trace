@@ -70,7 +70,7 @@ export function PolygonInspector({
   return (
     <section ref={panelRef} tabIndex={-1} className={styles.panel} aria-label={polygon.name}>
       <div className={`${styles.section} ${styles.head}`}>
-        <PolygonMark status={status} />
+        <PolygonMark status={status} geometry={polygon.geometry} />
         <div className={styles.titles}>
           <div className={styles.name}>{polygon.name}</div>
           <div className={styles.sub}>

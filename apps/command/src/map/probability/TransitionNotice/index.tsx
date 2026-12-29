@@ -1,7 +1,7 @@
 import type { ProbabilityBasis } from '@trace/schemas';
 import { useState } from 'react';
-import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { Button } from '../../../components/Button';
+import { ModalDialog } from '../../../components/ModalDialog';
 import styles from './TransitionNotice.module.css';
 
 const TITLE = 'אזור מעבר בין אקלים ממוזג ליבש';
@@ -45,22 +45,13 @@ export function TransitionNotice({ basis }: { basis: ProbabilityBasis | undefine
     setClosed(key);
   };
   return (
-    <ModalOverlay className={styles.overlay} isOpen isDismissable onOpenChange={(open) => !open && close()}>
-      <Modal className={styles.modal}>
-        <Dialog role="alertdialog" aria-label={TITLE} className={styles.dialog}>
-          <Heading slot="title" className={styles.title}>
-            {TITLE}
-          </Heading>
-          <p className={styles.text}>
-            הנקודה האחרונה הידועה נמצאת בין אקלים ממוזג ליבש, ולכן המפה משלבת את שתי הטבלאות.
-          </p>
-          <div className={styles.actions}>
-            <Button variant="primary" autoFocus onPress={close}>
-              הבנתי
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <ModalDialog isOpen role="alertdialog" layer="alert" title={TITLE} onClose={close}>
+      <p className={styles.text}>הנקודה האחרונה הידועה נמצאת בין אקלים ממוזג ליבש, ולכן המפה משלבת את שתי הטבלאות.</p>
+      <div className={styles.actions}>
+        <Button variant="primary" autoFocus onPress={close}>
+          הבנתי
+        </Button>
+      </div>
+    </ModalDialog>
   );
 }

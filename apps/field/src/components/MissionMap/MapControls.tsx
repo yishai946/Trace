@@ -1,4 +1,5 @@
 import { radius, size, spacing, typography } from '@trace/design';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { MapControlButton } from './MapControlButton';
@@ -15,55 +16,53 @@ interface MapControlsProps {
   onAttribution?: () => void;
 }
 
-/** Buttons over the map's end side: the searcher's own position, the whole area, and the map's sources (Fm06). */
+/** Lower than this, the notice at the top of the map and a column of three buttons would not both fit. */
+const COLUMN_MIN_HEIGHT = size.touchTarget * 3 + size.controlHTile * 2;
+
+/**
+ * The buttons over the map in one column at its end side (#1145): the searcher's own position, the whole area and the
+ * map's sources. On a short map they stand in a row at its foot, so the notice at the top never covers them.
+ */
 export function MapControls({ onCenterOnMe, onShowArea, locating, locateError, onAttribution }: MapControlsProps) {
-  const { theme } = useTheme();
-  const box = { backgroundColor: theme.color.surface, boxShadow: theme.shadow.shadowPanel };
+  const { color, shadow } = useTheme().theme;
+  const [height, setHeight] = useState<number | null>(null);
+  const short = height !== null && height < COLUMN_MIN_HEIGHT;
+  const box = { backgroundColor: color.surface, boxShadow: shadow.shadowPanel };
   const status = locating ? 'מאתר אותך…' : locateError;
   return (
-    <>
-      <View style={styles.controls} pointerEvents="box-none">
-        {status ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[
-              typography.caption,
-              styles.status,
-              box,
-              { color: locating ? theme.color.inkSecondary : theme.color.danger },
-            ]}
-          >
-            {status}
-          </Text>
-        ) : null}
-        <View style={[styles.column, box]}>
-          <MapControlButton label="מרכז אליי" icon="locate" onPress={onCenterOnMe} />
-          {onShowArea ? <MapControlButton label="חזור לפוליגון" icon="map" onPress={onShowArea} /> : null}
-        </View>
-      </View>
-      {/* Apart from the column, which with a third button would not fit a short map under the banner. */}
-      {onAttribution ? (
-        <View style={[styles.sources, styles.column, box]}>
-          <MapControlButton label="מקורות המפה" icon="info" onPress={onAttribution} />
-        </View>
+    <View
+      testID="map-controls"
+      style={styles.area}
+      pointerEvents="box-none"
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+    >
+      {status ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[typography.fieldMeta, styles.status, box, { color: locating ? color.inkSecondary : color.danger }]}
+        >
+          {status}
+        </Text>
       ) : null}
-    </>
+      <View style={[styles.buttons, short && styles.row, box]}>
+        <MapControlButton label="מרכז אליי" icon="locate" onPress={onCenterOnMe} />
+        {onShowArea ? <MapControlButton label="חזור לפוליגון" icon="map" onPress={onShowArea} /> : null}
+        {onAttribution ? <MapControlButton label="מקורות המפה" icon="info" onPress={onAttribution} /> : null}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // At the end side, above the notification bell, so neither covers the other.
-  controls: {
-    position: 'absolute',
-    end: spacing.space6,
-    bottom: size.controlHLg + spacing.space6 * 2,
+  area: {
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
     gap: spacing.space3,
+    padding: spacing.space5,
   },
-  // At the start side, above the reports button.
-  sources: { position: 'absolute', start: spacing.space6, bottom: size.controlHLg + spacing.space6 * 2 },
-  column: { borderRadius: radius.radiusLg, padding: spacing.space1, gap: spacing.space1 },
-  status: { borderRadius: radius.radiusMd, padding: spacing.space3, overflow: 'hidden' },
+  buttons: { borderRadius: radius.radiusLg, padding: spacing.space1, gap: spacing.space1 },
+  row: { flexDirection: 'row' },
+  status: { flexShrink: 1, borderRadius: radius.radiusMd, padding: spacing.space3, overflow: 'hidden' },
 });

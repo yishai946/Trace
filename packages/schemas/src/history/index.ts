@@ -23,6 +23,16 @@ export const OwnActivity = z
   })
   .meta({ id: 'OwnActivity' });
 
+/** What the ended screen says about the signed-in searcher's own activity (Fm13). */
+export const ActivitySummary = z
+  .object({
+    /** How long they took part, added up over every time they joined the mission. */
+    activeSeconds: z.number().int().min(0),
+    reportCount: z.number().int().min(0),
+    sightingCount: z.number().int().min(0),
+  })
+  .meta({ id: 'ActivitySummary' });
+
 /** One stretch of a searcher at a polygon (UC-C09, decision 53). */
 export const AssignmentRecord = z
   .object({
@@ -43,3 +53,4 @@ export const AssignmentRecordList = z.array(AssignmentRecord).meta({ id: 'Assign
 
 export type AssignmentRecord = z.infer<typeof AssignmentRecord>;
 export type OwnActivity = z.infer<typeof OwnActivity>;
+export type ActivitySummary = z.infer<typeof ActivitySummary>;

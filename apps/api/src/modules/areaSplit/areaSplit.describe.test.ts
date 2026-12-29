@@ -23,11 +23,9 @@ const describerWith = (fetcher: unknown) =>
 
 describe('the Gemini describer', () => {
   it('words each area and sends the numbers only', async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValue(answer('[{"priority":1,"title":"מזרח, 1.2 ק״מ","reason":"הכי הרבה הסתברות לגודל"}]'));
+    const fetcher = vi.fn().mockResolvedValue(answer('[{"priority":1,"reason":"הכי הרבה הסתברות לגודל"}]'));
     const words = await describerWith(fetcher)([facts]);
-    expect(words).toEqual([{ priority: 1, title: 'מזרח, 1.2 ק״מ', reason: 'הכי הרבה הסתברות לגודל' }]);
+    expect(words).toEqual([{ priority: 1, reason: 'הכי הרבה הסתברות לגודל' }]);
     const body = JSON.parse(fetcher.mock.calls[0]?.[1].body);
     expect(body.contents[0].parts[0].text).toBe(JSON.stringify([facts]));
     expect(fetcher.mock.calls[0]?.[1].headers['x-goog-api-key']).toBe('k');
@@ -62,9 +60,9 @@ describe('withWording', () => {
   };
 
   it('puts the words on the area they are for, and leaves the rest as they are', async () => {
-    const done = await withWording(proposal, async () => [{ priority: 1, title: 'שם', reason: 'סיבה' }]);
-    expect(done.areas[0]).toMatchObject({ title: 'שם', reason: 'סיבה' });
+    const done = await withWording(proposal, async () => [{ priority: 1, reason: 'סיבה' }]);
+    expect(done.areas[0]).toMatchObject({ reason: 'סיבה' });
     const none = await withWording(proposal, async () => []);
-    expect(none.areas[0]?.title).toBeUndefined();
+    expect(none.areas[0]?.reason).toBeUndefined();
   });
 });

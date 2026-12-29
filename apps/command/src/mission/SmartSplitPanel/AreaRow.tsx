@@ -13,9 +13,10 @@ interface AreaRowProps {
   picked: boolean;
   onPick: () => void;
   onRemove: () => void;
+  onEdit: () => void;
 }
 
-export function AreaRow({ area, picked, onPick, onRemove }: AreaRowProps) {
+export function AreaRow({ area, picked, onPick, onEdit, onRemove }: AreaRowProps) {
   return (
     <li className={styles.row}>
       <Checkbox aria-label={`בחר אזור ${area.priority} לאיחוד`} isSelected={picked} onChange={onPick}>
@@ -25,7 +26,7 @@ export function AreaRow({ area, picked, onPick, onRemove }: AreaRowProps) {
         {area.priority}
       </span>
       <span className={styles.facts}>
-        {area.title && <strong>{area.title}</strong>}
+        {area.place && <strong>{area.place}</strong>}
         {area.reason && <span className={styles.meta}>{area.reason}</span>}
         {squareKm(area.squareKm)} · {percentOf(area.poa)} · {durationName(area.minutes)}
         <span className={styles.meta}>
@@ -35,6 +36,9 @@ export function AreaRow({ area, picked, onPick, onRemove }: AreaRowProps) {
           {area.unmappedShare > 0 && ' · חסרים נתוני שטח'}
         </span>
       </span>
+      <Button variant="secondary" size="sm" onPress={onEdit} aria-label={`ערוך גבול אזור ${area.priority}`}>
+        גבול
+      </Button>
       <Button variant="secondary" size="sm" onPress={onRemove} aria-label={`הסר אזור ${area.priority}`}>
         הסר
       </Button>

@@ -41,6 +41,11 @@ describe('api', () => {
     expect(methods).toEqual(expect.arrayContaining(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']));
   });
 
+  it('lets the web origin read Retry-After, so a refused code request can count down', async () => {
+    const res = await ctx.app.inject({ url: '/api/health', headers: { origin: loadEnv({}).WEB_ORIGIN } });
+    expect(String(res.headers['access-control-expose-headers']).toLowerCase()).toContain('retry-after');
+  });
+
   it('answers unknown routes with the shared error shape', async () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/nothing-here' });
     expect(res.statusCode).toBe(404);

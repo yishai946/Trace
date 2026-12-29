@@ -21,6 +21,11 @@ describe('SosButton (#570)', () => {
     expect(push).toHaveBeenCalledWith(routes.sos, { dangerouslySingular: true });
   });
 
+  it('says SOS on the circle, not only to a screen reader (#1138)', () => {
+    render(<SosButton />, { wrapper: ThemeProvider });
+    expect(screen.getByText('SOS')).toBeInTheDocument();
+  });
+
   it('is gone once no SOS can be sent', () => {
     available.value = false;
     render(<SosButton />, { wrapper: ThemeProvider });

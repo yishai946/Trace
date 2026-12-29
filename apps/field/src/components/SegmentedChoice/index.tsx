@@ -39,7 +39,8 @@ export function SegmentedChoice<T extends string>({ label, options, value, onCha
           >
             <Text
               style={[
-                checked ? typography.bodyStrong : typography.body,
+                styles.label,
+                checked ? typography.fieldBodyStrong : typography.fieldBody,
                 { color: checked ? color.ink : color.inkSecondary },
               ]}
             >
@@ -56,9 +57,12 @@ const styles = StyleSheet.create({
   rail: { flexDirection: 'row', padding: spacing.space2, borderRadius: radius.radiusLg },
   option: {
     flex: 1,
-    minHeight: size.touchTarget,
+    minHeight: size.controlHLg,
+    paddingHorizontal: spacing.space2,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.radiusMd,
   },
+  // A label that wraps onto a second line stays in the middle of its segment.
+  label: { textAlign: 'center' },
 });

@@ -72,6 +72,23 @@ describe('ComposeMessage', () => {
     expect(screen.getByRole('status').textContent).toBe('ההודעה נשלחה ל-2 מחפשים.');
   });
 
+  it('explains the confirmation only for a critical message', () => {
+    render(
+      <ComposeMessage
+        participants={participants}
+        participantsFailed={false}
+        polygons={[]}
+        ended={false}
+        onSend={vi.fn()}
+        sending={false}
+        sendError={null}
+      />,
+    );
+    expect(screen.queryByText(/כל נמען נדרש לאשר קריאה/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'קריטית' }));
+    expect(screen.getByText(/כל נמען נדרש לאשר קריאה/)).toBeInTheDocument();
+  });
+
   it('sends a critical message only after the commander confirms it', () => {
     const onSend = vi.fn();
     render(<ComposeMessage {...composeProps({ onSend })} />);

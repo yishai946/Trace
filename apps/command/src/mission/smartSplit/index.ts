@@ -1,21 +1,38 @@
-import { mergePolygons } from '@trace/geo';
+import type { LngLatPolygon } from '@trace/geo';
 import { AreaSplitResponse, type AreaSplitArea } from '@trace/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { apiRequest } from '../../api';
+import { mergeAreas, reshapeArea } from './editDraft';
 
-/** What the split asks for: the middle containment level and the server's default time for one team to scan an area. */
-const REQUEST = { level: 0.75 } as const;
+/** A probability map with a zone to work in: without one there is nothing to divide by. */
+export function hasZones(response: { map?: { containment: { minProbability: number | null }[] } | null } | undefined) {
+  return (response?.map?.containment ?? []).some((line) => line.minProbability !== null);
+}
+
+/** The zones of the probability map the commander can search now, from the most likely to the widest. */
+export const ZONE_LEVELS = [0.25, 0.5, 0.75, 0.95] as const;
+export type ZoneLevel = (typeof ZONE_LEVELS)[number];
+/** The zone a split works in unless the commander chooses another. */
+export const DEFAULT_ZONE: ZoneLevel = 0.75;
+/** How many more areas one press of "suggest more areas" adds to the wave. */
+const MORE_STEP = 4;
 
 /**
  * The "smart split" of the search into areas (decision 134): what the commander asked for and the server's proposal for
  * it. There is nothing to choose: the server proposes areas of a size one team can scan, and nothing is saved until the
  * commander approves.
  */
-export function useSmartSplit(missionId: string) {
+export function useSmartSplit(
+  missionId: string,
+  existing: readonly LngLatPolygon[] = [],
+  level: ZoneLevel = DEFAULT_ZONE,
+) {
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
-  const key = open ? String(run) : '';
+  /** Areas asked for beyond the wave the searchers call for. */
+  const [more, setMore] = useState(0);
+  const key = open ? `${run}:${level}:${more}` : '';
   /** The list the commander has edited (areas dropped or joined), for the proposal of this run. */
   const [edited, setEdited] = useState<{ key: string; areas: AreaSplitArea[] } | null>(null);
   const query = useQuery({
@@ -23,7 +40,7 @@ export function useSmartSplit(missionId: string) {
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/area-split`, {
         method: 'POST',
-        body: REQUEST,
+        body: { level, more },
         schema: AreaSplitResponse,
         signal,
       }),
@@ -37,6 +54,12 @@ export function useSmartSplit(missionId: string) {
     () => (edited?.key === key ? edited.areas : (response?.areas ?? [])),
     [edited, key, response],
   );
+  /** The areas marked to be joined, by priority. */
+  const [picked, setPicked] = useState<number[]>([]);
+  /** The area whose border is being moved, and the border as it is now. */
+  const [editing, setEditing] = useState<{ priority: number; original: LngLatPolygon; draft: LngLatPolygon } | null>(
+    null,
+  );
   const change = (update: (areas: AreaSplitArea[]) => AreaSplitArea[]) =>
     setEdited((prev) => ({ key, areas: update(prev?.key === key ? prev.areas : (response?.areas ?? [])) }));
   return {
@@ -45,46 +68,51 @@ export function useSmartSplit(missionId: string) {
     failed: query.isError,
     response,
     kept,
+    /** Asks for a few more areas on top of the wave. */
+    askMore: () => setMore((n) => n + MORE_STEP),
     start: () => {
+      setMore(0);
+      setPicked([]);
+      setEditing(null);
       setRun((n) => n + 1);
       setOpen(true);
     },
-    close: () => setOpen(false),
-    remove: (priority: number) => change((areas) => areas.filter((area) => area.priority !== priority)),
-    /** Joins two neighbouring areas into one. False when they do not touch. */
-    merge: (first: number, second: number) => {
-      const one = kept.find((area) => area.priority === first);
-      const two = kept.find((area) => area.priority === second);
-      const polygon = one && two ? mergePolygons(one.polygon, two.polygon) : null;
-      if (!one || !two || !polygon) return false;
-      const joined = joinedArea(one, two, polygon);
-      change((areas) =>
-        areas
-          .filter((area) => area !== one && area !== two)
-          .concat(joined)
-          .sort((a, b) => a.priority - b.priority),
-      );
-      return true;
+    close: () => {
+      setOpen(false);
+      setPicked([]);
+      setEditing(null);
+    },
+    remove: (priority: number) => {
+      setPicked((now) => now.filter((p) => p !== priority));
+      change((areas) => areas.filter((area) => area.priority !== priority));
+    },
+    picked,
+    /** Marks an area to be joined, or takes the mark off. */
+    pick: (priority: number) =>
+      setPicked((now) => (now.includes(priority) ? now.filter((p) => p !== priority) : [...now, priority])),
+    editing,
+    /** Starts moving the border of one area. */
+    startEdit: (priority: number) => {
+      const area = kept.find((a) => a.priority === priority);
+      if (area) setEditing({ priority, original: area.polygon, draft: area.polygon });
+    },
+    changeEdit: (draft: LngLatPolygon) => setEditing((now) => (now ? { ...now, draft } : now)),
+    cancelEdit: () => setEditing(null),
+    /** Keeps the moved border: the area is cut around the existing areas and the other proposed areas give way. */
+    finishEdit: () => {
+      if (!editing) return;
+      change((areas) => reshapeArea(areas, editing.priority, editing.draft, existing));
+      setEditing(null);
+    },
+    /** Joins the chosen areas into one. False when they do not all touch. */
+    merge: (priorities: readonly number[]) => {
+      const merged = mergeAreas(kept, priorities);
+      if (merged) {
+        change(() => merged);
+        setPicked([]);
+      }
+      return merged !== null;
     },
     retry: () => void query.refetch(),
-  };
-}
-
-/** The area two neighbours make: what they hold adds up, and it keeps the place of the one worth searching first. */
-function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: AreaSplitArea['polygon']): AreaSplitArea {
-  const first = one.priority <= two.priority ? one : two;
-  const squareKm = one.squareKm + two.squareKm;
-  const shareOf = (a: number, b: number) => (squareKm > 0 ? (a * one.squareKm + b * two.squareKm) / squareKm : 0);
-  return {
-    priority: first.priority,
-    polygon,
-    squareKm: Math.round(squareKm * 1000) / 1000,
-    poa: Math.min(1, one.poa + two.poa),
-    minutes: one.minutes + two.minutes,
-    bearingDegrees: first.bearingDegrees,
-    distanceMeters: first.distanceMeters,
-    steepShare: Math.round(shareOf(one.steepShare, two.steepShare) * 100) / 100,
-    unmappedShare: Math.ceil(shareOf(one.unmappedShare, two.unmappedShare) * 100) / 100,
-    oversized: one.oversized || two.oversized,
   };
 }

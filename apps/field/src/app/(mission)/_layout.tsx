@@ -1,9 +1,10 @@
 import { size } from '@trace/design';
 import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActiveSosBar } from '../../components/ActiveSosBar';
 import { AlertBanners } from '../../components/AlertBanners';
+import { CriticalMessage } from '../../components/CriticalMessage';
 import { useConnectivityWatch } from '../../connectivity';
 import { TabButton } from '../../components/TabButton';
 import { useMessagesInbox } from '../../messages/useMessagesInbox';
@@ -27,11 +28,7 @@ export default function MissionLayout() {
 
   return (
     <Tabs style={styles.fill}>
-      <AlertBanners />
-      {/* Its own insets: below an alert the screens must not pad the status bar a second time. */}
-      <SafeAreaProvider>
-        <TabSlot />
-      </SafeAreaProvider>
+      <TabSlot style={styles.fill} />
       <ActiveSosBar />
       <TabList
         role="navigation"
@@ -53,12 +50,15 @@ export default function MissionLayout() {
         ))}
         <TabTrigger name="sos" href={routes.sos} style={styles.hidden} />
       </TabList>
+      {/* After the screens, so they are drawn over them. */}
+      <AlertBanners />
+      <CriticalMessage />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1 }, // Also the slot: a tall screen must not push the bar off a small phone.
   bar: { flexDirection: 'row', borderTopWidth: 1 },
   // The SOS screen is opened from the red circle, not from the bar: its route stays, unshown.
   hidden: { display: 'none' },

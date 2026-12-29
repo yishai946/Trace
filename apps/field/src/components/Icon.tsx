@@ -30,6 +30,17 @@ const icons = {
       <Circle cx={19} cy={12} r={1.2} />
     </>
   ),
+  /** Back in a right-to-left screen: the chevron points to the start. */
+  back: <Path d="M9 5l7 7-7 7" />,
+  person: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  history: <Path d="M4 12a8 8 0 1 0 2.5-5.8L4 8M4 4v4h4M12 8v4l3 2" />,
+  download: <Path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
+  leave: <Path d="M14 4H5v16h9M10 12h11M18 8l4 4-4 4" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   check: <Path d="m5 12 5 5 9-10" />,
   alert: (
@@ -38,7 +49,6 @@ const icons = {
       <Path d="M12 7v6M12 16h.01" />
     </>
   ),
-  bell: <Path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" />,
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   camera: (
     <>
@@ -83,7 +93,9 @@ const icons = {
   turnLeft: <Path d="M18 20v-8a4 4 0 0 0-4-4H6M11 3 6 8l5 5" />,
   turnRight: <Path d="M6 20v-8a4 4 0 0 1 4-4h8M13 3l5 5-5 5" />,
   turnBack: <Path d="M12 20V10M7 15l5 5 5-5M12 10a5 5 0 0 0-5-5" />,
+  battery: <Path d="M3 8h15v8H3zM21 11v2M6 11v2" />,
   phone: <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  qr: <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 20h-3M20 14v3" />,
 } as const;
 
 export type IconName = keyof typeof icons;

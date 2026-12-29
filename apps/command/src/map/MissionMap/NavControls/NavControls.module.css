@@ -62,6 +62,15 @@
   box-shadow: var(--shadow-panel);
 }
 
+.footer {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: var(--stroke-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
 /*
  * The tools behind the tab, above the three in view. A one-row grid whose row grows from 0 to the tools' height, so it
  * unfolds and folds back with a transition; closed, it is also hidden once the fold has ended.
@@ -125,6 +134,14 @@
 
   .tab {
     flex-shrink: 0;
+  }
+
+  /* Beside the column, level with its top: under it, a short phone would scroll these tools out of sight. */
+  .footer {
+    position: absolute;
+    top: var(--badge-h);
+    inset-inline-start: calc(100% + var(--space-2));
+    margin: 0;
   }
 
   .column {

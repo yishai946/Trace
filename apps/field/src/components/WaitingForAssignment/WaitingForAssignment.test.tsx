@@ -7,6 +7,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WaitingForAssignment } from '.';
 import { formatTime } from '../../mission/missionArea';
+import { NOT_UP_TO_DATE } from '../../mission/mapWarning';
 import { missionKeys } from '../../mission/queries';
 import { usePreferences } from '../../state/preferences';
 import { useSession } from '../../state/session';
@@ -46,13 +47,11 @@ const participation: OwnParticipation = {
   polygonId: null,
   taskStatus: null,
 };
-const profile = { id: '6f1c5b3e-8d0a-4e57-9a43-0b0f5a1a2c11', phone: '+972523401187', name: 'דנה כהן' };
-
 beforeEach(() => {
   useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true });
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify(profile), { headers: { 'content-type': 'application/json' } })),
+    vi.fn(async () => new Response('{}', { headers: { 'content-type': 'application/json' } })),
   );
 });
 afterEach(() => {
@@ -60,58 +59,51 @@ afterEach(() => {
   usePreferences.setState(usePreferences.getInitialState());
 });
 
-const onOpenDetails = vi.fn();
-const renderScreen = (m: Mission = mission) =>
-  render(<WaitingForAssignment mission={m} participation={participation} onOpenDetails={onOpenDetails} />, {
+const renderScreen = (props: { m?: Mission; notUpToDate?: boolean; unassigned?: boolean } = {}) => {
+  const { m = mission, ...rest } = props;
+  return render(<WaitingForAssignment mission={m} participation={participation} {...rest} />, {
     wrapper: TestProviders,
   });
+};
 
 describe('WaitingForAssignment', () => {
-  it('tells the searcher they wait, with their callsign and name', async () => {
+  it('tells the searcher they wait, with their call sign named (#1143)', () => {
     renderScreen();
     const status = within(screen.getByLabelText('סטטוס שיבוץ'));
 
-    expect(screen.getByRole('heading', { name: 'מסע 0412, נועם אברהם' })).toBeInTheDocument();
-    expect(status.getByText('ממתין לשיבוץ מהמנהל')).toBeInTheDocument();
+    expect(status.getByRole('heading', { name: 'ממתין לשיבוץ' })).toBeInTheDocument();
+    expect(status.getByText('קריאה')).toBeInTheDocument();
     expect(status.getByText('07')).toBeInTheDocument();
-    expect(status.getByText('זמין')).toBeInTheDocument();
-    expect(await status.findByText('דנה כהן')).toBeInTheDocument();
   });
 
-  it('shows the permissions the searcher needs before Start Search (Fm03)', async () => {
+  it('has the map with the LKP and the rally point under the top bar', () => {
     renderScreen();
-    expect(await screen.findByRole('heading', { name: 'הרשאות' })).toBeInTheDocument();
-  });
-
-  it('shows the missing person, the LKP and the rally point', () => {
-    renderScreen();
-    const person = within(screen.getByLabelText('פרטי הנעדר'));
     const map = within(screen.getByRole('img', { name: 'מפת המסע' }));
 
-    expect(person.getByText(/נועם אברהם, .*74/)).toBeInTheDocument();
-    expect(
-      person.getByText(new RegExp(`נעלם .*${formatTime(mission.missingPerson.disappearedAt!)}`)),
-    ).toBeInTheDocument();
-    expect(person.getByText('מעיל חום, כובע צמר אפור, מקל הליכה')).toBeInTheDocument();
+    expect(screen.getByText('SOS')).toBeInTheDocument();
+    expect(screen.getByText('מעקב המיקום כבוי')).toBeInTheDocument();
     expect(map.getByText(`נראה לאחרונה ${formatTime(mission.lkp!.observedAt)}`)).toBeInTheDocument();
     expect(map.getByText('כינוס')).toBeInTheDocument();
   });
 
-  it('opens the full details of the missing person', () => {
+  it('shows what to have ready before a search', async () => {
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי נעדר מלאים' }));
-    expect(onOpenDetails).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'מוכן לצאת?' })).toBeInTheDocument();
+    expect(await screen.findByText('התראות')).toBeInTheDocument();
   });
 
-  it('copes with a mission that has few details', () => {
-    renderScreen({
-      ...mission,
-      lkp: null,
-      missingPerson: { ...mission.missingPerson, name: null, age: null, disappearedAt: null, description: null },
-    });
+  it('says the commander took them off the area', () => {
+    renderScreen({ unassigned: true });
+    expect(screen.getByText('המנהל הסיר אותך מהאזור.')).toBeInTheDocument();
+  });
 
-    expect(screen.getByRole('heading', { name: 'מסע 0412' })).toBeInTheDocument();
-    expect(screen.getByText('שם הנעדר לא הוזן')).toBeInTheDocument();
+  it('says the mission is the saved copy', () => {
+    renderScreen({ notUpToDate: true });
+    expect(screen.getByText(NOT_UP_TO_DATE)).toBeInTheDocument();
+  });
+
+  it('copes with a mission that has no LKP', () => {
+    renderScreen({ m: { ...mission, lkp: null } });
     expect(screen.queryByText(/נראה לאחרונה/)).toBeNull();
   });
 
@@ -120,7 +112,7 @@ describe('WaitingForAssignment', () => {
     renderScreen();
 
     expect(screen.getByTestId('screen')).toHaveStyle({ backgroundColor: themes[id].color.surface });
-    expect(screen.getByLabelText('סטטוס שיבוץ')).toHaveStyle({ backgroundColor: themes[id].color.surfaceSunken });
+    expect(screen.getByTestId('waiting-sheet')).toHaveStyle({ backgroundColor: themes[id].color.surface });
   });
 
   it('offers a call to the commander (Fm04, UC-F14) that opens the dialer', async () => {
@@ -129,7 +121,7 @@ describe('WaitingForAssignment', () => {
     useSession.setState({ missionId: mission.id });
     const client = new QueryClient();
     client.setQueryData(missionKeys.mission(mission.id), withPhone);
-    render(<WaitingForAssignment mission={withPhone} participation={participation} onOpenDetails={onOpenDetails} />, {
+    render(<WaitingForAssignment mission={withPhone} participation={participation} />, {
       wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
     });
 
@@ -137,9 +129,8 @@ describe('WaitingForAssignment', () => {
     expect(open).toHaveBeenCalledWith('tel:+972501234567');
   });
 
-  it('shows no call button while the commander has no phone', async () => {
+  it('shows no call button while the commander has no phone', () => {
     renderScreen();
-    await screen.findByText('דנה כהן');
     expect(screen.queryByRole('button', { name: 'התקשר למנהל' })).not.toBeInTheDocument();
   });
 });

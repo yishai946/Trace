@@ -127,8 +127,8 @@ export function MissionWorkspace({
     onPlaceFound,
   });
   const onMapClick = useMapClick({ control, sighting, controlOpen });
-  const add = addActions({ access, startAddSighting: slot.startAddSighting, ...proposals });
-  useWorkspaceRequests(requests, { add, slot, polygon, access });
+  const add = addActions({ access, startAddSighting: slot.startAddSighting, smartSplit: proposals.division });
+  const mapAdd = useWorkspaceRequests(requests, { add, slot, polygon, access });
 
   return (
     <>
@@ -140,9 +140,10 @@ export function MissionWorkspace({
         polygon={polygon}
         canEditPolygons={access.canEditPolygons}
         missionId={mission.id}
-        add={add}
+        add={mapAdd}
         onMapClick={onMapClick}
         slot={slot}
+        split={proposals.smartSplit}
       />
       {alerts}
       <CornerSlots

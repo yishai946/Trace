@@ -24,7 +24,7 @@ export function Badge({
     <View style={[styles.badge, { backgroundColor: color.chip }]}>
       {dot ? <View style={[styles.dot, { backgroundColor: ink }]} /> : null}
       {icon ? <Icon name={icon} color={ink} size={size.dot * 2} /> : null}
-      <Text style={[typography.caption, styles.label, { color: ink }]}>{label}</Text>
+      <Text style={[typography.fieldMeta, styles.label, { color: ink }]}>{label}</Text>
     </View>
   );
 }
@@ -35,10 +35,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: spacing.space2,
-    height: size.badgeH,
+    minHeight: size.badgeH,
     paddingHorizontal: spacing.space3,
     borderRadius: radius.radiusSm,
   },
   dot: { width: size.dot, height: size.dot, borderRadius: radius.radiusSm },
-  label: { fontWeight: typography.bodyStrong.fontWeight },
+  label: { fontWeight: typography.fieldBodyStrong.fontWeight },
 });

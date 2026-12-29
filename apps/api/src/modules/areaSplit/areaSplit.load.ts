@@ -1,5 +1,5 @@
 import { cellSamplePoints } from './areaSplit.samples';
-import { bboxContains, hexCenter, type GeoBbox, type LngLat } from '@trace/geo';
+import { bboxContains, hexCenter, type GeoBbox, type LngLat, type LngLatPolygon } from '@trace/geo';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { polygons, probabilityCells } from '../../db/schema';
@@ -12,6 +12,31 @@ import { cellTouches } from './areaSplit.touch';
 /** Roads and rivers that are a barrier: a team does not cross a motorway or a river to reach the next cell. */
 const BARRIER_ROADS = ['motorway', 'motorway_link', 'trunk', 'trunk_link'];
 const BARRIER_WATERWAYS = ['river', 'canal'];
+/** Main roads and streams are borders a team can see on the ground, but can cross: an area does not grow over them. */
+const BORDER_ROADS = ['primary', 'primary_link'];
+const BORDER_WATERWAYS = ['stream'];
+
+interface LineKinds {
+  roads: readonly string[];
+  waterways: readonly string[];
+}
+
+/** Roads and streams a team recognises as the edge of its area: the borders of an area are moved onto them. */
+const SNAP_ROADS = [
+  ...BARRIER_ROADS,
+  ...BORDER_ROADS,
+  'secondary',
+  'secondary_link',
+  'tertiary',
+  'tertiary_link',
+  'unclassified',
+  'residential',
+];
+const SNAP_WATERWAYS = [...BARRIER_WATERWAYS, ...BORDER_WATERWAYS];
+
+export const SNAP_LINES: LineKinds = { roads: SNAP_ROADS, waterways: SNAP_WATERWAYS };
+export const HARD_LINES: LineKinds = { roads: BARRIER_ROADS, waterways: BARRIER_WATERWAYS };
+export const SOFT_LINES: LineKinds = { roads: BORDER_ROADS, waterways: BORDER_WATERWAYS };
 
 /** Points read from the terrain layers in one query, so a large level does not hold them all at once. */
 const TERRAIN_CHUNK = 20_000;
@@ -38,11 +63,11 @@ export async function freeCells(
   missionId: string,
   { origin, size }: { origin: LngLat; size: number },
   cells: readonly MapCell[],
-): Promise<{ free: MapCell[]; held: number }> {
+): Promise<{ free: MapCell[]; held: number; areas: LngLatPolygon[] }> {
   const rows = await selectPolygons(db).where(and(eq(polygons.missionId, missionId), isNull(polygons.deletedAt)));
   const areas = rows.map((row) => toPolygon(row).geometry);
   const free = cells.filter((cell) => !areas.some((area) => cellTouches(area, origin, cell, size)));
-  return { free, held: cells.length - free.length };
+  return { free, held: cells.length - free.length, areas };
 }
 
 /**
@@ -78,22 +103,23 @@ interface LineRow extends Record<string, unknown> {
   line: string;
 }
 
-/** The barrier lines (motorways, rivers) that touch the box, as lines of longitude and latitude. */
+/** The lines of the given kinds (motorways and rivers, or main roads and streams) that touch the box, as lines of longitude and latitude. */
 export async function barrierLines(
   db: Db,
   [west, south, east, north]: [number, number, number, number],
+  kinds: LineKinds = HARD_LINES,
 ): Promise<LngLat[][]> {
   const box = sql`ST_Transform(ST_MakeEnvelope(${west}, ${south}, ${east}, ${north}, 4326), 2039)`;
   const rows = await db.execute<LineRow>(sql`
     select ST_AsGeoJSON(ST_Transform((ST_Dump(geom)).geom, 4326)) as line from terrain.roads
       where kind in (${sql.join(
-        BARRIER_ROADS.map((kind) => sql`${kind}`),
+        kinds.roads.map((kind) => sql`${kind}`),
         sql`, `,
       )}) and geom && ${box}
     union all
     select ST_AsGeoJSON(ST_Transform((ST_Dump(geom)).geom, 4326)) as line from terrain.waterways
       where kind in (${sql.join(
-        BARRIER_WATERWAYS.map((kind) => sql`${kind}`),
+        kinds.waterways.map((kind) => sql`${kind}`),
         sql`, `,
       )}) and geom && ${box}
   `);

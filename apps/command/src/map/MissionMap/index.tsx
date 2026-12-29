@@ -8,8 +8,15 @@ import { useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
-import { ProbabilityOverlay, useProbabilityView, type ProbabilityInfo } from '../probability';
+import {
+  ProbabilityOverlay,
+  ProbabilityTools,
+  useProbabilityTools,
+  useProbabilityView,
+  type ProbabilityInfo,
+} from '../probability';
 import { useLatestRef } from './useLatestRef';
+import { useMapCallbackRefs } from './useMapCallbackRefs';
 import { useCreateMap } from './useCreateMap';
 import { useLkpLabel } from './useLkpLabel';
 import { useMapSync } from './useMapSync';
@@ -28,6 +35,8 @@ export type { VisibleArea };
 export interface MapFocus {
   center: LngLat;
   bounds?: Bounds;
+  /** Screen pixels from the map's centre to show the place at, when a panel covers part of the map. */
+  offset?: [number, number];
 }
 
 /** What a click on an LKP, sighting, report or searcher symbol hit. The current LKP has the id `lkp`; a searcher's id is the participant's. */
@@ -36,7 +45,7 @@ export interface PointTarget {
   id: string;
 }
 
-interface MissionMapProps {
+export interface MissionMapProps {
   provider: MapProvider;
   themeId: ThemeId;
   data: MissionMapData;
@@ -48,6 +57,8 @@ interface MissionMapProps {
   onPolygonDrawn?: (polygon: Polygon) => void;
   /** A click on a mission polygon in selection mode, or null for a click on empty map. */
   onPolygonSelect?: (polygonId: string | null) => void;
+  /** A click on an area of a proposed split, by its priority. */
+  onDraftSelect?: (priority: number) => void;
   /** The polygon whose boundary is being reshaped. Its vertices become draggable until this is null again. */
   editing?: { polygonId: string; geometry: Polygon } | null;
   /** The reshaped boundary after each vertex move. */
@@ -79,6 +90,7 @@ export function MissionMap({
   focus,
   onPolygonDrawn,
   onPolygonSelect,
+  onDraftSelect,
   editing,
   onEditChange,
   onMapClick,
@@ -93,13 +105,8 @@ export function MissionMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
-  // Latest props for map callbacks that are registered once.
-  const dataRef = useLatestRef(data);
-  const onSelectRef = useLatestRef(onPolygonSelect);
-  const onEditChangeRef = useLatestRef(onEditChange);
-  const onMapClickRef = useLatestRef(onMapClick);
-  const onPointSelectRef = useLatestRef(onPointSelect);
   const editFeatureRef = useRef<string | null>(null);
+  const refs = useMapCallbackRefs({ data, onPolygonSelect, onDraftSelect, onEditChange, onMapClick, onPointSelect });
   const mapView = useMapView();
   const { view, satelliteFailed } = mapView;
   const onSatelliteErrorRef = useLatestRef(mapView.onSatelliteError);
@@ -110,6 +117,7 @@ export function MissionMap({
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   const probabilityView = useProbabilityView(mapRef, ready, { themeId, data, info: probability });
+  const probabilityTools = useProbabilityTools(mapRef, ready, probability, probabilityView.view);
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
     buildMapStyle({
@@ -132,7 +140,7 @@ export function MissionMap({
     themeId,
     initialView,
     style,
-    refs: { dataRef, toolRef, editFeatureRef, onMapClickRef, onPointSelectRef, onSelectRef, onEditChangeRef },
+    refs: { ...refs, toolRef, editFeatureRef },
     onSatelliteErrorRef,
     drawCallbacks,
   });
@@ -141,6 +149,7 @@ export function MissionMap({
   const { nav, locationFailed } = useNavControls(mapRef, data, ready);
 
   const placing = !!onMapClick;
+  const dataRef = refs.dataRef;
   useDrawMode({
     drawRef,
     mapRef,
@@ -180,13 +189,12 @@ export function MissionMap({
           themeId={themeId}
           satelliteTile={satelliteSampleTile(provider)}
           nav={nav}
+          navFooter={probability?.hasMap && <ProbabilityTools {...probabilityTools} />}
           cursor={cursor}
         />
       )}
 
-      {probability && (
-        <ProbabilityOverlay mapRef={mapRef} ready={ready} info={probability} view={probabilityView.view} />
-      )}
+      {probability && <ProbabilityOverlay info={probability} tools={probabilityTools} />}
 
       <MapNotices
         tool={tool}

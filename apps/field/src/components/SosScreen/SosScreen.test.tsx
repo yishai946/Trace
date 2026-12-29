@@ -13,9 +13,10 @@ import { TestProviders } from '../../test/providers';
 
 const network = vi.hoisted(() => ({ state: { isConnected: true, isInternetReachable: true } }));
 vi.mock('expo-network', () => ({ getNetworkStateAsync: vi.fn(async () => network.state) }));
-vi.mock('../../location/useLiveFix', () => ({
-  useLiveFix: () => ({ position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 }),
-}));
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn(), canGoBack: () => true }));
+vi.mock('expo-router', () => ({ useRouter: () => router, useIsFocused: () => true, useFocusEffect: () => undefined }));
+const live = vi.hoisted(() => ({ fix: null as object | null }));
+vi.mock('../../location/useLiveFix', () => ({ useLiveFix: () => live.fix }));
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -49,6 +50,8 @@ beforeEach(() => {
     participation: assigned,
   });
   existing = [];
+  live.fix = { position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 };
+  router.back.mockClear();
   fetchMock = vi.fn(async (url: string, init?: { method?: string }) => {
     if (String(url).endsWith('/sos') && init?.method === 'POST') return json(makeSos({ message: 'נפלתי' }), 201);
     if (String(url).endsWith('/sos')) return json(existing);
@@ -70,7 +73,7 @@ const view = () =>
 describe('SosScreen activation', () => {
   it('sends the SOS with the message and location after a 3 second hold and shows the active state with a close option', async () => {
     view();
-    fireEvent.change(screen.getByLabelText('הודעה קצרה (אופציונלי)'), { target: { value: 'נפלתי' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'נפלתי' } });
     hold(SOS_HOLD_MS);
     await waitFor(() => expect(posts('/sos')).toHaveLength(1));
     expect(JSON.parse(posts('/sos')[0]?.[1].body)).toEqual({
@@ -140,7 +143,7 @@ describe('SosScreen activation', () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const vibrate = vi.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     view();
-    fireEvent.change(screen.getByLabelText('הודעה קצרה (אופציונלי)'), { target: { value: 'עזרה' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'עזרה' } });
     hold(SOS_HOLD_MS);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ה-SOS לא נמסר');
@@ -149,7 +152,7 @@ describe('SosScreen activation', () => {
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(alert).toHaveTextContent(/אין חיבור/);
     expect(posts('/sos')).toHaveLength(0);
-    expect(screen.getByLabelText('הודעה קצרה (אופציונלי)')).toHaveValue('עזרה');
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveValue('עזרה');
     fireEvent.click(screen.getByRole('button', { name: /חירום 100/ }));
     expect(open).toHaveBeenCalledWith('tel:100');
   });
@@ -174,13 +177,13 @@ describe('SosScreen activation', () => {
         : json([]),
     );
     view();
-    fireEvent.change(screen.getByLabelText('הודעה קצרה (אופציונלי)'), { target: { value: 'עזרה' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'עזרה' } });
     hold(SOS_HOLD_MS);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ה-SOS לא נמסר');
     expect(alert).toHaveTextContent(/השרת/);
     expect(screen.getByRole('button', { name: /חירום 100/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('הודעה קצרה (אופציונלי)')).toHaveValue('עזרה');
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveValue('עזרה');
     expect(screen.queryByLabelText('SOS פעיל')).toBeNull();
     fireEvent.mouseUp(sosButton());
     hold(SOS_HOLD_MS);
@@ -204,14 +207,60 @@ describe('SosScreen activation', () => {
     expect(screen.getByRole('button', { name: /חירום 100/ })).toBeInTheDocument();
   });
 
-  it('limits the message to the allowed length', () => {
+  it('says before sending who it goes to, under which callsign and from where, with a way back', () => {
     view();
-    expect(screen.getByLabelText('הודעה קצרה (אופציונלי)')).toHaveAttribute('maxlength', '500');
+    expect(screen.getByText(/^נשלח למנהל/)).toBeInTheDocument();
+    expect(screen.getByText(/יישלח כקריאה .07. עם המיקום/)).toHaveTextContent('31.7452, 35.0098');
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the character counter as one left-to-right run, used over the limit', () => {
+  it('says the location is not available when the phone has none', () => {
+    live.fix = null;
     view();
-    expect(screen.getByText('\u20660/500\u2069')).toBeInTheDocument();
+    expect(screen.getByText(/המיקום לא זמין/)).toBeInTheDocument();
+  });
+
+  // The call comes before another try: with no connection a dialer is what still works.
+  it('puts both calls above the hold button, which now offers another try, once the SOS was not delivered', async () => {
+    network.state = { isConnected: false, isInternetReachable: false };
+    client.setQueryData(missionKeys.mission(MISSION_ID), makeMissionOf('+972501234567'));
+    view();
+    hold(SOS_HOLD_MS);
+    const alert = await screen.findByRole('alert');
+    const emergency = screen.getByRole('button', { name: /חירום 100/ });
+    const commander = screen.getByRole('button', { name: 'התקשר למנהל' });
+    const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(alert, emergency)).toBe(true);
+    expect(after(emergency, commander)).toBe(true);
+    expect(after(commander, sosButton())).toBe(true);
+    fireEvent.mouseUp(sosButton());
+    expect(screen.getByText('החזק לניסיון נוסף')).toBeInTheDocument();
+  });
+
+  // A ready message only fills the field: the SOS still goes by the hold alone (decision 24).
+  it('fills the message from a ready one without sending, and sends it, edited, on the hold', async () => {
+    view();
+    fireEvent.click(screen.getByRole('button', { name: 'נפלתי' }));
+    const field = screen.getByLabelText('מה קרה? (רשות)');
+    expect(field).toHaveValue('נפלתי');
+    expect(posts('/sos')).toHaveLength(0);
+    fireEvent.change(field, { target: { value: 'נפלתי, כאב ברגל' } });
+    hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(1));
+    expect(JSON.parse(posts('/sos')[0]?.[1].body).message).toBe('נפלתי, כאב ברגל');
+  });
+
+  it('limits the message to the allowed length', () => {
+    view();
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveAttribute('maxlength', '500');
+  });
+
+  it('shows the character counter as one left-to-right run near the limit only', () => {
+    view();
+    expect(screen.queryByText(/\/500/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'א'.repeat(450) } });
+    expect(screen.getByText('\u2066450/500\u2069')).toBeInTheDocument();
   });
 });
 
@@ -289,11 +338,30 @@ describe('SosScreen close errors', () => {
 });
 
 describe('SosScreen active state', () => {
+  it('keeps the active title right to left although it starts with a Latin word', async () => {
+    existing = [makeSos()];
+    view();
+    expect(await screen.findByRole('heading')).toHaveTextContent(/^\u200FSOS פעיל$/);
+  });
+
+  it('orders the calls before closing, and keeps them while asking to confirm', async () => {
+    existing = [makeSos()];
+    client.setQueryData(missionKeys.mission(MISSION_ID), makeMissionOf('+972501234567'));
+    view();
+    const close = await screen.findByRole('button', { name: 'סגור SOS…' });
+    const commander = screen.getByRole('button', { name: 'התקשר למנהל' });
+    expect(commander.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/^הופעל/)).toBeInTheDocument();
+    fireEvent.click(close);
+    expect(screen.getByRole('button', { name: 'התקשר למנהל' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /חירום 100/ })).toBeInTheDocument();
+  });
+
   it('shows the active SOS the searcher already has when the screen opens', async () => {
     existing = [makeSos({ message: 'פגיעה בקרסול' })];
     view();
     expect(await screen.findByLabelText('SOS פעיל')).toBeInTheDocument();
-    expect(screen.getByText('פגיעה בקרסול')).toBeInTheDocument();
+    expect(screen.getByText(/פגיעה בקרסול/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /הפעל SOS/ })).toBeNull();
   });
 
@@ -339,10 +407,10 @@ describe('SosScreen active state', () => {
     view();
     fireEvent.click(await screen.findByRole('button', { name: 'סגור SOS…' }));
     expect(screen.getByRole('button', { name: 'כן, סגור את ה-SOS' })).toBeInTheDocument();
-    expect(screen.queryByText('פצוע')).toBeNull();
+    expect(screen.queryByText(/פצוע/)).toBeNull();
     expect(screen.queryByLabelText('SOS פעיל')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'השאר פעיל' }));
-    expect(screen.getByText('פצוע')).toBeInTheDocument();
+    expect(screen.getByText(/פצוע/)).toBeInTheDocument();
     expect(screen.getByLabelText('SOS פעיל')).toBeInTheDocument();
   });
 
@@ -383,6 +451,94 @@ describe('SosScreen active state', () => {
     act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [closedByCommander]));
     expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
     expect(sosButton()).toBeInTheDocument();
+  });
+});
+
+// The server got the SOS but its answer was lost on the way back (#1178).
+describe('SosScreen after a lost answer', () => {
+  const loseAnswer = () =>
+    fetchMock.mockImplementation(async (url: string, init?: { method?: string }) => {
+      if (String(url).endsWith('/sos') && init?.method === 'POST') throw new TypeError('Network request failed');
+      return json(String(url).endsWith('/sos') ? existing : []);
+    });
+  const failSend = async () => {
+    loseAnswer();
+    view();
+    await waitFor(() => expect(client.getQueryData(missionKeys.sos(MISSION_ID))).toBeDefined());
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    fireEvent.mouseUp(sosButton());
+  };
+  const arrives = (sos: object) => act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [sos, ...existing]));
+  const newId = '00000000-0000-4000-8000-0000000005a2';
+
+  it('drops the not-delivered card when that SOS shows up already closed by the commander', async () => {
+    await failSend();
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull();
+    expect(screen.queryByText('החזק לניסיון נוסף')).toBeNull();
+  });
+
+  it('drops the not-delivered card when that SOS shows up active, and does not bring it back once closed', async () => {
+    await failSend();
+    arrives(makeSos());
+    await screen.findByLabelText('SOS פעיל');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull();
+  });
+
+  it('keeps the not-delivered card when only an older SOS of the searcher is there', async () => {
+    existing = [closedByCommander];
+    await failSend();
+    act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [{ ...closedByCommander }]));
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  it('drops it for a new SOS although an older one was there', async () => {
+    existing = [closedByCommander];
+    await failSend();
+    arrives({ ...closedByCommander, id: newId });
+    await waitFor(() => expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull());
+  });
+
+  it('keeps the card of a retry that failed when the SOS of the first try shows up closed', async () => {
+    await failSend();
+    hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(2));
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  it('still knows about the earlier try after the screen was left and opened again', async () => {
+    loseAnswer();
+    const first = view();
+    await waitFor(() => expect(client.getQueryData(missionKeys.sos(MISSION_ID))).toBeDefined());
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    first.unmount();
+    view();
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  // With no list at send time a closed SOS may be an old one: the clocks of phone and server are not compared.
+  it('keeps the card when the list was not read at send time and a closed SOS loads', async () => {
+    fetchMock.mockImplementation(async () => {
+      throw new TypeError('Network request failed');
+    });
+    view();
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives({ ...closedByCommander, activatedAt: new Date(Date.now() + 60_000).toISOString() });
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
   });
 });
 

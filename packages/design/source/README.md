@@ -32,12 +32,13 @@ Trace Console היא שפת הממשק של TRACE Command: מערכת שליטה
 
 - משפחה אחת: Noto Sans Hebrew (`sans`), עם `font-variant-numeric: tabular-nums` בכל מקום שמספרים מסתדרים בעמודה.
 - בטלפון נוספים: `body-lg` 14px לטקסט אפשרות, `code` 20px לקוד הצטרפות, `otp` 24px לספרות קוד חד-פעמי, ו-`sos` 48px לתווית כפתור ה-SOS בלבד.
-- `body` 13px לכל הממשק. `title` 14px לשם בראש פאנל. `meta` 12px לכותרת קבוצה ולתוויות מקטע. `caption` 11.5px לשורת מצב מתחת לשם. `callsign` 11px bold למספר מחפש. `map-label` 11px לתגיות על המפה. אין טקסט פונקציונלי קטן מ-11px.
-- אין כותרות גדולות. ההיררכיה נבנית ממשקל (400/600/700) ומצבע (`ink` מול `ink-muted`), לא מגודל.
+- `body` 13px לכל הממשק של Command. `title` 14px לשם בראש פאנל. `meta` 12px לכותרת קבוצה ולתוויות מקטע. `caption` 11.5px לשורת מצב מתחת לשם. `callsign` 11px bold למספר מחפש. `map-label` 11px לתגיות על המפה. אין טקסט פונקציונלי קטן מ-11px.
+- Field, שנקרא בשטח ביד אחת, משתמש בסולם משלו: `field-meta` 14px, `field-body` ו-`field-body-strong` 16px, `field-title` 20px, `field-heading` 26px למסך של שאלה אחת, ו-`field-display` 32px להודעה קריטית.
+- ב-Command אין כותרות גדולות. ההיררכיה נבנית ממשקל (400/600/700) ומצבע (`ink` מול `ink-muted`), לא מגודל.
 
 ## ריווח, רדיוס וצל
 
-- גדלים קבועים (משפחת `size`): כל גובה, רוחב ואייקון שחוזר נלקח משם, גם בטלפון (`touch-target`, `control-h-lg`, `tabbar-h`, `icon-sm`/`icon-md`/`icon-lg`). עובי קו מ-`stroke` ושקיפות מ-`opacity`. ערך שחסר נכנס למערכת העיצוב, לא נשאר מקומי במסך.
+- גדלים קבועים (משפחת `size`): כל גובה, רוחב ואייקון שחוזר נלקח משם, גם בטלפון (`touch-target`, `control-h-lg`, `control-h-xl`/`control-h-xxl`/`control-h-tile` ב-Field, `tabbar-h`, `icon-sm`/`icon-md`/`icon-lg`). עובי קו מ-`stroke` ושקיפות מ-`opacity`. ערך שחסר נכנס למערכת העיצוב, לא נשאר מקומי במסך.
 - סולם ריווח: `space-1` 2px עד `space-7` 14px. הצעדים של 2px הם חריג מתועד מסולם 4px: הצפיפות של הממשק דורשת אותם. אין ערכי ריווח מחוץ לסולם. פאנל: ריפוד `space-6` אנכי ו-`space-7` אופקי. שורת רשימה: `space-4`.
 - רדיוס לפי תפקיד: `radius-sm` לצ'יפים ותגיות, `radius-md` לכפתורים ושורות, `radius-lg` למסילת לשוניות, `radius-xl` לפאנל צף.
 - צל אחד בלבד, `shadow-panel`, ורק לפאנלים שצפים מעל המפה. בתוך פאנל מפרידים עם `border-subtle`, לא עם צל.

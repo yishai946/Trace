@@ -6,7 +6,7 @@ import { PHONE_SCREENS, type PhoneScreen } from '../phoneScreen';
 /** The sheet's tab and height, and what the bottom tab bar does and marks. */
 export function useSheetTabs(
   screen: PhoneScreen,
-  onScreenChange: (screen: PhoneScreen) => void,
+  onScreenChange: (screen: PhoneScreen | 'searchers') => void,
   /** The searchers were asked for, e.g. by a Timeline link: the sheet shows its searchers tab. */
   searchersRequested = false,
 ) {
@@ -19,6 +19,8 @@ export function useSheetTabs(
     if (searchersRequested) {
       setTab('searchers');
       setExpanded(true);
+    } else if (tab === 'searchers') {
+      setTab('alerts');
     }
   }
 
@@ -30,15 +32,23 @@ export function useSheetTabs(
     }
     setTab(next === 'searchers' ? 'searchers' : 'alerts');
     setExpanded(true);
-    onScreenChange('map');
+    // The searchers have an address of their own, so the browser's back returns from them.
+    onScreenChange(next === 'searchers' ? 'searchers' : 'map');
   };
   // The sheet's own reports tab lists them in the sheet, so it keeps "לוח" marked.
   const current = (): MissionTab | null => {
-    if (screen === 'notifications' || screen === 'details' || screen === 'timeline' || screen === 'more') return null;
+    if (screen === 'notifications' || screen === 'details' || screen === 'more') return null;
     // The Sightings screen opens from the Reports screen and keeps its tab marked.
     if (screen === 'sightings') return 'reports';
     if (screen !== 'map') return screen;
     return tab === 'searchers' ? 'searchers' : 'board';
   };
-  return { tab, setTab, expanded, setExpanded, navigate, current: current() };
+  /** The sheet's own tabs: the searchers one is a screen, so moving to it or off it changes the address. */
+  const selectTab = (next: SheetTab) => {
+    setTab(next);
+    if (screen === 'map' && (next === 'searchers') !== searchersRequested) {
+      onScreenChange(next === 'searchers' ? 'searchers' : 'map');
+    }
+  };
+  return { tab, setTab: selectTab, expanded, setExpanded, navigate, current: current() };
 }

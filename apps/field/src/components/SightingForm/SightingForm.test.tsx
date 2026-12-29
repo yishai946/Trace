@@ -30,6 +30,7 @@ vi.mock('../MissionMap', () => ({
   ),
 }));
 
+vi.mock('../SosButton', () => ({ SosButton: () => <button type="button">SOS</button> }));
 const missionId = '00000000-0000-4000-8000-000000000001';
 const mission: Mission = {
   id: missionId,
@@ -90,10 +91,12 @@ const renderForm = (polygons: MissionPolygon[] = [], assignedPolygonId: string |
     />,
     { wrapper: TestProviders },
   );
+/** The time is "now" until the searcher asks to change it. */
+const openTime = () => fireEvent.click(screen.getByRole('button', { name: 'שינוי שעה' }));
 const stripBidi = (text: string | null) => (text ?? '').replace(/[\u2066-\u2069]/g, '');
 /** Presses the send button and returns it. */
 const send = () => {
-  const button = screen.getByRole('button', { name: 'שלח תצפית' });
+  const button = screen.getByRole('button', { name: 'שלח תצפית למנהל' });
   fireEvent.click(button);
   return button;
 };
@@ -122,13 +125,13 @@ afterEach(() => {
 describe('SightingForm', () => {
   it('shows the Fm09 fields with their defaults', () => {
     renderForm();
-    expect(screen.getByRole('heading', { name: 'תצפית על הנעדר' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'תצפית בנעדר' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'אני ראיתי' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'המיקום שלי' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'איפה שאני' })).toBeChecked();
     expect(screen.getByRole('img', { name: 'מפת מיקום התצפית' })).toBeInTheDocument();
-    expect((screen.getByLabelText('זמן התצפית') as HTMLInputElement).value).toMatch(/^\d{2}:\d{2}$/);
-    expect(screen.getByLabelText('תיאור קצר')).toHaveValue('');
-    expect(screen.getByText('התצפית תופיע מיד במפה של המנהל')).toBeInTheDocument();
+    expect(screen.getByText('עכשיו')).toBeInTheDocument();
+    expect(screen.getByText('נועם אברהם, 74, מעיל חום')).toBeInTheDocument();
+    expect(screen.getByLabelText('מה ראית?')).toHaveValue('');
   });
 
   it('sends the place, time, description and source', async () => {
@@ -136,8 +139,9 @@ describe('SightingForm', () => {
     vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
     renderForm();
     fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }));
+    openTime();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:58' } });
-    fireEvent.change(screen.getByLabelText('תיאור קצר'), { target: { value: 'אדם עם כובע אפור' } });
+    fireEvent.change(screen.getByLabelText('מה ראית?'), { target: { value: 'אדם עם כובע אפור' } });
     const sendButton = send();
     expect(await screen.findByText('התצפית נשלחה למנהל ומופיעה במפה.')).toBeInTheDocument();
     // Sent and read-only: nothing left to edit, what was sent is shown.
@@ -226,7 +230,7 @@ describe('SightingForm', () => {
   it('keeps the picked point when going back to my location and again', () => {
     renderForm();
     fireEvent.click(screen.getByRole('button', { name: 'סמן במפה' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'המיקום שלי' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'איפה שאני' }));
     expect(stripBidi(screen.getByText(/31\.78/).textContent)).toContain('31.7800, 35.1300');
     fireEvent.click(screen.getByRole('radio', { name: 'בחירה במפה' }));
     expect(stripBidi(screen.getByText(/31\.7412/).textContent)).toContain('31.7412, 35.0139');
@@ -242,6 +246,7 @@ describe('SightingForm', () => {
 
   it('refuses a time that is not a time of day', () => {
     renderForm();
+    openTime();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '25:00' } });
     send();
     expect(screen.getByRole('alert')).toHaveTextContent('יש להזין שעה כמו 16:58.');
@@ -255,6 +260,7 @@ describe('SightingForm', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 3, 17, 42, 0));
     renderForm();
+    openTime();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'עכשיו' }));
     expect(screen.getByLabelText('זמן התצפית')).toHaveValue('17:42');
@@ -304,7 +310,7 @@ describe('SightingForm', () => {
     renderForm();
     send();
     expect(await screen.findByRole('alert')).toHaveTextContent('לא ניתן לשמור את התצפית בטלפון. אפשר לנסות שוב.');
-    expect(screen.getByRole('button', { name: 'שלח תצפית' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'שלח תצפית למנהל' })).toBeEnabled();
   });
 
   it('does not send twice while sending', async () => {
@@ -314,9 +320,55 @@ describe('SightingForm', () => {
     send();
     const sending = await screen.findByRole('button', { name: 'שולח…' });
     expect(sending).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'ביטול' })).toBeDisabled();
     fireEvent.click(sending);
     expect(submit.fn).toHaveBeenCalledTimes(1);
     await act(async () => finish('sent'));
+  });
+
+  it('sends one sighting when send is pressed twice before the screen repaints', async () => {
+    renderForm();
+    const button = screen.getByRole('button', { name: 'שלח תצפית למנהל' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await screen.findByText('התצפית נשלחה למנהל ומופיעה במפה.');
+    expect(submit.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes "now" as the time of sending, not the time the form opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 12, 0));
+    send();
+    expect(await screen.findByText('17:12')).toBeInTheDocument();
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 12).toISOString());
+  });
+
+  it('sends the time the open field shows, however long it was left open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    openTime();
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 20, 0));
+    expect(screen.getByLabelText('זמן התצפית')).toHaveValue('17:00');
+    send();
+    await waitFor(() => expect(submit.fn).toHaveBeenCalled());
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 0).toISOString());
+  });
+
+  it('keeps a typed time, however long the form stays open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    openTime();
+    fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:00' } });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 30, 0));
+    send();
+    await waitFor(() => expect(submit.fn).toHaveBeenCalled());
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 16, 0).toISOString());
   });
 
   it('closes without sending', () => {
