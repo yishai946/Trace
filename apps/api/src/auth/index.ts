@@ -144,6 +144,16 @@ interface AccountInput {
   name: string;
 }
 
+/** Gives a user the email-and-password way to sign in. */
+async function linkPassword(ctx: Awaited<Auth['$context']>, userId: string, password: string) {
+  await ctx.internalAdapter.linkAccount({
+    userId,
+    providerId: 'credential',
+    accountId: userId,
+    password: await ctx.password.hash(password),
+  });
+}
+
 /** Creates a Command account that signs in with email and password. Returns the user id. */
 async function createStaff(auth: Auth, role: 'admin' | 'commander', { email, password, name }: AccountInput) {
   const ctx = await auth.$context;
@@ -151,12 +161,13 @@ async function createStaff(auth: Auth, role: 'admin' | 'commander', { email, pas
     { email: email.toLowerCase(), name, emailVerified: true, role },
     { method: 'admin' },
   );
-  await ctx.internalAdapter.linkAccount({
-    userId: user.id,
-    providerId: 'credential',
-    accountId: user.id,
-    password: await ctx.password.hash(password),
-  });
+  try {
+    await linkPassword(ctx, user.id, password);
+  } catch (error) {
+    // Without its password the account could never sign in, and would hold the email against a second try.
+    await ctx.internalAdapter.deleteUser(user.id);
+    throw error;
+  }
   return user.id;
 }
 
@@ -173,12 +184,17 @@ export function createAdmin(auth: Auth, input: AccountInput): Promise<string> {
 /**
  * Sets a new password for an email account and signs the account out everywhere. There is no email reset (no mail
  * is sent, Railway blocks SMTP on most plans): an admin does it for a commander, the `auth:reset-password` command for
- * anyone. Returns false when the account has no password to replace (a searcher).
+ * anyone. A Command account that was left without a password gets one. Returns false for a searcher, who has none.
  */
 export async function resetPassword(auth: Auth, userId: string, password: string): Promise<boolean> {
   const ctx = await auth.$context;
-  if (!(await ctx.internalAdapter.findCredentialAccount(userId))) return false;
-  await ctx.internalAdapter.updatePassword(userId, await ctx.password.hash(password));
+  if (await ctx.internalAdapter.findCredentialAccount(userId)) {
+    await ctx.internalAdapter.updatePassword(userId, await ctx.password.hash(password));
+  } else {
+    const user = await ctx.internalAdapter.findUserById(userId);
+    if (!user || !('role' in user) || (user.role !== 'commander' && user.role !== 'admin')) return false;
+    await linkPassword(ctx, userId, password);
+  }
   await ctx.internalAdapter.deleteUserSessions(userId);
   return true;
 }
