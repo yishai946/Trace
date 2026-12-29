@@ -42,6 +42,17 @@ describe('Screen', () => {
     expect(screen.getByRole('heading', { name: 'המסעות שלי' })).toBeInTheDocument();
   });
 
+  it('shows a second line under the title, outside the heading', () => {
+    render(
+      <Screen title="דיווחים" subtitle="מדרון דרומי">
+        <Text>תוכן</Text>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    expect(screen.getByRole('heading', { name: 'דיווחים' })).toBeInTheDocument();
+    expect(screen.getByText('מדרון דרומי')).toBeInTheDocument();
+  });
+
   it('puts the leading action before the title, then the end action', () => {
     render(
       <Screen title="דיווח חדש" leading={<Text>ביטול</Text>} action={<Text>עזרה</Text>}>

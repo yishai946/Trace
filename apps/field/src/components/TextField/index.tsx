@@ -1,4 +1,4 @@
-import { opacity, radius, size, spacing, typography } from '@trace/design';
+import { radius, size, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../../theme';
 import { FieldError } from '../FieldError';
@@ -45,7 +45,8 @@ export function TextField({
           styles.input,
           big ? typography.fieldHeading : typography.fieldBody,
           {
-            color: color.ink,
+            // Not faded while it is being sent: it must stay readable in the sun.
+            color: editable === false ? color.inkSecondary : color.ink,
             backgroundColor: color.surfaceSunken,
             borderColor: error ? color.warning : color.borderField,
           },
@@ -53,7 +54,6 @@ export function TextField({
           multiline && styles.multiline,
           multiline && tall && styles.tall,
           ltr && styles.ltr,
-          editable === false && styles.disabled,
         ]}
         {...props}
       />
@@ -77,5 +77,4 @@ const styles = StyleSheet.create({
   tall: { minHeight: size.textareaLgMinH },
   // The page is right to left, so the end of the field is its right edge (`.tc-input--ltr`). RN has no `end` alignment.
   ltr: { writingDirection: 'ltr', textAlign: 'right' },
-  disabled: { opacity: opacity.opacityDisabled },
 });

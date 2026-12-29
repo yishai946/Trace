@@ -1,5 +1,5 @@
 import { opacity, radius, size, spacing, typography } from '@trace/design';
-import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type PressableProps } from 'react-native';
 import { useTheme } from '../../theme';
 import { Badge } from '../Badge';
 import { Icon, type IconName } from '../Icon';
@@ -67,7 +67,12 @@ export function Button({
     >
       {icon ? <Icon name={icon} color={ink} size={stacked ? size.iconXl : size.iconLg} /> : null}
       <Text style={[buttonSize === 'sm' ? typography.fieldMeta : text, styles.label, { color: ink }]}>{label}</Text>
-      {badge ? <Badge tone="accent" label={badge} /> : null}
+      {/* A box of its own: a badge aligns itself to the top of a row. */}
+      {badge ? (
+        <View>
+          <Badge tone="accent" label={badge} />
+        </View>
+      ) : null}
       {trailing ? (
         <Text style={[typography.fieldMeta, styles.trailing, { color: color.inkMuted }]}>{trailing}</Text>
       ) : null}

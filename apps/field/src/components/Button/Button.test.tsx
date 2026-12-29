@@ -1,7 +1,8 @@
-import { opacity, size } from '@trace/design';
+import { size, themes } from '@trace/design';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '.';
+import { buttonColors } from './buttonColors';
 import { ThemeProvider } from '../../theme';
 
 describe('Button', () => {
@@ -66,6 +67,16 @@ describe('Button sizes', () => {
 describe('Button readability', () => {
   it('a disabled button keeps full opacity, so it can be read in the sun', () => {
     render(<Button label="שלח" variant="primary" disabled />, { wrapper: ThemeProvider });
-    expect(screen.getByRole('button')).not.toHaveStyle({ opacity: opacity.opacityDisabled });
+    expect(screen.getByRole('button')).toHaveStyle({ opacity: 1 });
+  });
+
+  it.each(['night', 'day'] as const)('a disabled button does not look like an enabled one (%s)', (themeId) => {
+    const { color } = themes[themeId];
+    const variants = ['primary', 'secondary', 'danger', 'dangerOutline', 'ghost'] as const;
+    for (const variant of variants) {
+      expect(buttonColors(color, variant, true).ink).not.toBe(buttonColors(color, variant, false).ink);
+    }
+    expect(buttonColors(color, 'secondary', true).border).toBe('transparent');
+    expect(buttonColors(color, 'primary', true).fill).toBe(color.surfaceSunken);
   });
 });
