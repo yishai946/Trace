@@ -3,6 +3,7 @@ import type { PolygonRosterRow } from '../../mission/polygonRoster';
 import {
   filterAreas,
   filterCount,
+  liveFilters,
   NO_FILTERS,
   rangeBounds,
   sortAreas,
@@ -19,8 +20,11 @@ export function useAreaList(rows: PolygonRosterRow[] | undefined, priorities: Pr
   const [ascending, setAscending] = useState(true);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [open, setOpen] = useState(false);
+  const hasMap = priorities.size > 0;
+  const bounds = rangeBounds(rows ?? [], priorities);
+  const live = liveFilters(filters, bounds, hasMap);
   // Without a probability map there is nothing to sort or filter by it.
-  const usable: SortKey = priorities.size === 0 && (sort === 'poa' || sort === 'density') ? 'status' : sort;
+  const usable: SortKey = !hasMap && (sort === 'poa' || sort === 'density') ? 'status' : sort;
   return {
     query,
     setQuery,
@@ -33,15 +37,15 @@ export function useAreaList(rows: PolygonRosterRow[] | undefined, priorities: Pr
     toggleDirection: () => setAscending((value) => !value),
     filters,
     setFilters,
-    count: filterCount(filters),
+    count: filterCount(live),
     clear: () => {
       setQuery('');
       setFilters(NO_FILTERS);
     },
     open,
     toggleOpen: () => setOpen((value) => !value),
-    bounds: rangeBounds(rows ?? [], priorities),
-    visible: rows && sortAreas(filterAreas(rows, query, filters, priorities), usable, ascending, priorities),
+    bounds,
+    visible: rows && sortAreas(filterAreas(rows, query, live, priorities), usable, ascending, priorities),
   };
 }
 

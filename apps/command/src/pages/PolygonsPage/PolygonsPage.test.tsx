@@ -71,6 +71,45 @@ describe('PolygonsPage', () => {
   });
 
   describe('search and filters', () => {
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
+
+    it('deletes only the marked areas that are still listed', () => {
+      const rowActions = actions();
+      render(<PolygonsPage {...props({ actions: rowActions })} />);
+      fireEvent.click(within(screen.getByRole('table')).getAllByRole('checkbox')[0] as HTMLElement);
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: polygonB.name } });
+      fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+      fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
+      expect(rowActions.onDeleteMany).toHaveBeenCalledWith([polygonB.id]);
+    });
+
+    it('sorts by name both ways', () => {
+      render(<PolygonsPage {...props()} />);
+      const names = () => rows().map((row) => within(row).getAllByRole('button')[0]?.textContent);
+      fireEvent.click(screen.getByRole('button', { name: /מיון לפי/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'שם' }));
+      const ascending = names();
+      fireEvent.click(screen.getByRole('button', { name: 'סדר עולה' }));
+      expect(names()).toEqual([...ascending].reverse());
+    });
+
+    it('narrows by a range thumb, and closes on Escape', () => {
+      render(<PolygonsPage {...props()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'סינון' }));
+      const sidebar = screen.getByRole('complementary', { name: 'סינון אזורים' });
+      const assigned = within(sidebar).getByRole('group', { name: 'משובצים' });
+      const [from] = within(assigned).getAllByRole('slider') as [HTMLElement];
+      fireEvent.change(from, { target: { value: '1' } });
+      expect(rows()).toHaveLength(1);
+      fireEvent.keyDown(sidebar, { key: 'Escape' });
+      expect(sidebar.getAttribute('data-open')).toBeNull();
+    });
     it('searches by name, says how many of the areas are shown and when none are', () => {
       render(<PolygonsPage {...props()} />);
       const search = screen.getByRole('searchbox', { name: 'חיפוש לפי שם אזור' });

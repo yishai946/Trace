@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaNumber, filterAreas, NO_FILTERS, rangeBounds, sortAreas, withRange } from '.';
+import { areaNumber, filterAreas, liveFilters, NO_FILTERS, rangeBounds, sortAreas, withRange } from '.';
 import { participants, polygonA, polygonB } from '../../../mission/fixtures';
 import { polygonRoster } from '../../../mission/polygonRoster';
 
@@ -53,5 +53,18 @@ describe('filterAreas', () => {
     const narrowed = withRange(NO_FILTERS, 'poa', [5, 40], [0, 40]);
     expect(narrowed.ranges.poa).toEqual([5, Infinity]);
     expect(withRange(narrowed, 'poa', [0, 40], [0, 40]).ranges).toEqual({});
+  });
+});
+
+describe('liveFilters', () => {
+  const bounds = rangeBounds(rows, priorities);
+
+  it('keeps a range inside bounds that shrank', () => {
+    const live = liveFilters({ status: '', ranges: { assigned: [9, Infinity] } }, bounds, true);
+    expect(live.ranges.assigned).toEqual([bounds.assigned[1], bounds.assigned[1]]);
+  });
+
+  it('drops the probability ranges while there is no map', () => {
+    expect(liveFilters({ status: '', ranges: { poa: [5, 9], density: [1, 2] } }, bounds, false).ranges).toEqual({});
   });
 });

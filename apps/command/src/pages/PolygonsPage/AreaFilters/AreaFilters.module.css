@@ -59,7 +59,7 @@
   position: relative;
   grid-area: track;
   height: var(--touch-target);
-  margin-inline: var(--space-4);
+  margin-inline: var(--space-7);
 }
 
 .track::before {
@@ -73,14 +73,33 @@
   transform: translateY(-50%);
 }
 
+.fill {
+  position: absolute;
+  top: 50%;
+  height: var(--space-2);
+  background-color: var(--primary);
+  transform: translateY(-50%);
+}
+
+/* A thumb is a full touch target around a small dot. */
 .thumb {
   top: 50%;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-xl);
+  outline: none;
+}
+
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   width: var(--space-7);
   height: var(--space-7);
+  margin: auto;
   border: var(--stroke-strong) solid var(--surface);
   border-radius: var(--radius-xl);
   background-color: var(--primary);
-  outline: none;
 }
 
 .thumb[data-focus-visible] {

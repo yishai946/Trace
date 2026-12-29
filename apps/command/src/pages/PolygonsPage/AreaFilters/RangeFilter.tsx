@@ -1,5 +1,5 @@
 import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
-import type { Range } from '../listing';
+import { clampRange, type Range } from '../listing';
 import styles from './AreaFilters.module.css';
 
 interface RangeFilterProps {
@@ -14,8 +14,9 @@ interface RangeFilterProps {
 }
 
 /** A range with a thumb at each end; it starts over the whole of the areas' values. */
-export function RangeFilter({ label, bounds: [min, max], value, unit = '', step = 1, onChange }: RangeFilterProps) {
-  const chosen = [Math.max(min, value?.[0] ?? min), Math.min(max, value?.[1] ?? max)];
+export function RangeFilter({ label, bounds, value, unit = '', step = 1, onChange }: RangeFilterProps) {
+  const [min, max] = bounds;
+  const chosen = [...clampRange(value ?? bounds, bounds)];
   return (
     <Slider
       className={styles.range}
@@ -27,11 +28,22 @@ export function RangeFilter({ label, bounds: [min, max], value, unit = '', step 
     >
       <Label className={styles.label}>{label}</Label>
       <SliderOutput className={styles.output}>
-        <span dir="ltr">{`${chosen[0]}${unit} – ${chosen[1]}${unit}`}</span>
+        מ־<span dir="ltr">{`${chosen[0]}${unit}`}</span> עד <span dir="ltr">{`${chosen[1]}${unit}`}</span>
       </SliderOutput>
       <SliderTrack className={styles.track}>
-        <SliderThumb index={0} aria-label="מ־" className={styles.thumb} />
-        <SliderThumb index={1} aria-label="עד" className={styles.thumb} />
+        {({ state }) => (
+          <>
+            <span
+              className={styles.fill}
+              style={{
+                insetInlineStart: `${state.getThumbPercent(0) * 100}%`,
+                inlineSize: `${(state.getThumbPercent(1) - state.getThumbPercent(0)) * 100}%`,
+              }}
+            />
+            <SliderThumb index={0} aria-label="מ־" className={styles.thumb} />
+            <SliderThumb index={1} aria-label="עד" className={styles.thumb} />
+          </>
+        )}
       </SliderTrack>
     </Slider>
   );

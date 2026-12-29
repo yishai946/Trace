@@ -1,4 +1,5 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
+import { Button } from '../../components/Button';
 import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonList } from './PolygonList';
@@ -90,7 +91,12 @@ export function PolygonsPage({
           >
             {() =>
               rows?.length === 0 ? (
-                <p className={styles.empty}>אין אזורים שמתאימים לחיפוש ולסינון.</p>
+                <div className={styles.empty}>
+                  <p>אין אזורים שמתאימים לחיפוש ולסינון.</p>
+                  <Button size="sm" onPress={list.clear}>
+                    נקה
+                  </Button>
+                </div>
               ) : (
                 <PolygonList
                   rows={rows ?? []}

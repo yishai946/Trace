@@ -1,6 +1,7 @@
 import type { PolygonStatus } from '@trace/schemas';
 import type { PolygonPriority } from '../../../mission/polygonPriority';
-import type { PolygonRosterRow } from '../../../mission/polygonRoster';
+import { shownPercent } from '../../../map/probability/percent';
+import { STATUS_ORDER, type PolygonRosterRow } from '../../../mission/polygonRoster';
 
 export const SORT_KEYS = ['name', 'number', 'status', 'poa', 'density'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -21,8 +22,6 @@ export const NO_FILTERS: Filters = { status: '', ranges: {} };
 
 export type Priorities = ReadonlyMap<string, PolygonPriority>;
 
-const STATUS_ORDER: Record<PolygonStatus, number> = { active: 0, unassigned: 1, completed: 2 };
-
 /** Which way a sort reads best when first chosen: the most likely areas first, names and numbers from the start. */
 export const startsAscending = (sort: SortKey) => sort !== 'poa' && sort !== 'density';
 
@@ -38,9 +37,9 @@ export function valueOf(row: PolygonRosterRow, key: RangeKey, priorities: Priori
       // Not yet calculated shows as 0% on the map.
       return Math.round(row.coverage ?? 0);
     case 'poa':
-      return (priorities.get(row.polygon.id)?.current ?? 0) * 100;
+      return shownPercent(priorities.get(row.polygon.id)?.current ?? 0);
     case 'density':
-      return (priorities.get(row.polygon.id)?.density ?? 0) * 100;
+      return shownPercent(priorities.get(row.polygon.id)?.density ?? 0);
     case 'searching':
       return row.searching.length;
     case 'assigned':
@@ -108,6 +107,22 @@ export function rangeBounds(rows: readonly PolygonRosterRow[], priorities: Prior
     searching: upTo('searching'),
     assigned: upTo('assigned'),
   };
+}
+
+/** A range as it applies to the areas now: both ends inside the bounds, which move as the search goes on. */
+export function clampRange([min, max]: Range, [low, high]: Range): Range {
+  const clamp = (value: number) => Math.min(high, Math.max(low, value));
+  return [clamp(min), clamp(max)];
+}
+
+/** The filters that apply now: ranges inside today's bounds, and none by probability while there is no map. */
+export function liveFilters({ status, ranges }: Filters, bounds: Record<RangeKey, Range>, hasMap: boolean): Filters {
+  const live: Filters['ranges'] = {};
+  for (const key of RANGE_KEYS) {
+    const range = ranges[key];
+    if (range && (hasMap || (key !== 'poa' && key !== 'density'))) live[key] = clampRange(range, bounds[key]);
+  }
+  return { status, ranges: live };
 }
 
 export const filterCount = ({ status, ranges }: Filters) => Number(status !== '') + Object.keys(ranges).length;

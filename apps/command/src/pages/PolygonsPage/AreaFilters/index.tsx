@@ -4,6 +4,7 @@ import { POLYGON_STATUS_LABEL } from '../../../mission/PolygonMark';
 import { withRange, type RangeKey } from '../listing';
 import type { AreaList } from '../useAreaList';
 import { RangeFilter } from './RangeFilter';
+import { useDrawerFocus } from './useDrawerFocus';
 import styles from './AreaFilters.module.css';
 
 const RANGES: readonly { key: RangeKey; label: string; unit?: string; step?: number; needsMap?: boolean }[] = [
@@ -20,8 +21,18 @@ const STATUSES = STATUS_IDS.map((id) => ({ id, label: POLYGON_STATUS_LABEL[id] }
 /** The filters beside the areas: every one with its full range until narrowed, applied as it changes. */
 export function AreaFilters({ list, hasMap }: { list: AreaList; hasMap: boolean }) {
   const { filters, setFilters, bounds, open, count } = list;
+  const drawer = useDrawerFocus(open);
   return (
-    <aside className={styles.drawer} data-open={open || undefined} aria-label="סינון אזורים" inert={!open}>
+    <aside
+      className={styles.drawer}
+      data-open={open || undefined}
+      aria-label="סינון אזורים"
+      inert={!open}
+      {...drawer}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) list.toggleOpen();
+      }}
+    >
       <div className={styles.filters}>
         <div className={styles.head}>
           <h2 className={styles.title}>סינון</h2>
