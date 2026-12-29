@@ -5,6 +5,9 @@
 export const pendingTokens = {
   /** Fm01 stepper, `.tcx-step__sep`: the 16px separator between steps. */
   stepSeparatorW: 16,
+  /** Field redesign, sign-in: one segment of the progress bar. */
+  authProgressW: 28,
+  authProgressH: 4,
   /** Fm02 `.tcx-scan`: the corner marks sit 18px from the edge of the QR frame. */
   scanCornerInset: 18,
   /** Fm02 join code input: letter spacing of the code (Trace Console `code` type style, 2.4px). */

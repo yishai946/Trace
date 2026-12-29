@@ -5,21 +5,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ltr } from '../../i18n/rtl';
 import { useTheme } from '../../theme';
 import { PhoneColumn } from '../PhoneColumn';
-import { Steps } from '../Steps';
-import { TraceMark } from '../TraceMark';
+import { ProgressBar, type AuthStep } from './ProgressBar';
 
 export interface AuthLayoutProps {
+  /** The one question the screen asks. */
   heading: string;
-  /** The stepper; left out when the screen is a step of nothing, such as the name on first sign-in. */
-  steps?: { labels: string[]; current: number };
-  /** The fields. */
+  /** The line under the question. A screen with an action in that line passes it as the first child instead. */
+  lead?: string;
+  /** The step of the sign-in; left out after it, such as the name on first sign-in. */
+  step?: AuthStep;
+  /** The field. */
   children: ReactNode;
   /** The actions at the bottom: one primary button. */
   footer: ReactNode;
 }
 
-/** The frame of the sign-in screens (Fm01): brand, stepper, heading, fields, and the actions pinned to the bottom. */
-export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps) {
+/** The frame of the sign-in screens: app name and progress, a large question, one field, the action at the bottom. */
+export function AuthLayout({ heading, lead, step, children, footer }: AuthLayoutProps) {
   const { color } = useTheme().theme;
   return (
     <PhoneColumn>
@@ -31,26 +33,16 @@ export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps
         <KeyboardAvoidingView style={styles.fill} behavior="padding">
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <View style={styles.brand}>
-              <TraceMark color={color.ink} />
-              <Text style={[typography.title, { color: color.ink }]}>{ltr('TRACE Field')}</Text>
-              <Text style={[typography.meta, { color: color.inkMuted }]}>מחפש שטח</Text>
+              <Text style={[typography.fieldBodyStrong, { color: color.ink }]}>{ltr('TRACE Field')}</Text>
+              <ProgressBar step={step} />
             </View>
-            {steps ? (
-              <View style={styles.steps}>
-                <Steps steps={steps.labels} current={steps.current} />
-              </View>
-            ) : null}
-            <Text accessibilityRole="header" style={[typography.title, styles.heading, { color: color.ink }]}>
+            <Text accessibilityRole="header" style={[typography.fieldHeading, { color: color.ink }]}>
               {heading}
             </Text>
-            <View style={styles.fields}>{children}</View>
+            {lead ? <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>{lead}</Text> : null}
+            {children}
             <View style={styles.spacer} />
-            <View style={styles.footer}>
-              {footer}
-              <Text style={[typography.caption, styles.caption, { color: color.inkMuted }]}>
-                אחרי הכניסה המצב נשמר, ואין צורך להתחבר שוב
-              </Text>
-            </View>
+            <View style={styles.footer}>{footer}</View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -60,17 +52,8 @@ export function AuthLayout({ heading, steps, children, footer }: AuthLayoutProps
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    paddingTop: spacing.space7 * 2,
-    paddingHorizontal: spacing.space7,
-    paddingBottom: spacing.space7,
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.space4 },
-  steps: { marginTop: spacing.space7 + spacing.space4 },
-  heading: { marginTop: spacing.space7 },
-  fields: { gap: spacing.space6, marginTop: spacing.space6 },
+  content: { flexGrow: 1, gap: spacing.space7, padding: spacing.space7 + spacing.space3 },
+  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   spacer: { flex: 1 },
-  footer: { gap: spacing.space4, paddingTop: spacing.space7 },
-  caption: { textAlign: 'center', paddingTop: spacing.space1 },
+  footer: { gap: spacing.space4 },
 });

@@ -10,22 +10,27 @@ import { TestProviders } from '../../test/providers';
 afterEach(() => usePreferences.setState(usePreferences.getInitialState()));
 
 const layout = (
-  <AuthLayout heading="הזנת מספר טלפון" steps={{ labels: ['טלפון', 'אימות'], current: 0 }} footer={<Text>פעולה</Text>}>
+  <AuthLayout
+    heading="מה מספר הטלפון שלך?"
+    lead="נשלח אליך קוד"
+    step={{ number: 1, name: 'טלפון' }}
+    footer={<Text>פעולה</Text>}
+  >
     <Text>שדה</Text>
   </AuthLayout>
 );
 
 describe('AuthLayout', () => {
-  it('names the step with a heading', () => {
+  it('asks the question as a heading, with a line under it', () => {
     render(layout, { wrapper: TestProviders });
-    expect(screen.getByRole('heading', { name: 'הזנת מספר טלפון' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'מה מספר הטלפון שלך?' })).toBeInTheDocument();
+    expect(screen.getByText('נשלח אליך קוד')).toBeInTheDocument();
   });
 
-  it('shows the brand and the caption', () => {
+  it('shows the app name and how far the sign-in is', () => {
     render(layout, { wrapper: TestProviders });
     expect(screen.getByText(ltr('TRACE Field'))).toBeInTheDocument();
-    expect(screen.getByText('מחפש שטח')).toBeInTheDocument();
-    expect(screen.getByText(/נשמר/)).toBeInTheDocument();
+    expect(screen.getByLabelText('שלב 1 מתוך 2, טלפון')).toBeInTheDocument();
   });
 
   it.each(['night', 'day'] as const)('paints the surface in %s', (id) => {
@@ -34,9 +39,9 @@ describe('AuthLayout', () => {
     expect(screen.getByTestId('auth-layout')).toHaveStyle({ backgroundColor: themes[id].color.surface });
   });
 
-  it('leaves out the stepper when there are no steps', () => {
+  it('names no step on a screen that comes after the sign-in', () => {
     render(
-      <AuthLayout heading="הזנת השם" footer={<Text>פעולה</Text>}>
+      <AuthLayout heading="איך קוראים לך?" footer={<Text>פעולה</Text>}>
         <Text>שדה</Text>
       </AuthLayout>,
       { wrapper: TestProviders },
