@@ -85,5 +85,8 @@ describe('MapTopBar (#1138)', () => {
     expect(screen.queryByLabelText(/סוללה/)).not.toBeInTheDocument();
     act(() => useSession.setState({ batteryLevel: 86 }));
     expect(screen.getByLabelText('סוללה 86%')).toBeInTheDocument();
+    const color = getComputedStyle(screen.getByText(/86%/)).color;
+    act(() => useSession.setState({ batteryLevel: 10 }));
+    expect(getComputedStyle(screen.getByText(/10%/)).color).not.toBe(color);
   });
 });

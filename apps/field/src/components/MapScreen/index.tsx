@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row' },
   // Room for the bar, the banner, the map controls and the buttons over it also under an alert: the sheet scrolls instead.
-  main: { flex: 1, minHeight: '50%' },
+  main: { flex: 1, minHeight: '40%' },
 });

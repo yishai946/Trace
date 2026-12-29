@@ -36,6 +36,10 @@ describe('locationStatus (#1138)', () => {
     expect(locationStatus({ ...offline, waiting: 2 })).toMatchObject({ tone: 'warn', detail: '2 דיווחים מחכים' });
     expect(locationStatus({ ...offline, waiting: 1, tracking: false }).detail).toBe('דיווח אחד מחכה');
     expect(locationStatus(offline).detail).toBe('יישלח כשהחיבור יחזור');
+    expect(locationStatus({ ...offline, tracking: false })).toMatchObject({
+      title: 'לא מקוון',
+      detail: 'מעקב המיקום כבוי',
+    });
   });
 
   it('says there is no GPS', () => {

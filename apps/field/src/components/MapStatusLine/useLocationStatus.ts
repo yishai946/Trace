@@ -45,6 +45,6 @@ export function useLocationStatus(): LocationStatus {
   const offline = useConnectivity((s) => s.online === false);
   const sentAt = useLocationSent((s) => s.at);
   const waiting = useWaitingReports();
-  const now = useNow(tracking && !offline && sentAt !== null);
+  const now = useNow(tracking);
   return locationStatus({ tracking, taskStatus, offline, gpsLost, waiting, sentAt, now });
 }

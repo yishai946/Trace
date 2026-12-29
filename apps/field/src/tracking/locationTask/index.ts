@@ -48,7 +48,10 @@ export function trackPointSender(onParticipationEnded: (missionId: string) => vo
           body: { points: items.map((item) => item.payload) },
           schema: TrackPointsResult,
         });
-        noteLocationSent();
+        // Points left from another mission say nothing about this one.
+        if (missionId === useSession.getState().missionId) {
+          noteLocationSent(Math.max(...points.flatMap((p) => (p.success ? [Date.parse(p.data.recordedAt)] : []))));
+        }
         return 'sent';
       } catch (error) {
         if (!(error instanceof ApiRequestError)) throw error;

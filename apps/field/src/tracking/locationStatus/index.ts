@@ -16,7 +16,7 @@ interface LocationStatusInput {
   gpsLost: boolean;
   /** Reports and sightings that wait on the phone. */
   waiting: number;
-  /** When the server last took points from this phone. */
+  /** When the newest location the server took in this search was recorded. */
   sentAt: number | null;
   now: number;
 }
@@ -37,7 +37,6 @@ export function timeAgo(at: number, now: number): string {
 }
 
 function waitingText(waiting: number): string {
-  if (waiting === 0) return 'יישלח כשהחיבור יחזור';
   return waiting === 1 ? 'דיווח אחד מחכה' : `${waiting} דיווחים מחכים`;
 }
 
@@ -49,7 +48,14 @@ function notTracked(taskStatus: LocationStatusInput['taskStatus']): string {
 /** What the searcher is told about their location: whether it reaches the commander now, and since when (UC-S01). */
 export function locationStatus(input: LocationStatusInput): LocationStatus {
   const { tracking, offline, gpsLost, sentAt, now } = input;
-  if (offline) return { tone: 'warn', title: 'לא מקוון, נשמר בטלפון', detail: waitingText(input.waiting) };
+  if (offline) {
+    const idle = tracking ? 'יישלח כשהחיבור יחזור' : 'מעקב המיקום כבוי';
+    return {
+      tone: 'warn',
+      title: tracking || input.waiting > 0 ? 'לא מקוון, נשמר בטלפון' : 'לא מקוון',
+      detail: input.waiting > 0 ? waitingText(input.waiting) : idle,
+    };
+  }
   if (!tracking) return { tone: 'off', title: 'מעקב המיקום כבוי', detail: notTracked(input.taskStatus) };
   if (gpsLost) return { tone: 'warn', title: 'המיקום לא נשלח', detail: 'אין אות GPS' };
   if (sentAt === null) return { tone: 'off', title: 'מתחיל לשלוח מיקום', detail: 'ממתין לאות GPS' };
