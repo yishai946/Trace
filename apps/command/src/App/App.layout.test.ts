@@ -6,9 +6,13 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(join(process.cwd(), 'src/App/App.module.css'), 'utf8');
 
 describe('the workspace on a phone', () => {
+  it('moves the notice down under an alert', () => {
+    expect(css).toMatch(/\.notice \{[^}]*top: calc\([^;]*var\(--map-overlay-top, 0px\)\);/);
+  });
+
   it('starts the notice past the map tools column, so its tab stays pressable', () => {
     expect(css).toMatch(
-      /\.notice \{\s*inset-inline-start: calc\(var\(--space-6\) \* 2 \+ var\(--touch-target\) \+ var\(--space-2\) \* 2\);/,
+      /\.notice \{[^}]*inset-inline-start: calc\(var\(--space-6\) \* 2 \+ var\(--touch-target\) \+ var\(--space-2\) \* 2\);/,
     );
   });
 });

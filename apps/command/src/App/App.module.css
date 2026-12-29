@@ -160,6 +160,8 @@
 
   /* Past the map tools column, whose tab is at the same height (NavControls). */
   .notice {
+    /* Under an alert, like that column. */
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
     inset-inline-start: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2);
   }
 
