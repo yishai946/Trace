@@ -5,6 +5,11 @@ import { SearcherRow } from './SearcherRow';
 import { ListState } from '../../components/ListState';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
 import { isSearching } from '../../mission/participantStatus';
+import { SpacerRow } from '../../components/SpacerRow';
+import { useVirtualRows } from '../../hooks/useVirtualRows';
+
+/** The height of a searcher row (name, phone and profile), until it is measured. */
+const ROW_ESTIMATE = 80;
 
 export interface SearchersPageProps {
   /** `undefined` while loading. */
@@ -68,6 +73,10 @@ export function SearchersPage({
     ?.filter((p) => missionEnded || p.status !== 'ended')
     .sort((a, b) => groupOf(a) - groupOf(b) || a.callsign - b.callsign);
   const waiting = inMission?.filter((p) => p.status === 'available').length ?? 0;
+  const { attach, rows, before, after, rowCount } = useVirtualRows({
+    keys: inMission?.map((p) => p.id) ?? [],
+    estimate: ROW_ESTIMATE,
+  });
   const polygonName = (id: string | null) => polygons.find((p) => p.id === id)?.name ?? '—';
 
   return (
@@ -89,7 +98,7 @@ export function SearchersPage({
         </p>
       )}
 
-      <div className={styles.body}>
+      <div ref={attach} className={styles.body} data-virtual-scroll>
         <ListState
           items={inMission}
           loadFailed={loadFailed}
@@ -102,7 +111,7 @@ export function SearchersPage({
           }}
         >
           {(inMission) => (
-            <table className={styles.table}>
+            <table className={styles.table} aria-rowcount={rowCount}>
               <thead>
                 <tr>
                   <th scope="col">מחפש</th>
@@ -115,21 +124,29 @@ export function SearchersPage({
                 </tr>
               </thead>
               <tbody>
-                {inMission.map((p) => (
-                  <SearcherRow
-                    key={p.id}
-                    participant={p}
-                    polygonName={polygonName(p.polygonId)}
-                    polygons={polygons}
-                    advice={advice}
-                    outside={outside?.has(p.id)}
-                    onOpen={onOpen}
-                    onShowOnMap={onShowOnMap}
-                    onAssign={assigning ? undefined : onAssign}
-                    onUnassign={assigning ? undefined : onUnassign}
-                    onEnd={assigning ? undefined : onEnd}
-                  />
-                ))}
+                <SpacerRow height={before} columns={5} />
+                {rows.map(({ index, props }) => {
+                  const p = inMission[index];
+                  return (
+                    p && (
+                      <SearcherRow
+                        key={p.id}
+                        rowProps={props}
+                        participant={p}
+                        polygonName={polygonName(p.polygonId)}
+                        polygons={polygons}
+                        advice={advice}
+                        outside={outside?.has(p.id)}
+                        onOpen={onOpen}
+                        onShowOnMap={onShowOnMap}
+                        onAssign={assigning ? undefined : onAssign}
+                        onUnassign={assigning ? undefined : onUnassign}
+                        onEnd={assigning ? undefined : onEnd}
+                      />
+                    )
+                  );
+                })}
+                <SpacerRow height={after} columns={5} />
               </tbody>
             </table>
           )}

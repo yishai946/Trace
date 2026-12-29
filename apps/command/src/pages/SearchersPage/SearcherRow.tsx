@@ -1,5 +1,6 @@
 import { formatPhone } from '@trace/domain';
 import type { MissionPolygon, Participant } from '@trace/schemas';
+import type { ComponentProps } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import styles from './SearchersPage.module.css';
 import { CallButton } from '../../components/CallButton';
@@ -13,6 +14,7 @@ import { PolygonCell } from './PolygonCell';
 import { RowMenu } from './RowMenu';
 
 interface SearcherRowProps {
+  rowProps?: ComponentProps<'tr'>;
   participant: Participant;
   /** The assigned polygon's name, or `—`. */
   polygonName: string;
@@ -30,6 +32,7 @@ interface SearcherRowProps {
 
 /** One searcher in the pool table (wireframe Cd08). The row opens the searcher; its other actions are the polygon cell, call and "⋯". */
 export function SearcherRow({
+  rowProps,
   participant: p,
   polygonName,
   polygons,
@@ -50,6 +53,7 @@ export function SearcherRow({
   );
   return (
     <tr
+      {...rowProps}
       className={onOpen ? styles.openable : undefined}
       onClick={(event) => {
         if (onOpen && isRowClick(event)) onOpen(p.id);

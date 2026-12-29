@@ -1,7 +1,7 @@
 import type { TimelineEvent } from '@trace/schemas';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PAGE_SIZE, TimelinePage, type TimelinePageProps } from '.';
+import { TimelinePage, type TimelinePageProps } from '.';
 import { eventSamples, sosActive, timelineEvents } from '../../mission/fixtures';
 import { formatEventTime } from '../../mission/timelineEvent';
 
@@ -14,6 +14,13 @@ const props = (overrides: Partial<TimelinePageProps> = {}): TimelinePageProps =>
 });
 
 const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+
+const list = () => screen.getByRole('table').parentElement as HTMLElement;
+
+const scrollListTo = (top: number) => {
+  list().scrollTop = top;
+  fireEvent.scroll(list());
+};
 
 /** `count` polygon events, one minute apart, oldest first. */
 const manyEvents = (count: number): TimelineEvent[] =>
@@ -88,7 +95,6 @@ describe('TimelinePage', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /שינויי מסע/ }));
     expect(rows()).toHaveLength(4);
-    expect(screen.getByText('מוצגים 4 מתוך 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /הכל/ }));
     expect(rows()).toHaveLength(5);
   });
@@ -111,16 +117,41 @@ describe('TimelinePage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('shows 50 events at a time and loads earlier ones on request', () => {
-    render(<TimelinePage {...props({ events: manyEvents(55) })} />);
+  it('draws only the rows near the view of a long Timeline, and counts them all', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
 
-    expect(PAGE_SIZE).toBe(50);
-    expect(rows()).toHaveLength(50);
-    expect(screen.getByText('מוצגים 50 מתוך 55')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'טען אירועים קודמים' }));
-    expect(rows()).toHaveLength(55);
-    expect(screen.getByText('מוצגים 55 מתוך 55')).toBeTruthy();
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '601');
+    expect(rows().length).toBeLessThan(200);
+    expect(rows()[0]).toHaveAttribute('aria-rowindex', '2');
     expect(screen.queryByRole('button', { name: 'טען אירועים קודמים' })).toBeNull();
+  });
+
+  it('reaches the oldest event by scrolling', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
+
+    scrollListTo(600 * 40);
+
+    expect(rows().at(-1)).toHaveTextContent('פוליגון 1');
+    expect(rows().at(-1)).toHaveAttribute('aria-rowindex', '601');
+  });
+
+  it('goes back to the top when another kind is chosen', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
+    scrollListTo(4000);
+
+    fireEvent.click(screen.getAllByRole('radio')[1] as HTMLElement);
+
+    expect(list().scrollTop).toBe(0);
+  });
+
+  it('keeps the row being read in place when a new event arrives, and shows it at the top of the list', () => {
+    const events = manyEvents(601);
+    const { rerender } = render(<TimelinePage {...props({ events: events.slice(0, 600) })} />);
+    scrollListTo(4000);
+
+    rerender(<TimelinePage {...props({ events })} />);
+
+    expect(list().scrollTop).toBeGreaterThan(4000);
   });
 
   it('goes to the screen the event is about, named in its link', () => {

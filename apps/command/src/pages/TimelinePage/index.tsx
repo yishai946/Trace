@@ -4,7 +4,6 @@ import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
 import { countOf as countWithNoun } from '../../plural';
 import styles from './TimelinePage.module.css';
-import { Button } from '../../components/Button';
 import {
   CATEGORY_OF,
   TIMELINE_CATEGORIES,
@@ -17,9 +16,11 @@ import { EventRow } from './EventRow';
 import { ListState } from '../../components/ListState';
 import type { Connection } from '../../components/ConnectionStatus';
 import { TimelineBar } from './TimelineBar';
+import { SpacerRow } from '../../components/SpacerRow';
+import { useVirtualRows } from '../../hooks/useVirtualRows';
 
-/** How many events show at a time; "טען אירועים קודמים" shows this many more. */
-export const PAGE_SIZE = 50;
+/** The height of a one-line event row, until it is measured. */
+const ROW_ESTIMATE = 44;
 
 export interface TimelinePageProps {
   /** Oldest first, as the API returns them. `undefined` while loading. */
@@ -40,19 +41,22 @@ const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
 export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: TimelinePageProps) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [shown, setShown] = useState(PAGE_SIZE);
 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;
   const newestFirst = events ? [...events].reverse() : [];
   const filtered = filter === 'all' ? newestFirst : newestFirst.filter((e) => CATEGORY_OF[e.type] === filter);
-  const visible = filtered.slice(0, shown);
+  const { attach, rows, before, after, rowCount } = useVirtualRows({
+    keys: filtered.map((e) => e.id),
+    estimate: ROW_ESTIMATE,
+    keepPlace: true,
+    resetKey: filter,
+  });
   const withDate = events ? spansDays(events) : false;
   const countOf = (category: TimelineCategory) => newestFirst.filter((e) => CATEGORY_OF[e.type] === category).length;
   const hasEvents = !!events && events.length > 0;
 
   const select = (next: Filter) => {
     setFilter(next);
-    setShown(PAGE_SIZE);
   };
 
   const oldest = events?.[0];
@@ -99,7 +103,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
         </div>
       )}
 
-      <div className={styles.body}>
+      <div ref={attach} className={styles.body} data-virtual-scroll>
         <ListState
           items={events}
           loadFailed={loadFailed}
@@ -112,7 +116,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
           }}
         >
           {() => (
-            <table className={styles.table}>
+            <table className={styles.table} aria-rowcount={rowCount}>
               <thead>
                 <tr>
                   <th scope="col">שעה</th>
@@ -122,27 +126,28 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
                 </tr>
               </thead>
               <tbody>
-                {visible.map((event) => (
-                  <EventRow key={event.id} event={event} withDate={withDate} onGo={onGo} senderOf={senderOf} />
-                ))}
+                <SpacerRow height={before} columns={4} />
+                {rows.map(({ index, props }) => {
+                  const event = filtered[index];
+                  return (
+                    event && (
+                      <EventRow
+                        key={event.id}
+                        rowProps={props}
+                        event={event}
+                        withDate={withDate}
+                        onGo={onGo}
+                        senderOf={senderOf}
+                      />
+                    )
+                  );
+                })}
+                <SpacerRow height={after} columns={4} />
               </tbody>
             </table>
           )}
         </ListState>
       </div>
-
-      {hasEvents && (
-        <div className={`${styles.section} ${styles.footer}`}>
-          <span className={styles.meta}>
-            מוצגים {visible.length} מתוך {filtered.length}
-          </span>
-          {visible.length < filtered.length && (
-            <Button size="sm" className={styles.more} onPress={() => setShown((n) => n + PAGE_SIZE)}>
-              טען אירועים קודמים
-            </Button>
-          )}
-        </div>
-      )}
     </section>
   );
 }
