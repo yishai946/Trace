@@ -33,6 +33,23 @@ describe('AuthLayout', () => {
     expect(screen.getByLabelText('שלב 1 מתוך 2, טלפון')).toBeInTheDocument();
   });
 
+  it.each([
+    [1, ['accent', 'surfaceRaised']],
+    [2, ['accent', 'accent']],
+  ] as const)('fills the progress up to step %i', (number, fills) => {
+    usePreferences.setState({ themePreference: 'night' });
+    render(
+      <AuthLayout heading="כותרת" step={{ number, name: 'שלב' }} footer={<Text>פעולה</Text>}>
+        <Text>שדה</Text>
+      </AuthLayout>,
+      { wrapper: TestProviders },
+    );
+    const { color } = themes.night;
+    screen
+      .getAllByTestId('auth-segment')
+      .forEach((segment, i) => expect(segment).toHaveStyle({ backgroundColor: color[fills[i] ?? 'accent'] }));
+  });
+
   it.each(['night', 'day'] as const)('paints the surface in %s', (id) => {
     usePreferences.setState({ themePreference: id });
     render(layout, { wrapper: TestProviders });

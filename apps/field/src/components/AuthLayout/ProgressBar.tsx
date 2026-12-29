@@ -22,6 +22,7 @@ export function ProgressBar({ step }: { step?: AuthStep }) {
       {STEPS.map((n) => (
         <View
           key={n}
+          testID="auth-segment"
           style={[styles.segment, { backgroundColor: !step || n <= step.number ? color.accent : color.surfaceRaised }]}
         />
       ))}

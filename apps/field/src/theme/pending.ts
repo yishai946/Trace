@@ -3,7 +3,7 @@
  * one is still a gap (the token generator does not emit `letterSpacing`, for example); do not add values here without listing them as a gap in the Pull Request.
  */
 export const pendingTokens = {
-  /** Fm01 stepper, `.tcx-step__sep`: the 16px separator between steps. */
+  /** The stepper of the assigned task, from Fm01 `.tcx-step__sep`: the 16px separator between steps. */
   stepSeparatorW: 16,
   /** Field redesign, sign-in: one segment of the progress bar. */
   authProgressW: 28,
