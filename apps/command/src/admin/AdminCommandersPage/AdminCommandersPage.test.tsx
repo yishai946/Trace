@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminCommandersPage } from '.';
@@ -25,7 +25,10 @@ function fill(password = 'a-long-first-password') {
   fireEvent.change(screen.getByRole('textbox', { name: /^סיסמה ראשונה/ }), { target: { value: password } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 describe('AdminCommandersPage (UC-C31)', () => {
   it('lists the commanders with their active missions', async () => {
@@ -115,6 +118,56 @@ describe('AdminCommandersPage (UC-C31)', () => {
     });
     await screen.findByRole('status');
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+  });
+
+  it.each([
+    ['create', 'צור חשבון', 'אין חיבור לשרת. החשבון לא נוצר.'],
+    ['reset', 'איפוס', 'אין חיבור לשרת. הסיסמה לא אופסה.'],
+  ])('fails %s at once without a connection, and sends nothing later', async (kind, name, message) => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      if (init?.method && init.method !== 'GET') throw new TypeError('offline');
+      return reply(200, [ronit]);
+    });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AdminCommandersPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    if (kind === 'create') fill();
+    else {
+      fireEvent.click(screen.getByRole('button', { name: 'איפוס סיסמה' }));
+      const field = screen.getByRole('textbox', { name: /^סיסמה חדשה/ });
+      fireEvent.change(field, { target: { value: 'a-brand-new-passphrase' } });
+    }
+    onlineManager.setOnline(false);
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    onlineManager.setOnline(true);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT')).toHaveLength(1);
+  });
+
+  it('sends one request for a double click on reset', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) =>
+        init?.method === 'PUT' ? new Response(null, { status: 204 }) : reply(200, [ronit]),
+      );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AdminCommandersPage />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'איפוס סיסמה' }));
+    const field = screen.getByRole('textbox', { name: /^סיסמה חדשה/ });
+    fireEvent.change(field, { target: { value: 'a-brand-new-passphrase' } });
+    const button = screen.getByRole('button', { name: 'איפוס' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await screen.findByRole('status');
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
   });
 
   it('creates the account and shows the first password once', async () => {
