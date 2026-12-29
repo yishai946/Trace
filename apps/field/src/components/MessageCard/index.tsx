@@ -29,7 +29,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
   const status = statusLine(message);
   const awaitingAck = awaitsAcknowledgement(message);
   const border = {
-    normal: { borderColor: color.border, borderWidth: 1 },
+    normal: { borderColor: color.borderStrong, borderWidth: 1 },
     important: { borderColor: color.warning, borderWidth: stroke.strokeStrong },
     critical: { borderColor: color.danger, borderWidth: stroke.strokeStrong },
   }[message.urgency];
@@ -59,7 +59,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
   return (
     <View
       accessibilityLabel={`הודעה ${urgencyLabel[message.urgency]}`}
-      style={[styles.card, border, { backgroundColor: color.surfaceSunken }]}
+      style={[styles.card, border, { backgroundColor: color.surface }]}
     >
       {unread ? (
         <Pressable
