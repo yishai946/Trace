@@ -22,6 +22,8 @@
 
 .title {
   margin: 0;
+  padding-block-start: var(--space-6);
+  padding-inline: var(--space-7);
   font: var(--text-title);
 }
 
@@ -132,6 +134,10 @@
 
 .table tr[data-danger] td {
   background-color: var(--danger-tint);
+}
+
+.table tr[data-focused] td {
+  border-block: var(--stroke-strong) solid var(--danger);
 }
 
 .badge {
