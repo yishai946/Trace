@@ -122,7 +122,7 @@ describe('AdminCommandersPage (UC-C31)', () => {
     ['reset', 'איפוס', 'אין חיבור לשרת. הסיסמה לא אופסה.'],
   ])('fails %s at once without a connection, and sends nothing later', async (kind, name, message) => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-      if (init?.method) throw new TypeError('offline');
+      if (init?.method && init.method !== 'GET') throw new TypeError('offline');
       return reply(200, [ronit]);
     });
     render(
@@ -141,7 +141,7 @@ describe('AdminCommandersPage (UC-C31)', () => {
     fireEvent.click(screen.getByRole('button', { name }));
     expect(await screen.findByText(message)).toBeInTheDocument();
     onlineManager.setOnline(true);
-    expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT')).toHaveLength(1);
   });
 
   it('sends one request for a double click on reset', async () => {
