@@ -2,9 +2,11 @@ import type { MissionPolygon } from '@trace/schemas';
 import { apiBaseUrl } from '../../../api';
 import { mapStatus } from '../../../mission/mapStatus';
 import { mapWarnings, NOT_UP_TO_DATE, type MapWarning } from '../../../mission/mapWarning';
+import { useSosOnMap } from '../../../sos/useSosOnMap';
 import { useSession } from '../../../state/session';
 import { GuidanceNotice } from './GuidanceNotice';
 import { NoticeCard } from './NoticeCard';
+import { SosNotice } from './SosNotice';
 import { StatusNotice } from './StatusNotice';
 import { useGuidedLines } from './useGuidedLines';
 import { useOpenNotices } from './useOpenNotices';
@@ -34,7 +36,7 @@ function useNotices(locatedWaiting: boolean, notUpToDate: boolean) {
 }
 
 /**
- * The one card over the map (#1145): what stops the map from showing, else the gravest warning, else the way along the
+ * The one card over the map (#1145): the searcher's own SOS (#1151), else what stops the map from showing, else the gravest warning, else the way along the
  * scan route, else that saved information shows. One at a time, so they never pile up over the map.
  */
 export function MapNotice({ polygons, locatedWaiting }: MapNoticeProps) {
@@ -51,7 +53,9 @@ export function MapNotice({ polygons, locatedWaiting }: MapNoticeProps) {
     isFetching: polygons.isFetching,
     hasData: !!polygons.data,
   });
+  const { sos } = useSosOnMap();
   const [first] = open;
+  if (sos) return <SosNotice sos={sos} />;
   if (status) return <StatusNotice status={status} onRetry={() => polygons.refetch()} />;
   if (first && first !== 'saved') {
     const polygon = polygons.data?.find((p) => p.id === polygonId);
@@ -59,5 +63,5 @@ export function MapNotice({ polygons, locatedWaiting }: MapNoticeProps) {
   }
   if (lines) return <GuidanceNotice lines={lines} />;
   if (!first) return null;
-  return <NoticeCard warning title={NOT_UP_TO_DATE} action={{ label: 'הבנתי', onPress: () => close(first) }} />;
+  return <NoticeCard tone="warning" title={NOT_UP_TO_DATE} action={{ label: 'הבנתי', onPress: () => close(first) }} />;
 }

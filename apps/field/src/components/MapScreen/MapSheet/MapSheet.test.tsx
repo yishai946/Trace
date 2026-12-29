@@ -123,6 +123,8 @@ describe('before the search', () => {
     expect(screen.getByText(`${isolate('ואדי צפוני')}, 7 מחפשים בפוליגון`)).toBeInTheDocument();
     expect(screen.getByText('04')).toBeInTheDocument();
     expect(screen.getByText(/מעקב המיקום והמסלול מתחילים/)).toBeInTheDocument();
+    // The web button takes presses only after the effects of the render that enabled it.
+    await act(async () => {});
     fireEvent.click(button('התחל חיפוש'));
     expect(actions.start.start).toHaveBeenCalled();
   });

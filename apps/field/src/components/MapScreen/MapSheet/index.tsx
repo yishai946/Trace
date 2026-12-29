@@ -2,6 +2,7 @@ import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import type { MissionEnd } from '../../../mission/missionEnd';
 import { useSearchPause } from '../../../mission/useSearchPause';
 import { useStartSearch } from '../../../mission/useStartSearch';
+import { useSosOnMap } from '../../../sos/useSosOnMap';
 import { useSession } from '../../../state/session';
 import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
@@ -11,6 +12,7 @@ import { FinishQuestion } from './FinishQuestion';
 import { SheetActions } from './SheetActions';
 import { SheetFrame } from './SheetFrame';
 import { SheetHeader } from './SheetHeader';
+import { SosSheet } from './SosSheet';
 import { sheetPhase, sheetText } from './sheetState';
 import { useStartBlockers } from './StartSearch/useStartBlockers';
 import { useFinishQuestion } from './useFinishQuestion';
@@ -34,6 +36,7 @@ interface MapSheetProps {
  */
 export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side = false }: MapSheetProps) {
   const missionId = useSession((s) => s.missionId);
+  const { sos, backToSearch } = useSosOnMap();
   const start = useStartSearch();
   const pause = useSearchPause();
   const startBlockers = useStartBlockers();
@@ -43,6 +46,19 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
   const collapsed = sheet.collapsed && !side;
   const canStart = !!startBlockers.blockers?.ready;
 
+  const text = sheetText({ phase, end: missionEnd, participation: assigned, polygons, canStart });
+  const assignmentNotice = (
+    <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
+  );
+
+  if (sos) {
+    const note = missionPaused || missionEnd ? `${text.title}. ${text.detail}` : null;
+    return (
+      <SosSheet side={side} missionNote={note} onBackToSearch={backToSearch}>
+        {assignmentNotice}
+      </SosSheet>
+    );
+  }
   if (finish.asking) {
     return (
       <SheetFrame side={side}>
@@ -55,11 +71,8 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
       side={side}
       top={<SheetToggle hidden={side || !!missionEnd} collapsed={collapsed} onToggle={sheet.toggle} />}
     >
-      <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
-      <SheetHeader
-        {...sheetText({ phase, end: missionEnd, participation: assigned, polygons, canStart })}
-        callsign={assigned.callsign}
-      />
+      {assignmentNotice}
+      <SheetHeader {...text} callsign={assigned.callsign} />
       <SheetActions
         phase={phase}
         collapsed={collapsed}

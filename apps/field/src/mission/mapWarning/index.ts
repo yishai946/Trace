@@ -7,6 +7,9 @@ export const isLowBattery = (level: number | null | undefined) =>
 /** Said wherever information saved on the phone shows because the server cannot be reached (UC-F04). */
 export const NOT_UP_TO_DATE = 'מוצג מידע שנשמר במכשיר. ייתכן שהוא לא מעודכן.';
 
+/** Said while a "הנעדר אותר" report waits on the phone (UC-F09). */
+export const LOCATED_WAITING = '"הנעדר אותר" עוד לא הגיע למנהל';
+
 export type MapWarning = 'outside' | 'locatedWaiting' | 'gpsLost' | 'lowBattery';
 
 /**

@@ -1,5 +1,5 @@
 import type { MissionPolygon } from '@trace/schemas';
-import type { MapWarning } from '../../../mission/mapWarning';
+import { LOCATED_WAITING, type MapWarning } from '../../../mission/mapWarning';
 import { NoticeCard } from './NoticeCard';
 import { OutsideNotice } from './OutsideNotice';
 
@@ -19,18 +19,25 @@ export function WarningNotice({ warning, polygon, onDismiss }: WarningNoticeProp
     case 'locatedWaiting':
       return (
         <NoticeCard
-          warning
+          tone="warning"
           icon="alert"
-          title='"הנעדר אותר" עוד לא הגיע למנהל'
+          title={LOCATED_WAITING}
           detail="הדיווח יישלח אוטומטית כשהחיבור יחזור."
         />
       );
     case 'gpsLost':
-      return <NoticeCard warning icon="alert" title="אין GPS, המסלול לא נרשם" detail="הפעל את שירותי המיקום בטלפון." />;
+      return (
+        <NoticeCard
+          tone="warning"
+          icon="alert"
+          title="אין GPS, המסלול לא נרשם"
+          detail="הפעל את שירותי המיקום בטלפון."
+        />
+      );
     case 'lowBattery':
       return (
         <NoticeCard
-          warning
+          tone="warning"
           icon="battery"
           title="הסוללה נמוכה"
           detail="חבר מטען או חזור לנקודת הכינוס."

@@ -37,7 +37,7 @@ export function GuidanceNotice({ lines }: { lines: LngLat[][] }) {
   const off = guidance?.state === 'off';
   return (
     <NoticeCard
-      warning={!guidance || off}
+      tone={!guidance || off ? 'warning' : 'neutral'}
       icon={ICONS[icon]}
       title={title}
       detail={subtitle}
