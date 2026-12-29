@@ -2,7 +2,9 @@ import { size, spacing } from '@trace/design';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useTheme } from '../../theme';
+import { ActiveSosBar } from '../ActiveSosBar';
 import { PhoneColumn } from '../PhoneColumn';
 import { SosButton } from '../SosButton';
 import { ScreenTitle } from './ScreenTitle';
@@ -25,6 +27,8 @@ export interface ScreenProps {
   scroll?: boolean;
   /** False on the SOS screen itself, where the circle that opens it has nothing to open. */
   sos?: boolean;
+  /** Closes the dialog this screen is in, before the bar about an SOS that was not delivered opens the SOS screen. */
+  onOpenSos?: () => void;
 }
 
 /**
@@ -42,9 +46,11 @@ export function Screen({
   tabbed = false,
   scroll = true,
   sos = true,
+  onOpenSos,
 }: ScreenProps) {
   const { color } = useTheme().theme;
   const insets = useSafeAreaInsets();
+  const undeliveredSos = useUndeliveredSos((s) => s.failure !== null);
   const bottom = tabbed ? 0 : insets.bottom;
 
   return (
@@ -57,6 +63,8 @@ export function Screen({
           {action ? <View>{action}</View> : null}
           {tabbed && sos ? <SosButton /> : null}
         </View>
+        {/* A screen over the tabs hides the bar above them, so it says itself that an SOS was not delivered (#1209). */}
+        {!tabbed && undeliveredSos ? <ActiveSosBar onOpen={onOpenSos} /> : null}
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>

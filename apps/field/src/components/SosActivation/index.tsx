@@ -9,6 +9,7 @@ import type { CurrentFix } from '../../location/useCurrentFix';
 import type { SosSendFailure } from '../../sos/sendFailure';
 import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useTheme } from '../../theme';
+import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Notice } from '../Notice';
 import { SosHoldButton } from '../SosHoldButton';
@@ -27,6 +28,8 @@ export interface SosActivationProps {
   calls: ReactNode;
   /** How the searcher's previous SOS ended, as a sentence. */
   endedNote: string | null;
+  /** The searcher does not need help any more: stop saying that the SOS was not delivered. */
+  onDismissFailure: () => void;
   onActivate: (message: string) => void;
   onHeldChange?: (held: boolean) => void;
 }
@@ -42,6 +45,7 @@ export function SosActivation({
   failure,
   calls,
   endedNote,
+  onDismissFailure,
   onActivate,
   onHeldChange,
 }: SosActivationProps) {
@@ -91,6 +95,9 @@ export function SosActivation({
       {failure ? null : field}
       {hold}
       {failure ? field : null}
+      {failure ? (
+        <Button label="לא צריך עזרה" variant="ghost" block disabled={sending} onPress={onDismissFailure} />
+      ) : null}
     </View>
   );
 }

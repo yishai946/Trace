@@ -48,6 +48,7 @@ export function FinishActivityConfirm({
         title="סיום פעילות"
         leading={<Button label="חזרה" icon="back" variant="ghost" disabled={pending} onPress={onCancel} />}
         action={<SosButton onOpen={onCancel} />}
+        onOpenSos={onCancel}
         // Staying is the main action; leaving is outlined, so a tap by habit does not end the activity.
         footer={
           <>
