@@ -116,7 +116,7 @@ describe('MissionControlPanel: the missing person was located (UC-C16)', () => {
     const dialog = screen.getByRole('dialog', { name: 'אישור סיום המסע' });
     expect(dialog).toHaveTextContent('יש מחפשים בשטח: מדומה 01, נועה');
     expect(dialog).toHaveTextContent('האישור יסיים קודם את הפעילות שלהם');
-    expect(dialog).not.toHaveTextContent('המעקב הבטיחותי נמשך');
+    expect(dialog).not.toHaveTextContent('מיקומם לא יתעדכן');
     fireEvent.click(screen.getByRole('button', { name: 'סיים פעילות ואת המסע' }));
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
@@ -246,7 +246,7 @@ describe('MissionControlPanel: pause and resume (UC-C15)', () => {
     expect(screen.getByRole('group', { name: 'השהיית חיפוש' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'השהה חיפוש…' }));
     expect(onPause).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: 'אישור השהיית החיפוש' })).toHaveTextContent('המעקב הבטיחותי נמשך');
+    expect(screen.getByRole('dialog', { name: 'אישור השהיית החיפוש' })).toHaveTextContent('מיקומם לא יתעדכן');
     fireEvent.click(screen.getByRole('button', { name: 'אשר והשהה' }));
     expect(onPause).toHaveBeenCalledTimes(1);
   });
