@@ -24,7 +24,7 @@ export function ResetPasswordForm({
   const [password, setPassword] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const reset = useResetCommanderPassword();
-  const sendOnce = useSendOnce();
+  const { sendOnce } = useSendOnce();
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
