@@ -25,7 +25,7 @@ export function UrgencyBadge({ urgency }: { urgency: MessageUrgency }) {
       ]}
     >
       {icon ? <Icon name={icon} color={ink} size={size.iconMd} /> : null}
-      <Text style={[typography.caption, styles.label, { color: ink }]}>{labels[urgency]}</Text>
+      <Text style={[typography.fieldMeta, styles.label, { color: ink }]}>{labels[urgency]}</Text>
     </View>
   );
 }
@@ -37,10 +37,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space2,
-    height: size.badgeH,
+    minHeight: size.badgeH,
     paddingHorizontal: spacing.space3,
     borderRadius: radius.radiusSm,
     borderWidth: 1,
   },
-  label: { fontWeight: typography.bodyStrong.fontWeight },
+  label: { fontWeight: typography.fieldBodyStrong.fontWeight },
 });
