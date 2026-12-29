@@ -2,11 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  flex-shrink: 0;
-  width: 280px;
-  max-width: 100%;
-  /* Under the app bar's controls at this edge; the card is short, so it scrolls only on a very low window. */
-  max-height: calc(100dvh - var(--header-h) - var(--control-h) - var(--space-6) * 4);
+  width: 100%;
+  /* In the dock's column: it scrolls only when the window is too low for it. */
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-4) var(--space-5) var(--space-5);
   border: 1px solid var(--border);
@@ -81,17 +79,16 @@
   border-block-start: 1px solid var(--border);
 }
 
-/* On a phone the card stands beside the navigation column, whose button closes it, under the app bar. */
+/* On a phone the card covers the width under the app bar; it closes with its own button. */
 @media (width <= 768px) {
   .panel {
     position: absolute;
     top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
-    inset-inline-start: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2);
-    inset-inline-end: var(--space-6);
+    inset-inline: var(--space-6);
     z-index: 2;
+    gap: var(--space-2);
     width: auto;
     max-height: calc(100% - var(--header-h) - var(--space-6) * 4 - min(var(--sheet-h), 45%));
-    gap: var(--space-2);
     padding-block: var(--space-2) var(--space-4);
   }
 }

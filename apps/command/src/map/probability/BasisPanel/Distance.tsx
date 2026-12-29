@@ -9,7 +9,7 @@ export function Distance({ distance }: { distance: ProbabilityBasis['distance'] 
   const [, p50 = 0, p75 = 0, p95 = 0] = distance.percentilesKm;
   return (
     <>
-      <h3 className={styles.heading}>מרחק מהנקודה האחרונה</h3>
+      <h3 className={styles.heading}>כמה רחוק נמצאו נעדרים כאלה</h3>
       <ul className={styles.rings}>
         {[
           ['50%', p50],
@@ -17,8 +17,8 @@ export function Distance({ distance }: { distance: ProbabilityBasis['distance'] 
           ['95%', p95],
         ].map(([share, distanceKm]) => (
           <li key={share} className={styles.ring}>
-            <span className={styles.subject}>{km(Number(distanceKm))} ק״מ</span>
-            <span className={styles.note}>{share} עד</span>
+            <span className={styles.subject}>עד {km(Number(distanceKm))} ק״מ</span>
+            <span className={styles.note}>{share} מהם</span>
           </li>
         ))}
       </ul>

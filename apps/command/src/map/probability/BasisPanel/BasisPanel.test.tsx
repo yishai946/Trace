@@ -59,10 +59,26 @@ describe('BasisPanel', () => {
   it('names the category, the distances and the ground that raises the chance, with no multipliers', () => {
     const { container } = render(<BasisPanel info={info} onClose={() => undefined} />);
     expect(screen.getByText(/מטייל · אקלים יבש, הררי/)).toBeInTheDocument();
-    expect(screen.getByText('9.7 ק״מ')).toBeInTheDocument();
+    expect(screen.getByText('עד 9.7 ק״מ')).toBeInTheDocument();
     expect(screen.getByText('יער')).toBeInTheDocument();
     expect(screen.queryByText(/דרכים/)).toBeNull();
     expect(container).not.toHaveTextContent(/עמוד|מקרים|הערכה שלנו|פי [0-9]|התאמה לישראל|בספר/);
+  });
+
+  it('names up to three grounds that raise the chance, the strongest first, and no catch-all ground', () => {
+    const weight = (multiplier: number) => ({ multiplier, bookShare: 0.1, localShare: 0.1 });
+    const classes = {
+      shrub: weight(2),
+      ground: weight(6),
+      rock: weight(5),
+      road: weight(1.2),
+      water: weight(3),
+      field: weight(0.4),
+    };
+    const terrain = { ...basisResponse.basis.terrain, classes };
+    const response = { ...basisResponse, basis: { ...basisResponse.basis, terrain } };
+    render(<BasisPanel info={{ ...info, basis: response }} onClose={() => undefined} />);
+    expect(screen.getByText('סלעים, מים, שיחים וסבך')).toBeInTheDocument();
   });
 
   it('says how much was searched, with one line of source', () => {

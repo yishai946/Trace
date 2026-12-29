@@ -11,7 +11,10 @@ export function Terrain({ terrain }: { terrain: ProbabilityBasis['terrain'] }) {
     return <p className={styles.warning}>אין נתוני תבליט וכיסוי קרקע: המפה לפי מרחק בלבד.</p>;
   }
   const raising = Object.entries(terrain.classes)
-    .filter(([ground, weight]) => ground in GROUND_NAMES && ground !== 'unknown' && weight.multiplier > 1.005)
+    .filter(
+      ([ground, weight]) =>
+        ground in GROUND_NAMES && ground !== 'unknown' && ground !== 'ground' && weight.multiplier > 1.005,
+    )
     .sort(([, a], [, b]) => b.multiplier - a.multiplier)
     .slice(0, NAMED)
     .map(([ground]) => GROUND_NAMES[ground]);
