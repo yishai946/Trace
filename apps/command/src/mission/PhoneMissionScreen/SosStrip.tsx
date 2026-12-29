@@ -5,7 +5,7 @@ import styles from './PhoneMissionScreen.module.css';
 
 /**
  * The SOS alert above the Reports and Messages screens (UC-C14: it stays until the SOS is closed). The map stage has
- * its own, and the SOS screen is where the alert leads.
+ * its own, and the Timeline, where the alert leads, pins the active SOS.
  */
 export function SosStrip({
   screen,
@@ -21,7 +21,7 @@ export function SosStrip({
   onRetry: () => void;
   onOpen: () => void;
 }) {
-  if (screen === 'map' || screen === 'sos') return null;
+  if (screen === 'map' || screen === 'timeline') return null;
   if (!failed && !(sos ?? []).some((s) => s.status === 'active')) return null;
   return (
     <div className={styles.strip}>

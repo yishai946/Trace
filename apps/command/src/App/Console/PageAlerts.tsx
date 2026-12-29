@@ -8,7 +8,7 @@ import type { MissionData } from './useMissionData';
 
 /**
  * The alerts over the searchers, Reports, Messages and Timeline pages: the SOS (UC-C14: it stays until the SOS is
- * closed), the safety warnings (UC-S04), what is new and the pause banner. The map floats its own, and the SOS page is where the SOS alert leads.
+ * closed), the safety warnings (UC-S04), what is new and the pause banner. The map floats its own, and the Timeline, where the SOS alert leads, pins the SOS itself.
  */
 export function PageAlerts({
   view,
@@ -33,7 +33,7 @@ export function PageAlerts({
   if (MAP_VIEWS.includes(view)) return null;
   return (
     <>
-      {view !== 'sos' && (
+      {view !== 'timeline' && (
         <SosAlert sos={sos.data} failed={sos.isError} onRetry={() => void sos.refetch()} onOpen={onOpenSos} />
       )}
       <SafetyAlert warnings={warnings} onOpen={onOpenSearcher} activeInBar />

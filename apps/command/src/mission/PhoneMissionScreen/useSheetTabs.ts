@@ -34,7 +34,7 @@ export function useSheetTabs(
   };
   // The sheet's own reports tab lists them in the sheet, so it keeps "לוח" marked.
   const current = (): MissionTab | null => {
-    if (screen === 'notifications' || screen === 'details' || screen === 'timeline' || screen === 'more') return null;
+    if (screen === 'notifications' || screen === 'details' || screen === 'more') return null;
     // The Sightings screen opens from the Reports screen and keeps its tab marked.
     if (screen === 'sightings') return 'reports';
     if (screen !== 'map') return screen;

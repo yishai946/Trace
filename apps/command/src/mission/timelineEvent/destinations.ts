@@ -4,7 +4,7 @@ import type { MissionView } from '../MissionNav';
 /** A mission screen an event row can lead to. */
 export type EventDestination = Extract<
   MissionView,
-  'map' | 'polygons' | 'searchers' | 'reports' | 'sightings' | 'messages' | 'sos'
+  'map' | 'polygons' | 'searchers' | 'reports' | 'sightings' | 'messages'
 >;
 
 export const DESTINATION_LABEL: Record<EventDestination, string> = {
@@ -14,7 +14,6 @@ export const DESTINATION_LABEL: Record<EventDestination, string> = {
   reports: 'דיווחים',
   sightings: 'תצפיות',
   messages: 'הודעות',
-  sos: 'SOS',
 };
 
 /** Where "מעבר אל" leads from each kind of event (Cd14): the screen that shows what the event is about. */
@@ -52,6 +51,6 @@ export const DESTINATION_OF: Record<TimelineEventType, EventDestination | null> 
   'sighting.added': 'sightings',
   'sighting.heatmap_changed': 'sightings',
   'message.sent': 'messages',
-  'sos.activated': 'sos',
-  'sos.closed': 'sos',
+  'sos.activated': null,
+  'sos.closed': null,
 };

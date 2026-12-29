@@ -1,11 +1,11 @@
 import { ltr } from '@trace/domain';
 import { formatLatLng } from '@trace/geo';
 import type { Sos } from '@trace/schemas';
-import { CallButton } from '../../components/CallButton';
-import { CallsignChip } from '../../components/CallsignChip';
-import { timeLabel } from '../../mission/timeLabel';
+import { CallButton } from '../../../components/CallButton';
+import { CallsignChip } from '../../../components/CallsignChip';
+import { timeLabel } from '../../../mission/timeLabel';
 import { CloseSos } from './CloseSos';
-import styles from './SosPage.module.css';
+import styles from './PinnedSos.module.css';
 
 interface SosCardProps {
   sos: Sos;
@@ -22,7 +22,7 @@ const accuracyText = (accuracy: number | null) =>
 const recipientsText = (count: number) =>
   count === 0 ? 'נשלחה למנהל' : count === 1 ? 'נשלחה למנהל ולמחפש אחד' : `נשלחה למנהל ול-${count} מחפשים`;
 
-/** An active SOS (wireframes Cd12, Cm12): who, where, what they wrote, and the two actions: call and close. */
+/** An active SOS (the card of wireframes Cd12 and Cm12): who, where, what they wrote, and the two actions: call and close. */
 export function SosCard({ sos, phone, onClose, closing }: SosCardProps) {
   const { callsign, name } = sos.sender;
   const { location } = sos;
@@ -30,18 +30,14 @@ export function SosCard({ sos, phone, onClose, closing }: SosCardProps) {
     <article className={styles.card} aria-label={`SOS פעיל של ${name}`}>
       <header className={styles.cardHead}>
         <span className={styles.tag}>SOS</span>
-        <b className={styles.grow}>SOS פעיל</b>
-        <time className={styles.num} dateTime={sos.activatedAt}>
+        <b>SOS פעיל</b>
+        <CallsignChip callsign={callsign} state="sos" />
+        <b className={styles.name}>{name}</b>
+        <span className={styles.meta}>{sos.polygon?.name ?? 'לא משובץ לפוליגון'}</span>
+        <time className={styles.time} dateTime={sos.activatedAt}>
           {timeLabel(sos.activatedAt)}
         </time>
       </header>
-      <div className={styles.who}>
-        <CallsignChip callsign={callsign} state="sos" />
-        <div>
-          <div className={styles.name}>{name}</div>
-          <div className={styles.meta}>{sos.polygon?.name ?? 'לא משובץ לפוליגון'}</div>
-        </div>
-      </div>
       {sos.message && (
         <div>
           <div className={styles.label}>הודעה קצרה מהמחפש</div>
