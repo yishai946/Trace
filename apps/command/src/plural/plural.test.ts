@@ -18,7 +18,7 @@ describe('countOf', () => {
 
 describe('navCount', () => {
   it('counts active SOS and new items in the gender of what they are', () => {
-    expect([navCount('sos', 1), navCount('sos', 2)]).toEqual(['אחת פעילה', '2 פעילות']);
+    expect([navCount('timeline', 1), navCount('timeline', 2)]).toEqual(['קריאת SOS פעילה אחת', '2 קריאות SOS פעילות']);
     expect([navCount('sightings', 1), navCount('sightings', 2)]).toEqual(['אחת חדשה', '2 חדשות']);
     expect([navCount('reports', 1), navCount('reports', 3)]).toEqual(['אחד חדש', '3 חדשים']);
   });

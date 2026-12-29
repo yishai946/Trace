@@ -1,5 +1,5 @@
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** Rows drawn beyond each edge of the view, so a fast scroll does not show a blank strip. */
 const OVERSCAN = 10;
@@ -18,13 +18,15 @@ export interface VirtualRowsOptions {
   keepPlace?: boolean;
   /** What the list shows (its filter): when it changes, the view goes back to the top. */
   resetKey?: string;
+  /** A row that was asked for: the view goes to it. */
+  scrollToKey?: string;
 }
 
 /**
  * A table that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
  * scrolling element (with `data-virtual-scroll`), each row's `gap` and `after` stand in for the rows left out.
  */
-export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey }: VirtualRowsOptions) {
+export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, scrollToKey }: VirtualRowsOptions) {
   const [view, attach] = useState<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
   // The row last focused stays drawn wherever it goes: its menu or confirm dialog lives inside it and would close
@@ -50,6 +52,14 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey }: 
     virtualizer.scrollToOffset(0);
     // Only a new resetKey goes back up, not the view being attached.
   }, [resetKey, virtualizer]);
+  // Once per row asked for: it must not pull the view back when rows arrive above it.
+  const reached = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const at = scrollToKey === undefined ? -1 : keys.indexOf(scrollToKey);
+    if (at < 0 || reached.current === scrollToKey) return;
+    reached.current = scrollToKey;
+    virtualizer.scrollToIndex(at);
+  }, [scrollToKey, keys, virtualizer]);
   const items = virtualizer.getVirtualItems();
   return {
     attach,

@@ -12,7 +12,7 @@ import { DetailsSlot } from './DetailsSlot';
 import { PolygonsSlot } from './PolygonsSlot';
 import { SightingsSlot } from './SightingsSlot';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
-import { SosPage } from '../../pages/SosPage';
+import { PinnedSos } from '../../pages/TimelinePage/PinnedSos';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
@@ -38,7 +38,7 @@ interface PhoneScreensInput {
   account: Omit<ProfileMenuProps, 'user'>;
 }
 
-/** "עוד" of the open mission: the rows the phone bar has no room for, then the Timeline and the account. */
+/** "עוד" of the open mission: the rows the phone bar has no room for, then the account. */
 export function phoneMore({ user, account, connection, nav }: PhoneScreensInput) {
   return (barRows: MoreRow[]) => (
     <MorePage
@@ -46,12 +46,12 @@ export function phoneMore({ user, account, connection, nav }: PhoneScreensInput)
       {...account}
       connection={connection}
       onShowAllMissions={() => nav.openMission(null)}
-      missionRows={[...barRows, { label: 'ציר זמן', onOpen: () => nav.setView('timeline') }]}
+      missionRows={barRows}
     />
   );
 }
 
-/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), SOS (Cm12), the notifications and the mission details (Cm05). */
+/** The phone screens that take the place of the map: search areas (Cm07), Reports (Cm10), Sightings (from Reports), Messages (Cm11), the Timeline (Cm14), the notifications and the mission details (Cm05). */
 export function phoneScreens({
   mission,
   user,
@@ -80,19 +80,20 @@ export function phoneScreens({
         onRetry={() => void data.timeline.refetch()}
         onGo={nav.setView}
         sos={data.sos.data}
+        sosRequest={nav.sosRequest}
+        onSosRequestDone={nav.clearSosRequest}
+        pinned={
+          <PinnedSos
+            sos={data.sos.data}
+            loadFailed={data.sos.isError}
+            onRetry={() => void data.sos.refetch()}
+            participants={data.participants.data ?? []}
+            {...sosActions}
+          />
+        }
       />
     ),
     notifications: <NotificationsPage phone={{ connection }} {...notifications.pageProps} />,
-    sos: (
-      <SosPage
-        phone
-        sos={data.sos.data}
-        loadFailed={data.sos.isError}
-        onRetry={() => void data.sos.refetch()}
-        participants={data.participants.data ?? []}
-        {...sosActions}
-      />
-    ),
     messages: (
       <PhoneMessagesPage
         key={mission.id}

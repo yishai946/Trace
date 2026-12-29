@@ -134,6 +134,10 @@
   background-color: var(--danger-tint);
 }
 
+.table tr[data-focused] td {
+  border-block: var(--stroke-strong) solid var(--danger);
+}
+
 .badge {
   display: inline-flex;
   justify-content: center;

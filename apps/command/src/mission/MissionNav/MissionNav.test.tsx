@@ -44,16 +44,7 @@ describe('MissionNav', () => {
     const onNavigate = vi.fn();
     render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
     const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names.slice(0, 8)).toEqual([
-      'מפה',
-      'אזורי חיפוש',
-      'מחפשים',
-      'דיווחים',
-      'תצפיות',
-      'הודעות',
-      'SOS',
-      'ציר זמן',
-    ]);
+    expect(names.slice(0, 7)).toEqual(['מפה', 'אזורי חיפוש', 'מחפשים', 'דיווחים', 'תצפיות', 'הודעות', 'ציר זמן']);
     fireEvent.click(screen.getByRole('link', { name: 'דיווחים' }));
     expect(onNavigate).toHaveBeenLastCalledWith('reports');
   });
@@ -76,18 +67,18 @@ describe('MissionNav', () => {
     expect(screen.getByRole('link', { name: 'דיווחים' }).textContent).toBe('דיווחים');
   });
 
-  it('opens SOS and counts the active ones as active, not new', () => {
+  it('counts the active SOS on the Timeline item, as active and not new', () => {
     const onNavigate = vi.fn();
-    render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} counts={{ sos: 2 }} />);
-    const link = screen.getByRole('link', { name: 'SOS, 2 פעילות' });
+    render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} counts={{ timeline: 2 }} />);
+    const link = screen.getByRole('link', { name: 'ציר זמן, 2 קריאות SOS פעילות' });
     expect(link.textContent).toContain('2');
     fireEvent.click(link);
-    expect(onNavigate).toHaveBeenLastCalledWith('sos');
+    expect(onNavigate).toHaveBeenLastCalledWith('timeline');
   });
 
-  it('shows "?" on SOS when its state is not known', () => {
-    render(<MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} counts={{ sos: null }} />);
-    expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' }).textContent).toContain('?');
+  it('shows "?" on the Timeline item when the SOS state is not known', () => {
+    render(<MissionNav missionName="מסע 0412" view="map" onNavigate={vi.fn()} counts={{ timeline: null }} />);
+    expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' }).textContent).toContain('?');
   });
 
   it('opens the search areas page right after the map', () => {
@@ -100,7 +91,7 @@ describe('MissionNav', () => {
 
   it('has no item for the details, the rally point, the control or the join code: the top bar opens the details', () => {
     render(<MissionNav missionName="מסע 0412" view="details" onNavigate={vi.fn()} />);
-    expect(screen.getAllByRole('link')).toHaveLength(8);
+    expect(screen.getAllByRole('link')).toHaveLength(7);
     expect(screen.queryByRole('link', { name: 'פרטי מסע' })).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     expect(document.querySelector('[aria-current]')).toBeNull();
