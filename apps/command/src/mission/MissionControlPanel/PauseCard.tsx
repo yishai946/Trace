@@ -41,8 +41,8 @@ export function PauseCard({ status, busy, offline, onPause, onResume, focusResum
                     להשהות את החיפוש?
                   </Heading>
                   <p className={styles.hint}>
-                    המחפשים יקבלו הודעה לחזור לנקודת הכינוס. המעקב הבטיחותי נמשך, ולא ניתן יהיה להצטרף או לערוך
-                    פוליגונים עד החידוש.
+                    המחפשים יקבלו הודעה לחזור לנקודת הכינוס. עד החידוש מיקומם לא יתעדכן, ולא ניתן יהיה להצטרף או לערוך
+                    פוליגונים.
                   </p>
                   <span className={styles.actions}>
                     <Button size="sm" onPress={close}>

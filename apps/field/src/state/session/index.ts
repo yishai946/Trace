@@ -59,7 +59,7 @@ interface SessionState {
   dismissAssignmentNotice: () => void;
 }
 
-/** A search that started (searching, paused or finished) is tracked until the activity ends (decision 20). */
+/** Only a searcher who is Searching is tracked (#566, at the owner's request, instead of decision 20). */
 function isTracking(participation: OwnParticipation): boolean {
   return participation.status !== 'ended' && participation.taskStatus === 'searching';
 }
