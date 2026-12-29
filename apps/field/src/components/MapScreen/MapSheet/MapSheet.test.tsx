@@ -219,7 +219,9 @@ describe('"סיימתי חיפוש…" (UC-F08)', () => {
     show('searching');
     fireEvent.click(button('סיימתי חיפוש…'));
     const back = add.mock.calls.at(-1)?.[1];
-    act(() => void back?.());
+    act(() => {
+      back?.({ type: 'hardwareBackPress', timeStamp: 0 });
+    });
     expect(button('תצפית בנעדר')).toBeInTheDocument();
     expect(actions.finish.finish).not.toHaveBeenCalled();
     add.mockRestore();
