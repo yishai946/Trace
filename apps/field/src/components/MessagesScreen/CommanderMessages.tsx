@@ -3,12 +3,13 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAlerts } from '../../alerts';
+import { urgentFirst } from '../../messages/messageList';
 import { useMissionMessages } from '../../messages/useMissionMessages';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { MessageCard } from '../MessageCard';
 
-/** The commander's messages, newest first (UC-F12). The channel is one way: there is no reply. */
+/** The commander's messages, what waits for a confirmation first and then newest first (UC-F12). The channel is one way: there is no reply. */
 export function CommanderMessages() {
   const { color } = useTheme().theme;
   const messages = useMissionMessages();
@@ -45,7 +46,7 @@ export function CommanderMessages() {
       ) : null}
       {list.length > 0 ? (
         <View accessibilityLabel="רשימת הודעות" style={styles.list}>
-          {list.map((message) => (
+          {urgentFirst(list).map((message) => (
             <MessageCard key={message.id} message={message} />
           ))}
         </View>
