@@ -12,7 +12,7 @@ export const MissionPolygon = z
   .object({
     id: z.uuid(),
     missionId: z.uuid(),
-    /** Given by the commander, or "פוליגון N" from the server until renamed. */
+    /** Given by the commander, or its number and place from the server until renamed. */
     name: z.string(),
     status: PolygonStatus,
     /** Coverage estimate in percent, computed from search routes; null before any searching. Never set by hand. */

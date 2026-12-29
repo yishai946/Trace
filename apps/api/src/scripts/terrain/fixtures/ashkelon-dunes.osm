@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <osm version="0.6" generator="trace-test-fixture">
  <node id="1" version="1" lat="31.64" lon="34.55"/>
+ <node id="900" version="1" lat="31.645" lon="34.556">
+  <tag k="place" v="village"/>
+  <tag k="name" v="ניצנים"/>
+ </node>
  <node id="2" version="1" lat="31.64" lon="34.553999999999995"/>
  <node id="3" version="1" lat="31.64" lon="34.558"/>
  <node id="4" version="1" lat="31.644" lon="34.55"/>

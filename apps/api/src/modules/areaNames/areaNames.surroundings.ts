@@ -24,9 +24,10 @@ export async function surroundingsOf(
 ): Promise<AreaSurroundings[]> {
   const input = JSON.stringify(polygons.map((geometry, i) => ({ i, geometry: JSON.stringify(geometry) })));
   const rows = await db.execute<AreaRow>(sql`
-    with areas as (
-      select i, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(geometry), 4326), 2039) as geom
+    with areas as materialized (
+      select i, geom, ST_Buffer(geom, ${BORDER_METERS}) as around
       from jsonb_to_recordset(${input}::jsonb) as x(i int, geometry text)
+      cross join lateral (select ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(x.geometry), 4326), 2039) as geom) g
     ), lkp as (
       select ST_Transform(position, 2039) as geom from lkp_points
       where mission_id = ${missionId} order by created_at desc limit 1
@@ -42,7 +43,9 @@ export async function surroundingsOf(
         from terrain.places p where p.name is not null and ST_DWithin(p.geom, a.geom, ${PLACE_METERS})) as places,
       (select jsonb_agg(jsonb_build_object('name', l.name, 'insideMeters', l.meters))
         from (
-          select f.name, sum(ST_Length(ST_Intersection(f.geom, ST_Buffer(a.geom, ${BORDER_METERS})))) as meters
+          -- How far the line reaches across the area, not its summed length: a divided road has two carriageways.
+          select f.name, ST_MaxDistance(ST_Collect(ST_Intersection(f.geom, a.around)),
+            ST_Collect(ST_Intersection(f.geom, a.around))) as meters
           from (
             select name, geom from terrain.roads where name is not null
             union all select name, geom from terrain.waterways where name is not null

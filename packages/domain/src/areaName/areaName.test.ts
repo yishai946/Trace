@@ -58,6 +58,16 @@ describe('areaNameCandidates', () => {
     expect(names.at(-1)).toBe('2 ק״מ מזרחית לנקודה האחרונה');
   });
 
+  it('uses Hebrew names only, and cuts long ones', () => {
+    const lines = [
+      { name: 'Wadi Road', insideMeters: 900 },
+      { name: 'א'.repeat(80), insideMeters: 800 },
+    ];
+    const names = areaNameCandidates({ ...nothing, lines });
+    expect(names).toHaveLength(1);
+    expect(names[0]?.length).toBeLessThanOrEqual(52);
+  });
+
   it('has no name for an area with nothing around and no last known point', () => {
     expect(areaNameCandidates(nothing)).toEqual([]);
   });

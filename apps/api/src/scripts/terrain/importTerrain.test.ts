@@ -24,7 +24,7 @@ describe.skipIf(!installed)('importTerrain with osm2pgsql', () => {
   it('sorts the file into the terrain tables, in ITM, and measures distances on them', async () => {
     const counts = await importTerrain(TEST_DATABASE_URL, FIXTURE);
     // The wall and the unnamed lake's outer way are ignored; the lake relation and the pond are two water bodies.
-    expect(counts).toEqual({ roads: 1, trails: 2, waterways: 1, water: 2, coastline: 1, buildings: 1 });
+    expect(counts).toEqual({ roads: 1, trails: 2, waterways: 1, water: 2, coastline: 1, buildings: 1, places: 1 });
     const [srid] = await db.execute<{ srid: number }>(sql`select distinct ST_SRID(geom) as srid from terrain.roads`);
     expect(srid?.srid).toBe(2039);
     const result = await distancesToTerrain(db, { lon: 34.5552, lat: 31.641 });

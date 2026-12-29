@@ -22,6 +22,9 @@ export function areaName(number: number, place?: string | null): string {
   return place ? `${number} · ${place.slice(0, PLACE_MAX)}` : `פוליגון ${number}`;
 }
 
+/** A name is in Hebrew: the map also has Arabic and Latin names, which do not read inside a Hebrew phrase. */
+const HEBREW = /[א-ת]/;
+
 /** The number alone of an automatic name, for where there is no room for the whole of it. Other names are kept. */
 export function shortAreaName(name: string): string {
   return /^(\d+) · /.exec(name)?.[1] ?? name;
@@ -74,7 +77,7 @@ const TOWARDS = [
 const sector = (degrees: number) => ((Math.round(degrees / 45) % 8) + 8) % 8;
 
 const distanceText = (meters: number) =>
-  meters < 1000 ? `${Math.round(meters / 100) * 100} מ׳` : `${Math.round(meters / 100) / 10} ק״מ`;
+  meters < 950 ? `${Math.round(meters / 100) * 100} מ׳` : `${Math.round(meters / 100) / 10} ק״מ`;
 
 function byPlace({ name, distanceMeters, bearingDegrees }: NearbyPlace): string {
   if (distanceMeters === 0) return name;
@@ -92,8 +95,8 @@ function byLkp({ distanceMeters, bearingDegrees }: NonNullable<AreaSurroundings[
  * place, a short stretch of road or stream, a farther place, and where it lies from the last known point.
  */
 export function areaNameCandidates({ places, lines, acrossMeters, fromLkp }: AreaSurroundings): string[] {
-  const near = [...places].sort((a, b) => a.distanceMeters - b.distanceMeters);
-  const long = [...lines].sort((a, b) => b.insideMeters - a.insideMeters);
+  const near = places.filter((p) => HEBREW.test(p.name)).sort((a, b) => a.distanceMeters - b.distanceMeters);
+  const long = lines.filter((line) => HEBREW.test(line.name)).sort((a, b) => b.insideMeters - a.insideMeters);
   const crossing = long.filter((line) => line.insideMeters >= acrossMeters / 2);
   const touching = long.filter((line) => !crossing.includes(line) && line.insideMeters >= SHORT_LINE_METERS);
   const names = [
@@ -107,7 +110,8 @@ export function areaNameCandidates({ places, lines, acrossMeters, fromLkp }: Are
       .map(byPlace),
     ...(fromLkp ? [byLkp(fromLkp)] : []),
   ];
-  const unique = [...new Set(names)];
+  // Cut here, so every candidate fits where a place or a name is carried.
+  const unique = [...new Set(names.map((name) => name.slice(0, PLACE_MAX)))];
   // The last known point is always one of the choices: it is the only one that does not need the map's names.
   const fallback = fromLkp ? byLkp(fromLkp) : null;
   const kept = unique.slice(0, MAX_CANDIDATES);
