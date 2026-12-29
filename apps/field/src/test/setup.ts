@@ -33,6 +33,8 @@ vi.mock('expo-router', async () => {
   return {
     useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {}, setParams: () => {} }),
     useLocalSearchParams: () => ({}),
+    useGlobalSearchParams: () => ({}),
+    usePathname: () => '/',
     useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };

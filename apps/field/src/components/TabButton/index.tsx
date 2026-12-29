@@ -82,7 +82,9 @@ export function TabButton({
       <Text style={[typography.caption, isFocused && styles.focused, { color: ink }]}>{label}</Text>
       {count > 0 ? (
         <View style={[styles.count, { backgroundColor: color.accent }]}>
-          <Text style={[typography.caption, styles.countText, { color: color.surface }]}>{count}</Text>
+          <Text style={[typography.caption, styles.countText, { color: color.surface }]}>
+            {count > 99 ? '99+' : count}
+          </Text>
         </View>
       ) : null}
     </Pressable>

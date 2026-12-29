@@ -12,7 +12,11 @@ import { TestProviders } from '../../test/providers';
 
 const push = vi.fn();
 const route = vi.hoisted(() => ({ path: '/map' }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ push }), usePathname: () => route.path }));
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => route.path,
+  useGlobalSearchParams: () => ({}),
+}));
 
 let client: QueryClient;
 const message = makeCritical({ body: 'להפסיק חיפוש ליד הנחל' });
