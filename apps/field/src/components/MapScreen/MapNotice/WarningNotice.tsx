@@ -19,18 +19,25 @@ export function WarningNotice({ warning, polygon, onDismiss }: WarningNoticeProp
     case 'locatedWaiting':
       return (
         <NoticeCard
-          warning
+          tone="warning"
           icon="alert"
           title='"הנעדר אותר" עוד לא הגיע למנהל'
           detail="הדיווח יישלח אוטומטית כשהחיבור יחזור."
         />
       );
     case 'gpsLost':
-      return <NoticeCard warning icon="alert" title="אין GPS, המסלול לא נרשם" detail="הפעל את שירותי המיקום בטלפון." />;
+      return (
+        <NoticeCard
+          tone="warning"
+          icon="alert"
+          title="אין GPS, המסלול לא נרשם"
+          detail="הפעל את שירותי המיקום בטלפון."
+        />
+      );
     case 'lowBattery':
       return (
         <NoticeCard
-          warning
+          tone="warning"
           icon="battery"
           title="הסוללה נמוכה"
           detail="חבר מטען או חזור לנקודת הכינוס."

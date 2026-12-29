@@ -8,3 +8,6 @@ export function applyDocumentDirection(doc: Document): void {
   doc.documentElement.dir = 'rtl';
   doc.documentElement.lang = 'he';
 }
+
+/** Before a Hebrew title that starts with "SOS": without it the title is laid out left to right and reads backwards. */
+export const RLM = '\u200F';

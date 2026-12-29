@@ -12,7 +12,7 @@ export function OutsideNotice({ polygon }: { polygon: MissionPolygon | undefined
   const way = position && polygon ? wayToPolygon(position, polygon.geometry) : null;
   return (
     <NoticeCard
-      warning
+      tone="warning"
       icon="alert"
       title="יצאת מגבול הפוליגון"
       detail={wayBackText(way)}

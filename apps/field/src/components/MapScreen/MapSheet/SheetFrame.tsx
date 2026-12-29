@@ -1,4 +1,4 @@
-import { radius, spacing } from '@trace/design';
+import { radius, spacing, stroke } from '@trace/design';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../../theme';
@@ -7,6 +7,8 @@ import { pendingTokens } from '../../../theme/pending';
 interface SheetFrameProps {
   /** Beside the map on a wide screen, at the full height; otherwise under it. */
   side: boolean;
+  /** The searcher's SOS is active: a red edge at the top. */
+  urgent?: boolean;
   /** Above what scrolls: the handle. */
   top?: ReactNode;
   children: ReactNode;
@@ -16,7 +18,7 @@ interface SheetFrameProps {
  * The sheet's box. It is as tall as what it says, up to the room the map leaves; only then, on a small phone with a
  * notice or a missing permission, what comes after the main action scrolls.
  */
-export function SheetFrame({ side, top, children }: SheetFrameProps) {
+export function SheetFrame({ side, urgent = false, top, children }: SheetFrameProps) {
   const { color, shadow } = useTheme().theme;
   return (
     <View
@@ -25,6 +27,7 @@ export function SheetFrame({ side, top, children }: SheetFrameProps) {
         styles.sheet,
         side ? styles.side : styles.bottom,
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: shadow.shadowPanel },
+        urgent && { borderTopWidth: stroke.strokeRing, borderTopColor: color.danger },
       ]}
     >
       {top}
