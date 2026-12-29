@@ -16,18 +16,21 @@ interface PhotoPickerProps {
   currentUrl?: string | null;
   /** The mission ended: the photo is shown without the buttons. */
   readOnly?: boolean;
+  /** Sizes the picker where its layout is not the column it was made for. */
+  className?: string;
 }
 
 /**
  * The missing person's photo, optional (decision 1). It is shrunk in the browser before it is kept (see shrinkPhoto),
  * and the server checks the file again when it is uploaded.
  */
-export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = false }: PhotoPickerProps) {
+export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = false, className }: PhotoPickerProps) {
   const { error, preview, choose } = usePhotoChoice(photo, onChange);
   const src = preview ?? currentUrl;
+  const root = [styles.photo, className].filter(Boolean).join(' ');
   if (readOnly) {
     return (
-      <div className={styles.photo}>
+      <div className={root}>
         {src ? (
           <PhotoLightbox src={src} alt="תמונת הנעדר" imageClassName={styles.photoImage} />
         ) : (
@@ -39,7 +42,7 @@ export function PhotoPicker({ photo, onChange, currentUrl = null, readOnly = fal
     );
   }
   return (
-    <div className={styles.photo}>
+    <div className={root}>
       {/* The square is the upload button, for a first photo and for another one. */}
       <FileTrigger acceptedFileTypes={[...PHOTO_TYPES]} onSelect={(files) => void choose(files)}>
         <AriaButton className={styles.square} aria-label={src ? 'החלפת תמונה' : 'הוספת תמונה'}>

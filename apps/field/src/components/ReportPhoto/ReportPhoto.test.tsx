@@ -32,8 +32,8 @@ const photo = { uri: 'file:///small.jpg', base64: 'QUJD' };
 describe('ReportPhoto', () => {
   it('offers an optional photo', () => {
     render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
-    const button = screen.getByRole('button', { name: 'צרף תמונה' });
-    expect(button).toHaveTextContent('אופציונלי');
+    const button = screen.getByRole('button', { name: 'צלם תמונה' });
+    expect(button).toHaveTextContent('רשות');
   });
 
   it('takes the photo when the camera is allowed', async () => {
@@ -41,7 +41,7 @@ describe('ReportPhoto', () => {
     const onChange = vi.fn();
     render(<ReportPhoto photo={null} onChange={onChange} />, { wrapper: ThemeProvider });
 
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(photo));
     expect(mocks.request).not.toHaveBeenCalled();
   });
@@ -53,7 +53,7 @@ describe('ReportPhoto', () => {
     const onChange = vi.fn();
     render(<ReportPhoto photo={null} onChange={onChange} />, { wrapper: ThemeProvider });
 
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(photo));
     expect(mocks.request).toHaveBeenCalledTimes(1);
   });
@@ -63,7 +63,7 @@ describe('ReportPhoto', () => {
     render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
 
     expect(screen.getByText('אין הרשאה למצלמה. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'צרף תמונה' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'צלם תמונה' })).toHaveAttribute('aria-disabled', 'true');
     expect(mocks.take).not.toHaveBeenCalled();
     expect(mocks.launch).not.toHaveBeenCalled();
   });
@@ -89,7 +89,7 @@ describe('ReportPhoto', () => {
     mocks.request.mockResolvedValue({ granted: false, canAskAgain: true });
     render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
 
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     expect(await screen.findByText('אין הרשאה למצלמה. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
     expect(mocks.take).not.toHaveBeenCalled();
     expect(mocks.launch).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe('ReportPhoto', () => {
     mocks.available.mockResolvedValue(false);
     render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
 
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     expect(await screen.findByText('אין מצלמה במכשיר הזה. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
     expect(mocks.request).not.toHaveBeenCalled();
     expect(mocks.take).not.toHaveBeenCalled();
@@ -109,7 +109,7 @@ describe('ReportPhoto', () => {
   it('says so when the camera fails', async () => {
     mocks.take.mockRejectedValue(new Error('camera'));
     render(<ReportPhoto photo={null} onChange={() => {}} />, { wrapper: ThemeProvider });
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     expect(await screen.findByText('לא ניתן לצלם. אפשר לשלוח בלי תמונה.')).toBeInTheDocument();
   });
 
@@ -117,7 +117,7 @@ describe('ReportPhoto', () => {
     const onChange = vi.fn();
     render(<ReportPhoto photo={photo} onChange={onChange} />, { wrapper: ThemeProvider });
     expect(screen.getByText('תמונה מצורפת')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'צרף תמונה' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'צלם תמונה' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'הסר' }));
     expect(onChange).toHaveBeenCalledWith(null);

@@ -54,7 +54,7 @@ describe('the report edit route', () => {
       vi.fn(async () => json([mine])),
     );
     render(<ReportEditScreen />, { wrapper });
-    expect(await screen.findByRole('textbox', { name: 'פירוט' })).toHaveValue('הדיווח שלי');
+    expect(await screen.findByRole('textbox', { name: 'מה ראית?' })).toHaveValue('הדיווח שלי');
   });
 
   it('says it is loading, then that the report is gone, with a way back', async () => {
@@ -78,7 +78,7 @@ describe('the report edit route', () => {
     );
     render(<ReportEditScreen />, { wrapper });
     expect(await screen.findByText('אפשר לערוך רק דיווח שנשלח מהחשבון שלך.')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'פירוט' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'מה ראית?' })).toBeNull();
   });
 
   it('offers a retry when the reports cannot be loaded', async () => {

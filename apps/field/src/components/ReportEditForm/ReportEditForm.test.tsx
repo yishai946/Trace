@@ -34,21 +34,22 @@ afterEach(() => {
   useSession.setState({ token: null, missionId: null });
 });
 
+vi.mock('../SosButton', () => ({ SosButton: () => <button type="button">SOS</button> }));
 describe('ReportEditForm', () => {
   it('shows the report’s category and text, and says the place and photo cannot change', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'עריכת דיווח' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /מפגע/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('textbox', { name: 'פירוט' })).toHaveValue('מדרון חלק');
+    expect(screen.getByRole('textbox', { name: 'מה ראית?' })).toHaveValue('מדרון חלק');
     expect(screen.getByText(/המיקום והתמונה לא ניתנים לשינוי/)).toBeInTheDocument();
   });
 
   it('keeps save disabled until something changed', () => {
     setup();
     expect(save()).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: 'מדרון חלק מאוד' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'מדרון חלק מאוד' } });
     expect(save()).toBeEnabled();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: 'מדרון חלק' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'מדרון חלק' } });
     expect(save()).toBeDisabled();
   });
 
@@ -56,7 +57,7 @@ describe('ReportEditForm', () => {
     const fetch = vi.fn(async () => json({ ...report, text: 'חדש' }));
     vi.stubGlobal('fetch', fetch);
     const { onDone } = setup();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: '  חדש ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: '  חדש ' } });
     fireEvent.click(save());
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     const init = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1];
@@ -79,7 +80,7 @@ describe('ReportEditForm', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     setup();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: '   ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: '   ' } });
     fireEvent.click(save());
     expect(screen.getByText('יש לתאר מה נצפה.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
@@ -87,7 +88,7 @@ describe('ReportEditForm', () => {
 
   it('clears the empty-text message once valid text is typed', () => {
     setup();
-    const field = screen.getByRole('textbox', { name: 'פירוט' });
+    const field = screen.getByRole('textbox', { name: 'מה ראית?' });
     fireEvent.change(field, { target: { value: '   ' } });
     fireEvent.click(save());
     expect(screen.getByText('יש לתאר מה נצפה.')).toBeInTheDocument();
@@ -100,7 +101,7 @@ describe('ReportEditForm', () => {
     const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)));
     vi.stubGlobal('fetch', fetch);
     setup();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: 'חדש' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
     fireEvent.click(save());
     const saving = await screen.findByRole('button', { name: 'שומר…' });
     expect(saving).toBeDisabled();
@@ -124,10 +125,10 @@ describe('ReportEditForm', () => {
       }),
     );
     const { onDone } = setup();
-    fireEvent.change(screen.getByRole('textbox', { name: 'פירוט' }), { target: { value: 'חדש' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
     fireEvent.click(save());
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByRole('textbox', { name: 'פירוט' })).toHaveValue('חדש');
+    expect(screen.getByRole('textbox', { name: 'מה ראית?' })).toHaveValue('חדש');
     expect(onDone).not.toHaveBeenCalled();
     expect(save()).toBeEnabled();
   });
@@ -141,6 +142,6 @@ describe('ReportEditForm', () => {
   it.each(['night', 'day'] as const)('paints the text field with the %s theme tokens', (id) => {
     usePreferences.setState({ themePreference: id });
     setup();
-    expect(screen.getByRole('textbox', { name: 'פירוט' })).toHaveStyle({ color: themes[id].color.ink });
+    expect(screen.getByRole('textbox', { name: 'מה ראית?' })).toHaveStyle({ color: themes[id].color.ink });
   });
 });

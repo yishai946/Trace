@@ -1,6 +1,6 @@
 import { OFFLINE_AFTER_MS } from '@trace/domain';
 import { describe, expect, it } from 'vitest';
-import { locationStatus, timeAgo } from '.';
+import { locationStatus } from '.';
 
 const now = 10_000_000;
 const base = {
@@ -57,19 +57,5 @@ describe('locationStatus (#1138)', () => {
       title: 'מעקב המיקום כבוי',
       detail,
     });
-  });
-});
-
-describe('timeAgo', () => {
-  it.each([
-    [0, 'עכשיו'],
-    [-5_000, 'עכשיו'],
-    [59_999, 'לפני 59 שנ׳'],
-    [60_000, 'לפני דקה'],
-    [180_000, 'לפני 3 דק׳'],
-    [3_600_000, 'לפני שעה'],
-    [7_200_000, 'לפני 2 שע׳'],
-  ])('%d ms ago', (passed, text) => {
-    expect(timeAgo(now - passed, now)).toBe(text);
   });
 });

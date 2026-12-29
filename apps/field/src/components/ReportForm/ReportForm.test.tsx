@@ -35,6 +35,7 @@ vi.mock('expo-network', () => ({
     return { remove: () => network.listeners.delete(listener) };
   },
 }));
+vi.mock('../SosButton', () => ({ SosButton: () => <button type="button">SOS</button> }));
 vi.mock('expo-task-manager', () => ({ defineTask: vi.fn() }));
 vi.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -106,7 +107,7 @@ const ready = async () => {
 };
 const fill = (type = 'מפגע', text = 'מדרון חלק') => {
   fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${type}`) }));
-  fireEvent.change(screen.getByLabelText('פירוט'), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText('מה ראית?'), { target: { value: text } });
 };
 
 beforeEach(() => {
@@ -122,16 +123,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ReportForm', () => {
-  it('shows the screen of Fm08: category, details, photo, location and the offline note', async () => {
+  it('shows the category, the photo, the details and the location under the polygon’s name', async () => {
     setup({ polygonName: 'פוליגון A' });
-    expect(screen.getByRole('heading', { name: 'דיווח חדש' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'דיווח שטח' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'קטגוריה' })).toBeInTheDocument();
-    expect(screen.getByLabelText('פירוט')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'צרף תמונה' })).toBeInTheDocument();
-    expect(screen.getByText('מיקום ושעה אוטומטיים')).toBeInTheDocument();
-    expect(screen.getByText('פוליגון A')).toBeInTheDocument();
-    expect(screen.getByText('אם אין חיבור, הדיווח נשמר במכשיר ויסונכרן אוטומטית.')).toBeInTheDocument();
+    expect(screen.getByLabelText('מה ראית?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'צלם תמונה' })).toBeInTheDocument();
+    expect(screen.getByText('\u2068פוליגון A\u2069, המיקום והשעה מצורפים')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'SOS' })).toBeInTheDocument();
     await ready();
+    expect(screen.getByText(/דיוק 6 מ׳/)).toBeInTheDocument();
   });
 
   it('cancels', async () => {
@@ -168,7 +169,7 @@ describe('ReportForm', () => {
     expect(await screen.findByText('יש לבחור קטגוריה.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'כללי' }));
     expect(screen.queryByText('יש לבחור קטגוריה.')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('פירוט'), { target: { value: 'ראיתי משהו' } });
+    fireEvent.change(screen.getByLabelText('מה ראית?'), { target: { value: 'ראיתי משהו' } });
     expect(screen.queryByText('יש לתאר מה נצפה.')).not.toBeInTheDocument();
   });
 
@@ -179,7 +180,7 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
+    await screen.findByText('המנהל קיבל את הדיווח');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -269,7 +270,7 @@ describe('ReportForm', () => {
     fill();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
+    await screen.findByText('המנהל קיבל את הדיווח');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -284,12 +285,12 @@ describe('ReportForm', () => {
     const { onDone } = setup();
     await ready();
     fill();
-    fireEvent.click(screen.getByRole('button', { name: 'צרף תמונה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'צלם תמונה' }));
     expect(await screen.findByText('תמונה מצורפת')).toBeInTheDocument();
     expect(screen.getByLabelText('תצוגה מקדימה של התמונה המצורפת')).toBeInTheDocument();
     fireEvent.click(send());
 
-    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
+    await screen.findByText('המנהל קיבל את הדיווח');
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה למפה' }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -391,7 +392,7 @@ describe('ReportForm', () => {
     fireEvent.click(button);
     fireEvent.click(button);
 
-    await screen.findByText('הדיווח נשלח והתקבל אצל המנהל.');
+    await screen.findByText('המנהל קיבל את הדיווח');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
   });
@@ -406,7 +407,7 @@ describe('ReportForm', () => {
 
     expect(await screen.findByText('לא ניתן לשמור את הדיווח במכשיר. אפשר לנסות שוב.')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('פירוט')).toHaveValue('מדרון חלק');
+    expect(screen.getByLabelText('מה ראית?')).toHaveValue('מדרון חלק');
   });
 
   it.each(['night', 'day'] as const)('uses the %s theme for the chosen category', async (id) => {
@@ -425,6 +426,36 @@ describe('ReportForm', () => {
     fill('הנעדר אותר', 'נמצא');
     fireEvent.click(send());
     expect(await screen.findByRole('alert')).toHaveStyle({ borderColor: themes[id].color.warning });
+  });
+});
+
+describe('after a report was sent', () => {
+  it('starts an empty report with "דיווח נוסף"', async () => {
+    stubServer();
+    const { onDone } = setup();
+    await ready();
+    fill();
+    fireEvent.click(send());
+
+    fireEvent.click(await screen.findByRole('button', { name: 'דיווח נוסף' }));
+    expect(screen.getByLabelText('מה ראית?')).toHaveValue('');
+    expect(screen.getByRole('radio', { name: 'מפגע' })).toHaveAttribute('aria-checked', 'false');
+    expect(onDone).not.toHaveBeenCalled();
+    await ready();
+  });
+
+  it('offers no other report when the server says the activity ended', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(409, { error: { code: 'MISSION_ENDED', message: 'ended' } })),
+    );
+    setup();
+    await ready();
+    fill();
+    fireEvent.click(send());
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'דיווח נוסף' })).toBeNull();
   });
 });
 

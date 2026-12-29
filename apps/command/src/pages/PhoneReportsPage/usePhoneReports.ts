@@ -2,8 +2,9 @@ import { isCriticalReport } from '@trace/domain';
 import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting } from '@trace/schemas';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapFocus } from '../../map/MissionMap';
-import { filterByChip, initialReportsView, statusCounts, type ReportChip } from '../../mission/reportView';
+import { filterByChip, initialReportsView, REPORT_CHIPS, statusCounts } from '../../mission/reportView';
 import { toMapData } from '../../mission/toMapData';
+import { useChoiceParam } from '../../navigation/queryParams';
 
 interface Input {
   /** Newest first. Undefined while they load. */
@@ -53,8 +54,8 @@ export function usePhoneReports({
   selectedId,
   onSelect,
 }: Input) {
-  const [view, setView] = useState<'list' | 'map'>('list');
-  const [chip, setChip] = useState<ReportChip>('all');
+  const [view, setView] = useChoiceParam('show', ['list', 'map'], 'list');
+  const [chip, setChip] = useChoiceParam('chip', REPORT_CHIPS, 'all');
   /** The commander closed the card; choosing a report shows it again. */
   const [closed, setClosed] = useState(false);
   /** The report the commander just chose: its card takes focus. */

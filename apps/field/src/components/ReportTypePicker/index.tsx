@@ -16,8 +16,8 @@ const ICONS: Record<ReportType, IconName> = {
 const LOCATED_NOTE = 'התראה קריטית למנהל, לא סוגר את המסע';
 
 /**
- * The five report categories (Fm08, decision 15) as one radio group: four in two columns, "הנעדר אותר" full width
- * with what it does. The chosen option is raised with an accent border.
+ * The five report categories (Fm08, decision 15) as one radio group: four large tiles in two columns, "הנעדר אותר"
+ * full width with what it does. The chosen option is raised with a thicker border.
  */
 export function ReportTypePicker({
   value,
@@ -31,7 +31,9 @@ export function ReportTypePicker({
   const { color } = useTheme().theme;
   const option = (type: ReportType) => {
     const selected = value === type;
-    const note = type === 'located' ? LOCATED_NOTE : null;
+    const located = type === 'located';
+    const note = located ? LOCATED_NOTE : null;
+    const rest = located ? color.danger : color.borderField;
     return (
       <Pressable
         key={type}
@@ -41,26 +43,17 @@ export function ReportTypePicker({
         accessibilityLabel={note ? `${REPORT_TYPE_LABELS[type]}, ${note}` : REPORT_TYPE_LABELS[type]}
         onPress={() => onChange(type)}
         style={[
-          styles.option,
+          located ? styles.wide : styles.tile,
           {
             backgroundColor: selected ? color.surfaceRaised : color.surfaceSunken,
-            borderColor: selected ? color.accent : color.borderField,
+            borderColor: selected && !located ? color.accent : rest,
+            borderWidth: selected ? stroke.strokeStrong : stroke.strokeHairline,
           },
         ]}
       >
-        <Icon name={ICONS[type]} size={size.iconMd} color={selected ? color.accent : color.inkSecondary} />
-        <View style={styles.text}>
-          <Text
-            style={[
-              typography.body,
-              { fontSize: typography.bodyLg.fontSize, color: color.ink },
-              selected && { fontWeight: typography.title.fontWeight },
-            ]}
-          >
-            {REPORT_TYPE_LABELS[type]}
-          </Text>
-          {note ? <Text style={[typography.caption, { color: color.inkMuted }]}>{note}</Text> : null}
-        </View>
+        <Icon name={ICONS[type]} size={size.iconXl} color={selected ? color.accent : color.inkSecondary} />
+        <Text style={[typography.fieldBodyStrong, { color: color.ink }]}>{REPORT_TYPE_LABELS[type]}</Text>
+        {note ? <Text style={[typography.fieldMeta, styles.note, { color: color.inkMuted }]}>{note}</Text> : null}
       </Pressable>
     );
   };
@@ -68,9 +61,6 @@ export function ReportTypePicker({
   const [first, second, third, fourth, fifth] = REPORT_TYPES;
   return (
     <View style={styles.field}>
-      <Text importantForAccessibility="no" aria-hidden style={[typography.meta, styles.label, { color: color.ink }]}>
-        קטגוריה
-      </Text>
       <View role="radiogroup" aria-label="קטגוריה" style={styles.group}>
         <View style={styles.row}>
           {option(first)}
@@ -80,7 +70,8 @@ export function ReportTypePicker({
           {option(third)}
           {option(fourth)}
         </View>
-        <View style={[styles.row, styles.located, { borderTopColor: color.borderSubtle }]}>{option(fifth)}</View>
+        {/* "הנעדר אותר" is an alert, not a routine category: a row of its own, in a red frame. */}
+        {option(fifth)}
       </View>
       {error ? <FieldError message={error} /> : null}
     </View>
@@ -89,20 +80,25 @@ export function ReportTypePicker({
 
 const styles = StyleSheet.create({
   field: { gap: spacing.space3 },
-  label: { fontWeight: typography.bodyStrong.fontWeight },
   group: { gap: spacing.space4 },
   row: { flexDirection: 'row', gap: spacing.space4 },
-  option: {
+  tile: {
     flex: 1,
-    minHeight: size.listItemH,
+    minHeight: size.controlHXxl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.space2,
+    borderRadius: radius.radiusXl,
+  },
+  wide: {
+    minHeight: size.controlHXl,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.space4,
-    paddingHorizontal: spacing.space5,
-    borderWidth: stroke.strokeStrong,
-    borderRadius: radius.radiusLg,
+    gap: spacing.space5,
+    paddingHorizontal: spacing.space6,
+    paddingVertical: spacing.space2,
+    borderRadius: radius.radiusXl,
   },
-  // "הנעדר אותר" is an alert, not a routine category: set apart by a rule and extra space.
-  located: { borderTopWidth: 1, paddingTop: spacing.space5, marginTop: spacing.space2 },
-  text: { flexShrink: 1 },
+  // Pushed to the end of the row; it wraps under itself on a narrow phone.
+  note: { flex: 1, textAlign: 'right' },
 });
