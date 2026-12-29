@@ -1,5 +1,6 @@
-.overlay {
-  /* Above the page; a select list inside sits one level higher. */
+/* Zero specificity (`:where`), so a window's own class changes its frame without depending on the order of the files. */
+:where(.overlay) {
+  /* Above the page, its popovers and the map's controls; a select list inside sits one level higher. */
   z-index: 100;
   position: fixed;
   inset: 0;
@@ -8,7 +9,8 @@
   justify-content: center;
 }
 
-.overlay::before {
+/* The scrim: the map ground, as a layer so only it is translucent. */
+:where(.overlay)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -16,7 +18,17 @@
   opacity: 0.85;
 }
 
-.modal {
+/* An alert: above every panel and window. */
+:where(.overlay[data-layer='alert']) {
+  z-index: 200;
+  padding: var(--space-6);
+}
+
+:where(.overlay[data-layer='alert'])::before {
+  opacity: 0.6;
+}
+
+:where(.modal) {
   position: relative;
   width: min(var(--alert-w), calc(100vw - var(--space-6) * 2));
   max-height: calc(100dvh - var(--space-6) * 2);
@@ -24,10 +36,18 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
 
-.dialog {
+:where(.overlay[data-layer='alert'] .modal) {
+  width: var(--alert-w);
+  max-width: 100%;
+  max-height: 100%;
+  border-color: var(--border);
+}
+
+:where(.dialog) {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);

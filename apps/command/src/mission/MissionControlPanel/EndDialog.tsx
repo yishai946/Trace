@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { DialogTrigger } from 'react-aria-components';
 import { Button } from '../../components/Button';
+import { ModalDialog } from '../../components/ModalDialog';
 import styles from './MissionControlPanel.module.css';
 
 interface EndDialogProps {
@@ -25,20 +26,7 @@ export function EndDialog({ label, question, danger, isDisabled, children }: End
       <Button variant={danger ? 'danger-outline' : undefined} isDisabled={isDisabled} className={styles.endButton}>
         {label}
       </Button>
-      <ModalOverlay className={styles.overlay} isDismissable>
-        <Modal className={styles.modal}>
-          <Dialog className={styles.endDialog}>
-            {({ close }) => (
-              <>
-                <Heading slot="title" className={styles.endDialogTitle}>
-                  {question}
-                </Heading>
-                {children(close)}
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <ModalDialog title={question}>{children}</ModalDialog>
     </DialogTrigger>
   );
 }
