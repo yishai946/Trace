@@ -25,7 +25,10 @@ function fill(password = 'a-long-first-password') {
   fireEvent.change(screen.getByRole('textbox', { name: /^סיסמה ראשונה/ }), { target: { value: password } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 describe('AdminCommandersPage (UC-C31)', () => {
   it('lists the commanders with their active missions', async () => {
