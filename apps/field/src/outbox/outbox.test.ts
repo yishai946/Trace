@@ -8,6 +8,7 @@ import {
   pending,
   pendingCount,
   pendingOf,
+  pendingReportCount,
   markDroppedSeen,
   unseenDropped,
   wasDropped,
@@ -66,6 +67,14 @@ describe('enqueue and pending', () => {
     await enqueue({ kind: 'sighting', missionId: A, payloads: ['again'], ids: [id] });
     expect((await pending()).map((item) => [item.id, item.payload])).toEqual([[id, 'first']]);
     expect(await pendingCount()).toBe(1);
+  });
+
+  it('counts the reports and sightings that wait, not the track points and photos (#1138)', async () => {
+    await enqueue({ kind: 'track-point', missionId: A, payloads: [1, 2, 3] });
+    await enqueue({ kind: 'report', missionId: A, payloads: ['r'] });
+    await enqueue({ kind: 'report-photo', missionId: A, payloads: ['p'] });
+    await enqueue({ kind: 'sighting', missionId: A, payloads: ['s'] });
+    expect(await pendingReportCount()).toBe(2);
   });
 
   it('adds nothing for an empty list', async () => {

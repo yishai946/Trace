@@ -1,9 +1,10 @@
-import { nextPolygonName } from '@trace/domain';
+import { areaName, nextAreaNumber } from '@trace/domain';
 import type { CreatePolygonsBody, MissionPolygon } from '@trace/schemas';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Actor } from '../../auth/auth.plugin';
 import { polygons } from '../../db/schema';
+import { placesOfAreas } from '../areaNames';
 import type { ServiceDeps } from '../serviceDeps';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
@@ -24,16 +25,24 @@ export async function createPolygons(
 ): Promise<MissionPolygon[]> {
   const { db, realtime } = deps;
   await Promise.all(input.polygons.map(({ geometry }) => assertValid(db, geometry)));
+  // Only the areas that came with neither a name nor a place are looked up.
+  const unnamed = input.polygons.filter((polygon) => !polygon.name && !polygon.place);
+  const found = await placesOfAreas(
+    deps,
+    missionId,
+    unnamed.map((polygon) => polygon.geometry),
+  );
+  const places = new Map(unnamed.map((polygon, i) => [polygon, found[i]]));
   const { created, events } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
-    // Deleted polygons count, so a default name is never reused within the mission.
+    // Deleted polygons count, so a number is never reused within the mission.
     const used = (await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.missionId, missionId))).map(
       (row) => row.name,
     );
     const ids: string[] = [];
     const events = [];
     for (const polygon of input.polygons) {
-      const name = polygon.name ?? nextPolygonName(used);
+      const name = polygon.name ?? areaName(nextAreaNumber(used), polygon.place ?? places.get(polygon));
       used.push(name);
       const [row] = await tx
         .insert(polygons)

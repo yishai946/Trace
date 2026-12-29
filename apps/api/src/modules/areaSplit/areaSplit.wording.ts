@@ -1,7 +1,7 @@
 import type { AreaSplitResponse } from '@trace/schemas';
 import type { AreaDescriber } from './areaSplit.describe';
 
-/** The proposal with a name and reason on each area the describer could word; the numbers are what it is told. */
+/** The proposal with a reason on each area the describer could word; the numbers are what it is told. */
 export async function withWording(proposal: AreaSplitResponse, describer: AreaDescriber): Promise<AreaSplitResponse> {
   const facts = proposal.areas.map(
     ({ priority, squareKm, poa, minutes, bearingDegrees, distanceMeters, steepShare }) => ({
@@ -19,7 +19,7 @@ export async function withWording(proposal: AreaSplitResponse, describer: AreaDe
     ...proposal,
     areas: proposal.areas.map((area) => {
       const words = wording.get(area.priority);
-      return words ? { ...area, title: words.title, reason: words.reason } : area;
+      return words ? { ...area, reason: words.reason } : area;
     }),
   };
 }

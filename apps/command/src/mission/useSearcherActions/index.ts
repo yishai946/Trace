@@ -27,6 +27,8 @@ export function useSearcherActions(mission: Mission | undefined, operational: bo
   };
 
   return {
+    /** Forgets the last failure, when another action takes its place. */
+    reset,
     onAssign: assignable
       ? (participantId: string, polygonId: string) => {
           reset();

@@ -4,14 +4,7 @@ import { Dialog, DialogTrigger, Input, Popover, SearchField } from 'react-aria-c
 import { Button } from '../../components/Button';
 import { CallsignChip } from '../../components/CallsignChip';
 import styles from './PolygonsPage.module.css';
-
-/** Most rows the list draws at once: hundreds of searchers are narrowed down with the search, not scrolled. */
-export const LIST_LIMIT = 50;
-
-const matches = (p: Participant, query: string) => {
-  const q = query.trim();
-  return q === '' || p.name.includes(q) || String(p.callsign).padStart(2, '0').includes(q);
-};
+import { LIST_LIMIT, matchesSearcher } from './searcherMatch';
 
 /** Many searchers in one polygon: their count in the row, and a popover with a search and a shortened list. */
 export function SearcherList({
@@ -25,7 +18,7 @@ export function SearcherList({
   searchers: Participant[];
 }) {
   const [query, setQuery] = useState('');
-  const found = searchers.filter((p) => matches(p, query));
+  const found = searchers.filter((p) => matchesSearcher(p, query));
   const shown = found.slice(0, LIST_LIMIT);
   return (
     <DialogTrigger onOpenChange={(open) => open && setQuery('')}>

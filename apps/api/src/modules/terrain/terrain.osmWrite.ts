@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import type { OsmFeature } from './terrain.osm';
-import { TERRAIN_FEATURES, TERRAIN_TABLES, type TerrainFeature } from './terrain.tables';
+import { OSM_LAYERS, OSM_TABLES, type OsmLayer } from './terrain.tables';
 
 const BATCH_SIZE = 2000;
 const OSM_WRITE_LOCK = 855_002;
@@ -16,7 +16,7 @@ export async function writeOsmFeatures(database: Db, features: readonly OsmFeatu
     // Two missions loading overlapping blocks write one after the other: the second replaces the first's rows.
     await db.execute(sql`select pg_advisory_xact_lock(${OSM_WRITE_LOCK})`);
     let written = 0;
-    for (const feature of TERRAIN_FEATURES) {
+    for (const feature of OSM_LAYERS) {
       const mine = features.filter((f) => f.feature === feature);
       for (let from = 0; from < mine.length; from += BATCH_SIZE) {
         written += await writeBatch(db, feature, mine.slice(from, from + BATCH_SIZE));
@@ -26,8 +26,8 @@ export async function writeOsmFeatures(database: Db, features: readonly OsmFeatu
   });
 }
 
-async function writeBatch(db: Tx, feature: TerrainFeature, batch: readonly OsmFeature[]): Promise<number> {
-  const table = sql.raw(`terrain.${TERRAIN_TABLES[feature]}`);
+async function writeBatch(db: Tx, feature: OsmLayer, batch: readonly OsmFeature[]): Promise<number> {
+  const table = sql.raw(`terrain.${OSM_TABLES[feature]}`);
   const rows = JSON.stringify(
     batch.map((f) => ({ osm_id: f.osmId, kind: f.kind ?? '', name: f.name, wkt: f.wkt, area: f.area })),
   );

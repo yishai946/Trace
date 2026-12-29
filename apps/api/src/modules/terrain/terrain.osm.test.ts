@@ -60,3 +60,29 @@ describe('osmFeaturesOf', () => {
     expect(lake?.wkt.startsWith('MULTILINESTRING((')).toBe(true);
   });
 });
+
+describe('the names that search areas are named after', () => {
+  const points = [
+    { lat: 31.6, lon: 34.5 },
+    { lat: 31.7, lon: 34.6 },
+  ];
+
+  it('takes a settlement node with a name, in Hebrew when the map has it', () => {
+    const found = osmFeaturesOf([
+      { type: 'node', id: 1, lat: 31.6, lon: 34.5, tags: { place: 'village', name: 'Sulam', 'name:he': 'סולם' } },
+      { type: 'node', id: 2, lat: 31.6, lon: 34.5, tags: { place: 'village' } },
+      { type: 'node', id: 3, lat: 31.6, lon: 34.5, tags: { amenity: 'bench', name: 'ספסל' } },
+    ]);
+    expect(found).toEqual([
+      { feature: 'place', osmId: 1, kind: 'village', name: 'סולם', wkt: 'POINT(34.5 31.6)', area: false },
+    ]);
+  });
+
+  it('calls a main road by its number, and a local street by its name', () => {
+    const found = osmFeaturesOf([
+      { type: 'way', id: 4, geometry: points, tags: { highway: 'primary', ref: '65', name: 'דרך ארוכה' } },
+      { type: 'way', id: 5, geometry: points, tags: { highway: 'residential', ref: '7', name: 'הגפן' } },
+    ]);
+    expect(found.map((f) => f.name)).toEqual(['כביש 65', 'הגפן']);
+  });
+});

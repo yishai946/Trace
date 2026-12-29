@@ -1,0 +1,93 @@
+.popover {
+  inline-size: 18rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+/* The popover takes the height the window leaves; the list scrolls inside it, under the search. */
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-block-size: inherit;
+  padding: var(--space-5);
+  white-space: normal;
+  outline: none;
+}
+
+.search {
+  inline-size: 100%;
+  min-block-size: var(--control-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-field);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.search[data-focused] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+  max-block-size: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  inline-size: 100%;
+  min-block-size: var(--touch-target);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+
+.option[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.option[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.option[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hint,
+.note {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.note {
+  margin: 0;
+}

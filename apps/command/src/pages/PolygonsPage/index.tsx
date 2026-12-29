@@ -1,14 +1,16 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
+import { Button } from '../../components/Button';
 import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonList } from './PolygonList';
-import { DeleteSelected } from './DeleteSelected';
 import { useSelection } from './useSelection';
 import type { PolygonRowActions } from './RowActions';
-import { countOf } from '../../plural';
-import { SelectField } from '../../components/SelectField';
-import { sortByPriority, type PolygonPriority, type PolygonSort } from '../../mission/polygonPriority';
-import { useState } from 'react';
+import type { PolygonPriority } from '../../mission/polygonPriority';
+import { AreaFilters } from './AreaFilters';
+import { useAreaList } from './useAreaList';
+import type { AreaAssignment } from './AssignSearcher';
+import type { NewAreaActions } from './NewAreaMenu';
+import { PageHeader } from './PageHeader';
 import styles from './PolygonsPage.module.css';
 
 export interface PolygonsPageProps {
@@ -22,6 +24,10 @@ export interface PolygonsPageProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** The actions in each row; missing once the polygons can no longer change (the mission ended). */
   actions?: PolygonRowActions;
+  /** Assigns a searcher from an area's row; missing once the mission ended. */
+  assignment?: AreaAssignment;
+  /** Starts a new area on the map; missing once the mission ended. */
+  newArea?: NewAreaActions;
   /** Why the last action failed. */
   actionError?: string | null;
   /** The phone layout (Cm07): a card per area in one column, without the panel frame. */
@@ -33,11 +39,6 @@ export interface PolygonsPageProps {
 /** The search areas (UC-C06, UC-C07): every polygon with its coverage, who searches it now and who is assigned. */
 const NO_PRIORITIES: ReadonlyMap<string, PolygonPriority> = new Map();
 
-const SORTS = [
-  { id: 'poa', label: 'הסתברות (POA)' },
-  { id: 'density', label: 'צפיפות (POA לקמ״ר)' },
-] as const;
-
 export function PolygonsPage({
   polygons,
   participants,
@@ -45,65 +46,71 @@ export function PolygonsPage({
   onRetry,
   onOpen,
   actions,
+  assignment,
+  newArea,
   actionError,
   phone,
   priorities = NO_PRIORITIES,
 }: PolygonsPageProps) {
-  const [sort, setSort] = useState<PolygonSort>('status');
-  const showPriority = priorities.size > 0;
+  const hasMap = priorities.size > 0;
   const roster = polygons && participants ? polygonRoster(polygons, participants) : undefined;
-  const rows = roster && sortByPriority(roster, showPriority ? sort : 'status', priorities);
+  const list = useAreaList(roster, priorities);
+  const rows = list.visible;
+  // Only what is listed can be marked, so a group delete never touches an area the filters hide.
   const selection = useSelection(rows?.map((row) => row.polygon.id) ?? []);
   return (
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
-      <div className={styles.section}>
-        <h1 className={styles.title}>אזורי חיפוש</h1>
-        {rows && <span className={styles.meta}>{countOf(rows.length, 'אזור אחד', 'אזורים')}</span>}
-        {actions && <DeleteSelected rows={rows ?? []} selection={selection} actions={actions} />}
-      </div>
-      <div className={styles.body}>
-        {showPriority && (
-          <>
-            <SelectField
-              label="מיון"
-              noneLabel="לפי סטטוס ושם"
-              value={sort === 'status' ? '' : sort}
-              onChange={(next) => setSort(next === 'poa' || next === 'density' ? next : 'status')}
-              options={SORTS}
-            />
-            <p className={styles.meta}>
-              POA הוא הסיכוי שהנעדר באזור, לפי מפת ההסתברות עד עכשיו. אזורים חופפים סופרים את אותם תאים, ולכן הסכום יכול
-              לעבור 100%.
+      <PageHeader
+        rows={rows}
+        total={roster?.length}
+        selection={selection}
+        actions={actions}
+        newArea={newArea}
+        phone={phone}
+        list={list}
+        hasMap={hasMap}
+      />
+      <div className={styles.content}>
+        <AreaFilters list={list} hasMap={hasMap} />
+        <div className={styles.body}>
+          {actionError && (
+            <p role="alert" className={styles.error}>
+              {actionError}
             </p>
-          </>
-        )}
-        {actionError && (
-          <p role="alert" className={styles.error}>
-            {actionError}
-          </p>
-        )}
-        <ListState
-          items={rows}
-          loadFailed={loadFailed}
-          onRetry={onRetry}
-          className={styles.empty}
-          text={{
-            failed: 'לא ניתן לטעון אזורי חיפוש מהשרת.',
-            loading: 'טוען אזורי חיפוש…',
-            empty: 'עוד אין אזורי חיפוש. ציירו פוליגון במפה.',
-          }}
-        >
-          {(rows) => (
-            <PolygonList
-              rows={rows}
-              phone={phone}
-              onOpen={onOpen}
-              actions={actions}
-              priorities={priorities}
-              selection={actions ? selection : undefined}
-            />
           )}
-        </ListState>
+          <ListState
+            items={roster}
+            loadFailed={loadFailed}
+            onRetry={onRetry}
+            className={styles.empty}
+            text={{
+              failed: 'לא ניתן לטעון אזורי חיפוש מהשרת.',
+              loading: 'טוען אזורי חיפוש…',
+              empty: newArea?.onDraw ? 'עוד אין אזורי חיפוש. הוסיפו אחד ב״אזור חדש״.' : 'אין אזורי חיפוש.',
+            }}
+          >
+            {() =>
+              rows?.length === 0 ? (
+                <div className={styles.empty}>
+                  <p>אין אזורים שמתאימים לחיפוש ולסינון.</p>
+                  <Button size="sm" onPress={list.clear}>
+                    נקה
+                  </Button>
+                </div>
+              ) : (
+                <PolygonList
+                  rows={rows ?? []}
+                  phone={phone}
+                  onOpen={onOpen}
+                  actions={actions}
+                  assignment={assignment}
+                  priorities={priorities}
+                  selection={actions ? selection : undefined}
+                />
+              )
+            }
+          </ListState>
+        </div>
       </div>
     </section>
   );

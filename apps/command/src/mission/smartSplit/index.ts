@@ -5,6 +5,11 @@ import { useMemo, useState } from 'react';
 import { apiRequest } from '../../api';
 import { mergeAreas, reshapeArea } from './editDraft';
 
+/** A probability map with a zone to work in: without one there is nothing to divide by. */
+export function hasZones(response: { map?: { containment: { minProbability: number | null }[] } | null } | undefined) {
+  return (response?.map?.containment ?? []).some((line) => line.minProbability !== null);
+}
+
 /** The zones of the probability map the commander can search now, from the most likely to the widest. */
 export const ZONE_LEVELS = [0.25, 0.5, 0.75, 0.95] as const;
 export type ZoneLevel = (typeof ZONE_LEVELS)[number];

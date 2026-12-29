@@ -159,3 +159,27 @@ export const BackIcon = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
+
+export const PlusIcon = () => (
+  <svg {...base} width="16" height="16">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const FunnelIcon = () => (
+  <svg {...base}>
+    <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
+  </svg>
+);
+
+export const ArrowUpIcon = () => (
+  <svg {...base} width="18" height="18">
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </svg>
+);
+
+export const ArrowDownIcon = () => (
+  <svg {...base} width="18" height="18">
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </svg>
+);

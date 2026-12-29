@@ -1,7 +1,7 @@
 import { hexCenter } from '@trace/geo';
 import type { MissionPolygon, ProbabilityMap } from '@trace/schemas';
 import { describe, expect, it } from 'vitest';
-import { polygonPriorities, sortByPriority } from './index';
+import { polygonPriorities } from './index';
 
 const origin: [number, number] = [34.78, 32.08];
 const size = 100;
@@ -66,28 +66,5 @@ describe('polygonPriorities', () => {
 
   it('is empty without a map', () => {
     expect(polygonPriorities([polygon('a', around({ q: 0, r: 0 }, 50))], null).size).toBe(0);
-  });
-});
-
-describe('sortByPriority', () => {
-  const rows = [
-    { polygon: polygon('a', around({ q: 0, r: 0 }, 50)) },
-    { polygon: polygon('b', around({ q: 9, r: 0 }, 400)) },
-  ];
-  const priorities = new Map([
-    ['a', { initial: 0.4, current: 0.3, density: 30 }],
-    ['b', { initial: 0.3, current: 0.4, density: 1 }],
-  ]);
-
-  it('orders by POA or by density, highest first, and keeps the page order for status', () => {
-    expect(sortByPriority(rows, 'poa', priorities).map((r) => r.polygon.id)).toEqual(['b', 'a']);
-    expect(sortByPriority(rows, 'density', priorities).map((r) => r.polygon.id)).toEqual(['a', 'b']);
-    expect(sortByPriority(rows, 'status', priorities).map((r) => r.polygon.id)).toEqual(['a', 'b']);
-  });
-
-  it('puts an area without a priority last', () => {
-    expect(
-      sortByPriority(rows, 'poa', new Map([['a', { initial: 0, current: 0.1, density: 1 }]])).map((r) => r.polygon.id),
-    ).toEqual(['a', 'b']);
   });
 });
