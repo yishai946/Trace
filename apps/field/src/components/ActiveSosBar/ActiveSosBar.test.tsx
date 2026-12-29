@@ -100,6 +100,14 @@ describe('ActiveSosBar', () => {
     expect(screen.getByText('התקשר לעזרה')).toBeInTheDocument();
   });
 
+  it('offers only the calls once the activity ended, also for a send that failed for lack of a connection', () => {
+    useUndeliveredSos.setState({ failure: 'offline' });
+    useSession.setState({ participation: { ...assigned, status: 'ended', polygonId: null, taskStatus: null } });
+    show([]);
+    expect(screen.queryByText(/נסה שוב/)).toBeNull();
+    expect(screen.getByText('התקשר לעזרה')).toBeInTheDocument();
+  });
+
   it('is said by a screen over the tabs, and once only by a screen in them', () => {
     undelivered();
     const over = (tabbed: boolean) =>
