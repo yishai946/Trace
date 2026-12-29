@@ -9,11 +9,21 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+
+  /* The most of the stage the open sheet takes (Console BottomSheet: at most 45%). */
+  --sheet-max: 45%;
+}
+
+/* A short phone has no room for the map's controls above a sheet of that height (#1096). */
+@media (width <= 768px) and (height <= 700px) {
+  .stage {
+    --sheet-max: max(30%, calc(var(--touch-target) * 3));
+  }
 }
 
 /* How much of the stage the sheet covers, for what must stay above it. */
 .stage[data-sheet='expanded'] {
-  --sheet-cover: min(var(--sheet-h), 45%);
+  --sheet-cover: min(var(--sheet-h), var(--sheet-max));
 }
 
 .stage[data-sheet='collapsed'] {
@@ -23,7 +33,7 @@
 /* MapLibre's attribution sits above the sheet, not under it. */
 .stage[data-sheet='expanded'] :global(.maplibregl-ctrl-bottom-left),
 .stage[data-sheet='expanded'] :global(.maplibregl-ctrl-bottom-right) {
-  bottom: min(var(--sheet-h), 45%);
+  bottom: min(var(--sheet-h), var(--sheet-max));
 }
 
 .stage[data-sheet='collapsed'] :global(.maplibregl-ctrl-bottom-left),
