@@ -1,6 +1,6 @@
 import type { RouteGuidance } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
-import { compassWord, guidanceText, progressText, roundDistance } from './guidanceText';
+import { compassWord, guidanceText, remainingText, wayBackText, roundDistance } from './guidanceText';
 
 const base: RouteGuidance = {
   state: 'on',
@@ -52,10 +52,14 @@ describe('guidanceText (#1032)', () => {
     expect(said({ state: 'done' })).toMatchObject({ icon: 'done', title: 'סיימתם את המסלול' });
   });
 
-  it('writes the progress in percent and in meters or kilometers', () => {
-    expect(progressText(base)).toContain('38%');
-    expect(progressText(base)).toContain('1.9');
-    expect(progressText({ doneShare: 0.9, remainingMeters: 240 })).toContain('240');
+  it('writes what is left in meters or kilometers', () => {
+    expect(remainingText(1900)).toContain('1.9');
+    expect(remainingText(240)).toContain('240');
+  });
+
+  it('says how far and which way the polygon is, or only to go back without a position (UC-S04)', () => {
+    expect(wayBackText({ distanceMeters: 25, bearingDegrees: 90 })).toMatch(/25.*מזרחה.*פנה למנהל/);
+    expect(wayBackText(null)).toBe('חזור לתוך האזור או פנה למנהל.');
   });
 
   it('rounds distances in steps the position cannot jitter across', () => {
@@ -63,6 +67,6 @@ describe('guidanceText (#1032)', () => {
   });
 
   it('shows no distance left at the end of the route', () => {
-    expect(progressText({ doneShare: 1, remainingMeters: 0 })).not.toContain('נשארו');
+    expect(remainingText(0)).toBe('הושלם');
   });
 });

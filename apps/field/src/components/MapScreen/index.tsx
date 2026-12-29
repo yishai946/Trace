@@ -10,10 +10,9 @@ import { ActivityEnded } from '../ActivityEnded';
 import { MapTopBar } from '../MapTopBar';
 import { MissionMap } from '../MissionMap';
 import { WaitingForAssignment } from '../WaitingForAssignment';
-import { MapBanner } from './MapBanner';
 import { MapButtons } from './MapButtons';
+import { MapNotice } from './MapNotice';
 import { MapSheet } from './MapSheet';
-import { RouteGuidanceCard } from './RouteGuidanceCard';
 import { useMapArea } from './useMapArea';
 
 /** Fm04 to Fm06: the mission on a full-screen map, with the searcher's actions in a sheet at the bottom. */
@@ -23,7 +22,7 @@ export function MapScreen() {
   const wide = useWideWindow();
   const participation = useSession((s) => s.participation);
   const notice = useSession((s) => s.assignmentNotice);
-  const { mission, missionEnd, polygons, assigned, area, polygonReports, locatedWaiting } = useMapArea();
+  const { mission, missionEnd, polygons, assigned, area, locatedWaiting } = useMapArea();
 
   // Fm13: the participation ended (UC-C18); tracking already stopped with it.
   if (participation?.status === 'ended') {
@@ -58,9 +57,8 @@ export function MapScreen() {
         {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
         <View style={styles.fill} testID="map-area">
           <MissionMap area={area} controls />
-          <MapBanner polygons={polygons} locatedWaiting={locatedWaiting} />
-          <RouteGuidanceCard />
-          <MapButtons polygonReports={polygonReports} assigned={!!assigned} />
+          <MapNotice polygons={polygons} locatedWaiting={locatedWaiting} />
+          <MapButtons />
         </View>
       </View>
       {/* Without an assignment, until the mission loads, the banner over the map says why. */}

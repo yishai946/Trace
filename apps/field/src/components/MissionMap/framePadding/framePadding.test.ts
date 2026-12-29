@@ -12,10 +12,10 @@ describe('framePadding', () => {
     });
   });
 
-  it('keeps the area clear of the notice at the top and the reports button at the bottom of the mission map', () => {
+  it('keeps the area clear of the notice at the top and the buttons at the side of the mission map', () => {
     const padding = framePadding(true);
-    expect(padding.top).toBeGreaterThanOrEqual(size.controlHLg + spacing.space6 * 2);
-    expect(padding.bottom).toBeGreaterThanOrEqual(size.controlHLg + spacing.space6 * 2);
+    expect(padding.top).toBeGreaterThanOrEqual(size.controlHTile + spacing.space5 * 2);
+    expect(padding.bottom).toBe(spacing.space7);
     expect(padding.left).toBeGreaterThanOrEqual(size.touchTarget + spacing.space6);
     expect(padding.right).toBe(spacing.space7);
   });

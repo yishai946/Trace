@@ -61,11 +61,16 @@ export function guidanceText(guidance: RouteGuidance): GuidanceText {
   };
 }
 
-/** The walked share and what is left: "38% מהמסלול · נשארו 1.9 ק״מ". */
-export function progressText({ doneShare, remainingMeters }: Pick<RouteGuidance, 'doneShare' | 'remainingMeters'>) {
-  const left = remainingMeters >= 1000 ? `${ltr((remainingMeters / 1000).toFixed(1))} ק״מ` : meters(remainingMeters);
-  if (remainingMeters <= 0) return `${ltr('100%')} מהמסלול`;
-  return `${ltr(`${Math.round(doneShare * 100)}%`)} מהמסלול · נשארו ${left}`;
+/** What is left of the route, beside its meter: "נשארו 1.9 ק״מ". */
+export function remainingText(remainingMeters: number): string {
+  if (remainingMeters <= 0) return 'הושלם';
+  return `נשארו ${remainingMeters >= 1000 ? `${ltr((remainingMeters / 1000).toFixed(1))} ק״מ` : meters(remainingMeters)}`;
+}
+
+/** How far and which way the polygon is, for a searcher who left it: a straight line, so never "walk straight to it". */
+export function wayBackText(way: { distanceMeters: number; bearingDegrees: number } | null): string {
+  if (!way) return 'חזור לתוך האזור או פנה למנהל.';
+  return `הגבול ${meters(way.distanceMeters)} ${compassWord(way.bearingDegrees)}. חזור אליו או פנה למנהל.`;
 }
 
 /** Said while there is no precise position: nothing is guided until the phone has one. */
