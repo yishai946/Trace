@@ -1,5 +1,6 @@
 import { formatCallsign } from '@trace/domain';
 import type { TimelineEvent } from '@trace/schemas';
+import type { ComponentProps } from 'react';
 import { Link } from 'react-aria-components';
 import styles from './TimelinePage.module.css';
 import { EventText } from '../../mission/EventText';
@@ -16,7 +17,9 @@ export function EventRow({
   withDate,
   onGo,
   senderOf,
+  rowProps,
 }: {
+  rowProps?: ComponentProps<'tr'>;
   event: TimelineEvent;
   withDate: boolean;
   onGo: (destination: EventDestination) => void;
@@ -28,7 +31,7 @@ export function EventRow({
     .map((segment) => (typeof segment === 'string' ? segment : formatCallsign(segment.callsign)))
     .join('');
   return (
-    <tr data-danger={view.danger || undefined}>
+    <tr {...rowProps} data-danger={view.danger || undefined}>
       <td>
         <time dateTime={event.occurredAt} className={styles.num}>
           {formatEventTime(event.occurredAt, withDate)}
