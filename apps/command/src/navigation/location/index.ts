@@ -12,6 +12,7 @@ const lastQuery = new Map<string, string>();
 let leaving = false;
 window.addEventListener('popstate', () => {
   leaving = false;
+  dropPending();
 });
 
 function subscribe(listener: () => void) {
@@ -23,11 +24,46 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The address right now, for code that runs outside a render. */
-export const currentUrl = () => new URL(window.location.href);
+/**
+ * Browsers limit how often the address may be rewritten (Safari: 100 times in 30 seconds, then it throws), and a
+ * dragged slider rewrites it at every step. Past a short burst the writes are held back and only the last is made.
+ */
+const BURST = 5;
+export const HOLD_MS = 400;
+let recent: number[] = [];
+let pending: URL | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-export const usePathname = () => useSyncExternalStore(subscribe, () => window.location.pathname);
-export const useSearch = () => useSyncExternalStore(subscribe, () => window.location.search);
+function dropPending() {
+  clearTimeout(timer);
+  timer = undefined;
+  pending = null;
+}
+
+/** Makes a held-back write now, before the entry it belongs to is left. */
+function flush() {
+  const url = pending;
+  dropPending();
+  if (url) window.history.replaceState(window.history.state, '', url);
+}
+
+function replaceAddress(url: URL) {
+  const now = Date.now();
+  recent = recent.filter((time) => now - time < 1000);
+  if (!pending && recent.length < BURST) {
+    recent.push(now);
+    window.history.replaceState(window.history.state, '', url);
+    return;
+  }
+  pending = url;
+  timer ??= setTimeout(flush, HOLD_MS);
+}
+
+/** The address right now, a held-back write included, for code that runs outside a render. */
+export const currentUrl = () => pending ?? new URL(window.location.href);
+
+export const usePathname = () => useSyncExternalStore(subscribe, () => currentUrl().pathname);
+export const useSearch = () => useSyncExternalStore(subscribe, () => currentUrl().search);
 
 /** How many entries this tab added under the current one; zero on the entry the console was opened at. */
 function depth(): number {
@@ -44,8 +80,12 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
   lastQuery.set(from.pathname, from.search);
   lastQuery.set(next.pathname, next.search);
   if (next.href === from.href) return;
-  const stay = replace || next.pathname === from.pathname;
-  window.history[stay ? 'replaceState' : 'pushState']({ depth: depth() + (stay ? 0 : 1) }, '', next);
+  if (next.pathname === from.pathname) replaceAddress(next);
+  else {
+    flush();
+    if (replace) window.history.replaceState({ depth: depth() }, '', next);
+    else window.history.pushState({ depth: depth() + 1 }, '', next);
+  }
   listeners.forEach((listener) => listener());
 }
 
@@ -57,6 +97,7 @@ export function openScreen(pathname: string): void {
 /** Closes a screen that was opened over another: back to it, or to `fallback` when this tab started on the screen. */
 export function goBack(fallback: string): void {
   if (depth() > 0) {
+    flush();
     if (!leaving) window.history.back();
     leaving = true;
   } else navigate(`${fallback}${lastQuery.get(fallback) ?? ''}`, { replace: true });
@@ -66,6 +107,8 @@ export function goBack(fallback: string): void {
 export function resetLocation(): void {
   lastQuery.clear();
   leaving = false;
+  recent = [];
+  dropPending();
   window.history.replaceState(null, '', '/');
   listeners.forEach((listener) => listener());
 }
