@@ -38,7 +38,12 @@ export function Notice({
       {icon ? <Icon name={icon} color={ink} /> : null}
       <Text
         numberOfLines={lines}
-        style={[typography.meta, styles.text, { color: ink }, warn && { fontWeight: typography.bodyStrong.fontWeight }]}
+        style={[
+          typography.fieldMeta,
+          styles.text,
+          { color: ink },
+          warn && { fontWeight: typography.fieldBodyStrong.fontWeight },
+        ]}
       >
         {children}
       </Text>

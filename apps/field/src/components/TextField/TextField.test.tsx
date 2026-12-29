@@ -22,6 +22,14 @@ describe('TextField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('יש להזין שם.');
   });
 
+  it('the one field of a screen is taller, and a locked one is not faded', () => {
+    render(<TextField label="טלפון" value="050" onChangeText={() => {}} big editable={false} />, {
+      wrapper: ThemeProvider,
+    });
+    expect(screen.getByLabelText('טלפון')).toHaveStyle({ minHeight: `${size.controlHXxl}px` });
+    expect(screen.getByLabelText('טלפון')).not.toHaveStyle({ opacity: 0.45 });
+  });
+
   it('shows no alert without an error', () => {
     render(<TextField label="שם מלא" value="" onChangeText={() => {}} />, { wrapper: ThemeProvider });
 
