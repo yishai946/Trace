@@ -84,7 +84,7 @@ export function SosActivation({
   );
   return (
     <View style={styles.stack}>
-      {failure ? <SosNotDelivered failure={failure} /> : null}
+      {failure ? <SosNotDelivered failure={failure} messageKept={message !== ''} /> : null}
       {failure ? calls : null}
       {endedNote ? <Notice icon="check">{endedNote}</Notice> : null}
       <View style={styles.location}>

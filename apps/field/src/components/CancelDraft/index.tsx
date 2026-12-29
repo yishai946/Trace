@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { useLeaveGuard } from '../../navigation/useLeaveGuard';
 import { useActivityOver } from '../../state/useActivityOver';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
+import { ActiveSosBar } from '../ActiveSosBar';
 import { FullScreenDialog } from '../FullScreenDialog';
 import { Button } from '../Button';
 
@@ -37,6 +39,7 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
     if (!disabled) setLeave(() => goOn);
   });
   const stay = () => setLeave(null);
+  const undelivered = useUndeliveredSos((s) => s.failure !== null);
   return (
     <>
       <Button
@@ -49,23 +52,27 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
       {leave && !over ? (
         <FullScreenDialog onRequestClose={stay} accessibilityViewIsModal>
           <SafeAreaView style={[styles.fill, { backgroundColor: color.surface }]}>
-            <View
-              accessibilityRole="alert"
-              style={[styles.confirm, { borderColor: color.border, backgroundColor: color.surfaceRaised }]}
-            >
-              <Text style={[typography.title, { color: color.ink }]}>{texts.title}</Text>
-              <Text style={[typography.body, { color: color.inkSecondary }]}>{texts.body}</Text>
-              <Button label="המשך לערוך" variant="primary" size="lg" block onPress={stay} />
-              <Button
-                label={texts.confirm}
-                size="lg"
-                block
-                onPress={() => {
-                  release();
-                  leave();
-                }}
-              />
+            <View style={styles.middle}>
+              <View
+                accessibilityRole="alert"
+                style={[styles.confirm, { borderColor: color.border, backgroundColor: color.surfaceRaised }]}
+              >
+                <Text style={[typography.title, { color: color.ink }]}>{texts.title}</Text>
+                <Text style={[typography.body, { color: color.inkSecondary }]}>{texts.body}</Text>
+                <Button label="המשך לערוך" variant="primary" size="lg" block onPress={stay} />
+                <Button
+                  label={texts.confirm}
+                  size="lg"
+                  block
+                  onPress={() => {
+                    release();
+                    leave();
+                  }}
+                />
+              </View>
             </View>
+            {/* The dialog covers the bar about an SOS that was not delivered, so it says it itself (#1222). */}
+            {undelivered ? <ActiveSosBar onOpen={stay} /> : null}
           </SafeAreaView>
         </FullScreenDialog>
       ) : null}
@@ -74,6 +81,7 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, justifyContent: 'center', padding: spacing.space6 },
+  fill: { flex: 1 },
+  middle: { flex: 1, justifyContent: 'center', padding: spacing.space6 },
   confirm: { gap: spacing.space4, padding: spacing.space5, borderWidth: 1, borderRadius: radius.radiusMd },
 });

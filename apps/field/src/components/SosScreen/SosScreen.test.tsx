@@ -8,6 +8,7 @@ import { makeMissionOf } from '../../messages/fixtures';
 import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { SOS_HOLD_MS } from '../../sos/useHoldToActivate';
 import { makeSos } from '../../sos/fixtures';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -40,6 +41,7 @@ const hold = (ms: number) => {
 };
 
 beforeEach(() => {
+  useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
   vi.useFakeTimers({ shouldAdvanceTime: true });
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useSession.setState({
@@ -522,6 +524,7 @@ describe('SosScreen after a lost answer', () => {
     first.unmount();
     view();
     hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(2));
     await screen.findByText('ה-SOS לא נמסר');
     arrives(closedByCommander);
     expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();

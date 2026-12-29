@@ -7,6 +7,7 @@ import { makeCritical, makeMessage, makeMissionOf } from '../../messages/fixture
 import { missionKeys } from '../../mission/queries';
 import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { makeSos } from '../../sos/fixtures';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -32,6 +33,7 @@ beforeEach(() => {
     vi.fn(() => Promise.reject(new TypeError('offline'))),
   );
   useCriticalAcks.setState(useCriticalAcks.getInitialState());
+  useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
   useSession.setState({
     ...useSession.getInitialState(),
     token: 't1',
@@ -65,6 +67,13 @@ describe('CriticalMessage', () => {
     expect(screen.getByRole('button', { name: 'התקשר למנהל' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^SOS/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'סגור' })).toBeNull();
+  });
+
+  it('says that an SOS was not delivered, since it covers the bar (#1222)', () => {
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'offline' });
+    show();
+    fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
+    expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
   });
 
   it('reports the message read once it is on the screen', async () => {

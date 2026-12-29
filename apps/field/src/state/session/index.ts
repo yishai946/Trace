@@ -7,6 +7,8 @@ import { recordTaskStatus, resetTaskIntervals } from '../../tracking/taskInterva
 import { clearSavedNotifications, forgetRestored } from '../../notifications/persistence';
 import { clearSavedMission, loadSavedMission, saveMission } from '../savedMission';
 import { clearSavedProfile } from '../savedProfile';
+import { saveSos } from '../savedSos';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { nextNotice, type AssignmentNotice } from './notice';
 import { deleteToken, loadToken, saveToken } from './tokenStore';
 
@@ -83,6 +85,8 @@ export const useSession = create<SessionState>()((set, get) => ({
   restored: false,
   restore: async () => {
     const [stored, saved] = await Promise.all([loadToken(), loadSavedMission()]);
+    // Before the screens show, so an SOS that was not delivered is said from the first one (#1222).
+    await useUndeliveredSos.getState().restore();
     // No token is not a sign-out: the device may have failed to read it. Only signing out or leaving the mission
     // forgets the saved mission, and it is restored only together with a token.
     set((s) => {
@@ -109,6 +113,9 @@ export const useSession = create<SessionState>()((set, get) => ({
     await clearSavedMission();
     // The profile copy and the closed invitation belong to this searcher (UC-F18).
     await clearSavedProfile();
+    // An SOS that was not delivered is this searcher's: it is not said to the next one.
+    useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
+    await saveSos(null);
     forgetRestored();
     await clearSavedNotifications();
     resetTaskIntervals();
@@ -142,6 +149,11 @@ export const useSession = create<SessionState>()((set, get) => ({
     });
   },
   enterMission: (missionId, participation) => {
+    // Joining again keeps the participation id: an SOS that was not delivered before the searcher left is not said now.
+    const current = get().participation;
+    if (current?.id !== participation.id || current.status === 'ended') {
+      useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
+    }
     void saveMission(missionId, participation);
     resetTaskIntervals();
     recordTaskStatus(participation.taskStatus);

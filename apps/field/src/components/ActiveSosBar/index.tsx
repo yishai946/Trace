@@ -8,7 +8,7 @@ import { useSosAvailable } from '../../navigation/useSosAvailable';
 import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
 import { useSosOnMap } from '../../sos/useSosOnMap';
-import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
+import { useUndeliveredFailure } from '../../sos/useUndeliveredFailure';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
 
@@ -24,7 +24,7 @@ export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
   const { color } = useTheme().theme;
   const active = useOwnActiveSos();
   const { sos: onMap } = useSosOnMap();
-  const failure = useUndeliveredSos((s) => s.failure);
+  const failure = useUndeliveredFailure();
   const available = useSosAvailable();
   const undelivered = failure !== null && !active;
   const said = pathname === routes.sos || (pathname === routes.map && onMap);
