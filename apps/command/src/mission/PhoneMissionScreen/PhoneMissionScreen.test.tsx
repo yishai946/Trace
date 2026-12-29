@@ -46,8 +46,16 @@ type Props = Parameters<typeof PhoneMissionScreen>[0];
 
 /** Holds which screen is showing, the way the console does. */
 function Harness(props: Props) {
-  const [screen, setScreen] = useState<Props['screen']>(props.screen);
-  return <PhoneMissionScreen {...props} screen={screen} onScreenChange={setScreen} />;
+  const [view, setView] = useState<Parameters<Props['onScreenChange']>[0]>(props.screen);
+  // The searchers are a view of the console that the phone shows as the sheet's tab over the map.
+  return (
+    <PhoneMissionScreen
+      {...props}
+      screen={view === 'searchers' ? 'map' : view}
+      searchersRequested={view === 'searchers' || props.searchersRequested}
+      onScreenChange={setView}
+    />
+  );
 }
 
 function renderScreen(props: Partial<Props> = {}) {

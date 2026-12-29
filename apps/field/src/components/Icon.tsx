@@ -30,12 +30,17 @@ const icons = {
       <Circle cx={19} cy={12} r={1.2} />
     </>
   ),
+  /** Back in a right-to-left screen: the chevron points to the start. */
+  back: <Path d="M9 5l7 7-7 7" />,
   person: (
     <>
       <Circle cx={12} cy={8} r={4} />
       <Path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
+  history: <Path d="M4 12a8 8 0 1 0 2.5-5.8L4 8M4 4v4h4M12 8v4l3 2" />,
+  download: <Path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
+  leave: <Path d="M14 4H5v16h9M10 12h11M18 8l4 4-4 4" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   check: <Path d="m5 12 5 5 9-10" />,
   alert: (

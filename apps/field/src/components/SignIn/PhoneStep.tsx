@@ -14,13 +14,14 @@ export interface PhoneStepProps {
 export function PhoneStep({ value, onChange, onSubmit, pending, error }: PhoneStepProps) {
   return (
     <AuthLayout
-      heading="הזנת מספר טלפון"
-      steps={{ labels: ['טלפון', 'אימות'], current: 0 }}
+      heading="מה מספר הטלפון שלך?"
+      lead="נשלח אליך קוד ב־SMS. אחרי הכניסה לא תצטרך להתחבר שוב."
+      step={{ number: 1, name: 'טלפון' }}
       footer={
         <Button
           label={pending ? 'שולח…' : 'שליחת קוד'}
           variant="primary"
-          size="lg"
+          size="xl"
           block
           disabled={!value.trim() || pending}
           onPress={onSubmit}
@@ -29,6 +30,7 @@ export function PhoneStep({ value, onChange, onSubmit, pending, error }: PhoneSt
     >
       <TextField
         label="מספר טלפון"
+        big
         ltr
         keyboardType="phone-pad"
         textContentType="telephoneNumber"

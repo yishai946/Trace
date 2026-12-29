@@ -6,7 +6,8 @@ import { filterItems, toReportItems, type ReportFilter } from '../../reports/rep
 import { useMissionReports } from '../../reports/useMissionReports';
 import { usePendingReports } from '../../reports/usePendingReports';
 import { useSession } from '../../state/session';
-import type { ReportsView } from '../ViewToggle';
+
+export type ReportsView = 'list' | 'map';
 
 /** A report just sent leaves the outbox: read the list in case its live event was missed. */
 function useRefetchWhenSent(missionId: string | null, waitingCount: number) {

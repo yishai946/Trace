@@ -10,6 +10,8 @@ const ACTIVATE = 'activate';
 
 export interface SosHoldButtonProps {
   sending: boolean;
+  /** The last send reached no one, so this hold is another try. */
+  retry?: boolean;
   onActivate: () => void;
   /** True from the press until the finger lifts, even after it slid off. The button must stay mounted: see `SosScreen`. */
   onHeldChange?: (held: boolean) => void;
@@ -20,14 +22,16 @@ export interface SosHoldButtonProps {
  * early release does nothing, so a pocket touch cannot raise a false alarm (UC-F13). A screen reader user cannot hold,
  * so the button offers the custom action "הפעל SOS", which they must choose on purpose; a plain double tap does not send.
  */
-export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButtonProps) {
+export function SosHoldButton({ sending, retry = false, onActivate, onHeldChange }: SosHoldButtonProps) {
   const { color } = useTheme().theme;
   const { secondsLeft, progress, start, cancel } = useHoldToActivate({ onComplete: onActivate, disabled: sending });
   const ring = size.sosRing;
   const hint = sending
     ? 'שולח…'
     : secondsLeft === null
-      ? `החזק ${ltr(HOLD_SECONDS)} שניות`
+      ? retry
+        ? 'החזק לניסיון נוסף'
+        : `החזק ${ltr(HOLD_SECONDS)} שניות`
       : `המשך להחזיק, ${ltr(secondsLeft)}`;
   const release = () => onHeldChange?.(false);
   const center = ring / 2;
@@ -91,11 +95,8 @@ export function SosHoldButton({ sending, onActivate, onHeldChange }: SosHoldButt
           },
         ]}
       >
-        <Text style={[typography.title, styles.label, { color: color.onDanger }]}>SOS</Text>
-        <Text
-          aria-hidden
-          style={[typography.meta, { color: color.onDanger, fontWeight: typography.bodyStrong.fontWeight }]}
-        >
+        <Text style={[typography.fieldTitle, styles.label, { color: color.onDanger }]}>SOS</Text>
+        <Text aria-hidden style={[typography.fieldBodyStrong, styles.hint, { color: color.onDanger }]}>
           {hint}
         </Text>
       </Pressable>
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   svg: { position: 'absolute' },
+  hint: { textAlign: 'center', paddingHorizontal: spacing.space6 },
   announce: { position: 'absolute', opacity: 0, pointerEvents: 'none' },
   button: {
     width: size.sosButton,

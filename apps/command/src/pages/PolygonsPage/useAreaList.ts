@@ -7,18 +7,14 @@ import {
   NO_FILTERS,
   rangeBounds,
   sortAreas,
-  startsAscending,
-  type Filters,
   type Priorities,
   type SortKey,
 } from './listing';
+import { useAreaParams } from './useAreaParams';
 
 /** The search, the sort and the filters of the areas page, and the rows they leave. */
 export function useAreaList(rows: PolygonRosterRow[] | undefined, priorities: Priorities) {
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<SortKey>('status');
-  const [ascending, setAscending] = useState(true);
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const { query, setQuery, sort, setSort, ascending, setAscending, filters, setFilters } = useAreaParams();
   const [open, setOpen] = useState(false);
   const hasMap = priorities.size > 0;
   const bounds = rangeBounds(rows ?? [], priorities);
@@ -29,12 +25,9 @@ export function useAreaList(rows: PolygonRosterRow[] | undefined, priorities: Pr
     query,
     setQuery,
     sort: usable,
-    setSort: (next: SortKey) => {
-      setSort(next);
-      setAscending(startsAscending(next));
-    },
+    setSort,
     ascending,
-    toggleDirection: () => setAscending((value) => !value),
+    toggleDirection: () => setAscending(!ascending),
     filters,
     setFilters,
     count: filterCount(live),

@@ -10,7 +10,9 @@ import { boundsOf, formatLatLng, type Bounds, type LngLat } from '@trace/geo';
 import type { Mission, MissionPolygon, Report, ReportType } from '@trace/schemas';
 import { timeLabel } from '../timeLabel';
 
-export type StatusFilter = 'all' | 'new' | 'handled';
+export const STATUS_FILTERS = ['all', 'new', 'handled'] as const;
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
+export const TYPE_FILTERS = ['all', ...REPORT_TYPES] as const satisfies readonly ('all' | ReportType)[];
 export type TypeFilter = 'all' | ReportType;
 
 /** The reports that match both filters, in the order they came. */

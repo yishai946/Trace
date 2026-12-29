@@ -36,6 +36,6 @@ describe('the sighting route', () => {
 
   it('opens the form in a mission', () => {
     render(<SightingScreen />, { wrapper: TestProviders });
-    expect(screen.getByRole('heading', { name: 'תצפית על הנעדר' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'תצפית בנעדר' })).toBeInTheDocument();
   });
 });

@@ -12,7 +12,7 @@ import { useTheme } from '../../theme';
  * Gone once no SOS can be sent. Over the map it is larger; in the bar of the other
  * mission screens it is a little smaller, beside the bell.
  */
-export function SosButton({ large = false }: { large?: boolean }) {
+export function SosButton({ large = false, onOpen }: { large?: boolean; onOpen?: () => void }) {
   const router = useRouter();
   const { color } = useTheme().theme;
   const available = useSosAvailable();
@@ -22,7 +22,11 @@ export function SosButton({ large = false }: { large?: boolean }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="SOS, פתח את מסך החירום"
-      onPress={() => openScreen(router, routes.sos)}
+      onPress={() => {
+        // A dialog that covers the screen closes first, so the SOS screen is not opened behind it.
+        onOpen?.();
+        openScreen(router, routes.sos);
+      }}
       style={[
         styles.circle,
         {

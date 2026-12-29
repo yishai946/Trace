@@ -1,10 +1,11 @@
-import { radius, size, spacing, typography } from '@trace/design';
+import { opacity, radius, size, spacing, stroke, typography } from '@trace/design';
 import { useCameraPermissions } from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { AppState, Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, Linking, StyleSheet, Text, View } from 'react-native';
 import { isCameraAvailable, takeReportPhoto } from '../../reports/photo';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
+import { Icon } from '../Icon';
 
 export interface ReportPhotoValue {
   uri: string;
@@ -76,6 +77,8 @@ export function ReportPhoto({
     }
   }
 
+  const off = disabled || taking || blocked;
+
   if (photo) {
     return (
       <View style={styles.attached}>
@@ -92,16 +95,19 @@ export function ReportPhoto({
   }
   return (
     <View style={styles.field}>
-      <Button
-        label={taking ? 'מצלם…' : 'צרף תמונה'}
-        accessibilityLabel="צרף תמונה"
-        icon="camera"
-        size="lg"
-        block
-        trailing="אופציונלי"
-        disabled={disabled || taking || blocked}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="צלם תמונה"
+        accessibilityState={{ disabled: off }}
+        aria-disabled={off}
+        disabled={off}
         onPress={() => void take()}
-      />
+        style={[styles.take, { borderColor: color.borderField, opacity: off ? opacity.opacityDisabled : 1 }]}
+      >
+        <Icon name="camera" size={size.iconXl} color={color.ink} />
+        <Text style={[typography.fieldBodyStrong, { color: color.ink }]}>{taking ? 'מצלם…' : 'צלם תמונה'}</Text>
+        <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>רשות</Text>
+      </Pressable>
       {blocked || message ? (
         <Text style={[typography.meta, { color: color.inkSecondary }]}>{message ?? NO_PERMISSION}</Text>
       ) : null}
@@ -122,4 +128,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.radiusMd,
   },
   text: { flex: 1 },
+  take: {
+    minHeight: size.controlHXxl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.space5,
+    borderWidth: stroke.strokeStrong,
+    borderStyle: 'dashed',
+    borderRadius: radius.radiusXl,
+  },
 });

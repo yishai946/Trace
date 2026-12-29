@@ -1,6 +1,7 @@
 import { AuthSession, OwnPhone, type SignInBody } from '@trace/schemas';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiRequestError, apiRequest } from '../api';
+import { resetLocation } from '../navigation/location';
 
 export const sessionKey = ['session'] as const;
 
@@ -40,7 +41,11 @@ export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiRequest('/auth/sign-out', { method: 'POST', body: {} }),
-    onSuccess: () => signedOut(queryClient),
+    onSuccess: () => {
+      // The next user of this tab starts at the start, without the last one's screens and filters.
+      resetLocation();
+      signedOut(queryClient);
+    },
   });
 }
 
