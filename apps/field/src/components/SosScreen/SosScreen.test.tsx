@@ -209,7 +209,7 @@ describe('SosScreen activation', () => {
 
   it('says before sending who it goes to, under which callsign and from where, with a way back', () => {
     view();
-    expect(screen.getByText(/^נשלח למנהל/)).toBeInTheDocument();
+    expect(screen.getByText(/^יישלח למנהל/)).toBeInTheDocument();
     expect(screen.getByText(/יישלח כקריאה .07. עם המיקום/)).toHaveTextContent('31.7452, 35.0098');
     fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
     expect(router.back).toHaveBeenCalledTimes(1);

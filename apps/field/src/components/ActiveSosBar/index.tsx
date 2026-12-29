@@ -6,13 +6,15 @@ import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
 import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
 import { useSosOnMap } from '../../sos/useSosOnMap';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
 
 /**
  * A bar above the tab bar on every mission screen but the SOS screen while the searcher's own SOS is active (#638),
  * so the state is never lost from sight in any tab (#1151). It opens the SOS screen, where the SOS is closed. The map
- * says it itself, larger, until the searcher goes back to the search actions.
+ * says it itself, larger, until the searcher goes back to the search actions. It also says, on every screen, that an
+ * SOS was not delivered (#1209).
  */
 export function ActiveSosBar() {
   const router = useRouter();
@@ -20,17 +22,22 @@ export function ActiveSosBar() {
   const { color } = useTheme().theme;
   const active = useOwnActiveSos();
   const { sos: onMap } = useSosOnMap();
-  if (!active || pathname === routes.sos || (pathname === routes.map && onMap)) return null;
+  const undelivered = useUndeliveredSos((s) => s.failure !== null) && !active;
+  const said = pathname === routes.sos || (pathname === routes.map && onMap);
+  if (said || (!active && !undelivered)) return null;
+  const title = undelivered ? 'ה-SOS לא נמסר' : 'SOS פעיל';
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="SOS פעיל, פתח את מסך ה-SOS"
+      accessibilityLabel={`${title}, פתח את מסך ה-SOS`}
       onPress={() => openScreen(router, routes.sos)}
       style={[styles.bar, { backgroundColor: color.danger, borderTopColor: color.dangerBorder }]}
     >
       <Icon name="sos" color={color.onDanger} large />
-      <Text style={[typography.fieldTitle, styles.text, { color: color.onDanger }]}>{`${RLM}SOS פעיל`}</Text>
-      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>פרטים וסגירה</Text>
+      <Text style={[typography.fieldTitle, styles.text, { color: color.onDanger }]}>{`${RLM}${title}`}</Text>
+      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>
+        {undelivered ? 'נסה שוב או התקשר' : 'פרטים וסגירה'}
+      </Text>
     </Pressable>
   );
 }

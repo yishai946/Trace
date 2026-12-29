@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSosBar } from '.';
 import { missionKeys } from '../../mission/queries';
 import { assigned, MISSION_ID } from '../../reports/fixtures';
+import { sosSendFailure } from '../../sos/sendFailure';
 import { makeSos } from '../../sos/fixtures';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -16,6 +18,7 @@ let client: QueryClient;
 beforeEach(() => {
   push.mockClear();
   route.path = '/reports';
+  useUndeliveredSos.setState({ failure: null });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal(
     'fetch',
@@ -38,6 +41,7 @@ const show = (sos: ReturnType<typeof makeSos>[]) => {
     </TestProviders>,
   );
 };
+const undelivered = () => useUndeliveredSos.setState({ failure: sosSendFailure(new Error('no network')) });
 
 describe('ActiveSosBar', () => {
   it('shows a bar on the other screens while the searcher has an active SOS, and opens the SOS screen', () => {
@@ -65,5 +69,26 @@ describe('ActiveSosBar', () => {
     useSession.setState({ participation: { ...assigned, status: 'available', polygonId: null, taskStatus: null } });
     show([makeSos({ status: 'active' })]);
     expect(screen.getByRole('link', { name: /SOS פעיל/ })).toBeInTheDocument();
+  });
+
+  it.each(['/map', '/reports'])(
+    'says on %s that the SOS was not delivered, and leads to another try (#1209)',
+    (path) => {
+      route.path = path;
+      undelivered();
+      show([]);
+      fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
+      expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
+    },
+  );
+
+  it('does not say it on the SOS screen, which does, nor once an SOS is active', () => {
+    undelivered();
+    const { unmount } = show([makeSos({ status: 'active' })]);
+    expect(screen.queryByText(/לא נמסר/)).toBeNull();
+    unmount();
+    route.path = '/sos';
+    show([]);
+    expect(screen.queryByText(/לא נמסר/)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ export function useSosScreen() {
     polygonName,
     endedNote,
     failure: sos.failure,
+    dismissFailure: sos.dismissFailure,
     held,
     setHeld,
     send,

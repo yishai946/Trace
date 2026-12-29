@@ -8,6 +8,7 @@ import { missionKeys } from '../../mission/queries';
 import { routeForSos } from '../../routeLog';
 import { sosSendFailure } from '../sendFailure';
 import { ownActiveSos, reachedServer } from '../sosList';
+import { useUndeliveredSos } from '../useUndeliveredSos';
 import { useSession } from '../../state/session';
 
 /** How long the SOS waits for the kept route to be read. */
@@ -69,7 +70,7 @@ export function useActivateSos() {
 
 /**
  * The SOS send as the screen shows it: `failure` is why it was not delivered, and is dropped once its SOS shows up in the
- * list (#1178).
+ * list (#1178), or once the searcher says they do not need help. The other screens say it too (#1209).
  */
 export function useSosSend(list: Sos[] | undefined, participantId: string | undefined) {
   const { mutate, reset, isPending, isError, error, context } = useActivateSos();
@@ -83,5 +84,9 @@ export function useSosSend(list: Sos[] | undefined, participantId: string | unde
     if (active || arrived) unanswered.delete(queryClient);
     if (active && isError) reset();
   }, [active, arrived, isError, reset, queryClient]);
-  return { sending: isPending, failure, send: mutate };
+  useEffect(() => {
+    useUndeliveredSos.setState({ failure });
+    return () => useUndeliveredSos.setState({ failure: null });
+  }, [failure]);
+  return { sending: isPending, failure, send: mutate, dismissFailure: reset };
 }
