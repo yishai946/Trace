@@ -144,14 +144,28 @@ describe('TimelinePage', () => {
     expect(list().scrollTop).toBe(0);
   });
 
-  it('keeps the row being read in place when a new event arrives, and shows it at the top of the list', () => {
+  it('keeps the row being read in place when a new event arrives', () => {
     const events = manyEvents(601);
     const { rerender } = render(<TimelinePage {...props({ events: events.slice(0, 600) })} />);
     scrollListTo(4000);
+    const read = rows()[Math.floor(rows().length / 2)] as HTMLElement;
+    const before = Number(read.getAttribute('aria-rowindex'));
 
     rerender(<TimelinePage {...props({ events })} />);
 
+    expect(read).toBeInTheDocument();
+    expect(read).toHaveAttribute('aria-rowindex', String(before + 1));
     expect(list().scrollTop).toBeGreaterThan(4000);
+  });
+
+  it('shows a new event at once when the list is at the top', () => {
+    const events = manyEvents(601);
+    const { rerender } = render(<TimelinePage {...props({ events: events.slice(0, 600) })} />);
+
+    rerender(<TimelinePage {...props({ events })} />);
+
+    expect(list().scrollTop).toBe(0);
+    expect(rows()[0]).toHaveTextContent('פוליגון 601');
   });
 
   it('goes to the screen the event is about, named in its link', () => {

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { countOf } from '../../plural';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
@@ -73,7 +74,7 @@ export function SearchersPage({
     ?.filter((p) => missionEnded || p.status !== 'ended')
     .sort((a, b) => groupOf(a) - groupOf(b) || a.callsign - b.callsign);
   const waiting = inMission?.filter((p) => p.status === 'available').length ?? 0;
-  const { attach, rows, before, after, rowCount } = useVirtualRows({
+  const { attach, rows, after, rowCount } = useVirtualRows({
     keys: inMission?.map((p) => p.id) ?? [],
     estimate: ROW_ESTIMATE,
   });
@@ -124,25 +125,26 @@ export function SearchersPage({
                 </tr>
               </thead>
               <tbody>
-                <SpacerRow height={before} columns={5} />
-                {rows.map(({ index, props }) => {
+                {rows.map(({ index, gap, props }) => {
                   const p = inMission[index];
                   return (
                     p && (
-                      <SearcherRow
-                        key={p.id}
-                        rowProps={props}
-                        participant={p}
-                        polygonName={polygonName(p.polygonId)}
-                        polygons={polygons}
-                        advice={advice}
-                        outside={outside?.has(p.id)}
-                        onOpen={onOpen}
-                        onShowOnMap={onShowOnMap}
-                        onAssign={assigning ? undefined : onAssign}
-                        onUnassign={assigning ? undefined : onUnassign}
-                        onEnd={assigning ? undefined : onEnd}
-                      />
+                      <Fragment key={p.id}>
+                        <SpacerRow height={gap} columns={5} />
+                        <SearcherRow
+                          rowProps={props}
+                          participant={p}
+                          polygonName={polygonName(p.polygonId)}
+                          polygons={polygons}
+                          advice={advice}
+                          outside={outside?.has(p.id)}
+                          onOpen={onOpen}
+                          onShowOnMap={onShowOnMap}
+                          onAssign={assigning ? undefined : onAssign}
+                          onUnassign={assigning ? undefined : onUnassign}
+                          onEnd={assigning ? undefined : onEnd}
+                        />
+                      </Fragment>
                     )
                   );
                 })}

@@ -1,5 +1,5 @@
 import type { Sos, TimelineEvent } from '@trace/schemas';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
 import { countOf as countWithNoun } from '../../plural';
@@ -45,7 +45,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;
   const newestFirst = events ? [...events].reverse() : [];
   const filtered = filter === 'all' ? newestFirst : newestFirst.filter((e) => CATEGORY_OF[e.type] === filter);
-  const { attach, rows, before, after, rowCount } = useVirtualRows({
+  const { attach, rows, after, rowCount } = useVirtualRows({
     keys: filtered.map((e) => e.id),
     estimate: ROW_ESTIMATE,
     keepPlace: true,
@@ -54,10 +54,6 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
   const withDate = events ? spansDays(events) : false;
   const countOf = (category: TimelineCategory) => newestFirst.filter((e) => CATEGORY_OF[e.type] === category).length;
   const hasEvents = !!events && events.length > 0;
-
-  const select = (next: Filter) => {
-    setFilter(next);
-  };
 
   const oldest = events?.[0];
   const newest = events?.at(-1);
@@ -89,7 +85,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
             selectionMode="single"
             disallowEmptySelection
             selectedKeys={[filter]}
-            onSelectionChange={(keys) => select(chooseFirst(FILTERS, keys, 'all'))}
+            onSelectionChange={(keys) => setFilter(chooseFirst(FILTERS, keys, 'all'))}
           >
             <ToggleButton id="all" className={styles.chip}>
               הכל <span className={styles.count}>{newestFirst.length}</span>
@@ -126,19 +122,14 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
                 </tr>
               </thead>
               <tbody>
-                <SpacerRow height={before} columns={4} />
-                {rows.map(({ index, props }) => {
+                {rows.map(({ index, gap, props }) => {
                   const event = filtered[index];
                   return (
                     event && (
-                      <EventRow
-                        key={event.id}
-                        rowProps={props}
-                        event={event}
-                        withDate={withDate}
-                        onGo={onGo}
-                        senderOf={senderOf}
-                      />
+                      <Fragment key={event.id}>
+                        <SpacerRow height={gap} columns={4} />
+                        <EventRow rowProps={props} event={event} withDate={withDate} onGo={onGo} senderOf={senderOf} />
+                      </Fragment>
                     )
                   );
                 })}
