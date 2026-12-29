@@ -186,6 +186,8 @@ export async function buildApp({
   await app.register(cors, {
     origin: env.WEB_ORIGIN,
     credentials: true,
+    // The web build reads how long to wait after a 429.
+    exposedHeaders: ['Retry-After'],
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   });
   await app.register(swagger, {
