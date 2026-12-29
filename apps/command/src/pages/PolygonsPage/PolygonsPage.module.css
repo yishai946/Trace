@@ -20,6 +20,10 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.end {
+  margin-inline-start: auto;
+}
+
 .title {
   margin: 0;
   font: var(--text-title);

@@ -1,6 +1,7 @@
 import type { MissionPolygon } from '@trace/schemas';
 import type { PolygonPriority } from '../../mission/polygonPriority';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
+import type { AreaAssignment } from './AssignSearcher';
 import { PolygonCard } from './PolygonCard';
 import { PolygonRow } from './PolygonRow';
 import type { PolygonRowActions } from './RowActions';
@@ -13,18 +14,20 @@ interface PolygonListProps {
   phone?: boolean;
   onOpen: (polygon: MissionPolygon) => void;
   actions?: PolygonRowActions;
+  assignment?: AreaAssignment;
   priorities: ReadonlyMap<string, PolygonPriority>;
   /** The marks for a group delete; missing once the polygons can no longer change. */
   selection?: Selection;
 }
 
 /** The areas as cards on the phone and as a table elsewhere. */
-export function PolygonList({ rows, phone, onOpen, actions, priorities, selection }: PolygonListProps) {
+export function PolygonList({ rows, phone, onOpen, actions, assignment, priorities, selection }: PolygonListProps) {
   const showPriority = priorities.size > 0;
   const rowProps = (row: PolygonRosterRow) => ({
     row,
     onOpen,
     actions,
+    assignment,
     priority: priorities.get(row.polygon.id),
     showPriority,
     selection,

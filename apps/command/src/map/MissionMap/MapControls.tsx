@@ -6,12 +6,15 @@ import { MapLayersControl } from '../MapLayersControl';
 import type { ProbabilityControl } from '../MapLayersControl/ProbabilityToggles';
 import { AddMenu } from '../AddMenu';
 import { MapToolbar, type MapTool } from '../MapToolbar';
+import { useDrawRequest, type DrawRequest } from './useDrawRequest';
 import { NavControls, type NavControlsProps } from './NavControls';
 import styles from './MissionMap.module.css';
 
 export interface AddActions {
   onSighting?: () => void;
   onSmartSplit?: () => void;
+  /** Another page asked to draw a new area: the drawing tool turns on once, if drawing is possible. */
+  drawRequest?: DrawRequest;
 }
 
 interface MapControlsProps {
@@ -55,6 +58,7 @@ export function MapControls({
   navFooter,
   cursor,
 }: MapControlsProps) {
+  useDrawRequest(add.drawRequest, drawingDisabled, () => onToolChange('polygon'));
   return (
     <>
       {tool !== 'select' && (

@@ -1,6 +1,7 @@
 import type { MissionPolygon } from '@trace/schemas';
-import { missingDataText, type SearcherFit } from '@trace/domain';
+import type { SearcherFit } from '@trace/domain';
 import { Collection, Menu, MenuItem, Popover, Separator, Text } from 'react-aria-components';
+import { adviceText } from '../../mission/assignmentAdvice/adviceText';
 import styles from './SearchersPage.module.css';
 
 /** The menu key of "הסר מהאזור"; polygon ids are UUIDs, so it cannot collide. */
@@ -42,15 +43,4 @@ export function AssignMenu({
       </Menu>
     </Popover>
   );
-}
-
-const LEVEL_TEXT = { good: 'מתאים', neutral: '', poor: 'פחות מתאים' } as const;
-
-/** The recommendation of an area in a phrase: how well it suits, why, and what the advice lacked. */
-function adviceText(fit: SearcherFit): string {
-  const level = LEVEL_TEXT[fit.level];
-  const reason = fit.reasons.slice(0, 2).join(' · ');
-  const text = [level, reason].filter(Boolean).join(': ');
-  const missing = missingDataText(fit.missing);
-  return [text, missing].filter(Boolean).join(' · ');
 }

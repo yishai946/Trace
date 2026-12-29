@@ -12,7 +12,9 @@ export function usePolygonRowActions(
   mission: Mission,
   operational: boolean,
   onEditBoundary: (polygon: MissionPolygon) => void,
-): { actions: PolygonRowActions | undefined; error: string | null } {
+  /** Another action on the page whose failure a new row action replaces. */
+  onStart?: () => void,
+): { actions: PolygonRowActions | undefined; error: string | null; reset: () => void } {
   const { setStatus, remove, removeMany } = usePolygonMutations(mission.id);
   const failed = [setStatus, remove, removeMany].find((m) => m.isError);
   // Only one change at a time: the other one's old failure gives way to the new attempt.
@@ -21,12 +23,16 @@ export function usePolygonRowActions(
     remove.reset();
     removeMany.reset();
   };
+  const start = () => {
+    resetAll();
+    onStart?.();
+  };
 
   const actions: PolygonRowActions | undefined = canChangePolygons(mission.status)
     ? {
         disabled: !operational || setStatus.isPending || remove.isPending || removeMany.isPending,
         onSetStatus: (polygon, status, confirmed) => {
-          resetAll();
+          start();
           setStatus.mutate({
             polygonId: polygon.id,
             status,
@@ -36,11 +42,11 @@ export function usePolygonRowActions(
         },
         onEditBoundary,
         onDelete: (polygon) => {
-          resetAll();
+          start();
           remove.mutate(polygon.id);
         },
         onDeleteMany: (polygonIds) => {
-          resetAll();
+          start();
           removeMany.mutate(polygonIds);
         },
       }
@@ -54,5 +60,5 @@ export function usePolygonRowActions(
       : kept === 1
         ? 'אזור אחד לא נמחק, כי יש בו מחפשים פעילים.'
         : `${kept} אזורים לא נמחקו, כי יש בהם מחפשים פעילים.`;
-  return { actions, error: failed ? statusErrorMessage(failed.error) : keptMessage };
+  return { actions, error: failed ? statusErrorMessage(failed.error) : keptMessage, reset: resetAll };
 }
