@@ -1,4 +1,4 @@
-import { boundsOf, hexCenter, probabilityCellArea, type LngLat } from '@trace/geo';
+import { boundsOf, hexCenter, probabilityCellArea, type LngLat, type LngLatPolygon } from '@trace/geo';
 import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
 import { latestMap } from '../probability/probability.read';
@@ -26,6 +26,12 @@ function boxOf(origin: LngLat, size: number, cells: readonly { q: number; r: num
   return [west - pad, south - pad, east + pad, north + pad] satisfies [number, number, number, number];
 }
 
+/** What is added to the proposed areas beyond their numbers. */
+interface SplitWording {
+  describer?: AreaDescriber | undefined;
+  namePlaces?: (polygons: LngLatPolygon[]) => Promise<(string | null)[]>;
+}
+
 /**
  * The proposed split of a mission's level into search areas (decision 134). It reads the latest probability map, the
  * terrain and the barriers, and saves nothing: the commander edits the proposal and approves it area by area (UC-C06).
@@ -34,7 +40,7 @@ export async function proposeSplit(
   db: Db,
   missionId: string,
   request: AreaSplitRequest,
-  describer?: AreaDescriber,
+  { describer, namePlaces }: SplitWording = {},
 ): Promise<AreaSplitResponse> {
   const map = await latestMap(db, missionId, 'ready');
   if (!map) return EMPTY;
@@ -71,5 +77,15 @@ export async function proposeSplit(
     teams: request.teams,
     inAreasCells: held,
   });
-  return describer ? withWording(proposal, describer) : proposal;
+  const [worded, places] = await Promise.all([
+    describer ? withWording(proposal, describer) : proposal,
+    namePlaces?.(proposal.areas.map((area) => area.polygon)),
+  ]);
+  return {
+    ...worded,
+    areas: worded.areas.map((area, i) => {
+      const place = places?.[i];
+      return place ? { ...area, place } : area;
+    }),
+  };
 }

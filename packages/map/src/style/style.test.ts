@@ -70,15 +70,17 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
   it('writes the polygon area in the muted ink above its name and coverage, in the same label', () => {
     const c = themes[themeId].color;
     const label = style.layers.find((l) => l.id === 'mission-polygon-label') as SymbolLayerSpecification | undefined;
-    expect(label?.layout?.['text-field']).toEqual([
+    const text = (name: string) => [
       'format',
       ['get', 'area'],
       { 'text-color': c.inkMuted },
       '\n',
       {},
-      ['get', 'label'],
+      ['get', name],
       {},
-    ]);
+    ];
+    // From farther away only an automatic name's number is written.
+    expect(label?.layout?.['text-field']).toEqual(['step', ['zoom'], text('shortLabel'), 14, text('label')]);
     expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
   });
 

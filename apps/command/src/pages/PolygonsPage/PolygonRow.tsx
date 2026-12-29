@@ -3,6 +3,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import { isRowClick } from '../../components/rowClick';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
+import { AssignSearcher, type AreaAssignment } from './AssignSearcher';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
 import type { PolygonPriority } from '../../mission/polygonPriority';
@@ -18,6 +19,8 @@ interface PolygonRowProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** Missing once the polygons can no longer change: the row has no actions. */
   actions?: PolygonRowActions;
+  /** Missing once the mission ended: no "+" beside the assigned searchers. */
+  assignment?: AreaAssignment;
   /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
   priority?: PolygonPriority;
   /** The probability map columns are shown. */
@@ -27,7 +30,7 @@ interface PolygonRowProps {
 }
 
 /** One search area in the table: its coverage, who searches it now, who is assigned and its actions. The row opens it on the map. */
-export function PolygonRow({ row, onOpen, actions, priority, showPriority, selection }: PolygonRowProps) {
+export function PolygonRow({ row, onOpen, actions, assignment, priority, showPriority, selection }: PolygonRowProps) {
   const { polygon, status } = row;
   return (
     <tr
@@ -43,7 +46,7 @@ export function PolygonRow({ row, onOpen, actions, priority, showPriority, selec
       )}
       <td>
         <span className={styles.who}>
-          <PolygonMark status={status} />
+          <PolygonMark status={status} geometry={polygon.geometry} />
           <AriaButton className={styles.nameButton} onPress={() => onOpen(polygon)}>
             {polygon.name}
           </AriaButton>
@@ -71,7 +74,10 @@ export function PolygonRow({ row, onOpen, actions, priority, showPriority, selec
         <Callsigns label={`מחפשים עכשיו ב${polygon.name}`} noun="מחפשים" searchers={row.searching} none="—" />
       </td>
       <td>
-        <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
+        <span className={styles.who}>
+          <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
+          {assignment && <AssignSearcher polygon={polygon} assignment={assignment} />}
+        </span>
       </td>
       {actions && (
         <td>

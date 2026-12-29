@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../db';
-import { TERRAIN_FEATURES, TERRAIN_TABLES, terrainColumns } from '../../modules/terrain/terrain.tables';
+import { OSM_LAYERS, OSM_TABLES, terrainColumns } from '../../modules/terrain/terrain.tables';
 
 /**
  * Replaces the contents of the `terrain` tables with those of `schema` (where osm2pgsql wrote the import in WGS84, which
@@ -11,8 +11,8 @@ import { TERRAIN_FEATURES, TERRAIN_TABLES, terrainColumns } from '../../modules/
 export async function replaceTerrain(db: Db, schema: string, source: string): Promise<Record<string, number>> {
   return db.transaction(async (tx) => {
     const counts: Record<string, number> = {};
-    for (const feature of TERRAIN_FEATURES) {
-      const name = TERRAIN_TABLES[feature];
+    for (const feature of OSM_LAYERS) {
+      const name = OSM_TABLES[feature];
       const [row] = await tx.execute<{ count: number }>(
         sql.raw(`select count(*)::int as count from ${schema}.${name}`),
       );
@@ -21,8 +21,8 @@ export async function replaceTerrain(db: Db, schema: string, source: string): Pr
     if (Object.values(counts).every((count) => count === 0)) {
       throw new Error(`The import in schema "${schema}" has no rows; the terrain was left as it was.`);
     }
-    for (const feature of TERRAIN_FEATURES) {
-      const name = TERRAIN_TABLES[feature];
+    for (const feature of OSM_LAYERS) {
+      const name = OSM_TABLES[feature];
       const columns = [...terrainColumns(feature), 'geom'];
       const values = [...terrainColumns(feature), 'ST_Transform(geom, 2039)'];
       await tx.execute(sql.raw(`truncate terrain.${name}`));
@@ -39,7 +39,7 @@ export async function replaceTerrain(db: Db, schema: string, source: string): Pr
       insert into terrain.import_info (id, source, imported_at) values (1, ${source}, now())
       on conflict (id) do update set source = excluded.source, imported_at = excluded.imported_at
     `);
-    for (const name of Object.values(TERRAIN_TABLES)) await tx.execute(sql.raw(`analyze terrain.${name}`));
+    for (const name of Object.values(OSM_TABLES)) await tx.execute(sql.raw(`analyze terrain.${name}`));
     return counts;
   });
 }

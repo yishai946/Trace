@@ -15,8 +15,15 @@ export type TerrainFeature = keyof typeof TERRAIN_TABLES;
 
 export const TERRAIN_FEATURES: TerrainFeature[] = ['road', 'trail', 'waterway', 'water', 'coastline', 'building'];
 
+/** Settlements and neighbourhoods, as points: they name search areas and take no part in the terrain of a cell. */
+export const OSM_TABLES = { ...TERRAIN_TABLES, place: 'places' } as const;
+
+export type OsmLayer = keyof typeof OSM_TABLES;
+
+export const OSM_LAYERS: OsmLayer[] = [...TERRAIN_FEATURES, 'place'];
+
 /** The columns each table has besides `geom`; the coastline has no kind. */
-export function terrainColumns(feature: TerrainFeature): string[] {
+export function terrainColumns(feature: OsmLayer): string[] {
   return feature === 'coastline' ? ['osm_id', 'name'] : ['osm_id', 'kind', 'name'];
 }
 

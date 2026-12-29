@@ -6,6 +6,7 @@ export function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: Area
   const first = one.priority <= two.priority ? one : two;
   const squareKm = one.squareKm + two.squareKm;
   const steep = squareKm > 0 ? (one.steepShare * one.squareKm + two.steepShare * two.squareKm) / squareKm : 0;
+  // No place: the joined area is named by the server from what it now covers.
   return {
     priority: first.priority,
     polygon,
@@ -45,6 +46,8 @@ function reshaped(area: AreaSplitArea, polygon: LngLatPolygon): AreaSplitArea {
   const share = area.squareKm > 0 ? squareKm / area.squareKm : 1;
   return {
     ...area,
+    // The place was of the old border; the server names the new one.
+    place: undefined,
     polygon,
     squareKm: Math.round(squareKm * 1000) / 1000,
     poa: Math.min(1, area.poa * share),

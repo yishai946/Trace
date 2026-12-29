@@ -3,7 +3,7 @@ import type { LngLatPolygon, Polygon } from '@trace/geo';
 import { PolygonGeometry } from '@trace/schemas';
 import type { MapDraftArea } from '@trace/map';
 import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
-import { useSmartSplit, type ZoneLevel } from '../../../mission/smartSplit';
+import { hasZones, useSmartSplit, type ZoneLevel } from '../../../mission/smartSplit';
 import { geometryFocus } from '../../../map/focusTargets';
 import type { MapFocus } from '../../../map/MissionMap';
 
@@ -63,7 +63,9 @@ export function useSmartSplitFlow(
     setSaving(true);
     setError(null);
     try {
-      const created = await createMany.mutateAsync(split.kept.map((area) => ({ geometry: area.polygon })));
+      const created = await createMany.mutateAsync(
+        split.kept.map((area) => ({ geometry: area.polygon, place: area.place })),
+      );
       setSaved((ids) => [...ids, ...created.map((polygon) => polygon.id)]);
       for (const area of split.kept) split.remove(area.priority);
     } catch {
@@ -103,7 +105,7 @@ export function useSmartSplitFlow(
       const border = PolygonGeometry.safeParse(moved);
       if (border.success) split.changeEdit(border.data);
     },
-    hasMap: (data?.map?.containment ?? []).some((line) => line.minProbability !== null),
+    hasMap: hasZones(data),
     saving,
     error,
     save,

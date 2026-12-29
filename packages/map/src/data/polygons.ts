@@ -1,3 +1,4 @@
+import { shortAreaName } from '@trace/domain';
 import { areaSquareMeters, boundsOf, labelPoint } from '@trace/geo';
 import type { FeatureCollection } from 'geojson';
 import { formatSquareKm } from '../squareKm';
@@ -24,6 +25,14 @@ function nameRoomZoom(geometry: MapPolygon['geometry']): number {
   return Math.ceil(Math.log2(NAME_ROOM_PX / (WORLD_PX * side)));
 }
 
+/** The name (and "שלי" for the viewer's own), the coverage or the state, and the chance when it is known. */
+const labelOf = (p: MapPolygon, name: string) =>
+  [
+    p.mine ? `${name} · שלי` : name,
+    p.status === 'completed' ? 'הושלם' : p.status === 'unassigned' ? 'לא משובץ' : `${Math.round(p.coverage ?? 0)}%`,
+    ...(p.chance ? [`סיכוי ${p.chance}`] : []),
+  ].join('\n');
+
 /**
  * The polygons with their area and a label: the name (and "שלי" for the viewer's own), then the coverage or the state
  * under it, then the share of the probability map the polygon holds when it is known.
@@ -44,15 +53,9 @@ export function polygonFeatures(polygons: readonly MapPolygon[]): FeatureCollect
         ...(p.hideCrowdedName ? { nameRoomZoom: nameRoomZoom(p.geometry) } : {}),
         emphasis: p.mine ? 'mine' : anyMine || p.mine === false ? 'other' : 'none',
         area: formatSquareKm(areaSquareMeters(p.geometry)),
-        label: [
-          p.mine ? `${p.name} · שלי` : p.name,
-          p.status === 'completed'
-            ? 'הושלם'
-            : p.status === 'unassigned'
-              ? 'לא משובץ'
-              : `${Math.round(p.coverage ?? 0)}%`,
-          ...(p.chance ? [`סיכוי ${p.chance}`] : []),
-        ].join('\n'),
+        label: labelOf(p, p.name),
+        // From farther away an automatic name is its number alone.
+        shortLabel: labelOf(p, shortAreaName(p.name)),
       },
     })),
   };

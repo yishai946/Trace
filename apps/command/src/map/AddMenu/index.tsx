@@ -1,4 +1,5 @@
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import { useSidewaysMenu } from './useSidewaysMenu';
 import styles from './AddMenu.module.css';
 
 interface AddMenuProps {
@@ -27,14 +28,20 @@ export function AddMenu({ onSearchArea, onSighting, onMeasure, onSmartSplit }: A
     { id: 'sighting', label: 'תצפית חדשה', run: onSighting },
     { id: 'measure', label: 'הוסף מד מרחק', run: onMeasure },
   ];
+  const { triggerRef, onOpenChange, placement, offset } = useSidewaysMenu();
   return (
-    <MenuTrigger>
-      <Button className={styles.trigger} aria-label="הוסף למפה" isDisabled={actions.every((a) => !a.run)}>
+    <MenuTrigger onOpenChange={onOpenChange}>
+      <Button
+        ref={triggerRef}
+        className={styles.trigger}
+        aria-label="הוסף למפה"
+        isDisabled={actions.every((a) => !a.run)}
+      >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
           <path d="M12 5v14M5 12h14" />
         </svg>
       </Button>
-      <Popover className={styles.popover} placement="top start" offset={8}>
+      <Popover className={styles.popover} placement={placement} offset={offset}>
         <Menu
           className={styles.menu}
           aria-label="הוספה למפה"
