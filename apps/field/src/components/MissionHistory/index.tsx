@@ -17,20 +17,24 @@ export function MissionHistory() {
 
   return (
     <View style={styles.stack}>
-      <Text accessibilityRole="header" style={[typography.title, { color: color.ink }]}>
+      <Text accessibilityRole="header" style={[typography.fieldTitle, { color: color.ink }]}>
         היסטוריה
       </Text>
       {missions.isPending ? (
-        <Text role="status" accessibilityLiveRegion="polite" style={[typography.body, { color: color.inkSecondary }]}>
+        <Text
+          role="status"
+          accessibilityLiveRegion="polite"
+          style={[typography.fieldBody, { color: color.inkSecondary }]}
+        >
           טוען את ההיסטוריה…
         </Text>
       ) : missions.isError ? (
         <View accessibilityRole="alert" style={styles.error}>
-          <Text style={[typography.body, { color: color.ink }]}>לא ניתן לטעון את ההיסטוריה</Text>
+          <Text style={[typography.fieldBody, { color: color.ink }]}>לא ניתן לטעון את ההיסטוריה</Text>
           <Button label="נסה שוב" onPress={() => void missions.refetch()} />
         </View>
       ) : missions.data.length === 0 ? (
-        <Text style={[typography.body, { color: color.inkSecondary }]}>עוד אין מסעות שהסתיימו</Text>
+        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>עוד אין מסעות שהסתיימו</Text>
       ) : (
         <View style={styles.stack}>
           {missions.data.map((mission) => (

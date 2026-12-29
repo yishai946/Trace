@@ -32,7 +32,7 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
       style={[styles.panel, { backgroundColor: color.surface, borderColor: color.border }]}
     >
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={[typography.title, styles.title, { color: color.ink }]}>
+        <Text accessibilityRole="header" style={[typography.fieldTitle, styles.title, { color: color.ink }]}>
           {`המסע שלי, ${isolate(mission.name)}`}
         </Text>
         <Badge icon="lock" label="קריאה בלבד" />
@@ -45,18 +45,18 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
         {mine?.polygon ? <DetailLine label="הפוליגון שלי" value={`פוליגון ${isolate(mine.polygon.name)}`} /> : null}
       </View>
       {notes.map((note) => (
-        <Text key={note} style={[typography.body, { color: color.inkSecondary }]}>
+        <Text key={note} style={[typography.fieldBody, { color: color.inkSecondary }]}>
           {note}
         </Text>
       ))}
-      <Text accessibilityRole="header" style={[typography.bodyStrong, { color: color.ink }]}>
+      <Text accessibilityRole="header" style={[typography.fieldBodyStrong, { color: color.ink }]}>
         הפעילות שלי
       </Text>
       {activity.isPending ? (
         <ActivityIndicator color={color.inkMuted} accessibilityLabel="טוען את הפעילות" />
       ) : activity.isError ? (
         <View accessibilityRole="alert" style={styles.error}>
-          <Text style={[typography.body, { color: color.ink }]}>לא ניתן לטעון את הפעילות שלך</Text>
+          <Text style={[typography.fieldBody, { color: color.ink }]}>לא ניתן לטעון את הפעילות שלך</Text>
           <Button label="נסה שוב" onPress={() => void activity.refetch()} />
         </View>
       ) : (

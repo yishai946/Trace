@@ -19,16 +19,13 @@ export function HistoryRow({ mission, open, onPress }: { mission: Mission; open:
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
         onPress={onPress}
-        style={[
-          styles.row,
-          { backgroundColor: color.surface, borderColor: open ? color.inkMuted : color.borderStrong },
-        ]}
+        style={[styles.row, { backgroundColor: color.surfaceSunken, borderColor: open ? color.accent : color.border }]}
       >
         <View style={styles.head}>
-          <Text style={[typography.bodyStrong, styles.title, { color: color.ink }]}>{missionTitle(mission)}</Text>
+          <Text style={[typography.fieldBodyStrong, styles.title, { color: color.ink }]}>{missionTitle(mission)}</Text>
           <Badge label="הסתיים" />
         </View>
-        <Text style={[typography.meta, { color: color.inkSecondary }]}>{meta}</Text>
+        <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>{meta}</Text>
       </Pressable>
       {open ? <HistoryDetails mission={mission} /> : null}
     </View>

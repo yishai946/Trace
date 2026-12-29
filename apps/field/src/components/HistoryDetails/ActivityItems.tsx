@@ -25,7 +25,9 @@ export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'repor
     })),
   ];
   if (rows.length === 0) {
-    return <Text style={[typography.body, { color: color.inkSecondary }]}>לא נשלחו דיווחים או תצפיות במסע הזה</Text>;
+    return (
+      <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>לא נשלחו דיווחים או תצפיות במסע הזה</Text>
+    );
   }
   return (
     <View accessibilityLabel="הדיווחים והתצפיות שלי" style={styles.list}>
@@ -33,9 +35,9 @@ export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'repor
         <View key={row.key} style={[styles.row, { borderTopColor: color.borderSubtle }]}>
           <View style={styles.head}>
             <Badge label={row.badge} />
-            <Text style={[typography.meta, { color: color.inkSecondary }]}>{ltr(formatDateTime(row.time))}</Text>
+            <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>{ltr(formatDateTime(row.time))}</Text>
           </View>
-          {row.text ? <Text style={[typography.body, { color: color.ink }]}>{row.text}</Text> : null}
+          {row.text ? <Text style={[typography.fieldBody, { color: color.ink }]}>{row.text}</Text> : null}
         </View>
       ))}
     </View>
