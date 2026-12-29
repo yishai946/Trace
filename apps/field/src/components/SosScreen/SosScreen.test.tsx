@@ -498,6 +498,21 @@ describe('SosScreen after a lost answer', () => {
     expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
   });
 
+  it('still knows about the earlier try after the screen was left and opened again', async () => {
+    loseAnswer();
+    const first = view();
+    await waitFor(() => expect(client.getQueryData(missionKeys.sos(MISSION_ID))).toBeDefined());
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    first.unmount();
+    view();
+    hold(SOS_HOLD_MS);
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
   // With no list at send time a closed SOS may be an old one: the clocks of phone and server are not compared.
   it('keeps the card when the list was not read at send time and a closed SOS loads', async () => {
     fetchMock.mockImplementation(async () => {
