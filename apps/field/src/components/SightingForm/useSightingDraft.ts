@@ -1,6 +1,6 @@
 import { formatLatLng, type LngLat } from '@trace/geo';
 import type { MissionPolygon, SightingSource } from '@trace/schemas';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { isolate, ltr } from '../../i18n/rtl';
 import { useCurrentFix } from '../../location/useCurrentFix';
 import { uuidv7 } from '../../outbox/uuidv7';
@@ -30,7 +30,8 @@ export function useSightingDraft({ missionId, polygons, assignedPolygonId }: Inp
   const [source, setSource] = useState<SightingSource>('self');
   const [mode, setMode] = useState<LocationMode>('mine');
   const [picked, setPicked] = useState<LngLat | null>(null);
-  const [clock, setClock] = useState(() => clockOf(new Date()));
+  // Null until the searcher types a time: "now" is the moment of sending, however long the form was open.
+  const [clock, setClock] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [status, setStatus] = useState<SightingStatus>('idle');
@@ -58,17 +59,26 @@ export function useSightingDraft({ missionId, polygons, assignedPolygonId }: Inp
     setErrors((e) => ({ ...e, position: undefined }));
   };
 
+  // State updates are not instant, so a second press in the same moment is stopped here.
+  const sending = useRef(false);
+
   const submit = async () => {
-    const result = toSighting({ source, position, clock, description }, { now: new Date(), id: uuidv7() });
+    if (sending.current) return;
+    const now = new Date();
+    const seenAt = clock ?? clockOf(now);
+    const result = toSighting({ source, position, clock: seenAt, description }, { now, id: uuidv7() });
     if ('errors' in result) return setErrors(result.errors);
     setErrors({});
+    sending.current = true;
     setStatus('sending');
-    setSent({ source, place: meta, clock, description: result.sighting.description });
+    setSent({ source, place: meta, clock: seenAt, description: result.sighting.description });
     try {
       const delivery = await submitSighting({ missionId, sighting: result.sighting });
       setStatus(delivery);
     } catch {
       setStatus('save-failed');
+    } finally {
+      sending.current = false;
     }
   };
 

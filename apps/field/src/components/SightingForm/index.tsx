@@ -65,7 +65,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
       title={TITLE}
       subtitle={describePerson(mission)}
       action={<SosButton />}
-      leading={<CancelDraft dirty={Boolean(description.trim())} onCancel={onCancel} />}
+      leading={<CancelDraft dirty={Boolean(description.trim())} disabled={status === 'sending'} onCancel={onCancel} />}
       footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >
       <SegmentedChoice label="מקור התצפית" options={sources} value={source} onChange={setSource} />

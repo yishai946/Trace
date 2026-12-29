@@ -8,20 +8,20 @@ import { Button } from '../Button';
 import { TextField } from '../TextField';
 
 /**
- * When the missing person was seen: "now" unless the searcher says otherwise, so the usual report needs no typing.
- * "שינוי שעה" opens the field, with "עכשיו" to put the present time back.
+ * When the missing person was seen: "now" (a null clock, the time of sending) unless the searcher says otherwise, so the
+ * usual report needs no typing. "שינוי שעה" opens the field on the present time, which stays as shown from then on;
+ * "עכשיו" puts the present time in again.
  */
 export function SightingTime({
   clock,
   onChange,
   error,
 }: {
-  clock: string;
+  clock: string | null;
   onChange: (clock: string) => void;
   error?: string;
 }) {
   const { color } = useTheme().theme;
-  const [opened] = useState(clock);
   const [editing, setEditing] = useState(false);
 
   if (!editing && !error) {
@@ -30,10 +30,17 @@ export function SightingTime({
         <View style={styles.fill}>
           <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>מתי</Text>
           <Text style={[typography.fieldBodyStrong, { color: color.ink }]}>
-            {clock === opened ? `עכשיו, ${ltr(clock)}` : ltr(clock)}
+            {clock === null ? 'עכשיו' : ltr(clock)}
           </Text>
         </View>
-        <Button label="שינוי שעה" size="sm" onPress={() => setEditing(true)} />
+        <Button
+          label="שינוי שעה"
+          size="sm"
+          onPress={() => {
+            onChange(clockOf(new Date()));
+            setEditing(true);
+          }}
+        />
       </View>
     );
   }
@@ -45,7 +52,7 @@ export function SightingTime({
           ltr
           keyboardType="numbers-and-punctuation"
           maxLength={5}
-          value={clock}
+          value={clock ?? ''}
           error={error}
           onChangeText={onChange}
         />
