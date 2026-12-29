@@ -1,6 +1,7 @@
 import { isActiveInPolygon, type SearcherFit } from '@trace/domain';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import type { AssignmentAdvice } from '../../../mission/assignmentAdvice';
+import { isUnmovable } from '../../../mission/participantStatus';
 
 export interface AssignOption {
   participant: Participant;
@@ -29,7 +30,7 @@ export function assignOptions(
         participant,
         from: assigned ? (polygons.find((p) => p.id === participant.polygonId)?.name ?? null) : null,
         fit: advice?.fitOf(participant, polygonId) ?? null,
-        unreachable: assigned && participant.offline,
+        unreachable: isUnmovable(participant),
       };
     })
     .sort(

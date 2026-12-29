@@ -13,10 +13,12 @@ interface PageHeaderProps {
   /** Missing once the polygons can no longer change. */
   actions?: PolygonRowActions;
   newArea?: NewAreaActions;
+  /** The phone header has room for the "+" alone (Cm07). */
+  phone?: boolean;
 }
 
 /** The title and count, the group delete of the marked areas, and "new area". */
-export function PageHeader({ rows, selection, actions, newArea }: PageHeaderProps) {
+export function PageHeader({ rows, selection, actions, newArea, phone }: PageHeaderProps) {
   return (
     <div className={styles.section}>
       <h1 className={styles.title}>אזורי חיפוש</h1>
@@ -24,7 +26,7 @@ export function PageHeader({ rows, selection, actions, newArea }: PageHeaderProp
       {actions && <DeleteSelected rows={rows ?? []} selection={selection} actions={actions} />}
       {newArea && (
         <span className={styles.end}>
-          <NewAreaMenu {...newArea} />
+          <NewAreaMenu {...newArea} compact={phone} />
         </span>
       )}
     </div>

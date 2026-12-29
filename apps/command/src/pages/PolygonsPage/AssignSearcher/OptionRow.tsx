@@ -1,5 +1,6 @@
 import { Button as AriaButton } from 'react-aria-components';
 import { CallsignChip } from '../../../components/CallsignChip';
+import { adviceText } from '../../../mission/assignmentAdvice/adviceText';
 import type { AssignOption } from './options';
 import styles from './AssignSearcher.module.css';
 
@@ -7,7 +8,7 @@ import styles from './AssignSearcher.module.css';
 function hintOf({ from, fit, unreachable }: AssignOption): string {
   if (unreachable) return 'לא מקוון, אפשר להעביר כשיתחבר';
   if (from) return `עובר מ${from}`;
-  return fit?.reasons.slice(0, 2).join(' · ') ?? '';
+  return fit ? adviceText(fit) : '';
 }
 
 export function OptionRow({ option, onPick }: { option: AssignOption; onPick: () => void }) {

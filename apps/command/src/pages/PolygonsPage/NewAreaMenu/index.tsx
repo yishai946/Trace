@@ -12,12 +12,17 @@ export interface NewAreaActions {
 }
 
 /** "אזור חדש" on the search areas page: draw one by hand, or divide the search into areas. */
-export function NewAreaMenu({ onDraw, onDivide }: NewAreaActions) {
+export function NewAreaMenu({ onDraw, onDivide, compact }: NewAreaActions & { compact?: boolean }) {
   return (
     <MenuTrigger>
-      <Button variant="primary" size="sm" isDisabled={!onDraw && !onDivide}>
+      <Button
+        variant={compact ? 'icon' : 'primary'}
+        size={compact ? 'md' : 'sm'}
+        aria-label="אזור חדש"
+        isDisabled={!onDraw && !onDivide}
+      >
         <PlusIcon />
-        אזור חדש
+        {!compact && 'אזור חדש'}
       </Button>
       <Popover className={styles.popover} placement="bottom end">
         <Menu
@@ -35,7 +40,7 @@ export function NewAreaMenu({ onDraw, onDivide }: NewAreaActions) {
           <MenuItem id="divide" className={styles.item} textValue="חלוקה לאזורי חיפוש">
             <Text slot="label">חלוקה לאזורי חיפוש</Text>
             <Text slot="description" className={styles.description}>
-              {onDraw && !onDivide ? 'אין עדיין מפת הסתברות' : 'חלוקה חכמה או לפי הסתברות'}
+              {onDivide ? 'חלוקה חכמה או לפי הסתברות' : 'זמין כשיש מפת הסתברות'}
             </Text>
           </MenuItem>
         </Menu>

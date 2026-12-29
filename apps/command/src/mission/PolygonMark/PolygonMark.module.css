@@ -23,6 +23,6 @@
 }
 
 .mark svg {
-  width: calc(var(--control-h-sm) - var(--space-3));
-  height: calc(var(--control-h-sm) - var(--space-3));
+  width: var(--icon-lg);
+  height: var(--icon-lg);
 }

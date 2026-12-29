@@ -20,7 +20,7 @@ describe('NewAreaMenu', () => {
     render(<NewAreaMenu onDraw={vi.fn()} />);
     open();
     expect(screen.getByRole('menuitem', { name: 'חלוקה לאזורי חיפוש' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('אין עדיין מפת הסתברות')).toBeTruthy();
+    expect(screen.getByText('זמין כשיש מפת הסתברות')).toBeTruthy();
   });
 
   it('waits without a connection', () => {

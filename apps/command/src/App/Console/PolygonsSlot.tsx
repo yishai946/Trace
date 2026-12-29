@@ -1,4 +1,4 @@
-import { isMissionEnded } from '@trace/domain';
+import { canChangePolygons, isMissionEnded } from '@trace/domain';
 import type { Mission, MissionPolygon } from '@trace/schemas';
 import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
 import { useProbability } from '../../mission/missionQueries';
@@ -22,14 +22,20 @@ interface PolygonsSlotProps {
 
 /** The search areas page with the mission's polygons, searchers, assignment, row actions and new areas; a failure of either list reloads both. */
 export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }: PolygonsSlotProps) {
-  const { actions, error } = usePolygonRowActions(mission, operational, (polygon) => {
-    // The map opens on the polygon, then starts editing its boundary.
-    onOpen(polygon);
-    nav.openPolygonBoundary(polygon.id);
-  });
+  const searchers = useSearcherActions(mission, operational);
+  const { actions, error, reset } = usePolygonRowActions(
+    mission,
+    operational,
+    (polygon) => {
+      // The map opens on the polygon, then starts editing its boundary.
+      onOpen(polygon);
+      nav.openPolygonBoundary(polygon.id);
+    },
+    // One failure at a time: a row action clears what the last assignment said, and the other way round.
+    searchers.reset,
+  );
   const priorities = usePolygonPriorities(mission.id, data.polygons.data);
   const ended = isMissionEnded(mission.status);
-  const searchers = useSearcherActions(mission, operational);
   const advice = useAssignmentAdvice(mission.id, data.polygons.data, data.participants.data, !ended);
   const hasMap = hasZones(useProbability(mission.id).data);
   return (
@@ -48,14 +54,21 @@ export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }:
         ended
           ? undefined
           : {
-              onAssign: searchers.assigning ? undefined : searchers.onAssign,
+              onAssign:
+                searchers.assigning || !searchers.onAssign
+                  ? undefined
+                  : (participantId, polygonId) => {
+                      reset();
+                      searchers.onAssign?.(participantId, polygonId);
+                    },
               participants: data.participants.data ?? [],
               polygons: data.polygons.data ?? [],
               advice,
             }
       }
       newArea={
-        ended
+        // Areas change only in an active mission (UC-C06); a paused one still assigns.
+        !canChangePolygons(mission.status)
           ? undefined
           : {
               onDraw: operational ? () => nav.openNewArea('draw') : undefined,

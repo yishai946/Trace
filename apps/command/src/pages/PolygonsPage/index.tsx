@@ -63,7 +63,7 @@ export function PolygonsPage({
   const selection = useSelection(rows?.map((row) => row.polygon.id) ?? []);
   return (
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
-      <PageHeader rows={rows} selection={selection} actions={actions} newArea={newArea} />
+      <PageHeader rows={rows} selection={selection} actions={actions} newArea={newArea} phone={phone} />
       <div className={styles.body}>
         {showPriority && (
           <>
@@ -93,7 +93,7 @@ export function PolygonsPage({
           text={{
             failed: 'לא ניתן לטעון אזורי חיפוש מהשרת.',
             loading: 'טוען אזורי חיפוש…',
-            empty: newArea ? 'עוד אין אזורי חיפוש. הוסיפו אחד ב״אזור חדש״.' : 'אין אזורי חיפוש.',
+            empty: newArea?.onDraw ? 'עוד אין אזורי חיפוש. הוסיפו אחד ב״אזור חדש״.' : 'אין אזורי חיפוש.',
           }}
         >
           {(rows) => (
