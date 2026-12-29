@@ -1,17 +1,19 @@
 import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import MissingPersonScreen from '../app/missing-person';
+import MissingPersonScreen from '../app/(mission)/missing-person';
+import { useMapFocus } from '../components/MissionMap/mapFocus';
 import { missionKeys } from '../mission/queries';
 import { applyEvent } from '../realtime';
 import { useSession } from '../state/session';
 import { TestProviders } from '../test/providers';
 
 vi.mock('../tracking', () => ({ syncOutbox: vi.fn().mockResolvedValue(undefined) }));
+const router = vi.hoisted(() => ({ push: vi.fn(), navigate: vi.fn() }));
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn(), canGoBack: () => true }),
+  useRouter: () => router,
   Redirect: ({ href }: { href: string }) => <p>{`redirect ${href}`}</p>,
 }));
 
@@ -53,12 +55,26 @@ describe('the missing person route', () => {
     expect(screen.getByText('redirect /map')).toBeInTheDocument();
   });
 
+  it('opens the map at the last known point (#1139)', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(missionKeys.mission(missionId), {
+      ...mission,
+      lkp: { position: point, observedAt: '2026-11-06T09:00:00.000Z' },
+    });
+    vi.stubGlobal('fetch', vi.fn());
+    render(<MissingPersonScreen />, {
+      wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'הצג במפה' }));
+    expect(useMapFocus.getState().target?.point).toEqual(point.coordinates);
+    expect(router.navigate).toHaveBeenCalledWith('/map');
+  });
+
   it('offers a retry when the mission cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(500, { error: { code: 'INTERNAL_ERROR', message: 'x' } })));
     render(<MissingPersonScreen />, { wrapper: TestProviders });
 
     expect(await screen.findByRole('button', { name: 'נסה שוב' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'סגור' })).toBeInTheDocument();
   });
 
   it('shows details the commander changed meanwhile, without a refresh (UC-C03)', async () => {
@@ -92,7 +108,7 @@ describe('the missing person route', () => {
     render(<MissingPersonScreen />, {
       wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
     });
-    const before = screen.getByText('נראה לאחרונה').nextSibling?.textContent;
+    const before = screen.getByText('נראה לאחרונה').parentElement?.textContent;
 
     act(() =>
       applyEvent(client, {
@@ -101,7 +117,7 @@ describe('the missing person route', () => {
         lkp: { position: point, observedAt: '2026-11-06T09:45:00.000Z' },
       }),
     );
-    await waitFor(() => expect(screen.getByText('נראה לאחרונה').nextSibling?.textContent).not.toBe(before));
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה').parentElement?.textContent).not.toBe(before));
   });
 
   it('keeps the new LKP when the details were being fetched while it changed (UC-C04)', async () => {
@@ -115,13 +131,13 @@ describe('the missing person route', () => {
     render(<MissingPersonScreen />, {
       wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
     });
-    const before = screen.getByText('נראה לאחרונה').nextSibling?.textContent;
+    const before = screen.getByText('נראה לאחרונה').parentElement?.textContent;
 
     act(() => applyEvent(client, { type: 'lkp.changed', missionId, lkp: fresh }));
     await act(async () => answer(json(200, stale)));
 
     expect(client.getQueryData<Mission>(missionKeys.mission(missionId))?.lkp).toEqual(fresh);
-    await waitFor(() => expect(screen.getByText('נראה לאחרונה').nextSibling?.textContent).not.toBe(before));
+    await waitFor(() => expect(screen.getByText('נראה לאחרונה').parentElement?.textContent).not.toBe(before));
   });
 
   it('does not cancel the first fetch of a mission that is not cached when an LKP change arrives', async () => {
