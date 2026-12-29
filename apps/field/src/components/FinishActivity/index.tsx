@@ -4,7 +4,10 @@ import { useSession } from '../../state/session';
 import { FinishActivityControls, type FinishActivityControlsProps } from '../FinishActivityControls';
 
 /** "סיימתי פעילות…" for the signed-in searcher of the current mission (UC-F15); nothing once the activity ended. */
-export function FinishActivity({ variant }: Pick<FinishActivityControlsProps, 'variant'>) {
+export function FinishActivity({
+  variant,
+  onBackToMission,
+}: Pick<FinishActivityControlsProps, 'variant' | 'onBackToMission'>) {
   const status = useSession((s) => s.participation?.status);
   const mission = useMission();
   const { finish, pending, error } = useFinishActivity();
@@ -17,6 +20,7 @@ export function FinishActivity({ variant }: Pick<FinishActivityControlsProps, 'v
       pending={pending}
       error={error}
       variant={variant}
+      onBackToMission={onBackToMission}
     />
   );
 }

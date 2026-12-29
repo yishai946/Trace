@@ -17,6 +17,8 @@ export interface FinishActivityControlsProps {
   error: string | null;
   /** `dangerOutline` where it is set apart as leaving, such as under "עוד". */
   variant?: 'secondary' | 'dangerOutline';
+  /** Where "חזרה למסע" leads when the button is not on the mission screen. */
+  onBackToMission?: () => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function FinishActivityControls({
   pending,
   error,
   variant = 'secondary',
+  onBackToMission,
 }: FinishActivityControlsProps) {
   const { color } = useTheme().theme;
   const [confirming, setConfirming] = useState(false);
@@ -39,6 +42,7 @@ export function FinishActivityControls({
           rallyPoint={rallyPoint}
           onConfirm={onFinish}
           onCancel={() => setConfirming(false)}
+          onBackToMission={onBackToMission}
           pending={pending}
           error={error}
         />

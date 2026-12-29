@@ -17,6 +17,8 @@ export interface FinishActivityConfirmProps {
   rallyPoint: LngLat | null;
   onConfirm?: () => void;
   onCancel: () => void;
+  /** "חזרה למסע" also leaves the screen underneath for the mission; the back button only closes the confirmation. */
+  onBackToMission?: () => void;
   pending: boolean;
   /** Why the last finish failed; shown inside the dialog, which covers the screen behind it. */
   error?: string | null;
@@ -30,6 +32,7 @@ export function FinishActivityConfirm({
   rallyPoint,
   onConfirm,
   onCancel,
+  onBackToMission,
   pending,
   error = null,
 }: FinishActivityConfirmProps) {
@@ -40,7 +43,7 @@ export function FinishActivityConfirm({
   const advice = state === 'locating' ? 'near' : rallyPointAdvice(meters);
   const warning = advice === 'near' ? null : advice === 'far' && meters !== null ? far(meters) : UNKNOWN;
   return (
-    <Modal visible animationType="fade" onRequestClose={onCancel} accessibilityViewIsModal>
+    <Modal visible animationType="fade" onRequestClose={onCancel} accessibilityViewIsModal aria-label="סיום פעילות">
       <Screen
         title="סיום פעילות"
         leading={<Button label="חזרה" icon="back" variant="ghost" disabled={pending} onPress={onCancel} />}
@@ -48,7 +51,17 @@ export function FinishActivityConfirm({
         // Staying is the main action; leaving is outlined, so a tap by habit does not end the activity.
         footer={
           <>
-            <Button label="חזרה למסע" variant="primary" size="xl" block disabled={pending} onPress={onCancel} />
+            <Button
+              label="חזרה למסע"
+              variant="primary"
+              size="xl"
+              block
+              disabled={pending}
+              onPress={() => {
+                onCancel();
+                onBackToMission?.();
+              }}
+            />
             <Button
               label="סיים פעילות"
               variant="dangerOutline"
@@ -64,7 +77,7 @@ export function FinishActivityConfirm({
           לסיים פעילות ולצאת מהשטח?
         </Text>
         {warning ? (
-          <Card tone="warn" accessibilityLiveRegion="polite">
+          <Card tone="warn" accessibilityRole="alert" accessibilityLiveRegion="polite">
             <Text style={[typography.fieldBody, styles.warning, { color: color.ink }]}>{warning}</Text>
           </Card>
         ) : null}

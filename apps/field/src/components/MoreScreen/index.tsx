@@ -26,7 +26,11 @@ export function MoreScreen() {
       title="עוד"
       subtitle={subtitle || undefined}
       tabbed
-      footer={active ? <FinishActivity variant="dangerOutline" /> : undefined}
+      footer={
+        active ? (
+          <FinishActivity variant="dangerOutline" onBackToMission={() => router.navigate(routes.map)} />
+        ) : undefined
+      }
     >
       <MenuRow
         icon="history"

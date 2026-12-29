@@ -73,6 +73,17 @@ describe('FinishActivityControls (UC-F15)', () => {
     expect(screen.getByRole('button', { name: 'סיימתי פעילות…' })).toBeInTheDocument();
   });
 
+  it('leads to the mission with "חזרה למסע" only', () => {
+    const onBackToMission = vi.fn();
+    renderControls({ onFinish: () => {}, onBackToMission });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
+    expect(onBackToMission).not.toHaveBeenCalled();
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'חזרה למסע' }));
+    expect(onBackToMission).toHaveBeenCalledTimes(1);
+  });
+
   it('goes back without finishing on cancel', () => {
     const onFinish = vi.fn();
     renderControls({ onFinish });

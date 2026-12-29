@@ -21,6 +21,6 @@ export function MissionFact({ mission }: { mission: Mission }) {
 }
 
 const styles = StyleSheet.create({
-  fact: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.space6 },
+  fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.space6 },
   value: { flexShrink: 1 },
 });
