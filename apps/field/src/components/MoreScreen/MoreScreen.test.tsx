@@ -12,7 +12,6 @@ vi.mock('../../navigation/navigate', () => ({ openScreen: (_router: unknown, to:
 vi.mock('../../auth', () => ({ useSearcherProfile: () => ({ data: { name: 'איתי מזרחי' } }) }));
 vi.mock('../../offline/useOfflinePackage', () => ({ useOfflinePackage: () => offline.current }));
 vi.mock('../SosButton', () => ({ SosButton: () => null }));
-vi.mock('../NotificationBell', () => ({ NotificationBell: () => null }));
 vi.mock('../FinishActivity', async () => {
   const { Text } = await import('react-native');
   return { FinishActivity: ({ variant }: { variant: string }) => <Text>{`finish ${variant}`}</Text> };

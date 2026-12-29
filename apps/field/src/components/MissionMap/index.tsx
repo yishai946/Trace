@@ -82,7 +82,7 @@ export function MissionMap({
         // new map.
         key={themeId}
         ref={map}
-        // On the mission map the sources open from the controls, which the bell does not cover.
+        // On the mission map the sources open from the controls, so they are not covered.
         attribution={!controls}
         style={styles.fill}
         mapStyle={mapStyle}

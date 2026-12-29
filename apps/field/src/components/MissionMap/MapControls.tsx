@@ -52,7 +52,7 @@ export function MapControls({ onCenterOnMe, onShowArea, locating, locateError, o
 }
 
 const styles = StyleSheet.create({
-  // At the end side, above the notification bell, so neither covers the other.
+  // At the end side, above the foot of the map.
   controls: {
     position: 'absolute',
     end: spacing.space6,

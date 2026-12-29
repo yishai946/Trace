@@ -24,7 +24,6 @@ describe('routes', () => {
         'more',
         'myMissions',
         'name',
-        'notifications',
         'profile',
         'report',
         'reportEdit',

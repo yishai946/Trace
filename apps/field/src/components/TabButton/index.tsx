@@ -8,7 +8,7 @@ import {
   type GestureResponderEvent,
   type PressableProps,
 } from 'react-native';
-import { newMessagesLabel } from '../../messages/newMessagesLabel';
+import { unreadLabel } from '../../notifications/unreadLabel';
 import { useTheme } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 
@@ -17,7 +17,7 @@ export interface TabButtonProps {
   icon: IconName;
   /** SOS keeps its danger color, also when it is the current tab (Fm12). */
   tone?: 'danger';
-  /** A count on the tab, e.g. the messages that wait for the searcher (Fm11); nothing when zero. */
+  /** A count on the tab, e.g. the messages and alerts not read yet (Fm11); nothing when zero. */
   count?: number;
   /** From Expo Router's `TabTrigger` (asChild): the tab's URL, whether it is current, and its press handlers. */
   href?: string;
@@ -71,7 +71,7 @@ export function TabButton({
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={count > 0 ? `${label}, ${newMessagesLabel(count)}` : label}
+      accessibilityLabel={count > 0 ? `${label}, ${unreadLabel(count)}` : label}
       accessibilityState={web ? undefined : { selected: isFocused }}
       onPress={handlePress}
       onLongPress={onLongPress}
