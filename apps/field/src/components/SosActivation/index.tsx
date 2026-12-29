@@ -13,6 +13,7 @@ import { Icon } from '../Icon';
 import { Notice } from '../Notice';
 import { SosHoldButton } from '../SosHoldButton';
 import { SosNotDelivered } from '../SosNotDelivered';
+import { SosQuickMessages } from '../SosQuickMessages';
 import { TextField } from '../TextField';
 
 export interface SosActivationProps {
@@ -57,11 +58,12 @@ export function SosActivation({
   );
   const field = (
     <View style={styles.field}>
+      <SosQuickMessages value={message} onChange={setMessage} maxLength={SOS_MESSAGE_MAX_LENGTH} disabled={sending} />
       <TextField
-        label="הודעה קצרה (אופציונלי)"
+        label="או הודעה קצרה"
         value={message}
         onChangeText={setMessage}
-        placeholder="לדוגמה: נפלתי, כאב ברגל"
+        placeholder="לדוגמה: כאב ברגל"
         maxLength={SOS_MESSAGE_MAX_LENGTH}
         editable={!sending}
       />
