@@ -43,34 +43,36 @@ function failureMessage(error: unknown): string {
  */
 export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps) {
   const update = useUpdateReport();
+  // Changes are measured from what the form opened with, not from a later refresh of the report.
+  const [opened] = useState(report);
   const [type, setType] = useState(report.type);
   const [text, setText] = useState(report.text);
   const [textError, setTextError] = useState<string | null>(null);
 
   const trimmed = text.trim();
-  const changed = type !== report.type || trimmed !== report.text;
+  const changed = type !== opened.type || trimmed !== opened.text;
   const saving = update.isPending;
   // State updates are not instant, so a second press in the same moment is stopped here.
-  const sent = useRef(false);
+  const sending = useRef(false);
 
   function save() {
-    if (sent.current || !changed) return;
+    if (sending.current || !changed) return;
     if (!trimmed) {
       setTextError('יש לתאר מה נצפה.');
       return;
     }
     setTextError(null);
     const body = {
-      ...(type !== report.type && { type }),
-      ...(trimmed !== report.text && { text: trimmed }),
+      ...(type !== opened.type && { type }),
+      ...(trimmed !== opened.text && { text: trimmed }),
     };
     if (!UpdateReportBody.safeParse(body).success) {
       setTextError('הדיווח לא תקין.');
       return;
     }
-    sent.current = true;
+    sending.current = true;
     // After a success the form closes, so only a failure lets it send again.
-    update.mutate({ reportId: report.id, body }, { onSuccess: onDone, onError: () => (sent.current = false) });
+    update.mutate({ reportId: report.id, body }, { onSuccess: onDone, onError: () => (sending.current = false) });
   }
 
   return (

@@ -320,6 +320,7 @@ describe('SightingForm', () => {
     send();
     const sending = await screen.findByRole('button', { name: 'שולח…' });
     expect(sending).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'ביטול' })).toBeDisabled();
     fireEvent.click(sending);
     expect(submit.fn).toHaveBeenCalledTimes(1);
     await act(async () => finish('sent'));
@@ -346,17 +347,28 @@ describe('SightingForm', () => {
     expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 12).toISOString());
   });
 
-  it('keeps a typed time, and "עכשיו" goes back to the time of sending', async () => {
+  it('sends the time the open field shows, however long it was left open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    openTime();
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 20, 0));
+    expect(screen.getByLabelText('זמן התצפית')).toHaveValue('17:00');
+    send();
+    await waitFor(() => expect(submit.fn).toHaveBeenCalled());
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 0).toISOString());
+  });
+
+  it('keeps a typed time, however long the form stays open', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
     renderForm();
     openTime();
     fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'עכשיו' }));
     vi.setSystemTime(new Date(2026, 9, 3, 17, 30, 0));
     send();
     await waitFor(() => expect(submit.fn).toHaveBeenCalled());
-    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 30).toISOString());
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 16, 0).toISOString());
   });
 
   it('closes without sending', () => {

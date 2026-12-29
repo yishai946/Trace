@@ -175,6 +175,20 @@ describe('ReportEditForm', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('does not count a change made elsewhere as the searcher’s own', () => {
+    const onCancel = vi.fn();
+    const form = (text: string) => (
+      <TestProviders>
+        <ReportEditForm report={{ ...report, text }} onCancel={onCancel} onDone={vi.fn()} />
+      </TestProviders>
+    );
+    const { rerender } = render(form(report.text));
+    rerender(form('תוקן במטה'));
+    expect(save()).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('cannot be left while the change is being saved', async () => {
     vi.stubGlobal(
       'fetch',
