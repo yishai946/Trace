@@ -1,0 +1,43 @@
+import type { OwnMessage } from '@trace/schemas';
+import { usePathname } from 'expo-router';
+import { routes } from '../../navigation/routes';
+import { ownActiveSos } from '../../sos/sosList';
+import { useMissionSos } from '../../sos/useMissionSos';
+import { useSession } from '../../state/session';
+import { useCriticalAcks } from '../criticalAck';
+import { useMissionMessages } from '../useMissionMessages';
+
+export interface CriticalMessageState {
+  /** The newest critical message the searcher has not confirmed, or null. */
+  message: OwnMessage | null;
+  /** Every critical message still waiting, that one included. */
+  waitingIds: string[];
+  /**
+   * Where to show it: over the whole app, or as a floating card while the searcher's own SOS is active. Nowhere on the
+   * SOS screen itself, where nothing may be in the way of the hold, after the searcher's activity ended, and, with an
+   * active SOS, on the messages screen, which already has the message and its confirmation.
+   */
+  placement: 'screen' | 'card' | null;
+  /** A confirmation of this searcher has not reached the server yet. */
+  unsent: boolean;
+}
+
+export function useCriticalMessage(): CriticalMessageState {
+  const { data } = useMissionMessages();
+  const entries = useCriticalAcks((s) => s.entries);
+  const participation = useSession((s) => s.participation);
+  const sos = useMissionSos();
+  const pathname = usePathname();
+  const own = (id: string) => (entries[id]?.participantId === participation?.id ? entries[id] : undefined);
+  const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own(m.id));
+  const message = waiting[0] ?? null;
+  const hidden = !message || pathname === routes.sos || participation?.status === 'ended';
+  const card = pathname === routes.messages ? null : 'card';
+  const placement = hidden ? null : ownActiveSos(sos.data ?? [], participation?.id) ? card : 'screen';
+  return {
+    message,
+    waitingIds: waiting.map((m) => m.id),
+    placement,
+    unsent: Object.keys(entries).some((id) => own(id)?.failed),
+  };
+}
