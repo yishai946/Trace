@@ -19,6 +19,7 @@ interface WorkspaceMapProps {
   canEditPolygons: boolean;
   add: ReturnType<typeof addActions>;
   onMapClick: MissionMapProps['onMapClick'];
+  onShowBasis: () => void;
   /** What a click on a polygon or a symbol opens. */
   slot: ReturnType<typeof useSlotSelection>;
   /** The smart split: its areas can be marked on the map and their borders moved there. */

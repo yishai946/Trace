@@ -4,6 +4,7 @@ import type { LkpPoint, Mission, MissionPolygon, Participant, Report, Sighting, 
 import { isMissionEnded } from '@trace/domain';
 import type { ReactNode } from 'react';
 import type { MapFocus } from '../../map/MissionMap';
+import { useBasisCard } from './useBasisCard';
 import { CornerSlots } from './CornerSlots';
 import { usePolygonEdit, type PolygonSelection } from './usePolygonEdit';
 import { SearcherSlot } from './SearcherSlot';
@@ -62,32 +63,32 @@ interface MissionWorkspaceProps {
 }
 
 /** The live map of one mission: polygons from the server, drawing, the panels that float on it and boundary editing. */
-export function MissionWorkspace({
-  provider,
-  focus,
-  mission,
-  polygons,
-  participants,
-  sightings,
-  lkps,
-  reports,
-  sos,
-  onOpenReport,
-  selectedSearcherId,
-  onSelectSearcher,
-  polygonSelection,
-  alerts,
-  summary,
-  sightingsLoading,
-  sightingsFailed,
-  onRetrySightings,
-  themeId,
-  online,
-  controlOpen,
-  onControlClose,
-  onPlaceFound,
-  requests,
-}: MissionWorkspaceProps) {
+export function MissionWorkspace(props: MissionWorkspaceProps) {
+  const {
+    provider,
+    focus,
+    mission,
+    polygons,
+    participants,
+    sightings,
+    lkps,
+    reports,
+    sos,
+    selectedSearcherId,
+    onSelectSearcher,
+    polygonSelection,
+    alerts,
+    summary,
+    sightingsLoading,
+    sightingsFailed,
+    onRetrySightings,
+    themeId,
+    online,
+    controlOpen,
+    onControlClose,
+    onPlaceFound,
+    requests,
+  } = props;
   const polygon = usePolygonEdit({ missionId: mission.id, polygons, participants, ...polygonSelection });
   const sighting = useSightingPanel(mission.id);
   const scanRoutes = useScanRoutePlan(mission.id, polygon, participants, mission.status === 'active');
@@ -117,17 +118,11 @@ export function MissionWorkspace({
     shownPointId: sighting.shownId,
     ...draft,
   });
-  const slot = useSlotSelection({
-    polygon,
-    sighting,
-    onOpenReport,
-    onSelectSearcher,
-    mission,
-    sightings,
-    onPlaceFound,
-  });
+  const slot = useSlotSelection({ ...props, polygon, sighting });
+  const info = map.probabilityInfo;
+  const basis = useBasisCard({ polygon, sighting, proposals, slot, info, searcherId: selectedSearcherId });
   const onMapClick = useMapClick({ control, sighting, controlOpen });
-  const add = addActions({ access, startAddSighting: slot.startAddSighting, smartSplit: proposals.division });
+  const add = addActions({ access, startAddSighting: slot.startAddSighting, smartSplit: basis.division });
   const mapAdd = useWorkspaceRequests(requests, { add, slot, polygon, access });
 
   return (
@@ -144,6 +139,7 @@ export function MissionWorkspace({
         onMapClick={onMapClick}
         slot={slot}
         split={proposals.smartSplit}
+        onShowBasis={basis.show}
       />
       {alerts}
       <CornerSlots
@@ -162,6 +158,7 @@ export function MissionWorkspace({
         actingOn={online ? mission : undefined}
       />
       <WorkspacePanels
+        basisCard={basis.card}
         summary={summary}
         searcherOpen={!!searcherPanel.searcher}
         mission={mission}

@@ -147,6 +147,14 @@
   margin-top: var(--space-5);
 }
 
+/* A layer and, beside it, what explains it. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .check {
   display: flex;
   align-items: center;

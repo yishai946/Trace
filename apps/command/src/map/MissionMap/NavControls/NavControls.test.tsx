@@ -47,4 +47,20 @@ describe('NavControls', () => {
     expect(more).not.toHaveAttribute('inert');
     expect(more).toHaveAttribute('data-open', 'true');
   });
+
+  it('folds the extra tools with the rest, and marks the tab while one of them is on', () => {
+    const tools = <button aria-label="בדיקת אזור" type="button" />;
+    const { rerender } = render(<NavControls {...props} tools={tools} />);
+    const tab = screen.getByRole('button', { name: 'עוד כלים' });
+    const more = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+    expect(hidden('בדיקת אזור')).toBe(true);
+    expect(more?.querySelector('[aria-label="בדיקת אזור"]')).not.toBeNull();
+    expect(tab).not.toHaveAttribute('data-active');
+
+    rerender(<NavControls {...props} tools={tools} toolsActive />);
+    expect(tab).toHaveAttribute('data-active', 'true');
+    fireEvent.click(tab);
+    expect(screen.getByRole('button', { name: 'בדיקת אזור' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'ניווט במפה' })).toHaveAttribute('data-map-tools', 'open');
+  });
 });

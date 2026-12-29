@@ -33,6 +33,8 @@ interface WorkspacePanelsProps {
   offline: boolean;
   /** The summary of an ended mission: it shows while nothing else holds the slot. */
   summary?: ReactNode;
+  /** The details of the calculation, while they are asked for: they hold the slot over the other panels. */
+  basisCard: ReactNode;
   /** A searcher's panel is open and holds the slot. */
   searcherOpen: boolean;
   /** Where the panels take the map: closing the polygon, showing a point and starting to add a sighting. */
@@ -61,11 +63,20 @@ export function WorkspacePanels({
   summary,
   searcherOpen,
   slot,
+  basisCard,
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
   if (edit && selected) {
-    return <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />;
+    return (
+      <>
+        <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />
+        {basisCard}
+      </>
+    );
   }
+
+  // A proposal of areas waits behind the card with its draft.
+  if (basisCard) return basisCard;
 
   if (!selected && isProposalOpen(proposals)) {
     return <ProposalPanel {...proposals} polygon={polygon} offline={offline} />;

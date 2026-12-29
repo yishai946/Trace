@@ -36,6 +36,8 @@ export function useHoverOpen() {
   return {
     isOpen,
     tileRef,
+    /** For a press in the panel that opens something elsewhere, which the panel must not cover. */
+    close: closeNow,
     wrapper: {
       onMouseEnter: open,
       onMouseLeave: close,
