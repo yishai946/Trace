@@ -27,7 +27,8 @@ export function NoticeCard({ title, detail, icon, tone = 'neutral', action, chil
   return (
     <View style={styles.top} pointerEvents="box-none">
       <View
-        accessibilityLiveRegion="polite"
+        accessibilityRole={tone === 'danger' ? 'alert' : undefined}
+        accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'}
         testID="map-notice"
         style={[
           styles.card,

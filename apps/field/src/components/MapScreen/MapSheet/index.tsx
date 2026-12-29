@@ -47,10 +47,17 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
   const canStart = !!startBlockers.blockers?.ready;
 
   const text = sheetText({ phase, end: missionEnd, participation: assigned, polygons, canStart });
+  const assignmentNotice = (
+    <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
+  );
 
   if (sos) {
     const note = missionPaused || missionEnd ? `${text.title}. ${text.detail}` : null;
-    return <SosSheet side={side} missionNote={note} onBackToSearch={backToSearch} />;
+    return (
+      <SosSheet side={side} missionNote={note} onBackToSearch={backToSearch}>
+        {assignmentNotice}
+      </SosSheet>
+    );
   }
   if (finish.asking) {
     return (
@@ -64,7 +71,7 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
       side={side}
       top={<SheetToggle hidden={side || !!missionEnd} collapsed={collapsed} onToggle={sheet.toggle} />}
     >
-      <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
+      {assignmentNotice}
       <SheetHeader {...text} callsign={assigned.callsign} />
       <SheetActions
         phase={phase}

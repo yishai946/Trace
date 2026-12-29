@@ -1,8 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { Mission } from '@trace/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MapScreen from '../app/(mission)/map';
 import { ActiveSosBar } from '../components/ActiveSosBar';
+import { makeMissionOf } from '../messages/fixtures';
 import { missionKeys } from '../mission/queries';
 import { assigned, MISSION_ID } from '../reports/fixtures';
 import { makeSos } from '../sos/fixtures';
@@ -18,6 +20,10 @@ vi.mock('../permissions/devicePermissions', () => ({
 vi.mock('../mission/useFinishActivity', () => ({
   useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
 }));
+const pending = vi.hoisted(() => ({ located: false }));
+vi.mock('../reports/usePendingReports', () => ({
+  usePendingReports: () => ({ items: [], located: pending.located }),
+}));
 vi.mock('../location/useOwnPosition', () => ({ useOwnPosition: () => null }));
 vi.mock('../location/useLiveFix', () => ({ useLiveFix: () => null }));
 vi.mock('../location/useCurrentFix', () => ({ useCurrentFix: () => ({ state: 'locating', fix: null }) }));
@@ -25,6 +31,7 @@ vi.mock('../location/useCurrentFix', () => ({ useCurrentFix: () => ({ state: 'lo
 let sosNumber = 0;
 beforeEach(() => {
   router.push.mockClear();
+  pending.located = false;
   vi.stubGlobal(
     'fetch',
     vi.fn(() => new Promise(() => undefined)),
@@ -38,12 +45,13 @@ beforeEach(() => {
   });
 });
 
-const show = () => {
+const show = (status?: Mission['status']) => {
   sosNumber += 1;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Another SOS in every test: going back to the search is remembered by the SOS.
   const id = `00000000-0000-4000-8000-00000000050${sosNumber}`;
   client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ id })]);
+  if (status) client.setQueryData(missionKeys.mission(MISSION_ID), { ...makeMissionOf(null), status });
   return render(
     <TestProviders client={client}>
       <MapScreen />
@@ -76,5 +84,32 @@ describe('the map during an SOS (#1151)', () => {
     expect(screen.getByRole('button', { name: 'תצפית בנעדר' })).toBeInTheDocument();
     expect(screen.getByText('טוען את אזור המסע…')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /SOS פעיל/ })).toBeInTheDocument();
+  });
+
+  it('announces the SOS', () => {
+    show();
+    expect(screen.getByRole('alert')).toHaveTextContent('SOS פעיל');
+  });
+
+  it('still says the commander moved the searcher, or paused or ended the mission', () => {
+    useSession.setState({ assignmentNotice: { kind: 'moved', polygonId: 'unknown' } });
+    const { unmount } = show('paused');
+    expect(screen.getByText(/השיבוץ שונה לפוליגון/)).toBeInTheDocument();
+    expect(screen.getByText(/המסע מושהה\. חזור לנקודת הכינוס/)).toBeInTheDocument();
+    unmount();
+    show('ended_located');
+    expect(screen.getByText(/הנעדר אותר\. המסע הסתיים/)).toBeInTheDocument();
+  });
+
+  it('still says that a "הנעדר אותר" report did not reach the commander', () => {
+    pending.located = true;
+    show();
+    expect(screen.getByText('"הנעדר אותר" עוד לא הגיע למנהל')).toBeInTheDocument();
+  });
+
+  it('does not take the map over for the SOS of someone else', () => {
+    useSession.setState({ participation: { ...assigned, id: '00000000-0000-4000-8000-0000000000ff' } });
+    show();
+    expect(screen.queryByText(/SOS פעיל/)).not.toBeInTheDocument();
   });
 });

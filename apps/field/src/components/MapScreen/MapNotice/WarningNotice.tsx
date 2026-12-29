@@ -1,5 +1,5 @@
 import type { MissionPolygon } from '@trace/schemas';
-import type { MapWarning } from '../../../mission/mapWarning';
+import { LOCATED_WAITING, type MapWarning } from '../../../mission/mapWarning';
 import { NoticeCard } from './NoticeCard';
 import { OutsideNotice } from './OutsideNotice';
 
@@ -21,7 +21,7 @@ export function WarningNotice({ warning, polygon, onDismiss }: WarningNoticeProp
         <NoticeCard
           tone="warning"
           icon="alert"
-          title='"הנעדר אותר" עוד לא הגיע למנהל'
+          title={LOCATED_WAITING}
           detail="הדיווח יישלח אוטומטית כשהחיבור יחזור."
         />
       );
