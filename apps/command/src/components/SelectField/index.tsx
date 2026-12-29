@@ -24,8 +24,10 @@ export interface SelectFieldProps {
   value: string;
   onChange: (value: string) => void;
   options: readonly SelectOption[];
-  /** The first item, which clears the choice. */
-  noneLabel: string;
+  /** The first item, which clears the choice; without it something is always chosen. */
+  noneLabel?: string;
+  /** The label only names the field, for a toolbar where the chosen option says enough. */
+  hideLabel?: boolean;
   description?: string;
   /** A field that cannot be changed (a mission that ended): dimmed, and not opened. */
   isReadOnly?: boolean;
@@ -39,19 +41,21 @@ export function SelectField({
   onChange,
   options,
   noneLabel,
+  hideLabel = false,
   description,
   isReadOnly = false,
   className,
 }: SelectFieldProps) {
-  const items = [{ id: NONE, label: noneLabel }, ...options];
+  const items = noneLabel === undefined ? [...options] : [{ id: NONE, label: noneLabel }, ...options];
   return (
     <Select
       className={[styles.field, className].filter(Boolean).join(' ')}
       selectedKey={value || NONE}
       onSelectionChange={(key) => onChange(key === NONE ? '' : String(key ?? ''))}
       isDisabled={isReadOnly}
+      aria-label={hideLabel ? label : undefined}
     >
-      <Label className={styles.label}>{label}</Label>
+      {!hideLabel && <Label className={styles.label}>{label}</Label>}
       <AriaButton className={styles.select}>
         <SelectValue className={value ? undefined : styles.placeholder} />
         <span aria-hidden="true">▾</span>

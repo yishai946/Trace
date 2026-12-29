@@ -1,0 +1,133 @@
+/* The sidebar inside the panel: it slides open beside the table, which narrows to make room. */
+.drawer {
+  flex: none;
+  inline-size: 0;
+  overflow: hidden;
+  transition: inline-size 200ms ease-out;
+}
+
+.drawer[data-open] {
+  inline-size: 17rem;
+  border-inline-end: 1px solid var(--border-subtle);
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  inline-size: 17rem;
+  block-size: 100%;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font: var(--text-body-strong);
+}
+
+.range {
+  display: grid;
+  grid-template:
+    'label output'
+    'track track' / 1fr auto;
+  gap: var(--space-2) var(--space-4);
+}
+
+.label {
+  grid-area: label;
+  color: var(--ink-secondary);
+  font: var(--text-meta);
+}
+
+.output {
+  grid-area: output;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  grid-area: track;
+  height: var(--touch-target);
+  margin-inline: var(--space-7);
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline: 0;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--track);
+  transform: translateY(-50%);
+}
+
+.fill {
+  position: absolute;
+  top: 50%;
+  height: var(--space-2);
+  background-color: var(--primary);
+  transform: translateY(-50%);
+}
+
+/* A thumb is a full touch target around a small dot. */
+.thumb {
+  top: 50%;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-xl);
+  outline: none;
+}
+
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: var(--space-7);
+  height: var(--space-7);
+  margin: auto;
+  border: var(--stroke-strong) solid var(--surface);
+  border-radius: var(--radius-xl);
+  background-color: var(--primary);
+}
+
+.thumb[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+/* Phone: the sidebar covers the list instead of squeezing the cards. */
+@media (width <= 768px) {
+  .drawer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: var(--surface);
+  }
+
+  .drawer[data-open] {
+    inline-size: 100%;
+  }
+
+  .filters {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    transition: none;
+  }
+}

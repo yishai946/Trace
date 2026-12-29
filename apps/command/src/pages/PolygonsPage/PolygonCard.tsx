@@ -9,6 +9,7 @@ import { Coverage } from './Coverage';
 import type { PolygonPriority } from '../../mission/polygonPriority';
 import { Density } from './Density';
 import { Poa } from './Poa';
+import { PoaHint } from './PoaHint';
 import { RowActions, type PolygonRowActions } from './RowActions';
 import { SelectBox } from './SelectBox';
 import type { Selection } from './useSelection';
@@ -52,7 +53,10 @@ export function PolygonCard({ row, onOpen, actions, assignment, priority, showPr
       <Coverage polygon={polygon} />
       {showPriority && (
         <div className={styles.cardLine}>
-          <span className={styles.meta}>הסתברות (POA)</span>
+          <span className={styles.meta}>
+            הסתברות (POA)
+            <PoaHint />
+          </span>
           <span>
             <Poa priority={priority} /> · <Density priority={priority} />
           </span>

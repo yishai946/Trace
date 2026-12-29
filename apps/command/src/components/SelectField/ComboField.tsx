@@ -20,7 +20,7 @@ export function ComboField({
   value,
   onChange,
   options,
-  noneLabel,
+  noneLabel = '',
   description,
   isReadOnly = false,
   className,
