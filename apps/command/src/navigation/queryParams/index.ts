@@ -27,3 +27,9 @@ export function useChoiceParam<T extends string>(
   const [raw, setRaw] = useQueryParam(name);
   return [choices.find((choice) => choice === raw) ?? fallback, (value) => setRaw(value === fallback ? null : value)];
 }
+
+/** A `YYYY-MM-DD` day, or empty. */
+export function useDateParam(name: string): [string, (day: string) => void] {
+  const [raw, setRaw] = useQueryParam(name);
+  return [raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw : '', setRaw];
+}

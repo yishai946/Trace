@@ -73,7 +73,9 @@ export function useConsoleNav() {
     setSelectedReportId,
     /** Opens a mission on its map, or the mission list with `null`. */
     openMission: (id: string | null) => {
-      navigate(consolePath({ missionId: id, view: 'map' }));
+      // The mission list comes back as it was left.
+      if (id) navigate(consolePath({ missionId: id, view: 'map' }));
+      else openScreen('/');
       setBoundaryEditRequestId(null);
       setAddSightingRequested(false);
       setSightingRequest(null);

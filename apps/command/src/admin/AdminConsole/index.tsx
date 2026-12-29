@@ -1,7 +1,6 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import type { SessionUser } from '@trace/schemas';
-import { useState } from 'react';
 import { useSignOut } from '../../auth';
 import { ProfileMenu } from '../../components/ProfileMenu';
 import { ThemeToggle } from '../../components/ThemeToggle';
@@ -11,16 +10,8 @@ import { AdminCommandersPage } from '../AdminCommandersPage';
 import { AdminStatsPage } from '../AdminStatsPage';
 import { AdminMapPage } from '../AdminMapPage';
 import { AdminMissionsPage } from '../AdminMissionsPage';
+import { useAdminNav, VIEWS } from './useAdminNav';
 import styles from './AdminConsole.module.css';
-
-/** The admin's screens. Each is a tab of the bar; more are added with the screens that need them. */
-const VIEWS = [
-  { id: 'missions', label: 'מסעות' },
-  { id: 'map', label: 'מפה' },
-  { id: 'stats', label: 'סטטיסטיקות' },
-  { id: 'commanders', label: 'מנהלי מסע' },
-] as const;
-type ViewId = (typeof VIEWS)[number]['id'];
 
 /** What an admin (מנהל כוח) sees after signing in: all missions and the summary of them, never a mission's own screen. */
 interface AdminConsoleProps {
@@ -31,8 +22,7 @@ interface AdminConsoleProps {
 }
 
 export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
-  const [view, setView] = useState<ViewId>('missions');
-  const [creating, setCreating] = useState(false);
+  const { view, creating, openView, openCreate, closeCreate } = useAdminNav();
   const signOut = useSignOut();
   const online = useOnline();
   return (
@@ -46,7 +36,7 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
               type="button"
               className={styles.tab}
               aria-current={view === item.id ? 'page' : undefined}
-              onClick={() => setView(item.id)}
+              onClick={() => openView(item.id)}
             >
               {item.label}
             </button>
@@ -64,7 +54,7 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
         </div>
       </header>
       <main className={styles.content}>
-        {view === 'missions' && <AdminMissionsPage canCreate={online} onNew={() => setCreating(true)} />}
+        {view === 'missions' && <AdminMissionsPage canCreate={online} onNew={openCreate} />}
         {view === 'map' && <AdminMapPage provider={provider} themeId={themeId} />}
         {view === 'stats' && <AdminStatsPage />}
         {view === 'commanders' && <AdminCommandersPage />}
@@ -75,8 +65,8 @@ export function AdminConsole({ user, provider, themeId }: AdminConsoleProps) {
             provider={provider}
             themeId={themeId}
             online={online}
-            onCancel={() => setCreating(false)}
-            onCreated={() => setCreating(false)}
+            onCancel={closeCreate}
+            onCreated={closeCreate}
           />
         </div>
       )}

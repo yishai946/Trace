@@ -2,6 +2,7 @@ import type { Sos, TimelineEvent } from '@trace/schemas';
 import { useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
+import { useChoiceParam } from '../../navigation/queryParams';
 import { countOf as countWithNoun } from '../../plural';
 import styles from './TimelinePage.module.css';
 import { Button } from '../../components/Button';
@@ -39,7 +40,7 @@ const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
 export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: TimelinePageProps) {
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useChoiceParam('kind', FILTERS, 'all');
   const [shown, setShown] = useState(PAGE_SIZE);
 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;

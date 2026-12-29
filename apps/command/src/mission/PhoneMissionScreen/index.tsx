@@ -38,7 +38,7 @@ interface PhoneMissionScreenProps {
   renderSearch: (close: () => void) => ReactNode;
   /** The map stage, or the Reports, Messages or SOS screen in its place. */
   screen: PhoneScreen;
-  onScreenChange: (screen: PhoneScreen) => void;
+  onScreenChange: (screen: PhoneScreen | 'searchers') => void;
   /** The screens that take the place of the map. */
   screens: Record<Exclude<PhoneScreen, 'map' | 'more'>, ReactNode>;
   /** "עוד", given the rows for what the bar has no room for. */
