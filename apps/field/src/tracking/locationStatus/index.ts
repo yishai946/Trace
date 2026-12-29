@@ -1,5 +1,6 @@
 import { OFFLINE_AFTER_MS } from '@trace/domain';
 import type { OwnParticipation } from '@trace/schemas';
+import { timeAgo } from '../../timeAgo';
 
 export interface LocationStatus {
   /** `ok`: the commander gets the location; `off`: it is not tracked now; `warn`: it should reach them and does not. */
@@ -19,21 +20,6 @@ interface LocationStatusInput {
   /** When the newest location the server took in this search was recorded. */
   sentAt: number | null;
   now: number;
-}
-
-const SECOND_MS = 1000;
-const MINUTE_MS = 60 * SECOND_MS;
-const HOUR_MS = 60 * MINUTE_MS;
-
-/** "לפני 8 שנ׳", "לפני דקה", "לפני 3 דק׳", "לפני שעה" or "לפני 2 שע׳". */
-export function timeAgo(at: number, now: number): string {
-  const passed = Math.max(0, now - at);
-  if (passed < SECOND_MS) return 'עכשיו';
-  if (passed < MINUTE_MS) return `לפני ${Math.floor(passed / SECOND_MS)} שנ׳`;
-  if (passed < 2 * MINUTE_MS) return 'לפני דקה';
-  if (passed < HOUR_MS) return `לפני ${Math.floor(passed / MINUTE_MS)} דק׳`;
-  if (passed < 2 * HOUR_MS) return 'לפני שעה';
-  return `לפני ${Math.floor(passed / HOUR_MS)} שע׳`;
 }
 
 function waitingText(waiting: number): string {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useConnectivity } from '../../connectivity';
 import { onOutboxChange, pendingReportCount } from '../../outbox';
 import { useSession } from '../../state/session';
+import { useNow } from '../../timeAgo/useNow';
 import { useLocationSent } from '../../tracking/locationSent';
 import { locationStatus, type LocationStatus } from '../../tracking/locationStatus';
 
@@ -27,17 +28,6 @@ function useWaitingReports(): number {
   return waiting;
 }
 
-/** The clock, running only while something on the screen counts from it. */
-function useNow(running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [running]);
-  return now;
-}
-
 export function useLocationStatus(): LocationStatus {
   const tracking = useSession((s) => s.tracking);
   const taskStatus = useSession((s) => s.participation?.taskStatus ?? null);
@@ -45,6 +35,6 @@ export function useLocationStatus(): LocationStatus {
   const offline = useConnectivity((s) => s.online === false);
   const sentAt = useLocationSent((s) => s.at);
   const waiting = useWaitingReports();
-  const now = useNow(tracking);
+  const now = useNow(TICK_MS, tracking);
   return locationStatus({ tracking, taskStatus, offline, gpsLost, waiting, sentAt, now });
 }
