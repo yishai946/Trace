@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { resetLocation } from './navigation/location';
 
 // jsdom has no layout: a virtual list gets a tall view and short rows, so a test sees the rows it renders.
 // The view's height is read from clientHeight, a row's from offsetHeight.
@@ -32,4 +33,5 @@ afterEach(() => {
   // What a test marked as seen must not reach the next one.
   localStorage.clear();
   sessionStorage.clear();
+  resetLocation();
 });

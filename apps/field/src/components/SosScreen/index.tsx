@@ -1,46 +1,34 @@
 import { spacing } from '@trace/design';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { useLiveFix } from '../../location/useLiveFix';
-import { endedSentence, ownActiveSos, ownClosedSos, sosLocationOf } from '../../sos/sosList';
+import { goBackOr } from '../../navigation/navigate';
+import { routes } from '../../navigation/routes';
 import { sosSendFailure } from '../../sos/sendFailure';
-import { useActivateSos } from '../../sos/useActivateSos';
-import { useCloseSos } from '../../sos/useCloseSos';
-import { useMissionSos } from '../../sos/useMissionSos';
-import { useMissionPolygons } from '../../mission/queries';
-import { useSession } from '../../state/session';
+import { Button } from '../Button';
 import { Notice } from '../Notice';
 import { OutOfSight } from '../OutOfSight';
 import { Screen } from '../Screen';
 import { SosActivation } from '../SosActivation';
 import { SosActive } from '../SosActive';
 import { SosCalls } from '../SosCalls';
+import { sosHeader } from './sosHeader';
+import { useSosScreen } from './useSosScreen';
 
-/** Fm12: the SOS tab (UC-F13). It shows the activation view, or the active SOS with a way to close it. */
+/** Fm12: the SOS screen (UC-F13). It shows the activation view, or the active SOS with a way to close it. */
 export function SosScreen() {
-  const participation = useSession((s) => s.participation);
-  const list = useMissionSos();
-  const polygons = useMissionPolygons();
-  const fix = useLiveFix();
-  const activate = useActivateSos();
-  const close = useCloseSos();
-
-  const active = ownActiveSos(list.data ?? [], participation?.id);
-  const closed = ownClosedSos(list.data ?? [], participation?.id);
-  const activeId = active?.id;
-  const { reset: resetClose } = close;
-  // A close failure belongs to the SOS it happened on, not to the next one.
-  useEffect(() => resetClose(), [activeId, resetClose]);
-  const polygonName = polygons.data?.find((p) => p.id === participation?.polygonId)?.name ?? null;
-  const endedNote = endedSentence(closed);
-  // The SOS often turns active while the finger is still on the button. Removing it then made Android lose the next
-  // tap anywhere (#644), so it stays mounted until the finger lifts.
-  const [held, setHeld] = useState(false);
-
-  const send = (message: string) => activate.mutate({ message, location: sosLocationOf(fix) });
+  const router = useRouter();
+  const { callsign, fix, list, activate, close, active, polygonName, endedNote, failure, held, setHeld, send } =
+    useSosScreen();
 
   return (
-    <Screen title="SOS" tabbed sos={false} footer={<SosCalls />}>
+    <Screen
+      {...sosHeader(active, polygonName)}
+      leading={<Button label="חזרה" icon="back" variant="ghost" onPress={() => goBackOr(router, routes.map)} />}
+      tabbed
+      sos={false}
+      // While active, or after a failed send, the calls move up into the screen, where they are part of its order.
+      footer={active || failure ? undefined : <SosCalls layout="row" />}
+    >
       <View style={styles.stack}>
         {list.isError ? (
           <Notice icon="alert" tone="warn">
@@ -53,16 +41,17 @@ export function SosScreen() {
             closing={close.isPending}
             closeFailure={sosSendFailure(close.error)}
             onClose={(onFailed) => close.mutate(active.id, { onError: onFailed })}
+            calls={<SosCalls layout="active" />}
           />
         ) : null}
         {!active || held ? (
           <OutOfSight hidden={Boolean(active)}>
             <SosActivation
-              callsign={participation?.callsign ?? null}
-              polygonName={polygonName}
+              callsign={callsign}
               fix={fix}
               sending={activate.isPending}
-              failure={sosSendFailure(activate.error)}
+              failure={failure}
+              calls={<SosCalls layout="urgent" />}
               endedNote={endedNote}
               onActivate={send}
               onHeldChange={setHeld}

@@ -18,7 +18,8 @@ import { useReportsMap } from './useReportsMap';
 import { ReportInspector } from './ReportInspector';
 import { ReportList } from './ReportList';
 import styles from './ReportsPage.module.css';
-import { filterReports, type StatusFilter, type TypeFilter } from '../../mission/reportView';
+import { filterReports, STATUS_FILTERS, TYPE_FILTERS } from '../../mission/reportView';
+import { useChoiceParam } from '../../navigation/queryParams';
 
 export interface ReportsPageProps {
   /** Newest first, as the API returns them. `undefined` while loading. */
@@ -70,8 +71,8 @@ export function ReportsPage({
   error,
   ended,
 }: ReportsPageProps) {
-  const [status, setStatus] = useState<StatusFilter>('all');
-  const [type, setType] = useState<TypeFilter>('all');
+  const [status, setStatus] = useChoiceParam('status', STATUS_FILTERS, 'all');
+  const [type, setType] = useChoiceParam('type', TYPE_FILTERS, 'all');
   /** The commander closed the Inspector; choosing a report opens it again. */
   const [closed, setClosed] = useState(false);
   const [focus, setFocus] = useState<MapFocus | null>(null);

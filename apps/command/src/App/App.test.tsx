@@ -330,7 +330,7 @@ describe('App on the phone: reports', () => {
     expect(within(panel).getByRole('radio', { name: 'הנעדר אותר' })).not.toBeChecked();
     expect(screen.getByRole('navigation', { name: 'ניווט ראשי' })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'סגור' }));
-    expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'בקרת מסע' })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'בקרת מסע', expanded: false })).toBeInTheDocument();
   });
 

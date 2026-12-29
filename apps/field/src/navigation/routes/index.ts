@@ -14,7 +14,7 @@ export const routes = {
   map: '/map',
   /** Fm10: reports in my polygon, as a list and on the map (UC-F11). */
   reports: '/reports',
-  /** Fm04 "פרטי נעדר מלאים": the missing person's details, read-only (UC-F04). */
+  /** The "הנעדר" tab: who is searched for, read-only (UC-F04). */
   missingPerson: '/missing-person',
   /** Fm09: report a sighting of the missing person (UC-F10). */
   sighting: '/sighting',
@@ -45,10 +45,11 @@ export interface TabSpec {
   icon: IconName;
 }
 
-/** The bottom tab bar of the mission screens, in the wireframes' order (right to left). */
+/** The bottom tab bar of the mission screens, in the order of the redesign, right to left (#1135). */
 export const tabs: TabSpec[] = [
-  { name: 'map', href: routes.map, label: 'מסע', icon: 'mission' },
-  { name: 'reports', href: routes.reports, label: 'דיווחים', icon: 'reports' },
+  { name: 'map', href: routes.map, label: 'מפה', icon: 'map' },
+  { name: 'missingPerson', href: routes.missingPerson, label: 'הנעדר', icon: 'person' },
+  { name: 'reports', href: routes.reports, label: 'דיווחים', icon: 'list' },
   { name: 'messages', href: routes.messages, label: 'הודעות', icon: 'messages' },
   { name: 'more', href: routes.more, label: 'עוד', icon: 'more' },
 ];

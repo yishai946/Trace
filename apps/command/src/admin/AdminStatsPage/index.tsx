@@ -1,14 +1,14 @@
 import { israelDayRange } from '@trace/domain';
-import { useState } from 'react';
 import { ListState } from '../../components/ListState';
 import { useAdminStats } from '../adminQueries';
+import { useDateParam } from '../../navigation/queryParams';
 import { StatsBody } from './StatsBody';
 import styles from './AdminStatsPage.module.css';
 
 /** Summary numbers of the missions opened in a date range: counts and averages only (UC-C30, decision 121). */
 export function AdminStatsPage() {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useDateParam('from');
+  const [to, setTo] = useDateParam('to');
   const stats = useAdminStats(israelDayRange(from, to));
   return (
     <section className={styles.page} aria-label="סטטיסטיקות">

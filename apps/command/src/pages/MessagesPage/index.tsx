@@ -1,9 +1,9 @@
 import type { Message, MissionPolygon, Participant, SendMessageBody } from '@trace/schemas';
-import { useState } from 'react';
 import { ComposeMessage } from '../../mission/ComposeMessage';
 import styles from './MessagesPage.module.css';
 import { RecipientDetail } from './RecipientDetail';
 import { SentMessages } from './SentMessages';
+import { useQueryParam } from '../../navigation/queryParams';
 
 export interface MessagesPageProps {
   /** Newest first, as the API returns them. `undefined` while loading. */
@@ -34,7 +34,7 @@ export function MessagesPage({
   sending,
   sendError,
 }: MessagesPageProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useQueryParam('message');
   // The newest is selected until the commander picks another, as the top row is in the wireframe.
   const shown = messages?.find((m) => m.id === selectedId) ?? messages?.[0];
 

@@ -91,7 +91,7 @@ describe('NameForm', () => {
     usePreferences.setState({ themePreference: id });
     render(<NameForm onSaved={() => {}} onSignedOut={() => {}} />, { wrapper: TestProviders });
 
-    expect(screen.getByRole('heading', { name: 'הזנת השם' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'איך קוראים לך?' })).toBeInTheDocument();
     expect(screen.getByTestId('auth-layout')).toHaveStyle({ backgroundColor: themes[id].color.surface });
   });
 });
