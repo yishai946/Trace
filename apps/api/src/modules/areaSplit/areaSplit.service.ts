@@ -1,6 +1,7 @@
 import { boundsOf, hexCenter, probabilityCellArea, type LngLat, type LngLatPolygon } from '@trace/geo';
 import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
+import { loadedTerrainBox } from '../terrain';
 import { latestMap } from '../probability/probability.read';
 import { barrierEdgesOf } from './areaSplit.barriers';
 import { withWording } from './areaSplit.wording';
@@ -57,8 +58,9 @@ export async function proposeSplit(
   }
   const waveBasis = await waveInputsOf(db, missionId);
   const box = boxOf(origin, size, free);
+  const loaded = await loadedTerrainBox(db, missionId);
   const [cells, lines, borders, snapLines] = await Promise.all([
-    terrainOfCells(db, origin, size, free),
+    terrainOfCells(db, { origin, size, loaded }, free),
     barrierLines(db, box),
     barrierLines(db, box, SOFT_LINES),
     barrierLines(db, box, SNAP_LINES),

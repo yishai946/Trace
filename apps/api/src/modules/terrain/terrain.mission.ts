@@ -1,6 +1,6 @@
 import { lpbRadius95Km } from '@trace/domain';
 import { PointGeometry, PolygonGeometry, type TerrainStatus } from '@trace/schemas';
-import type { LngLat } from '@trace/geo';
+import type { GeoBbox, LngLat } from '@trace/geo';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Db, Tx } from '../../db';
 import { missionEnded } from '../../errors';
@@ -99,6 +99,12 @@ export async function releaseTerrainOfMission(deps: ServiceDeps, missionId: stri
   } catch (error) {
     deps.log.warn({ err: error, missionId }, 'The terrain of the mission could not be released');
   }
+}
+
+/** The box whose terrain is loaded for the mission, or null while it is loading, after a failure or when there is none. */
+export async function loadedTerrainBox(db: Db | Tx, missionId: string): Promise<GeoBbox | null> {
+  const lease = await findLease(db, missionId);
+  return lease?.status === 'ready' ? boxOf(lease) : null;
 }
 
 /** Whether the mission's terrain is there: `none` before it was ever requested (or after the mission ended). */

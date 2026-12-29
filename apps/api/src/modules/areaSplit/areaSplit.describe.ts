@@ -13,6 +13,7 @@ export interface AreaFacts {
   bearingDegrees: number;
   distanceMeters: number;
   steepShare: number;
+  unmappedShare: number;
 }
 
 export interface AreaWording {
@@ -33,7 +34,9 @@ const Wording = z.array(
 const INSTRUCTIONS =
   'You help a search-and-rescue commander in Israel. For each proposed search area write, in Hebrew, one short ' +
   'sentence saying why it is worth searching in this order (probability, size, time, slope). Use only the numbers ' +
-  'given. Answer as JSON: a list of {priority, reason}, one for each area.';
+  'given. ' +
+  'Where unmappedShare is above 0 there is no terrain data for part of the area: say nothing about its slope or ' +
+  'ground. Answer as JSON: a list of {priority, reason}, one for each area.';
 
 interface Options {
   apiKey: string;
