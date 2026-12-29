@@ -380,6 +380,32 @@ describe('PolygonsPage with many areas', () => {
     expect(rows().length).toBeLessThan(200);
   });
 
+  const list = () => screen.getByRole('table').parentElement as HTMLElement;
+  const scrollDown = () => {
+    list().scrollTop = 300 * 40;
+    fireEvent.scroll(list());
+  };
+
+  it('reaches the last area by scrolling', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+    expect(rows().at(-1)).toHaveAttribute('aria-rowindex', '301');
+    expect(screen.getByText('300 אזורים')).toBeInTheDocument();
+  });
+
+  it('searches the whole list, and goes back to the top', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'אזור 30' } });
+
+    expect(list().scrollTop).toBe(0);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining('אזור 30'),
+      expect.stringContaining('אזור 300'),
+    ]);
+  });
+
   it('marks and deletes every listed area, drawn or not', () => {
     const onDeleteMany = vi.fn();
     render(<PolygonsPage {...props({ polygons: many, actions: { ...actions, onDeleteMany } })} />);
