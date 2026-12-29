@@ -182,7 +182,7 @@ describe('PolygonsPage', () => {
 
   it('says when there are no polygons', () => {
     render(<PolygonsPage {...props({ polygons: [] })} />);
-    expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
+    expect(screen.getByText('אין אזורי חיפוש.')).toBeTruthy();
   });
 
   it('says it is loading, and fails with a retry that reloads', () => {
@@ -232,7 +232,7 @@ describe('PolygonsPage', () => {
 
     it('says when there are none, and while loading', () => {
       const { rerender } = render(<PolygonsPage {...props({ phone: true, polygons: [] })} />);
-      expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
+      expect(screen.getByText('אין אזורי חיפוש.')).toBeTruthy();
       rerender(<PolygonsPage {...props({ phone: true, polygons: undefined })} />);
       expect(screen.getByText('טוען אזורי חיפוש…')).toBeTruthy();
     });

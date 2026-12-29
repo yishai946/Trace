@@ -1,4 +1,9 @@
+import { isMissionEnded } from '@trace/domain';
 import type { Mission, MissionPolygon } from '@trace/schemas';
+import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
+import { useProbability } from '../../mission/missionQueries';
+import { hasZones } from '../../mission/smartSplit';
+import { useSearcherActions } from '../../mission/useSearcherActions';
 import { PolygonsPage } from '../../pages/PolygonsPage';
 import type { ConsoleNav } from './useConsoleNav';
 import type { MissionData } from './useMissionData';
@@ -15,7 +20,7 @@ interface PolygonsSlotProps {
   phone?: boolean;
 }
 
-/** The search areas page with the mission's polygons, searchers and row actions; a failure of either list reloads both. */
+/** The search areas page with the mission's polygons, searchers, assignment, row actions and new areas; a failure of either list reloads both. */
 export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }: PolygonsSlotProps) {
   const { actions, error } = usePolygonRowActions(mission, operational, (polygon) => {
     // The map opens on the polygon, then starts editing its boundary.
@@ -23,6 +28,10 @@ export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }:
     nav.openPolygonBoundary(polygon.id);
   });
   const priorities = usePolygonPriorities(mission.id, data.polygons.data);
+  const ended = isMissionEnded(mission.status);
+  const searchers = useSearcherActions(mission, operational);
+  const advice = useAssignmentAdvice(mission.id, data.polygons.data, data.participants.data, !ended);
+  const hasMap = hasZones(useProbability(mission.id).data);
   return (
     <PolygonsPage
       polygons={data.polygons.data}
@@ -34,7 +43,25 @@ export function PolygonsSlot({ mission, operational, data, nav, onOpen, phone }:
       }}
       onOpen={onOpen}
       actions={actions}
-      actionError={error}
+      actionError={searchers.assignError ?? error}
+      assignment={
+        ended
+          ? undefined
+          : {
+              onAssign: searchers.assigning ? undefined : searchers.onAssign,
+              participants: data.participants.data ?? [],
+              polygons: data.polygons.data ?? [],
+              advice,
+            }
+      }
+      newArea={
+        ended
+          ? undefined
+          : {
+              onDraw: operational ? () => nav.openNewArea('draw') : undefined,
+              onDivide: operational && hasMap ? () => nav.openNewArea('divide') : undefined,
+            }
+      }
       phone={phone}
       priorities={priorities}
     />

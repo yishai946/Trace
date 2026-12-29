@@ -3,6 +3,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import { isRowClick } from '../../components/rowClick';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
 import type { PolygonRosterRow } from '../../mission/polygonRoster';
+import { AssignSearcher, type AreaAssignment } from './AssignSearcher';
 import { Callsigns } from './Callsigns';
 import { Coverage } from './Coverage';
 import type { PolygonPriority } from '../../mission/polygonPriority';
@@ -18,6 +19,8 @@ interface PolygonCardProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** Missing once the polygons can no longer change: the card has no actions. */
   actions?: PolygonRowActions;
+  /** Missing once the mission ended: no "+" beside the assigned searchers. */
+  assignment?: AreaAssignment;
   priority?: PolygonPriority;
   showPriority?: boolean;
   /** The marks for a group delete; missing once the polygons can no longer change. */
@@ -25,7 +28,7 @@ interface PolygonCardProps {
 }
 
 /** One search area on the phone (wireframe Cm07): its status, coverage, who searches it, who is assigned and its actions. The card opens it on the map. */
-export function PolygonCard({ row, onOpen, actions, priority, showPriority, selection }: PolygonCardProps) {
+export function PolygonCard({ row, onOpen, actions, assignment, priority, showPriority, selection }: PolygonCardProps) {
   const { polygon, status } = row;
   return (
     <li
@@ -37,7 +40,7 @@ export function PolygonCard({ row, onOpen, actions, priority, showPriority, sele
       <div className={styles.cardHead}>
         <span className={styles.who}>
           {selection && <SelectBox polygon={polygon} selection={selection} />}
-          <PolygonMark status={status} />
+          <PolygonMark status={status} geometry={polygon.geometry} />
           <AriaButton className={[styles.nameButton, styles.cardName].join(' ')} onPress={() => onOpen(polygon)}>
             {polygon.name}
           </AriaButton>
@@ -62,6 +65,7 @@ export function PolygonCard({ row, onOpen, actions, priority, showPriority, sele
       <div className={styles.cardLine}>
         <span className={styles.meta}>משובצים</span>
         <Callsigns label={`משובצים ב${polygon.name}`} noun="משובצים" searchers={row.assigned} none="אין משובצים" />
+        {assignment && <AssignSearcher polygon={polygon} assignment={assignment} />}
       </div>
       {actions && <RowActions polygon={polygon} status={status} openTasks={row.openTasks} actions={actions} />}
     </li>
