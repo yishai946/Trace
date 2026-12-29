@@ -4,6 +4,8 @@ import type { MissionView } from '../../../mission/MissionNav';
 import { consolePath, parseConsolePath } from '../../../navigation/consoleRoute';
 import { currentUrl, goBack, navigate, openScreen, usePathname } from '../../../navigation/location';
 import { setQueryParam, useQueryParam } from '../../../navigation/queryParams';
+import type { NewAreaKind } from '../../MissionWorkspace/useNewAreaRequest';
+import { useRequest } from './useRequest';
 
 /**
  * The views opened from the mission navigation beside the pages: the join code (UC-C02), the
@@ -47,6 +49,8 @@ export function useConsoleNav() {
   const [boundaryEditRequestId, setBoundaryEditRequestId] = useState<string | null>(null);
   /** The Sightings page asked to start adding a sighting: the map opens and its panel takes the request. */
   const [addSightingRequested, setAddSightingRequested] = useState(false);
+  /** The search areas page asked for a new area: the map opens drawing one, or with the division into areas. */
+  const newArea = useRequest<NewAreaKind>();
   /** A sighting to open on the map: a notification or an arrival asked for it, and the map's panel takes the request. */
   const [sightingRequest, setSightingRequest] = useState<SightingRequest | null>(null);
 
@@ -67,6 +71,13 @@ export function useConsoleNav() {
     selectedSearcherId,
     selectedPolygonId,
     boundaryEditRequestId,
+    newAreaRequest: newArea.value,
+    clearNewAreaRequest: newArea.clear,
+    /** Opens the map to draw a new area or to divide the search, with no panel in the way. */
+    openNewArea: (kind: NewAreaKind) => {
+      newArea.set(kind);
+      selectOnMap(null, null);
+    },
     setSelectedPolygonId,
     setSelectedSearcherId,
     setView,
@@ -77,6 +88,7 @@ export function useConsoleNav() {
       if (id) navigate(consolePath({ missionId: id, view: 'map' }));
       else openScreen('/');
       setBoundaryEditRequestId(null);
+      newArea.clear();
       setAddSightingRequested(false);
       setSightingRequest(null);
     },

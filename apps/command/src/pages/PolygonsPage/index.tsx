@@ -2,13 +2,14 @@ import type { MissionPolygon, Participant } from '@trace/schemas';
 import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonList } from './PolygonList';
-import { DeleteSelected } from './DeleteSelected';
 import { useSelection } from './useSelection';
 import type { PolygonRowActions } from './RowActions';
-import { countOf } from '../../plural';
 import { SelectField } from '../../components/SelectField';
 import { sortByPriority, type PolygonPriority, type PolygonSort } from '../../mission/polygonPriority';
 import { useState } from 'react';
+import type { AreaAssignment } from './AssignSearcher';
+import type { NewAreaActions } from './NewAreaMenu';
+import { PageHeader } from './PageHeader';
 import styles from './PolygonsPage.module.css';
 
 export interface PolygonsPageProps {
@@ -22,6 +23,10 @@ export interface PolygonsPageProps {
   onOpen: (polygon: MissionPolygon) => void;
   /** The actions in each row; missing once the polygons can no longer change (the mission ended). */
   actions?: PolygonRowActions;
+  /** Assigns a searcher from an area's row; missing once the mission ended. */
+  assignment?: AreaAssignment;
+  /** Starts a new area on the map; missing once the mission ended. */
+  newArea?: NewAreaActions;
   /** Why the last action failed. */
   actionError?: string | null;
   /** The phone layout (Cm07): a card per area in one column, without the panel frame. */
@@ -45,6 +50,8 @@ export function PolygonsPage({
   onRetry,
   onOpen,
   actions,
+  assignment,
+  newArea,
   actionError,
   phone,
   priorities = NO_PRIORITIES,
@@ -56,11 +63,7 @@ export function PolygonsPage({
   const selection = useSelection(rows?.map((row) => row.polygon.id) ?? []);
   return (
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
-      <div className={styles.section}>
-        <h1 className={styles.title}>אזורי חיפוש</h1>
-        {rows && <span className={styles.meta}>{countOf(rows.length, 'אזור אחד', 'אזורים')}</span>}
-        {actions && <DeleteSelected rows={rows ?? []} selection={selection} actions={actions} />}
-      </div>
+      <PageHeader rows={rows} selection={selection} actions={actions} newArea={newArea} phone={phone} />
       <div className={styles.body}>
         {showPriority && (
           <>
@@ -90,7 +93,7 @@ export function PolygonsPage({
           text={{
             failed: 'לא ניתן לטעון אזורי חיפוש מהשרת.',
             loading: 'טוען אזורי חיפוש…',
-            empty: 'עוד אין אזורי חיפוש. ציירו פוליגון במפה.',
+            empty: newArea?.onDraw ? 'עוד אין אזורי חיפוש. הוסיפו אחד ב״אזור חדש״.' : 'אין אזורי חיפוש.',
           }}
         >
           {(rows) => (
@@ -99,6 +102,7 @@ export function PolygonsPage({
               phone={phone}
               onOpen={onOpen}
               actions={actions}
+              assignment={assignment}
               priorities={priorities}
               selection={actions ? selection : undefined}
             />

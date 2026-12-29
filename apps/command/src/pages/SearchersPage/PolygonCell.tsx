@@ -5,7 +5,7 @@ import styles from './SearchersPage.module.css';
 import { Button } from '../../components/Button';
 import { ChevronDownIcon } from '../../components/icons';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
-import { hasActiveSearch } from '../../mission/participantStatus';
+import { hasActiveSearch, isUnmovable } from '../../mission/participantStatus';
 import { UnassignConfirm } from '../../mission/UnassignConfirm';
 import { AssignMenu, REMOVE } from './AssignMenu';
 
@@ -38,7 +38,7 @@ export function PolygonCell({
     ? advice.rankAreas(participant, candidates).map(({ area, fit }) => ({ ...area, fit }))
     : candidates.map((area) => ({ ...area, fit: null }));
   const removable = assigned && !!onUnassign;
-  const unreachable = assigned && participant.offline && (targets.length > 0 || removable);
+  const unreachable = isUnmovable(participant) && (targets.length > 0 || removable);
   const hintId = `move-hint-${participant.id}`;
   return (
     <>
