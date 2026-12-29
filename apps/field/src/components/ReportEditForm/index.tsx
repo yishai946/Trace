@@ -6,6 +6,7 @@ import { Button } from '../Button';
 import { Notice } from '../Notice';
 import { ReportTypePicker } from '../ReportTypePicker';
 import { Screen } from '../Screen';
+import { SosButton } from '../SosButton';
 import { TextField } from '../TextField';
 
 export interface ReportEditFormProps {
@@ -68,6 +69,7 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
   return (
     <Screen
       title="עריכת דיווח"
+      action={<SosButton />}
       leading={<Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} />}
       footer={
         <Button
@@ -83,7 +85,7 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
     >
       <ReportTypePicker value={type} onChange={setType} />
       <TextField
-        label="פירוט"
+        label="מה ראית?"
         multiline
         tall
         numberOfLines={4}
