@@ -28,7 +28,7 @@ export default function MissionLayout() {
 
   return (
     <Tabs style={styles.fill}>
-      <TabSlot />
+      <TabSlot style={styles.fill} />
       <ActiveSosBar />
       <TabList
         role="navigation"
@@ -58,7 +58,7 @@ export default function MissionLayout() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1 }, // Also the slot: a tall screen must not push the bar off a small phone.
   bar: { flexDirection: 'row', borderTopWidth: 1 },
   // The SOS screen is opened from the red circle, not from the bar: its route stays, unshown.
   hidden: { display: 'none' },

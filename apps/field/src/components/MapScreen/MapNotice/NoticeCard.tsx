@@ -24,11 +24,12 @@ export function NoticeCard({ title, detail, icon, tone = 'neutral', action, chil
     warning: { ink: color.warning, border: color.warning, fill: color.surface },
     danger: { ink: color.dangerInk, border: color.danger, fill: color.dangerSurface },
   }[tone];
+  const urgent = tone === 'danger';
   return (
     <View style={styles.top} pointerEvents="box-none">
       <View
-        accessibilityRole={tone === 'danger' ? 'alert' : undefined}
-        accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'}
+        accessibilityRole={urgent ? 'alert' : undefined}
+        accessibilityLiveRegion={urgent ? 'assertive' : 'polite'}
         testID="map-notice"
         style={[
           styles.card,
