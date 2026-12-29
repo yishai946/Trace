@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
+import { useSosAvailable } from '../../navigation/useSosAvailable';
 import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
 import { useSosOnMap } from '../../sos/useSosOnMap';
@@ -24,10 +25,12 @@ export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
   const active = useOwnActiveSos();
   const { sos: onMap } = useSosOnMap();
   const failure = useUndeliveredSos((s) => s.failure);
+  const available = useSosAvailable();
   const undelivered = failure !== null && !active;
   const said = pathname === routes.sos || (pathname === routes.map && onMap);
   if (said || (!active && !undelivered)) return null;
-  const next = failure && canRetry(failure) ? 'נסה שוב או התקשר' : 'התקשר לעזרה';
+  // Once the activity or the mission ended no SOS can be sent, whatever stopped the last one.
+  const next = failure && canRetry(failure) && available ? 'נסה שוב או התקשר' : 'התקשר לעזרה';
   const title = undelivered ? 'ה-SOS לא נמסר' : 'SOS פעיל';
   return (
     <Pressable
