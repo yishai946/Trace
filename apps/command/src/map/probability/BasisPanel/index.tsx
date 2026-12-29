@@ -16,7 +16,7 @@ interface BasisPanelProps {
   onClose: () => void;
 }
 
-/** The details of the calculation, opened on demand (UC-C24): what went into the map, and only the warnings that matter. */
+/** The details of the calculation, opened on demand (UC-C24): a short card of what went into the map. */
 export function BasisPanel({ info, onClose }: BasisPanelProps) {
   const basis = info.basis?.basis;
   const terrainType = TERRAIN_TYPES.find((type) => type === basis?.terrainType);
@@ -32,25 +32,27 @@ export function BasisPanel({ info, onClose }: BasisPanelProps) {
         <p className={styles.note}>הפרטים נטענים…</p>
       ) : (
         <>
-          <h3 className={styles.heading}>נעדר</h3>
-          <p className={styles.text}>
-            {lpbCategory(basis.category)?.nameHe ?? basis.category}
-            {terrainType && ` · ${TERRAIN_TYPE_LABELS[terrainType]}`}
-          </p>
-          <p className={styles.note}>נראה לאחרונה: {dateTimeLabel(basis.lkp.observedAt)}</p>
+          <div>
+            <p className={styles.subject}>
+              {lpbCategory(basis.category)?.nameHe ?? basis.category}
+              {terrainType && ` · ${TERRAIN_TYPE_LABELS[terrainType]}`}
+            </p>
+            <p className={styles.note}>נראה לאחרונה: {dateTimeLabel(basis.lkp.observedAt)}</p>
+          </div>
           <Distance distance={basis.distance} />
           <Transition basis={basis} />
           <DirectionBasis direction={basis.direction} />
           <Terrain terrain={basis.terrain} />
-          {basis.clues.length > 0 && <p className={styles.note}>תצפיות במפה: {basis.clues.length}</p>}
-          <h3 className={styles.heading}>חיפוש</h3>
-          <p className={styles.text}>
-            {info.searchedShare
-              ? `החיפוש הוריד כ־${percentOf(info.searchedShare)} מההסתברות.`
-              : 'עוד לא נסרק שטח שמשנה את המפה.'}
-          </p>
-          {info.updatedAt && <p className={styles.note}>עודכנה: {dateTimeLabel(info.updatedAt)}</p>}
-          <p className={styles.limits}>{SOURCE}</p>
+          <footer className={styles.footer}>
+            <p className={styles.text}>
+              {info.searchedShare
+                ? `החיפוש הוריד כ־${percentOf(info.searchedShare)} מההסתברות.`
+                : 'עוד לא נסרק שטח שמשנה את המפה.'}
+              {basis.clues.length > 0 && ` תצפיות במפה: ${basis.clues.length}.`}
+            </p>
+            {info.updatedAt && <p className={styles.note}>עודכנה: {dateTimeLabel(info.updatedAt)}</p>}
+            <p className={styles.note}>{SOURCE}</p>
+          </footer>
         </>
       )}
     </section>

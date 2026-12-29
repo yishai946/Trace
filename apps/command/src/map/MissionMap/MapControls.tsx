@@ -1,6 +1,7 @@
 import { formatItm, formatLatLng, toItm, type LngLat } from '@trace/geo';
 import type { ThemeId } from '@trace/design';
 import type { MapView, TerrainOptions } from '@trace/map';
+import type { ReactNode } from 'react';
 import { MapLayersControl } from '../MapLayersControl';
 import type { ProbabilityControl } from '../MapLayersControl/ProbabilityToggles';
 import { AddMenu } from '../AddMenu';
@@ -30,6 +31,8 @@ interface MapControlsProps {
   /** A satellite image tile for the layer picker, when the provider has imagery. */
   satelliteTile: string | undefined;
   nav: NavControlsProps;
+  /** The tools at the bottom of the navigation column. */
+  navFooter?: ReactNode;
   /** Where the pointer is on the map, if it is over it. */
   cursor: LngLat | null;
 }
@@ -49,6 +52,7 @@ export function MapControls({
   themeId,
   satelliteTile,
   nav,
+  navFooter,
   cursor,
 }: MapControlsProps) {
   return (
@@ -80,7 +84,7 @@ export function MapControls({
         />
       </div>
 
-      <NavControls {...nav} />
+      <NavControls {...nav} footer={navFooter} />
 
       <div className={styles.layers}>
         <MapLayersControl

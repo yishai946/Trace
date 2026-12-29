@@ -20,6 +20,8 @@ export interface NavControlsProps {
   locating: boolean;
   onLkp: (() => void) | undefined;
   onRally: (() => void) | undefined;
+  /** More tools under the zoom, set apart by a line: the probability map's two. */
+  footer?: ReactNode;
 }
 
 const MORE_ID = 'map-nav-more';
@@ -53,6 +55,7 @@ export function NavControls({
   onMyLocation,
   onLkp,
   onRally,
+  footer,
 }: NavControlsProps) {
   const [more, setMore] = useState(false);
   return (
@@ -107,6 +110,7 @@ export function NavControls({
         <ActionButton large tipPlacement="start" aria-label="התרחק" onPress={onZoomOut}>
           {icon(<path d="M5 12h14" />)}
         </ActionButton>
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>
   );

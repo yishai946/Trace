@@ -2,26 +2,25 @@ import type { ProbabilityBasis } from '@trace/schemas';
 import { GROUND_NAMES } from './names';
 import styles from './BasisPanel.module.css';
 
-/** The terrain multipliers that moved the map. */
+/** How many kinds of ground the panel names. */
+const NAMED = 3;
+
+/** In a few words, the kinds of ground that raise the chance most; the weights themselves are not shown (UC-C24). */
 export function Terrain({ terrain }: { terrain: ProbabilityBasis['terrain'] }) {
   if (terrain.status === 'missing') {
     return <p className={styles.warning}>אין נתוני תבליט וכיסוי קרקע: המפה לפי מרחק בלבד.</p>;
   }
-  const rows = Object.entries(terrain.classes)
-    .filter(([, weight]) => Math.abs(weight.multiplier - 1) > 0.005)
-    .sort(([, a], [, b]) => b.multiplier - a.multiplier);
+  const raising = Object.entries(terrain.classes)
+    .filter(([ground, weight]) => ground in GROUND_NAMES && ground !== 'unknown' && weight.multiplier > 1.005)
+    .sort(([, a], [, b]) => b.multiplier - a.multiplier)
+    .slice(0, NAMED)
+    .map(([ground]) => GROUND_NAMES[ground]);
   return (
     <>
-      {rows.length > 0 && (
+      {raising.length > 0 && (
         <>
-          <h3 className={styles.heading}>שטח</h3>
-          <ul className={styles.list}>
-            {rows.map(([ground, weight]) => (
-              <li key={ground}>
-                {GROUND_NAMES[ground] ?? ground}: פי {weight.multiplier.toFixed(2)}
-              </li>
-            ))}
-          </ul>
+          <h3 className={styles.heading}>שטח שמעלה את הסיכוי</h3>
+          <p className={styles.text}>{raising.join(', ')}</p>
         </>
       )}
       {(!terrain.layers.slope || !terrain.layers.landCover) && (
