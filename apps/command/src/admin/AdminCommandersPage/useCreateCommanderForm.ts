@@ -11,7 +11,7 @@ export function useCreateCommanderForm() {
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [created, setCreated] = useState<CreateCommanderBody | null>(null);
   const create = useCreateCommander();
-  const sendOnce = useSendOnce();
+  const { sendOnce } = useSendOnce();
 
   const changeEmail = (value: string) => {
     setEmail(value);

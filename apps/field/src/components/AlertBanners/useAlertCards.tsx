@@ -50,7 +50,7 @@ export function useAlertCards(): Card[] {
   if (onSos) return sos;
 
   const own: Card[] = [];
-  const { message, waitingIds, placement, unsent } = critical;
+  const { message, waitingIds, placement, unsent, unsentOnScreen } = critical;
   if (message && placement === 'card') {
     own.push({
       key: 'critical',
@@ -66,7 +66,7 @@ export function useAlertCards(): Card[] {
       ),
     });
   }
-  if (unsent && !hidUnsent) {
+  if (unsent && !unsentOnScreen && !hidUnsent) {
     own.push({
       key: 'unsent',
       icon: 'alert',

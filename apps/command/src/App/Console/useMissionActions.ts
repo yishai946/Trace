@@ -1,6 +1,7 @@
 import { canChangeLkp, canChangeReport, canSendMessage, isMissionEnded } from '@trace/domain';
 import type { LkpDecision, Message, Mission, SendMessageBody, UpdateReportBody } from '@trace/schemas';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import {
   messageErrorMessage,
   reportErrorMessage,
@@ -17,13 +18,8 @@ import { useCloseSos, useReportMutations, useSendMessage, useSightingMutations }
 export function useReportActions(mission: Mission | undefined, operational: boolean) {
   const { handle, update, remove } = useReportMutations(mission?.id ?? '');
   const mutations = [handle, update, remove];
-  // A mutation's own `isPending` lags a render behind a click: one change at a time runs, a second press is dropped.
-  const inFlight = useRef(false);
-  const run = (start: (options: { onSettled: () => void }) => void) => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    start({ onSettled: () => (inFlight.current = false) });
-  };
+  // One change at a time runs, a second press is dropped.
+  const { sendOnce } = useSendOnce();
   const changeable = !!mission && operational && canChangeReport(mission.status);
   const failed = mutations.find((m) => m.isError);
 
@@ -32,21 +28,21 @@ export function useReportActions(mission: Mission | undefined, operational: bool
       ? (id: string) => {
           update.reset();
           remove.reset();
-          run((options) => handle.mutate(id, options));
+          sendOnce((onSettled) => handle.mutate(id, { onSettled }));
         }
       : undefined,
     onUpdate: changeable
       ? (id: string, body: UpdateReportBody) => {
           handle.reset();
           remove.reset();
-          run((options) => update.mutate({ reportId: id, ...body }, options));
+          sendOnce((onSettled) => update.mutate({ reportId: id, ...body }, { onSettled }));
         }
       : undefined,
     onDelete: changeable
       ? (id: string) => {
           handle.reset();
           update.reset();
-          run((options) => remove.mutate(id, options));
+          sendOnce((onSettled) => remove.mutate(id, { onSettled }));
         }
       : undefined,
     busy: mutations.some((m) => m.isPending),
