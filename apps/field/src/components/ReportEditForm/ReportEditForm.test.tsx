@@ -5,6 +5,7 @@ import { ReportEditForm } from '.';
 import { makeReport, MISSION_ID } from '../../reports/fixtures';
 import { usePreferences } from '../../state/preferences';
 import { useSession } from '../../state/session';
+import { pressBack } from '../../test/leaveGuard';
 import { TestProviders } from '../../test/providers';
 
 const json = (body: unknown, status = 200) =>
@@ -187,6 +188,29 @@ describe('ReportEditForm', () => {
     expect(save()).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks when "back" would throw changes away', () => {
+    setup();
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    const leave = vi.fn();
+    act(() => pressBack(leave));
+    expect(leave).not.toHaveBeenCalled();
+    expect(screen.getByText('לבטל את השינויים?')).toBeInTheDocument();
+  });
+
+  it('closes after a save without being held back', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ ...report, text: 'חדש' })),
+    );
+    const leave = vi.fn();
+    const onDone = vi.fn(() => pressBack(leave));
+    setup({ onDone });
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    fireEvent.click(save());
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('cannot be left while the change is being saved', async () => {

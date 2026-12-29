@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
+import { useLeaveGuard } from '../../navigation/useLeaveGuard';
+import { useSession } from '../../state/session';
 import { Button } from '../Button';
 
 export interface CancelDraftProps {
-  /** Something was typed or attached: leaving would lose it, so the searcher is asked first. */
+  /** Something was entered or attached: leaving would lose it, so the searcher is asked first. */
   dirty: boolean;
   disabled?: boolean;
   /** The words of the question, when what is thrown away is not a new draft. */
@@ -20,10 +22,20 @@ const DRAFT_TEXTS = {
   confirm: 'בטל ומחק',
 };
 
-/** The "ביטול" of a form: leaves at once when it is empty, otherwise asks before the draft is thrown away. */
+/**
+ * The "ביטול" of a form: leaves at once when it is empty, otherwise asks before the draft is thrown away. "Back" and a
+ * swipe ask the same, and do nothing while the form is disabled (being sent). Nothing is held once the searcher's
+ * participation ended: the app then takes them away from the form.
+ */
 export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCancel }: CancelDraftProps) {
   const { color } = useTheme().theme;
-  const [asking, setAsking] = useState(false);
+  const over = useSession((s) => s.assignmentNotice?.kind === 'ended' || s.participation?.status === 'ended');
+  // The way out that waits for the answer: "ביטול" itself, or the "back" that was held.
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+  const release = useLeaveGuard((dirty || disabled) && !over, (goOn) => {
+    if (!disabled) setLeave(() => goOn);
+  });
+  const stay = () => setLeave(null);
   return (
     <>
       <Button
@@ -31,10 +43,10 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
         icon="close"
         variant="ghost"
         disabled={disabled}
-        onPress={() => (dirty ? setAsking(true) : onCancel())}
+        onPress={() => (dirty && !over ? setLeave(() => onCancel) : onCancel())}
       />
-      {asking ? (
-        <Modal visible animationType="fade" onRequestClose={() => setAsking(false)} accessibilityViewIsModal>
+      {leave && !over ? (
+        <Modal visible animationType="fade" onRequestClose={stay} accessibilityViewIsModal>
           <SafeAreaView style={[styles.fill, { backgroundColor: color.surface }]}>
             <View
               accessibilityRole="alert"
@@ -42,8 +54,16 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
             >
               <Text style={[typography.title, { color: color.ink }]}>{texts.title}</Text>
               <Text style={[typography.body, { color: color.inkSecondary }]}>{texts.body}</Text>
-              <Button label="המשך לערוך" variant="primary" size="lg" block onPress={() => setAsking(false)} />
-              <Button label={texts.confirm} size="lg" block onPress={onCancel} />
+              <Button label="המשך לערוך" variant="primary" size="lg" block onPress={stay} />
+              <Button
+                label={texts.confirm}
+                size="lg"
+                block
+                onPress={() => {
+                  release();
+                  leave();
+                }}
+              />
             </View>
           </SafeAreaView>
         </Modal>

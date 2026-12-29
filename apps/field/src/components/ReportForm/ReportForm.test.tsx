@@ -143,6 +143,16 @@ describe('ReportForm', () => {
     await ready();
   });
 
+  it('asks before throwing away a chosen category', async () => {
+    const onCancel = vi.fn();
+    setup({ onCancel });
+    fireEvent.click(screen.getByRole('radio', { name: /מפגע/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(screen.getByText('לבטל ולמחוק את מה שנכתב?')).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+    await ready();
+  });
+
   it('keeps send disabled while locating', () => {
     setup();
     expect(screen.getByText('מאתר מיקום…')).toBeInTheDocument();

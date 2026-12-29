@@ -40,6 +40,9 @@ vi.mock('expo-router', async () => {
   };
 });
 
+// The navigator's leave guard needs a navigator; tests drive it through `test/leaveGuard`.
+vi.mock('../navigation/useLeaveGuard', () => import('./leaveGuard'));
+
 // `findBy*` and `waitFor` give up after 1 s by default. A full `pnpm check` runs every package's tests at once, and
 // on a loaded machine the first render of a screen (location fix, database, queries) can take longer than that.
 // The limit only matters when a test fails; a passing test still finishes as soon as its condition holds.

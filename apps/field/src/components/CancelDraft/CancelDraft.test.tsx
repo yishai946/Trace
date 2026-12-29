@@ -1,17 +1,24 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CancelDraft } from '.';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useSession } from '../../state/session';
+import { pressBack, release } from '../../test/leaveGuard';
 import { ThemeProvider } from '../../theme';
 
 const insets = { top: 0, left: 0, right: 0, bottom: 0 };
 
-function setup(dirty: boolean) {
+beforeEach(() => {
+  release.mockClear();
+  useSession.setState(useSession.getInitialState());
+});
+
+function setup(dirty: boolean, disabled = false) {
   const onCancel = vi.fn();
   render(
     <SafeAreaInsetsContext.Provider value={insets}>
       <ThemeProvider>
-        <CancelDraft dirty={dirty} onCancel={onCancel} />
+        <CancelDraft dirty={dirty} disabled={disabled} onCancel={onCancel} />
       </ThemeProvider>
     </SafeAreaInsetsContext.Provider>,
   );
@@ -38,6 +45,57 @@ describe('CancelDraft', () => {
     const onCancel = setup(true);
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     fireEvent.click(screen.getByRole('button', { name: 'בטל ומחק' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets "back" leave at once when nothing was written', () => {
+    setup(false);
+    const leave = vi.fn();
+    act(() => pressBack(leave));
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks on "back" too, and only leaves after the confirmation', () => {
+    const onCancel = setup(true);
+    const leave = vi.fn();
+    act(() => pressBack(leave));
+    expect(leave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'בטל ומחק' }));
+    expect(release).toHaveBeenCalled();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('lifts the guard before "ביטול" leaves', () => {
+    const onCancel = setup(true);
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    fireEvent.click(screen.getByRole('button', { name: 'בטל ומחק' }));
+    expect(release).toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds "back" without asking while the form is being sent', () => {
+    setup(true, true);
+    const leave = vi.fn();
+    act(() => pressBack(leave));
+    expect(leave).not.toHaveBeenCalled();
+    expect(screen.queryByText('לבטל ולמחוק את מה שנכתב?')).toBeNull();
+  });
+
+  it('holds nothing once the searcher’s participation ended', () => {
+    useSession.setState({ assignmentNotice: { kind: 'ended' } as never });
+    setup(true);
+    const leave = vi.fn();
+    act(() => pressBack(leave));
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the question away, and asks no more, once the participation ends', () => {
+    const onCancel = setup(true);
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    act(() => useSession.setState({ assignmentNotice: { kind: 'ended' } as never }));
+    expect(screen.queryByText('לבטל ולמחוק את מה שנכתב?')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

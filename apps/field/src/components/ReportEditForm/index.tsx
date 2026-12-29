@@ -1,5 +1,5 @@
 import { REPORT_TEXT_MAX, UpdateReportBody, type Report } from '@trace/schemas';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useUpdateReport } from '../../reports/useUpdateReport';
 import { Button } from '../Button';
@@ -49,6 +49,13 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
   const [text, setText] = useState(report.text);
   const [textError, setTextError] = useState<string | null>(null);
 
+  // Closing waits for the next render, so the "discard changes?" guard is already lifted.
+  const [saved, setSaved] = useState(false);
+  const finish = useEffectEvent(onDone);
+  useEffect(() => {
+    if (saved) finish();
+  }, [saved]);
+
   const trimmed = text.trim();
   const changed = type !== opened.type || trimmed !== opened.text;
   const saving = update.isPending;
@@ -72,14 +79,19 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
     }
     sending.current = true;
     // After a success the form closes, so only a failure lets it send again.
-    update.mutate({ reportId: report.id, body }, { onSuccess: onDone, onError: () => (sending.current = false) });
+    update.mutate(
+      { reportId: report.id, body },
+      { onSuccess: () => setSaved(true), onError: () => (sending.current = false) },
+    );
   }
 
   return (
     <Screen
       title="עריכת דיווח"
       action={<SosButton />}
-      leading={<CancelDraft dirty={changed} disabled={saving} texts={DISCARD_TEXTS} onCancel={onCancel} />}
+      leading={
+        <CancelDraft dirty={changed && !saved} disabled={saving && !saved} texts={DISCARD_TEXTS} onCancel={onCancel} />
+      }
       footer={
         <Button
           label={saving ? 'שומר…' : 'שמור שינויים'}

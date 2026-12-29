@@ -36,7 +36,7 @@ export function ReportDraft({
   const { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, sentAt, submit } =
     useReportDraft(missionId);
   const leading = (
-    <CancelDraft dirty={Boolean(text.trim() || photo)} onCancel={onCancel} disabled={phase === 'sending'} />
+    <CancelDraft dirty={Boolean(type || text.trim() || photo)} onCancel={onCancel} disabled={phase === 'sending'} />
   );
 
   if (phase !== 'editing' && phase !== 'sending') {
