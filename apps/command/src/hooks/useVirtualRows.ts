@@ -6,6 +6,9 @@ const OVERSCAN = 10;
 /** The view's height until it is measured. */
 const FIRST_VIEW_HEIGHT = 800;
 
+/** What the hook returns, without the scroll element's ref: what a list component needs to draw itself. */
+export type VirtualRows = Omit<ReturnType<typeof useVirtualRows>, 'attach'>;
+
 export interface VirtualRowsOptions {
   /** One key per row of the whole list, in the order shown. */
   keys: string[];
@@ -23,7 +26,7 @@ export interface VirtualRowsOptions {
 }
 
 /**
- * A table that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
+ * A list (table rows or `<li>`s) that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
  * scrolling element (with `data-virtual-scroll`), each row's `gap` and `after` stand in for the rows left out.
  */
 export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, scrollTo }: VirtualRowsOptions) {
@@ -32,7 +35,7 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, sc
   // The row last focused stays drawn wherever it goes: its menu or confirm dialog lives inside it and would close
   // with it, when the list re-sorts live or is scrolled.
   const [held, setHeld] = useState<string | null>(null);
-  const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+  const virtualizer = useVirtualizer<HTMLDivElement, Element>({
     count: keys.length,
     getScrollElement: () => view,
     getItemKey: (index) => keys[index] ?? index,
@@ -70,7 +73,7 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, sc
       index: item.index,
       /** The height of the rows left out just above this one. */
       gap: item.start - (items[at - 1]?.end ?? 0),
-      /** Spread on the row's `<tr>`: its height is measured, and a screen reader hears its place in the whole list. */
+      /** Spread on the row's `<tr>`: its height is measured, and in a table a screen reader hears its place in the whole list. */
       props: {
         ref: virtualizer.measureElement,
         'data-index': item.index,

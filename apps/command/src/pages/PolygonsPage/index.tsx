@@ -4,6 +4,7 @@ import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonList } from './PolygonList';
 import { useSelection } from './useSelection';
+import { useVirtualRows } from '../../hooks/useVirtualRows';
 import type { PolygonRowActions } from './RowActions';
 import type { PolygonPriority } from '../../mission/polygonPriority';
 import { AreaFilters } from './AreaFilters';
@@ -36,6 +37,10 @@ export interface PolygonsPageProps {
   priorities?: ReadonlyMap<string, PolygonPriority>;
 }
 
+/** The height of a table row and of a phone card, until each is measured. */
+const ROW_ESTIMATE = 53;
+const CARD_ESTIMATE = 240;
+
 /** The search areas (UC-C06, UC-C07): every polygon with its coverage, who searches it now and who is assigned. */
 const NO_PRIORITIES: ReadonlyMap<string, PolygonPriority> = new Map();
 
@@ -57,7 +62,13 @@ export function PolygonsPage({
   const list = useAreaList(roster, priorities);
   const rows = list.visible;
   // Only what is listed can be marked, so a group delete never touches an area the filters hide.
-  const selection = useSelection(rows?.map((row) => row.polygon.id) ?? []);
+  const ids = rows?.map((row) => row.polygon.id) ?? [];
+  const selection = useSelection(ids);
+  const { attach, ...virtual } = useVirtualRows({
+    keys: ids,
+    estimate: phone ? CARD_ESTIMATE : ROW_ESTIMATE,
+    resetKey: JSON.stringify([list.query, list.sort, list.ascending, list.filters]),
+  });
   return (
     <section className={styles.panel} data-phone={phone || undefined} aria-label="אזורי חיפוש">
       <PageHeader
@@ -72,7 +83,7 @@ export function PolygonsPage({
       />
       <div className={styles.content}>
         <AreaFilters list={list} hasMap={hasMap} />
-        <div className={styles.body}>
+        <div ref={attach} className={styles.body} data-virtual-scroll>
           {actionError && (
             <p role="alert" className={styles.error}>
               {actionError}
@@ -100,6 +111,7 @@ export function PolygonsPage({
               ) : (
                 <PolygonList
                   rows={rows ?? []}
+                  virtual={virtual}
                   phone={phone}
                   onOpen={onOpen}
                   actions={actions}
