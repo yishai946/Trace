@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   requestPush: vi.fn(),
   camera: vi.fn(),
+  requestCamera: vi.fn(),
 }));
 
 vi.mock('expo-location', () => ({
@@ -21,7 +22,9 @@ vi.mock('expo-notifications', () => ({
   getPermissionsAsync: mocks.push,
   requestPermissionsAsync: mocks.requestPush,
 }));
-vi.mock('expo-camera', () => ({ Camera: { getCameraPermissionsAsync: mocks.camera } }));
+vi.mock('expo-camera', () => ({
+  Camera: { getCameraPermissionsAsync: mocks.camera, requestCameraPermissionsAsync: mocks.requestCamera },
+}));
 
 const granted = { status: 'granted', granted: true, canAskAgain: true };
 const undecided = { status: 'undetermined', granted: false, canAskAgain: true };
@@ -66,6 +69,12 @@ describe('requestPermission', () => {
     mocks.requestForeground.mockResolvedValue(granted);
     await requestPermission('backgroundLocation');
     expect(mocks.requestBackground).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the camera alone', async () => {
+    await requestPermission('camera');
+    expect(mocks.requestCamera).toHaveBeenCalledTimes(1);
+    expect(mocks.requestForeground).not.toHaveBeenCalled();
   });
 
   it('asks for notifications', async () => {

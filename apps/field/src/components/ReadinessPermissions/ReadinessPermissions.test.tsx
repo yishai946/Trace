@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadinessPermissions } from '.';
 import { useOfflineState } from '../../offline/state';
@@ -41,31 +41,34 @@ afterEach(() => {
   useOfflineState.setState({ missionId: null, saved: [], loaded: false, failed: false });
 });
 
+const count = (done: number) => `\u2066${done}\u2069 מתוך \u20664\u2069`;
+
 describe('ReadinessPermissions', () => {
-  it('shows nothing until the phone says what it allows', () => {
+  it('offers no permission button until the phone says what it allows', () => {
     device.read.mockReturnValue(new Promise(() => {}));
     render(<ReadinessPermissions />, { wrapper: TestProviders });
-    expect(screen.queryByText('הרשאות')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/מתוך/)).not.toBeInTheDocument();
   });
 
-  it('lists each permission with its state: granted ones are marked, the others offer a button', async () => {
+  it('lists the four items, counts the done ones and offers a button on the open ones', async () => {
     showing(FULL, { backgroundLocation: 'ask', push: 'ask' });
-    expect(await screen.findByRole('heading', { name: 'הרשאות' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'אשר מיקום' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByText('מאושר')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'אשר מיקום ברקע' })).toBeInTheDocument();
+    expect(screen.getByText(count(1))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'אשר התראות' })).toBeInTheDocument();
-    expect(screen.getAllByText('חובה')).toHaveLength(3);
-    expect(screen.getByText('אופציונלי')).toBeInTheDocument();
-    expect(screen.getByText('בעת צילום')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'אשר מצלמה' })).toBeInTheDocument();
+    expect(screen.getByText(/^\s*רשות$/)).toBeInTheDocument();
   });
 
-  it('asks the phone for the permission the searcher chose, then shows it again', async () => {
-    showing(FULL, { push: 'ask' });
-    device.read.mockResolvedValue(permissions());
-    fireEvent.click(await screen.findByRole('button', { name: 'אשר התראות' }));
-    await waitFor(() => expect(device.request).toHaveBeenCalledWith('push'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'אשר התראות' })).not.toBeInTheDocument());
+  it.each([
+    ['אשר מיקום', { location: 'ask', backgroundLocation: 'ask' }, 'backgroundLocation'],
+    ['אשר התראות', { push: 'ask' }, 'push'],
+    ['אשר מצלמה', {}, 'camera'],
+  ] as const)('asks the phone when "%s" is pressed', async (name, given, permission) => {
+    showing(FULL, given);
+    fireEvent.click(await screen.findByRole('button', { name }));
+    await waitFor(() => expect(device.request).toHaveBeenCalledWith(permission));
   });
 
   it('sends a searcher who refused for good to the phone settings', async () => {
@@ -73,33 +76,39 @@ describe('ReadinessPermissions', () => {
     expect(await screen.findByRole('button', { name: 'פתח הגדרות עבור מיקום' })).toBeInTheDocument();
   });
 
-  it('has no banner when the package is saved and every required permission is granted', async () => {
+  it('does not call the search blocked when only the camera is open', async () => {
     showing(FULL);
-    await screen.findByRole('heading', { name: 'הרשאות' });
+    expect(await screen.findByText(count(3))).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('lists the missing permissions and the unfinished download in one banner', async () => {
-    showing(['mission'], { backgroundLocation: 'ask', push: 'blocked' });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '"התחל חיפוש" חסום. חסר: מיקום ברקע, התראות, השלמת ההורדה. אפשר לצפות במסע גם עכשיו.',
-    );
+  it('says the search is blocked while a required item is open', async () => {
+    showing(FULL, { push: 'blocked' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('"התחל חיפוש" חסום');
   });
 
-  it('blocks on a missing permission alone', async () => {
-    showing(FULL, { location: 'ask' });
-    expect(await screen.findByRole('alert')).toHaveTextContent('חסר: מיקום. אפשר');
-  });
-
-  it('blocks on the download alone, and does not call an unread package missing', async () => {
+  it('shows the download progress as an item', async () => {
     showing(['mission']);
-    expect(await screen.findByRole('alert')).toHaveTextContent('חסר: השלמת ההורדה.');
+    expect(await screen.findByRole('progressbar', { name: 'התקדמות ההורדה' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('חסום');
   });
 
-  it('keeps the banner out while the device has not said what it holds', async () => {
+  it.each([
+    [false, /ההורדה נקטעה/],
+    [true, /ההורדה נכשלה/],
+  ])('offers to try a failed download again (refused: %s)', async (refused, text) => {
+    showing(['mission']);
+    act(() => useOfflineState.setState({ failed: true, refused }));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
+    expect(useOfflineState.getState().attempt).toBeGreaterThan(0);
+  });
+
+  it('keeps the warning and the count out while the device has not said what it holds', async () => {
     showing([], { location: 'ask' });
-    useOfflineState.setState({ loaded: false });
-    await screen.findByRole('heading', { name: 'הרשאות' });
+    act(() => useOfflineState.setState({ loaded: false }));
+    await screen.findByRole('button', { name: 'אשר מיקום' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/מתוך/)).not.toBeInTheDocument();
   });
 });
