@@ -84,10 +84,12 @@ describe('MapNotice', () => {
 
   it('shows one warning at a time, the gravest first, and the next once it is closed', () => {
     useSession.setState({ tracking: true, batteryLevel: 5 });
-    show({ locatedWaiting: true, polygons: { notUpToDate: true } });
+    const { rerender } = show({ locatedWaiting: true, polygons: { notUpToDate: true } });
     expect(screen.getAllByTestId('map-notice')).toHaveLength(1);
+    // It stays until the commander has it: they do not know yet that the person was found (UC-F09).
     expect(screen.getByText('"הנעדר אותר" עוד לא הגיע למנהל')).toBeInTheDocument();
-    fireEvent.click(button('הבנתי'));
+    expect(screen.queryByRole('button', { name: 'הבנתי' })).not.toBeInTheDocument();
+    rerender(notice({ polygons: { notUpToDate: true } }));
     expect(screen.getByText('הסוללה נמוכה')).toBeInTheDocument();
     fireEvent.click(button('הבנתי'));
     expect(screen.getByText(NOT_UP_TO_DATE)).toBeInTheDocument();
@@ -96,11 +98,12 @@ describe('MapNotice', () => {
   });
 
   it('warns again when what was closed ended and came back', () => {
-    const { rerender } = show({ locatedWaiting: true });
+    const saved = { polygons: { notUpToDate: true } };
+    const { rerender } = show(saved);
     fireEvent.click(button('הבנתי'));
     rerender(notice());
-    rerender(notice({ locatedWaiting: true }));
-    expect(screen.getByText('"הנעדר אותר" עוד לא הגיע למנהל')).toBeInTheDocument();
+    rerender(notice(saved));
+    expect(screen.getByText(NOT_UP_TO_DATE)).toBeInTheDocument();
   });
 
   it('says what to do about a lost GPS (decision 42)', () => {

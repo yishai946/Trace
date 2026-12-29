@@ -10,7 +10,7 @@ interface WarningNoticeProps {
   onDismiss: () => void;
 }
 
-/** One warning over the map. What the searcher can only know about, and go on, they can close. */
+/** One warning over the map. Only a low battery can be closed: the others stay until they are solved. */
 export function WarningNotice({ warning, polygon, onDismiss }: WarningNoticeProps) {
   const dismiss = { label: 'הבנתי', onPress: onDismiss };
   switch (warning) {
@@ -23,7 +23,6 @@ export function WarningNotice({ warning, polygon, onDismiss }: WarningNoticeProp
           icon="alert"
           title='"הנעדר אותר" עוד לא הגיע למנהל'
           detail="הדיווח יישלח אוטומטית כשהחיבור יחזור."
-          action={dismiss}
         />
       );
     case 'gpsLost':
