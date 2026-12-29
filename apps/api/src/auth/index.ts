@@ -165,7 +165,8 @@ async function createStaff(auth: Auth, role: 'admin' | 'commander', { email, pas
     await linkPassword(ctx, user.id, password);
   } catch (error) {
     // Without its password the account could never sign in, and would hold the email against a second try.
-    await ctx.internalAdapter.deleteUser(user.id);
+    // Should the removal fail too, the first failure is the one to report; a password reset repairs the account.
+    await ctx.internalAdapter.deleteUser(user.id).catch(() => {});
     throw error;
   }
   return user.id;

@@ -151,6 +151,10 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
         .where(eq(users.id, commander.userId));
       expect((await signIn(email, 'a-brand-new-passphrase')).statusCode).toBe(200);
       expect(await resetPassword(ctx.auth, searcher.userId, 'a-brand-new-passphrase')).toBe(false);
+      expect(await ctx.db.select().from(accounts).where(eq(accounts.userId, searcher.userId))).toEqual([]);
+      // The same repair for an admin, which only the reset-password command reaches.
+      await ctx.db.delete(accounts).where(eq(accounts.userId, admin.userId));
+      expect(await resetPassword(ctx.auth, admin.userId, 'a-brand-new-passphrase')).toBe(true);
     });
 
     it('refuses a short password, an admin, an unknown id, commanders and searchers', async () => {
