@@ -49,7 +49,7 @@ describe('Screen', () => {
       </Screen>,
       { wrapper: Providers },
     );
-    const bar = screen.getByRole('heading', { name: 'דיווח חדש' }).parentElement;
+    const bar = screen.getByRole('heading', { name: 'דיווח חדש' }).parentElement?.parentElement;
     expect(bar?.textContent).toBe('ביטולדיווח חדשעזרה');
   });
 

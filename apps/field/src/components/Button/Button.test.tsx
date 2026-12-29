@@ -1,3 +1,4 @@
+import { opacity, size } from '@trace/design';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '.';
@@ -42,5 +43,29 @@ describe('Button trailing word', () => {
   it('shows a count after the label', () => {
     render(<Button label="דיווחים בפוליגון" badge="3" />, { wrapper: ThemeProvider });
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+});
+
+describe('Button sizes', () => {
+  it.each([
+    ['sm', size.touchTarget],
+    ['md', size.controlHLg],
+    ['lg', size.controlHXl],
+    ['xl', size.controlHXxl],
+  ] as const)('a %s button is at least %ipx high', (buttonSize, height) => {
+    render(<Button label="התחל חיפוש" size={buttonSize} />, { wrapper: ThemeProvider });
+    expect(screen.getByRole('button')).toHaveStyle({ minHeight: `${height}px` });
+  });
+
+  it('a stacked button is a tile with its icon above the label', () => {
+    render(<Button label="דיווח שטח" icon="reports" stacked />, { wrapper: ThemeProvider });
+    expect(screen.getByRole('button')).toHaveStyle({ flexDirection: 'column', minHeight: `${size.controlHTile}px` });
+  });
+});
+
+describe('Button readability', () => {
+  it('a disabled button keeps full opacity, so it can be read in the sun', () => {
+    render(<Button label="שלח" variant="primary" disabled />, { wrapper: ThemeProvider });
+    expect(screen.getByRole('button')).not.toHaveStyle({ opacity: opacity.opacityDisabled });
   });
 });
