@@ -18,6 +18,11 @@ describe('CodeInput', () => {
     expect(screen.getAllByLabelText(label)).toHaveLength(1);
   });
 
+  it('is not fully transparent, which would hide it from a screen reader on a phone (#1205)', () => {
+    setup();
+    expect(Number(getComputedStyle(screen.getByLabelText(label)).opacity)).toBeGreaterThan(0.01);
+  });
+
   it('keeps digits only', () => {
     const { onChange } = setup();
     fireEvent.change(screen.getByLabelText(label), { target: { value: '12a3' } });
