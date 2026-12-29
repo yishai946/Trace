@@ -20,6 +20,7 @@ const DELIVERED = '2026-10-03T16:56:00.000Z';
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useSession.setState({ token: 'tok', missionId: MISSION_ID });
+  useNotificationCenter.setState(useNotificationCenter.getInitialState());
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -93,5 +94,18 @@ describe('useMessagesInbox', () => {
     await waitFor(() => expect(result.current.unread).toBe(1));
     await client.invalidateQueries({ queryKey: missionKeys.messages(MISSION_ID) });
     await waitFor(() => expect(puts(fetch)).toHaveLength(2));
+  });
+
+  it('counts the unread notifications with the messages, and a listed message once', async () => {
+    useNotificationCenter.setState(useNotificationCenter.getInitialState());
+    const fresh = makeMessage({ deliveredAt: DELIVERED });
+    serve([fresh]);
+    const { add } = useNotificationCenter.getState();
+    add(notification(fresh.id));
+    add({ ...notification('x'), id: 'lkp', kind: 'lkp' });
+    const { result } = renderHook(() => useMessagesInbox(), { wrapper });
+    await waitFor(() => expect(result.current.unread).toBe(2));
+    act(() => useNotificationCenter.getState().markAllRead());
+    await waitFor(() => expect(result.current.unread).toBe(1));
   });
 });

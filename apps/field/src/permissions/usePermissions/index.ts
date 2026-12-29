@@ -1,4 +1,3 @@
-import type { RequiredPermission } from '@trace/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { readPermissions, requestPermission, type FieldPermissions } from '../devicePermissions';
@@ -7,7 +6,7 @@ export interface PermissionsHook {
   /** `null` until the phone has answered. */
   permissions: FieldPermissions | null;
   /** Shows the phone's prompt, or opens the phone settings when the searcher already refused for good. */
-  grant: (permission: RequiredPermission) => Promise<void>;
+  grant: (permission: keyof FieldPermissions) => Promise<void>;
 }
 
 /**
@@ -36,7 +35,7 @@ export function usePermissions(): PermissionsHook {
   }, [reloaded]);
 
   const grant = useCallback(
-    async (permission: RequiredPermission) => {
+    async (permission: keyof FieldPermissions) => {
       try {
         if (permissions?.[permission] === 'blocked') await Linking.openSettings();
         else await requestPermission(permission);

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotificationsScreen } from '.';
+import { NotificationList } from '.';
 import { useNotificationCenter, type FieldNotification } from '../../notifications/center';
 import { TestProviders } from '../../test/providers';
 
 const push = vi.fn();
-const back = vi.fn();
-vi.mock('expo-router', () => ({ useRouter: () => ({ push, back, canGoBack: () => true, replace: vi.fn() }) }));
+const onShowMessages = vi.fn();
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
 
 const note = (id: string, overrides: Partial<FieldNotification> = {}): FieldNotification => ({
   id,
@@ -20,18 +20,18 @@ const note = (id: string, overrides: Partial<FieldNotification> = {}): FieldNoti
 
 beforeEach(() => {
   push.mockClear();
-  back.mockClear();
+  onShowMessages.mockClear();
   useNotificationCenter.setState(useNotificationCenter.getInitialState());
 });
 
 const show = () =>
   render(
     <TestProviders>
-      <NotificationsScreen />
+      <NotificationList onShowMessages={onShowMessages} />
     </TestProviders>,
   );
 
-describe('NotificationsScreen', () => {
+describe('NotificationList', () => {
   it('says so when there is nothing yet', () => {
     show();
     expect(screen.getByText('אין התראות במסע הזה עדיין.')).toBeTruthy();
@@ -56,11 +56,11 @@ describe('NotificationsScreen', () => {
   });
 
   it('opens the screen of a notification and marks it read; one without a screen only marks it read', () => {
-    useNotificationCenter.getState().add(note('a', { href: '/messages' }));
+    useNotificationCenter.getState().add(note('a', { href: '/sos' }));
     useNotificationCenter.getState().add(note('b'));
     show();
     fireEvent.click(screen.getByRole('button', { name: /כותרת a/ }));
-    expect(push).toHaveBeenCalledWith('/messages', { dangerouslySingular: true });
+    expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
     fireEvent.click(screen.getByRole('button', { name: /כותרת b/ }));
     expect(push).toHaveBeenCalledTimes(1);
     expect(useNotificationCenter.getState().read.sort()).toEqual(['a', 'b']);
@@ -74,9 +74,11 @@ describe('NotificationsScreen', () => {
     expect(screen.getByRole('button', { name: /^כותרת a: טקסט a, / })).toBeTruthy();
   });
 
-  it('closes back to where it was opened from', () => {
+  it('shows the messages for a notification of one, without opening another screen', () => {
+    useNotificationCenter.getState().add(note('a', { href: '/messages' }));
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(back).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /כותרת a/ }));
+    expect(onShowMessages).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });

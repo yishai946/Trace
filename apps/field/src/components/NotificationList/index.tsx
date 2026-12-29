@@ -1,19 +1,18 @@
 import { spacing, typography } from '@trace/design';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { goBackOr, openScreen } from '../../navigation/navigate';
+import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
 import { unreadCount, useNotificationCenter, type FieldNotification } from '../../notifications/center';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
-import { Screen } from '../Screen';
 import { NotificationRow } from './NotificationRow';
 
 /**
  * The searcher's notifications of the mission, newest first, each leading to what it is about; one button marks them
- * all read. Opened from the bell over the mission screens.
+ * all read. The "התראות" side of the messages tab.
  */
-export function NotificationsScreen() {
+export function NotificationList({ onShowMessages }: { onShowMessages: () => void }) {
   const router = useRouter();
   const { color } = useTheme().theme;
   const items = useNotificationCenter((s) => s.items);
@@ -24,11 +23,13 @@ export function NotificationsScreen() {
 
   const open = (notification: FieldNotification) => {
     markRead(notification.id);
-    if (notification.href) openScreen(router, notification.href);
+    // The commander's messages are the other side of this tab, not a screen to open.
+    if (notification.href === routes.messages) onShowMessages();
+    else if (notification.href) openScreen(router, notification.href);
   };
 
   return (
-    <Screen title="התראות" leading={<Button label="סגור" icon="close" onPress={() => goBackOr(router, routes.map)} />}>
+    <>
       <View style={styles.toolbar}>
         <Text role="status" style={[typography.meta, styles.status, { color: color.inkSecondary }]}>
           {unread > 0 ? `${unread} שלא נקראו` : 'הכל נקרא'}
@@ -46,7 +47,7 @@ export function NotificationsScreen() {
           ))}
         </View>
       )}
-    </Screen>
+    </>
   );
 }
 

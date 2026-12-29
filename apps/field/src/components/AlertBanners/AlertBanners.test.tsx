@@ -12,13 +12,18 @@ import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 const push = vi.fn();
-const route = vi.hoisted(() => ({ path: '/map' }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ push }), usePathname: () => route.path }));
+const route = vi.hoisted(() => ({ path: '/map', view: undefined as string | undefined }));
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => route.path,
+  useGlobalSearchParams: () => ({ view: route.view }),
+}));
 
 let client: QueryClient;
 beforeEach(() => {
   push.mockClear();
   route.path = '/map';
+  route.view = undefined;
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(missionKeys.messages(MISSION_ID), []);
   client.setQueryData(missionKeys.sos(MISSION_ID), []);
@@ -147,6 +152,15 @@ describe('AlertBanners', () => {
     client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ status: 'active' })]);
     show();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps carrying the critical message on the alerts side of the messages tab while the own SOS is active', () => {
+    route.path = '/messages';
+    route.view = 'alerts';
+    client.setQueryData(missionKeys.messages(MISSION_ID), [makeCritical()]);
+    client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ status: 'active' })]);
+    show();
+    expect(screen.queryByRole('alert')).not.toBeNull();
   });
 
   it('says that a confirmation did not get through, and can be closed while it is retried', async () => {

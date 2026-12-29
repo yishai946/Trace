@@ -10,7 +10,6 @@ import { ActivityEnded } from '../ActivityEnded';
 import { MapTopBar } from '../MapTopBar';
 import { MissionMap } from '../MissionMap';
 import { WaitingForAssignment } from '../WaitingForAssignment';
-import { MapButtons } from './MapButtons';
 import { MapNotice } from './MapNotice';
 import { MapSheet } from './MapSheet';
 import { useMapArea } from './useMapArea';
@@ -44,7 +43,6 @@ export function MapScreen() {
         participation={participation}
         notUpToDate={mission.notUpToDate}
         unassigned={notice?.kind === 'unassigned'}
-        onOpenDetails={() => openScreen(router, routes.missingPerson)}
       />
     );
   }
@@ -58,7 +56,6 @@ export function MapScreen() {
         <View style={styles.fill} testID="map-area">
           <MissionMap area={area} controls />
           <MapNotice polygons={polygons} locatedWaiting={locatedWaiting} />
-          <MapButtons />
         </View>
       </View>
       {/* Without an assignment, until the mission loads, the banner over the map says why. */}

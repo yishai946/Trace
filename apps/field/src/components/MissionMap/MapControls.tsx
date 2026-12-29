@@ -61,8 +61,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing.space3,
     padding: spacing.space5,
-    // Clear of the bell at the start side.
-    paddingStart: size.touchTarget + spacing.space5 * 2,
   },
   buttons: { borderRadius: radius.radiusLg, padding: spacing.space1, gap: spacing.space1 },
   row: { flexDirection: 'row' },

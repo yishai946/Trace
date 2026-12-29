@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
-import { NotificationBell } from '../NotificationBell';
 import { PhoneColumn } from '../PhoneColumn';
 import { SosButton } from '../SosButton';
 import { ScreenTitle } from './ScreenTitle';
@@ -20,7 +19,7 @@ export interface ScreenProps {
   children: ReactNode;
   /** Pinned under the content, e.g. the screen's main action. */
   footer?: ReactNode;
-  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the SOS circle and the notifications bell. */
+  /** A mission screen above the tab bar, which already keeps clear of the home indicator. It has the SOS circle. */
   tabbed?: boolean;
   /** False for a screen whose content fills the space itself, such as a map, instead of scrolling (Fm10 map view). */
   scroll?: boolean;
@@ -56,12 +55,7 @@ export function Screen({
           <ScreenTitle title={title} subtitle={subtitle} />
           {/* A box of its own: a badge aligns itself to the top of a row, and would float above the title. */}
           {action ? <View>{action}</View> : null}
-          {tabbed ? (
-            <>
-              {sos ? <SosButton /> : null}
-              <NotificationBell />
-            </>
-          ) : null}
+          {tabbed && sos ? <SosButton /> : null}
         </View>
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
