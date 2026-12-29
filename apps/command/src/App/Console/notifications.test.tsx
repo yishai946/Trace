@@ -1,6 +1,6 @@
 import type { MissionEvent } from '@trace/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mission, participants, reportLocated, sightingC, sosActive } from '../../mission/fixtures';
 import { ThemeProvider } from '../../theme/theme';
@@ -159,7 +159,8 @@ describe('Console notifications', () => {
     fireEvent.click(bell);
     expect(listRegion()).toBeInTheDocument();
     leave();
-    expect(listRegion()).not.toBeInTheDocument();
+    // Closing goes back in the browser's history, which answers on a later turn.
+    await waitFor(() => expect(listRegion()).not.toBeInTheDocument());
     expect(bell).toHaveFocus();
   });
 
@@ -170,14 +171,14 @@ describe('Console notifications', () => {
     );
     fireEvent.click(bell);
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(screen.getByRole('region', { name: 'ציר זמן מבצעי' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'ציר זמן מבצעי' })).toBeInTheDocument();
   });
 
   it('closes the notifications screen on the phone and focuses the bell of the mission bar', async () => {
     layout.phone = true;
     fireEvent.click(await openMission());
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(screen.queryByRole('heading', { name: 'התראות' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'התראות' })).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'התראות' })).toHaveFocus();
   });
 });

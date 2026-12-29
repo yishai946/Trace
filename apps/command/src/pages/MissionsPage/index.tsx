@@ -6,6 +6,7 @@ import { MissionCards } from './MissionCards';
 import { MissionTable } from './MissionTable';
 import { choose } from '../../choose';
 import styles from './MissionsPage.module.css';
+import { useChoiceParam } from '../../navigation/queryParams';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 
 type Filter = 'all' | 'active' | 'paused' | 'ended';
@@ -32,7 +33,8 @@ export interface MissionsPageProps {
 /** The commander's missions (UC-C01 step 3, wireframes Cd02 and, on the phone, Cm02). Opening one shows its live map. */
 export function MissionsPage({ missions, overviews, loadFailed, onOpen, phoneBar }: MissionsPageProps) {
   const phone = usePhoneLayout();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useChoiceParam('status', FILTER_IDS, 'all');
+  // Not in the address: a commander may type the missing person's name here.
   const [query, setQuery] = useState('');
   const all = useMemo(() => missions ?? [], [missions]);
 

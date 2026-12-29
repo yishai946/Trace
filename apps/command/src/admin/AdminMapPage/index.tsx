@@ -1,8 +1,8 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
-import type { AdminMissionItem } from '@trace/schemas';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { MISSION_STATUS_LABELS, formatOpened } from '../../mission/missionStatus';
+import { useQueryParam } from '../../navigation/queryParams';
 import { useAdminMissions } from '../adminQueries';
 import { MapLegend } from './MapLegend';
 import { MissionsMap } from './MissionsMap';
@@ -22,13 +22,20 @@ interface AdminMapPageProps {
  */
 export function AdminMapPage({ provider, themeId }: AdminMapPageProps) {
   const missions = useAdminMissions({ limit: MAP_LIMIT });
-  const [selected, setSelected] = useState<AdminMissionItem | null>(null);
+  const [selectedId, setSelectedId] = useQueryParam('mission');
   const items = missions.data?.items ?? [];
+  const selected = items.find((m) => m.id === selectedId);
   // The same array until the data changes: the map redraws its dots, and drops focus, for a new one.
   const withPoint = useMemo(() => missions.data?.items.filter((m) => m.lastKnownPoint) ?? [], [missions.data]);
   return (
     <section className={styles.page} aria-label="מפת מסעות">
-      <MissionsMap key={themeId} provider={provider} themeId={themeId} missions={withPoint} onSelect={setSelected} />
+      <MissionsMap
+        key={themeId}
+        provider={provider}
+        themeId={themeId}
+        missions={withPoint}
+        onSelect={(mission) => setSelectedId(mission.id)}
+      />
       <div className={styles.top}>
         <MapLegend />
         {missions.isError && (

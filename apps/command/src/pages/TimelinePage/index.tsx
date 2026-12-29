@@ -1,7 +1,8 @@
 import type { Sos, TimelineEvent } from '@trace/schemas';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
+import { useChoiceParam } from '../../navigation/queryParams';
 import { countOf as countWithNoun } from '../../plural';
 import styles from './TimelinePage.module.css';
 import {
@@ -48,7 +49,7 @@ const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
 export function TimelinePage(props: TimelinePageProps) {
   const { events, loadFailed, onRetry, onGo, sos, pinned, phone } = props;
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useChoiceParam('kind', FILTERS, 'all');
   const asked = useSosRequest(props.sosRequest, props.onSosRequestDone, () => setFilter('sos'));
 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;

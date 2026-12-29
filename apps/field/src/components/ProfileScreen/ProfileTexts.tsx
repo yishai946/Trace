@@ -6,6 +6,7 @@ import {
 } from '@trace/domain';
 import type { SearcherFieldProfile } from '@trace/schemas';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '../Button';
 import { TextField } from '../TextField';
 
 type Texts = Pick<SearcherFieldProfile, 'organization' | 'links' | 'note'>;
@@ -32,6 +33,8 @@ const padLinks = (links: readonly string[]) =>
 export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
   const [organization, setOrganization] = useState(profile.organization ?? '');
   const [links, setLinks] = useState(() => padLinks(profile.links));
+  // One empty field to start with; the rest open on request.
+  const [shownLinks, setShownLinks] = useState(() => Math.max(1, profile.links.length));
   const [note, setNote] = useState(profile.note ?? '');
   const [linkErrors, setLinkErrors] = useState<(string | null)[]>([]);
 
@@ -79,7 +82,7 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
         onBlur={save}
         maxLength={SEARCHER_ORGANIZATION_MAX}
       />
-      {links.map((link, i) => (
+      {links.slice(0, shownLinks).map((link, i) => (
         <TextField
           key={i}
           label={`קישור ${i + 1}`}
@@ -94,6 +97,15 @@ export function ProfileTexts({ profile, onSave }: ProfileTextsProps) {
           placeholder="https://"
         />
       ))}
+      {shownLinks < SEARCHER_PROFILE_LINKS_MAX ? (
+        <Button
+          label={`עוד קישור, עד ${SEARCHER_PROFILE_LINKS_MAX}`}
+          icon="plus"
+          size="sm"
+          variant="ghost"
+          onPress={() => setShownLinks((n) => n + 1)}
+        />
+      ) : null}
       <TextField
         label="הערה"
         value={note}
