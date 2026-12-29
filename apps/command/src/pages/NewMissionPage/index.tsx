@@ -70,7 +70,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
             <div className={styles.stepsBar}>
               <Steps steps={STEP_NAMES} current={step} label="שלבי יצירת מסע" />
             </div>
-            <div className={styles.body}>
+            <div className={styles.body} data-step={step}>
               {step === 1 && (
                 <LocationStep
                   provider={provider}
