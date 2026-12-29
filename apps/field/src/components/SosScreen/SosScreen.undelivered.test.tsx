@@ -31,6 +31,7 @@ const view = () => {
 };
 
 beforeEach(() => {
+  useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
   vi.useFakeTimers({ shouldAdvanceTime: true });
   useSession.setState({
     ...useSession.getInitialState(),

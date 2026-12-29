@@ -59,11 +59,11 @@ describe('reachedServer', () => {
   });
 
   it('is true for a closed own SOS that was not in the list at send time', () => {
-    expect(reachedServer([closed, old], OWN_PARTICIPANT_ID, [old])).toBe(true);
+    expect(reachedServer([closed, old], OWN_PARTICIPANT_ID, [old.id])).toBe(true);
   });
 
   it('is false for a closed SOS already known or with no list to compare with', () => {
-    expect(reachedServer([old], OWN_PARTICIPANT_ID, [old])).toBe(false);
+    expect(reachedServer([old], OWN_PARTICIPANT_ID, [old.id])).toBe(false);
     expect(reachedServer([closed], OWN_PARTICIPANT_ID, undefined)).toBe(false);
   });
 

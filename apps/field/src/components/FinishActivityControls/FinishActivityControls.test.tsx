@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinishActivityControls } from '.';
+import { assigned } from '../../reports/fixtures';
 import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
+import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 const fix = vi.hoisted(() => ({ current: { state: 'locating', fix: null } as unknown }));
@@ -78,13 +80,14 @@ describe('FinishActivityControls (UC-F15)', () => {
 
   // The dialog covers the SOS screen, so it closes before that one opens (#1209).
   it('closes when the bar about an SOS that was not delivered is pressed', () => {
-    useUndeliveredSos.setState({ failure: 'offline' });
+    useSession.setState({ participation: assigned });
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'offline' });
     renderControls({ onFinish: () => {} });
     open();
     fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
     expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
     expect(screen.queryByRole('dialog', { name: 'סיום פעילות' })).toBeNull();
-    useUndeliveredSos.setState({ failure: null });
+    useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
   });
 
   it('leads to the mission with "חזרה למסע" only', () => {

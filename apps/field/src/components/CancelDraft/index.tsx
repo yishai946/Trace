@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { useLeaveGuard } from '../../navigation/useLeaveGuard';
 import { useSession } from '../../state/session';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
+import { ActiveSosBar } from '../ActiveSosBar';
 import { FullScreenDialog } from '../FullScreenDialog';
 import { Button } from '../Button';
 
@@ -37,6 +39,7 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
     if (!disabled) setLeave(() => goOn);
   });
   const stay = () => setLeave(null);
+  const undelivered = useUndeliveredSos((s) => s.failure !== null);
   return (
     <>
       <Button
@@ -66,6 +69,8 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
                 }}
               />
             </View>
+            {/* The dialog covers the bar about an SOS that was not delivered, so it says it itself (#1222). */}
+            {undelivered ? <ActiveSosBar onOpen={stay} /> : null}
           </SafeAreaView>
         </FullScreenDialog>
       ) : null}
