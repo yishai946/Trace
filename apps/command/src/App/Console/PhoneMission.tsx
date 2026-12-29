@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
+import { alertsUnknownSos } from '../../mission/missionQueries';
 import { PlaceSearch } from '../../map/PlaceSearch';
 import { outsideSearchers } from '../../mission/outsideSearchers';
 import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
@@ -128,6 +129,7 @@ export function PhoneMission({
       onOpenReport={nav.openReport}
       sos={data.sos.data}
       sosFailed={data.sos.isError}
+      sosAlertFailed={alertsUnknownSos(data.sos)}
       onRetrySos={() => void data.sos.refetch()}
       onOpenSos={nav.openSos}
       outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}

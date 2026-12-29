@@ -16,7 +16,8 @@ export interface SosAlertProps {
 /**
  * The critical SOS alert (UC-C14, decision 24): identity, polygon, time and the location itself, shown while at least
  * one SOS is active, so it survives a reload and is gone once every SOS is closed. Several are counted and the newest
- * is described. When the SOS cannot be loaded it says so instead of staying silent, and offers a retry.
+ * is described. When loading the SOS fails with an answer from the server it says so and offers a retry; with no answer
+ * at all the "לא Live" indicator is enough (`alertsUnknownSos`).
  */
 export function SosAlert({ sos, onOpen, failed, onRetry, compact }: SosAlertProps) {
   return (

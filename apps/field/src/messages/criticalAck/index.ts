@@ -25,6 +25,13 @@ export interface CriticalAck {
  */
 export const useCriticalAcks = create<{ entries: Record<string, CriticalAck> }>()(() => ({ entries: {} }));
 
+/** The signed-in searcher's own confirmations that are still on their way, by message id. */
+export function useOwnCriticalAcks(): Record<string, CriticalAck> {
+  const entries = useCriticalAcks((s) => s.entries);
+  const participantId = useSession((s) => s.participation?.id);
+  return Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry.participantId === participantId));
+}
+
 function put(messageId: string, entry: CriticalAck | null) {
   useCriticalAcks.setState(({ entries }) => {
     const rest = Object.fromEntries(Object.entries(entries).filter(([id]) => id !== messageId));

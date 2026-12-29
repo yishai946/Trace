@@ -14,8 +14,10 @@ import {
   sosActive,
   sosClosed,
 } from '../fixtures';
+import { ApiRequestError } from '../../api';
 import {
   missionKeys,
+  alertsUnknownSos,
   useActiveSos,
   useAssign,
   useCloseSos,
@@ -248,6 +250,16 @@ describe('useSosList', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('alertsUnknownSos', () => {
+  it('alerts a failure the server answered with, not a missing connection', () => {
+    const offline = new ApiRequestError(0, 'NETWORK_ERROR', 'The server is not reachable');
+    const failed = new ApiRequestError(500, 'INTERNAL_ERROR', 'API responded 500');
+    expect(alertsUnknownSos({ isError: true, error: failed })).toBe(true);
+    expect(alertsUnknownSos({ isError: true, error: offline })).toBe(false);
+    expect(alertsUnknownSos({ isError: false, error: null })).toBe(false);
   });
 });
 
