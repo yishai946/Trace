@@ -107,6 +107,9 @@
   --panel-end-w: 310px;
   --touch-target: 44px;
   --control-h-lg: 48px;
+  --control-h-xl: 56px;
+  --control-h-xxl: 72px;
+  --control-h-tile: 88px;
   --tabbar-h: 64px;
   --sheet-h: 300px;
   --grab-w: 36px;
@@ -114,6 +117,7 @@
   --icon-sm: 16px;
   --icon-md: 18px;
   --icon-lg: 20px;
+  --icon-xl: 28px;
   --dot: 6px;
   --badge-h: 20px;
   --count-badge: 16px;
@@ -153,6 +157,7 @@
   --view-toggle-w: 136px;
   --sos-button: 208px;
   --sos-ring: 248px;
+  --sos-badge: 56px;
   --stroke-hairline: 1px;
   --stroke-field: 1.5px;
   --stroke-icon: 1.8px;
@@ -172,4 +177,10 @@
   --text-code: 700 20px/28px var(--font-sans);
   --text-otp: 700 24px/32px var(--font-sans);
   --text-sos: 700 48px/52px var(--font-sans);
+  --text-field-meta: 400 14px/20px var(--font-sans);
+  --text-field-body: 400 16px/24px var(--font-sans);
+  --text-field-body-strong: 600 16px/24px var(--font-sans);
+  --text-field-title: 700 20px/26px var(--font-sans);
+  --text-field-heading: 700 26px/32px var(--font-sans);
+  --text-field-display: 700 32px/40px var(--font-sans);
 }
