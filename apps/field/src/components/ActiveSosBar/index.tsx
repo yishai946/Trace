@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
+import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
 import { useSosOnMap } from '../../sos/useSosOnMap';
 import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
@@ -22,9 +23,11 @@ export function ActiveSosBar() {
   const { color } = useTheme().theme;
   const active = useOwnActiveSos();
   const { sos: onMap } = useSosOnMap();
-  const undelivered = useUndeliveredSos((s) => s.failure !== null) && !active;
+  const failure = useUndeliveredSos((s) => s.failure);
+  const undelivered = failure !== null && !active;
   const said = pathname === routes.sos || (pathname === routes.map && onMap);
   if (said || (!active && !undelivered)) return null;
+  const next = failure && canRetry(failure) ? 'נסה שוב או התקשר' : 'התקשר לעזרה';
   const title = undelivered ? 'ה-SOS לא נמסר' : 'SOS פעיל';
   return (
     <Pressable
@@ -35,9 +38,7 @@ export function ActiveSosBar() {
     >
       <Icon name="sos" color={color.onDanger} large />
       <Text style={[typography.fieldTitle, styles.text, { color: color.onDanger }]}>{`${RLM}${title}`}</Text>
-      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>
-        {undelivered ? 'נסה שוב או התקשר' : 'פרטים וסגירה'}
-      </Text>
+      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>{undelivered ? next : 'פרטים וסגירה'}</Text>
     </Pressable>
   );
 }

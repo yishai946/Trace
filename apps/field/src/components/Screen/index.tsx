@@ -2,7 +2,9 @@ import { size, spacing } from '@trace/design';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useTheme } from '../../theme';
+import { ActiveSosBar } from '../ActiveSosBar';
 import { PhoneColumn } from '../PhoneColumn';
 import { SosButton } from '../SosButton';
 import { ScreenTitle } from './ScreenTitle';
@@ -45,6 +47,7 @@ export function Screen({
 }: ScreenProps) {
   const { color } = useTheme().theme;
   const insets = useSafeAreaInsets();
+  const undeliveredSos = useUndeliveredSos((s) => s.failure !== null);
   const bottom = tabbed ? 0 : insets.bottom;
 
   return (
@@ -57,6 +60,8 @@ export function Screen({
           {action ? <View>{action}</View> : null}
           {tabbed && sos ? <SosButton /> : null}
         </View>
+        {/* A screen over the tabs hides the bar above them, so it says itself that an SOS was not delivered (#1209). */}
+        {!tabbed && undeliveredSos ? <ActiveSosBar /> : null}
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>

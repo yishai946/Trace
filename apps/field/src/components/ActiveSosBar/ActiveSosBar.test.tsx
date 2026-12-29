@@ -7,6 +7,7 @@ import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { sosSendFailure } from '../../sos/sendFailure';
 import { makeSos } from '../../sos/fixtures';
 import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
+import { Screen } from '../Screen';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -89,6 +90,30 @@ describe('ActiveSosBar', () => {
     unmount();
     route.path = '/sos';
     show([]);
+    expect(screen.queryByText(/לא נמסר/)).toBeNull();
+  });
+
+  it('offers no other try when it cannot work', () => {
+    useUndeliveredSos.setState({ failure: 'ended' });
+    show([]);
+    expect(screen.queryByText(/נסה שוב/)).toBeNull();
+    expect(screen.getByText('התקשר לעזרה')).toBeInTheDocument();
+  });
+
+  it('is said by a screen over the tabs, and once only by a screen in them', () => {
+    undelivered();
+    const over = (tabbed: boolean) =>
+      render(
+        <TestProviders client={client}>
+          <Screen title="דיווח שטח" tabbed={tabbed} sos={false}>
+            {null}
+          </Screen>
+        </TestProviders>,
+      );
+    const { unmount } = over(false);
+    expect(screen.getByRole('link', { name: /ה-SOS לא נמסר/ })).toBeInTheDocument();
+    unmount();
+    over(true);
     expect(screen.queryByText(/לא נמסר/)).toBeNull();
   });
 });
