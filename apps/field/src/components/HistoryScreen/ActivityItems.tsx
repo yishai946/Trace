@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ltr } from '../../i18n/rtl';
 import { formatDateTime } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
-import { Badge } from '../Badge';
+import { Card } from '../Card';
 
 /** The reports and sightings the searcher sent in the mission, as plain read-only rows (UC-F17). */
 export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'reports' | 'sightings'> }) {
@@ -13,37 +13,35 @@ export function ActivityItems({ activity }: { activity: Pick<OwnActivity, 'repor
   const rows = [
     ...activity.reports.map((report) => ({
       key: report.id,
-      badge: REPORT_TYPE_LABELS[report.type],
+      title: REPORT_TYPE_LABELS[report.type],
       time: report.reportedAt,
       text: report.text,
     })),
     ...activity.sightings.map((sighting) => ({
       key: sighting.id,
-      badge: `תצפית ${sighting.number}`,
+      title: `תצפית ${sighting.number}`,
       time: sighting.observedAt,
       text: sighting.description ?? '',
     })),
   ];
   if (rows.length === 0) {
-    return <Text style={[typography.body, { color: color.inkSecondary }]}>לא נשלחו דיווחים או תצפיות במסע הזה</Text>;
+    return (
+      <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>לא נשלחו דיווחים או תצפיות במסע הזה</Text>
+    );
   }
   return (
     <View accessibilityLabel="הדיווחים והתצפיות שלי" style={styles.list}>
       {rows.map((row) => (
-        <View key={row.key} style={[styles.row, { borderTopColor: color.borderSubtle }]}>
-          <View style={styles.head}>
-            <Badge label={row.badge} />
-            <Text style={[typography.meta, { color: color.inkSecondary }]}>{ltr(formatDateTime(row.time))}</Text>
+        <Card key={row.key}>
+          <View>
+            <Text style={[typography.fieldBodyStrong, { color: color.ink }]}>{row.title}</Text>
+            {row.text ? <Text style={[typography.fieldBody, { color: color.ink }]}>{row.text}</Text> : null}
+            <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>{ltr(formatDateTime(row.time))}</Text>
           </View>
-          {row.text ? <Text style={[typography.body, { color: color.ink }]}>{row.text}</Text> : null}
-        </View>
+        </Card>
       ))}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: spacing.space2 },
-  row: { gap: spacing.space3, paddingVertical: spacing.space4, borderTopWidth: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.space4 },
-});
+const styles = StyleSheet.create({ list: { gap: spacing.space4 } });

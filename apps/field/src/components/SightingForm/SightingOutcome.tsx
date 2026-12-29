@@ -1,5 +1,5 @@
 import { Button } from '../Button';
-import { DetailLine } from '../HistoryDetails/DetailLine';
+import { DetailLine } from '../DetailLine';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';

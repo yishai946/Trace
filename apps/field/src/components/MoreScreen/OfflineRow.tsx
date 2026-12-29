@@ -1,6 +1,6 @@
 import { ltr } from '../../i18n/rtl';
 import { useOfflinePackage } from '../../offline/useOfflinePackage';
-import { MenuRow } from './MenuRow';
+import { MenuRow } from '../MenuRow';
 
 /** The state of the data saved for work without a connection (UC-F03); a cut-off download can be retried here. */
 export function OfflineRow() {
