@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordFixes, trackPointSender } from '.';
+import { useLocationSent } from '../locationSent';
 import { pending, type OutboxItem } from '../../outbox';
 import { clearRoutes, routeForSos } from '../../routeLog';
 import { useSession } from '../../state/session';
@@ -83,7 +84,10 @@ describe('trackPointSender', () => {
     vi.stubGlobal('fetch', fetch);
 
     expect(sender.batchSize).toBe(500);
+    useLocationSent.setState({ at: null });
     await expect(sender.send(missionId, [item(point)])).resolves.toBe('sent');
+    // The map says when the location last reached the commander (#1138).
+    expect(useLocationSent.getState().at).toBe(Date.parse(point.recordedAt));
     expect(fetch).toHaveBeenCalledWith(
       `https://api.test/api/missions/${missionId}/track-points`,
       expect.objectContaining({
@@ -92,6 +96,20 @@ describe('trackPointSender', () => {
         body: JSON.stringify({ points: [point] }),
       }),
     );
+  });
+
+  it('does not take points of another mission, or older ones, for the location now (#1138)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(200, { stored: 1, duplicates: 0 })),
+    );
+    useLocationSent.setState({ at: null });
+    await sender.send('00000000-0000-4000-8000-000000000009', [item(point)]);
+    expect(useLocationSent.getState().at).toBeNull();
+    const newer = Date.parse(point.recordedAt) + 60_000;
+    useLocationSent.setState({ at: newer });
+    await sender.send(missionId, [item(point)]);
+    expect(useLocationSent.getState().at).toBe(newer);
   });
 
   it('counts a batch the server already had as sent', async () => {

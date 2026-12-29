@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '../../db';
-import { TERRAIN_TABLES, type TerrainFeature } from './terrain.tables';
+import { OSM_TABLES, type OsmLayer } from './terrain.tables';
 
 /** One feature of the small test area (the Ashkelon dunes), in WGS84 WKT, as the OSM import would produce it. */
 interface FixtureFeature {
-  feature: TerrainFeature;
+  feature: OsmLayer;
   osmId: number;
   kind: string | null;
   name: string | null;
@@ -62,7 +62,7 @@ export const ASHKELON_DUNES: FixtureFeature[] = [
 /** Loads features into `schema`'s terrain tables, moving them from WGS84 to ITM the way the import does. */
 export async function insertTerrainFixture(db: Db, features: FixtureFeature[], schema = 'terrain') {
   for (const item of features) {
-    const table = sql.raw(`${schema}.${TERRAIN_TABLES[item.feature]}`);
+    const table = sql.raw(`${schema}.${OSM_TABLES[item.feature]}`);
     const geom = sql`ST_Multi(ST_Transform(ST_GeomFromText(${item.wkt}, 4326), 2039))`;
     const shape =
       item.feature === 'water' || item.feature === 'building'
@@ -80,6 +80,6 @@ export async function insertTerrainFixture(db: Db, features: FixtureFeature[], s
 
 /** Empties the terrain tables. */
 export async function clearTerrain(db: Db) {
-  const tables = Object.values(TERRAIN_TABLES).map((name) => `terrain.${name}`);
+  const tables = Object.values(OSM_TABLES).map((name) => `terrain.${name}`);
   await db.execute(sql.raw(`truncate ${tables.join(', ')}`));
 }

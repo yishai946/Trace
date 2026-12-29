@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startLocationUpdatesAsync } from 'expo-location';
+import { useLocationSent } from './locationSent';
 import { expoLocationTracker, receiveFixes, useLocationTracking, useOutboxSync, type LocationTracker } from '.';
 import { resetBatteryReport } from './batteryReport';
 import { enqueue, pending } from '../outbox';
@@ -72,6 +73,15 @@ vi.mock('expo-location', () => ({
 const fakeTracker = () => ({ start: vi.fn(async () => undefined), stop: vi.fn(async () => undefined) });
 
 describe('useLocationTracking', () => {
+  it('forgets when an earlier search last sent its location, so a new one does not claim it (#1138)', () => {
+    const tracker = { start: vi.fn(async () => {}), stop: vi.fn(async () => {}) };
+    useSession.setState({ tracking: false });
+    renderHook(() => useLocationTracking(tracker));
+    useLocationSent.setState({ at: 1 });
+    act(() => useSession.setState({ tracking: true }));
+    expect(useLocationSent.getState().at).toBeNull();
+  });
+
   beforeEach(() => useSession.setState(useSession.getInitialState()));
 
   it('starts the tracker while the session tracks, and stops it after', () => {

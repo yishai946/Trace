@@ -78,6 +78,11 @@ describe('WaitingForAssignment', () => {
     expect(await status.findByText('דנה כהן')).toBeInTheDocument();
   });
 
+  it('says their location is not tracked yet (#1138)', () => {
+    renderScreen();
+    expect(screen.getByText('מעקב המיקום כבוי')).toBeInTheDocument();
+  });
+
   it('shows the permissions the searcher needs before Start Search (Fm03)', async () => {
     renderScreen();
     expect(await screen.findByRole('heading', { name: 'הרשאות' })).toBeInTheDocument();

@@ -1,0 +1,39 @@
+.popover {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.menu {
+  padding: var(--space-2);
+  outline: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-block-size: var(--touch-target);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--text-body);
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-focused] {
+  background-color: var(--surface-hover);
+}
+
+.item[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.description {
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}

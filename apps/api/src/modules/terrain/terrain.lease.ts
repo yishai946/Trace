@@ -100,7 +100,7 @@ async function pruneLocked(db: Tx): Promise<void> {
   await db.execute(sql`
     delete from terrain_tiles t where t.on_demand and not exists (
       select 1 from (${LEASE_BOXES}) l where ST_Intersects(l.box, ST_Envelope(t.rast::geometry)))`);
-  for (const table of ['roads', 'trails', 'waterways', 'water', 'coastline', 'buildings']) {
+  for (const table of ['roads', 'trails', 'waterways', 'water', 'coastline', 'buildings', 'places']) {
     await db.execute(sql`
       delete from ${sql.raw(`terrain.${table}`)} f where f.on_demand and not exists (
         select 1 from (${LEASE_CHUNK_BOXES}) l where ST_Intersects(ST_Transform(l.box, 2039), f.geom))`);

@@ -11,6 +11,7 @@ import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { CallCommanderButton } from '../CallCommanderButton';
 import { CallsignChip } from '../CallsignChip';
+import { MapStatusLine } from '../MapStatusLine';
 import { MissingPersonPhoto } from '../MissingPersonPhoto';
 import { MissionMap } from '../MissionMap';
 import { Notice } from '../Notice';
@@ -73,6 +74,7 @@ export function WaitingForAssignment({
           {NOT_UP_TO_DATE}
         </Notice>
       ) : null}
+      <MapStatusLine />
       <ProfileInvite />
       <CallCommanderButton />
       <OfflineDownload />

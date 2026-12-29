@@ -17,26 +17,23 @@ export interface AreaFacts {
 
 export interface AreaWording {
   priority: number;
-  title: string;
   reason: string;
 }
 
-/** Words a name and a reason for each area. Never throws: when it cannot, it answers nothing and the numbers stay. */
+/** Words a reason for each area. Never throws: when it cannot, it answers nothing and the numbers stay. */
 export type AreaDescriber = (areas: readonly AreaFacts[]) => Promise<AreaWording[]>;
 
 const Wording = z.array(
   z.object({
     priority: z.number().int(),
-    title: z.string().trim().min(1).max(60),
     reason: z.string().trim().min(1).max(200),
   }),
 );
 
 const INSTRUCTIONS =
-  'You help a search-and-rescue commander in Israel. For each proposed search area write, in Hebrew, a short name ' +
-  '(up to 4 words, by direction and distance from the last known point, e.g. "מזרח, 1.2 ק״מ") and one short sentence ' +
-  'saying why it is worth searching in this order (probability, size, time, slope). Use only the numbers given. ' +
-  'Answer as JSON: a list of {priority, title, reason}, one for each area.';
+  'You help a search-and-rescue commander in Israel. For each proposed search area write, in Hebrew, one short ' +
+  'sentence saying why it is worth searching in this order (probability, size, time, slope). Use only the numbers ' +
+  'given. Answer as JSON: a list of {priority, reason}, one for each area.';
 
 interface Options {
   apiKey: string;

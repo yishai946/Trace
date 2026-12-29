@@ -2,6 +2,7 @@ import type { SearcherFit } from '@trace/domain';
 import type { Participant } from '@trace/schemas';
 import { useId } from 'react';
 import { CallsignChip } from '../../components/CallsignChip';
+import { reasonsText } from '../assignmentAdvice/adviceText';
 import styles from './SuitedSearchers.module.css';
 
 export interface SuitedSearcher {
@@ -17,9 +18,6 @@ interface SuitedSearchersProps {
   /** What the advice lacked for this area, in words ("אין נתוני שטח"); empty when nothing. */
   missing: string;
 }
-
-/** The reason in one phrase: the two heaviest rules. */
-const reasonOf = (fit: SearcherFit) => fit.reasons.slice(0, 2).join(' · ');
 
 /**
  * The waiting searchers whose profile suits the open area (UC-C26), each with the reason in words. A recommendation
@@ -39,7 +37,7 @@ export function SuitedSearchers({ suited, waiting, missing }: SuitedSearchersPro
               <CallsignChip callsign={searcher.callsign} state="waiting" />
               <span className={styles.who}>
                 <span className={styles.name}>{searcher.name}</span>
-                <span className={styles.reason}>{reasonOf(fit)}</span>
+                <span className={styles.reason}>{reasonsText(fit)}</span>
               </span>
             </li>
           ))}

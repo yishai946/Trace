@@ -399,3 +399,33 @@ describe('opening a searcher from the row (UC-C10)', () => {
     expect(screen.getByText('מחפש אחד השתתף')).toBeInTheDocument();
   });
 });
+
+describe('SearchersPage with a long list', () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({
+    ...dana,
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    callsign: i % 100,
+    name: `מחפש ${i}`,
+  }));
+  const list = () => screen.getByRole('table').parentElement as HTMLElement;
+
+  it('draws only the rows near the view, and counts them all', () => {
+    render(<SearchersPage {...props({ participants: many })} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '301');
+    expect(rows().length).toBeLessThan(200);
+  });
+
+  it('keeps the row in use drawn when it scrolls away, so its dialog stays open', () => {
+    render(<SearchersPage {...props({ participants: many, onEnd: vi.fn() })} />);
+    const trigger = screen.getAllByRole('button', { name: /^עוד פעולות/ })[0] as HTMLElement;
+    fireEvent.focus(trigger);
+    const name = trigger.getAttribute('aria-label')?.replace('עוד פעולות ל', '') ?? '';
+
+    list().scrollTop = 9000;
+    fireEvent.scroll(list());
+
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(rows().length).toBeLessThan(200);
+  });
+});

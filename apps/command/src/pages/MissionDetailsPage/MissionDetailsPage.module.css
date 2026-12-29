@@ -17,6 +17,14 @@
   min-height: 0;
 }
 
+/* The head and the strip of facts: one under the other, and in one row in a short window. */
+.top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
 /* The head sits on the page ground, not in a card; the save and its options are at its end. */
 .head {
   display: flex;
@@ -597,5 +605,118 @@
 
   .control {
     flex: 1 0 100%;
+  }
+}
+
+/*
+ * A short, wide window (a laptop with text scaled up): the whole page is in view. The head joins the strip in one row,
+ * the three columns share the height that is left, and the map and the text boxes take only what remains of it.
+ */
+@media (height <= 700px) and (width > 1100px) {
+  .main,
+  .scroll {
+    gap: var(--space-4);
+  }
+
+  .top {
+    flex-flow: row wrap;
+    gap: var(--space-4);
+  }
+
+  /* A notice takes a line of its own, under the row. */
+  .top > .notices {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .top > .facts {
+    flex: 1;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .factsList {
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .stateFact {
+    padding-inline-end: var(--space-6);
+  }
+
+  /* The unsaved changes badge shrinks to a dot; its words stay for screen readers. */
+  .unsaved {
+    width: var(--dot);
+    height: var(--dot);
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--accent);
+    color: transparent;
+  }
+
+  /* The navigation says which page this is; the title stays for screen readers. */
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .head {
+    gap: var(--space-4);
+  }
+
+  .bento {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-4);
+    min-height: 0;
+  }
+
+  /* A column scrolls only when its fields were opened past the window's height (the profile's editing). */
+  .col {
+    gap: var(--space-4);
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tile {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .personGrid {
+    gap: var(--space-3);
+  }
+
+  .photoColumn {
+    width: calc(var(--control-h) * 3);
+  }
+
+  .descs textarea {
+    min-height: var(--control-h);
+    resize: none;
+  }
+
+  .locations {
+    gap: var(--space-3);
+  }
+
+  .locationsMap {
+    min-height: var(--control-h);
+  }
+
+  .locationRow {
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .changes {
+    min-height: calc(var(--control-h) * 3);
+  }
+
+  .changesHead {
+    padding-block: var(--space-3);
   }
 }

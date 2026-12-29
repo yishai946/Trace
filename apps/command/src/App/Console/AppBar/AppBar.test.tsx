@@ -1,5 +1,5 @@
 import { maptilerProvider } from '@trace/map';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mission } from '../../../mission/fixtures';
 import { ThemeProvider } from '../../../theme/theme';
@@ -7,7 +7,7 @@ import type { ConsoleNav } from '../useConsoleNav';
 import type { ConsoleNotifications } from '../useConsoleNotifications';
 import { AppBar } from '.';
 
-const nav = { openMission: vi.fn(), openSearcher: vi.fn() };
+const nav = { openMission: vi.fn(), openSearcher: vi.fn(), setView: vi.fn(), panel: null as ConsoleNav['panel'] };
 const notifications = { unreadCount: 2, pageOpen: false, openPage: vi.fn() };
 
 function renderBar(open: typeof mission | undefined) {
@@ -36,6 +36,22 @@ describe('AppBar', () => {
       addEventListener() {},
       removeEventListener() {},
     })) as never;
+  });
+
+  it('opens the mission details beside the mission, marks them while open, and goes back to the map', () => {
+    renderBar(mission);
+    const button = screen.getByRole('button', { name: 'פרטי מסע' });
+    expect(button).not.toHaveAttribute('aria-current');
+    fireEvent.click(button);
+    expect(nav.setView).toHaveBeenLastCalledWith('details');
+
+    nav.panel = 'control';
+    renderBar(mission);
+    const open = screen.getAllByRole('button', { name: 'פרטי מסע' }).at(-1) as HTMLElement;
+    expect(open).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(open);
+    expect(nav.setView).toHaveBeenLastCalledWith('map');
+    nav.panel = null;
   });
 
   it('puts the personal tools in their own group, apart from the brand, the mission and the search', () => {
