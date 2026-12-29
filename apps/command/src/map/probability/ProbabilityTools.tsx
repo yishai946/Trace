@@ -13,7 +13,10 @@ interface ProbabilityToolsProps {
   onDetailsChange: (open: boolean) => void;
 }
 
-/** The two quiet controls of the probability map: inspect an area, and open the details of the calculation (UC-C23). */
+/**
+ * The two quiet controls of the probability map: inspect an area, and open the details of the calculation (UC-C23).
+ * They sit at the bottom of the map's navigation column, clear of the layers panel.
+ */
 export function ProbabilityTools({
   inspecting,
   inspectDisabled,
@@ -24,6 +27,8 @@ export function ProbabilityTools({
   return (
     <div className={styles.tools} role="group" aria-label="כלי מפת ההסתברות">
       <ToolButton
+        large
+        tipPlacement="start"
         aria-label="בדיקת אזור"
         isSelected={inspecting}
         isDisabled={inspectDisabled}
@@ -31,7 +36,13 @@ export function ProbabilityTools({
       >
         <InspectIcon />
       </ToolButton>
-      <ToolButton aria-label="פרטי החישוב" isSelected={detailsOpen} onChange={onDetailsChange}>
+      <ToolButton
+        large
+        tipPlacement="start"
+        aria-label="פרטי החישוב"
+        isSelected={detailsOpen}
+        onChange={onDetailsChange}
+      >
         <InfoIcon />
       </ToolButton>
     </div>

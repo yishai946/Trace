@@ -4,6 +4,7 @@ import type { ProbabilityInfo } from './info';
 import { ProbabilityOverlay } from './index';
 import { ProbabilityNotices } from './ProbabilityNotices';
 import { ProbabilityTools } from './ProbabilityTools';
+import { useProbabilityTools } from './useProbabilityTools';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
 
 const info: ProbabilityInfo = {
@@ -125,23 +126,29 @@ describe('ProbabilityTooltip', () => {
 
 describe('ProbabilityOverlay', () => {
   const view = { heat: true, containment: true, opacity: 0.8 };
-  const overlay = (heat: boolean) => (
-    <ProbabilityOverlay mapRef={{ current: null }} ready={false} info={info} view={{ ...view, heat }} />
-  );
+  function Probe({ shown = info, heat = true }: { shown?: ProbabilityInfo; heat?: boolean }) {
+    const tools = useProbabilityTools({ current: null }, false, shown, { ...view, heat });
+    return (
+      <>
+        <ProbabilityTools {...tools} />
+        <ProbabilityOverlay info={shown} tools={tools} />
+      </>
+    );
+  }
 
   it('keeps inspecting off until asked, ends it with Escape, and disables it while the heat is off', () => {
-    const { rerender } = render(overlay(true));
+    const { rerender } = render(<Probe />);
     const inspect = screen.getByRole('button', { name: 'בדיקת אזור' });
     fireEvent.click(inspect);
     expect(inspect).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(inspect).toHaveAttribute('aria-pressed', 'false');
-    rerender(overlay(false));
+    rerender(<Probe heat={false} />);
     expect(screen.getByRole('button', { name: 'בדיקת אזור' })).toBeDisabled();
   });
 
   it('opens and closes the details', () => {
-    render(overlay(true));
+    render(<Probe />);
     fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
     expect(screen.getByRole('region', { name: 'פרטי החישוב' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
@@ -149,14 +156,7 @@ describe('ProbabilityOverlay', () => {
   });
 
   it('shows that a split is being calculated, also with the heat off, and does not say the map is updating', () => {
-    render(
-      <ProbabilityOverlay
-        mapRef={{ current: null }}
-        ready={false}
-        info={{ ...info, splitting: true }}
-        view={{ ...view, heat: false }}
-      />,
-    );
+    render(<Probe shown={{ ...info, splitting: true }} heat={false} />);
     expect(screen.getByRole('status')).toHaveTextContent('מחשב חלוקה לאזורי חיפוש');
     expect(screen.queryByText(/מפה מעודכנת|לא עדכנית/)).toBeNull();
   });

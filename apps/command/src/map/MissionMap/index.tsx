@@ -8,7 +8,13 @@ import { useRef, useState } from 'react';
 import type { TerraDraw } from 'terra-draw';
 import { MapControls, type AddActions } from './MapControls';
 import { MapNotices } from './MapNotices';
-import { ProbabilityOverlay, useProbabilityView, type ProbabilityInfo } from '../probability';
+import {
+  ProbabilityOverlay,
+  ProbabilityTools,
+  useProbabilityTools,
+  useProbabilityView,
+  type ProbabilityInfo,
+} from '../probability';
 import { useLatestRef } from './useLatestRef';
 import { useMapCallbackRefs } from './useMapCallbackRefs';
 import { useCreateMap } from './useCreateMap';
@@ -109,6 +115,7 @@ export function MissionMap({
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
   const [cursor, setCursor] = useState<LngLat | null>(null);
   const probabilityView = useProbabilityView(mapRef, ready, { themeId, data, info: probability });
+  const probabilityTools = useProbabilityTools(mapRef, ready, probability, probabilityView.view);
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
     buildMapStyle({
@@ -180,13 +187,12 @@ export function MissionMap({
           themeId={themeId}
           satelliteTile={satelliteSampleTile(provider)}
           nav={nav}
+          navFooter={probability?.hasMap && <ProbabilityTools {...probabilityTools} />}
           cursor={cursor}
         />
       )}
 
-      {probability && (
-        <ProbabilityOverlay mapRef={mapRef} ready={ready} info={probability} view={probabilityView.view} />
-      )}
+      {probability && <ProbabilityOverlay info={probability} tools={probabilityTools} />}
 
       <MapNotices
         tool={tool}

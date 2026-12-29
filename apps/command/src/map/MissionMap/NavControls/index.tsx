@@ -20,6 +20,8 @@ export interface NavControlsProps {
   locating: boolean;
   onLkp: (() => void) | undefined;
   onRally: (() => void) | undefined;
+  /** More tools in their own box under the column (beside it on a phone): the probability map's two. */
+  footer?: ReactNode;
 }
 
 const MORE_ID = 'map-nav-more';
@@ -38,7 +40,7 @@ const icon = (children: ReactNode) => (
 );
 
 /**
- * Google Maps-style column. Three tools stay in view (my location and the zoom); a small tab on the column's top edge
+ * Google Maps-style column. Three of its tools stay in view (my location and the zoom); a small tab on the column's top edge
  * unfolds the rest upward with an animation (none under reduced motion): the compass and the jumps to the LKP and the
  * rally point. The tab stays on the top edge, open or closed. Closed, those tools stay in the page only to fold away,
  * inert and hidden from assistive technology.
@@ -53,6 +55,7 @@ export function NavControls({
   onMyLocation,
   onLkp,
   onRally,
+  footer,
 }: NavControlsProps) {
   const [more, setMore] = useState(false);
   return (
@@ -108,6 +111,7 @@ export function NavControls({
           {icon(<path d="M5 12h14" />)}
         </ActionButton>
       </div>
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 }
