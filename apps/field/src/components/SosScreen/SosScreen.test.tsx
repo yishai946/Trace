@@ -8,6 +8,7 @@ import { makeMissionOf } from '../../messages/fixtures';
 import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { SOS_HOLD_MS } from '../../sos/useHoldToActivate';
 import { makeSos } from '../../sos/fixtures';
+import { useUndeliveredStore } from '../../sos/undeliveredSos';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -49,6 +50,7 @@ beforeEach(() => {
     missionId: MISSION_ID,
     participation: assigned,
   });
+  useUndeliveredStore.setState(useUndeliveredStore.getInitialState());
   existing = [];
   live.fix = { position: [35.0098, 31.7452], accuracy: 5, at: 1_790_000_000_000 };
   router.back.mockClear();
@@ -521,7 +523,11 @@ describe('SosScreen after a lost answer', () => {
     await screen.findByText('ה-SOS לא נמסר');
     first.unmount();
     view();
+    // Still said on return, and the title no longer says it was sent (#1209).
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+    expect(screen.queryByText(/נשלח למנהל/)).toBeNull();
     hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(2));
     await screen.findByText('ה-SOS לא נמסר');
     arrives(closedByCommander);
     expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();

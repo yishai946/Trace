@@ -17,12 +17,25 @@ import { useSosScreen } from './useSosScreen';
 /** Fm12: the SOS screen (UC-F13). It shows the activation view, or the active SOS with a way to close it. */
 export function SosScreen() {
   const router = useRouter();
-  const { callsign, fix, list, sending, close, active, polygonName, endedNote, failure, held, setHeld, send } =
-    useSosScreen();
+  const {
+    callsign,
+    fix,
+    list,
+    sending,
+    undelivered,
+    close,
+    active,
+    polygonName,
+    endedNote,
+    failure,
+    held,
+    setHeld,
+    send,
+  } = useSosScreen();
 
   return (
     <Screen
-      {...sosHeader(active, polygonName)}
+      {...sosHeader(active, polygonName, undelivered)}
       leading={<Button label="חזרה" icon="back" variant="ghost" onPress={() => goBackOr(router, routes.map)} />}
       tabbed
       sos={false}
