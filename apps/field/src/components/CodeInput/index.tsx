@@ -15,6 +15,9 @@ export interface CodeInputProps {
   autoFocus?: boolean;
 }
 
+// The web takes the direction from the DOM attribute: react-native-web drops the `direction` style below.
+const webLtr = { dir: 'ltr' };
+
 const label = `קוד אימות, ${OTP_LENGTH} ספרות`;
 
 /**
@@ -49,7 +52,7 @@ export function CodeInput({
 
   return (
     <View>
-      <View style={styles.cells} importantForAccessibility="no-hide-descendants" aria-hidden>
+      <View {...webLtr} style={styles.cells} importantForAccessibility="no-hide-descendants" aria-hidden>
         {Array.from({ length: OTP_LENGTH }, (_, i) => {
           const next = focused && i === value.length;
           return (

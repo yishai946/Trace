@@ -5,7 +5,6 @@ import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
-import { NotificationBell } from '../NotificationBell';
 
 interface MapButtonsProps {
   /** How many reports the polygon has, or null while it is not known. */
@@ -14,7 +13,7 @@ interface MapButtonsProps {
   assigned: boolean;
 }
 
-/** What floats over the map: the notifications bell and the polygon's reports at the foot. */
+/** What floats over the map: the polygon's reports at the foot. */
 export function MapButtons({ polygonReports, assigned }: MapButtonsProps) {
   const router = useRouter();
   const { color } = useTheme().theme;
@@ -22,11 +21,6 @@ export function MapButtons({ polygonReports, assigned }: MapButtonsProps) {
   const countLabel = polygonReports === null ? 'דיווחים בפוליגון' : `דיווחים בפוליגון, ${polygonReports}`;
   return (
     <>
-      <View style={styles.bell} pointerEvents="box-none">
-        <View style={box}>
-          <NotificationBell />
-        </View>
-      </View>
       {assigned ? (
         <View style={styles.reports} pointerEvents="box-none">
           <View style={[styles.reportsBox, box]}>
@@ -48,7 +42,5 @@ export function MapButtons({ polygonReports, assigned }: MapButtonsProps) {
 const styles = StyleSheet.create({
   // Fm06: at the start side, at the foot of the map whatever the sheet's height.
   reports: { position: 'absolute', start: spacing.space6, bottom: spacing.space6 },
-  // At the end side, opposite the reports button; the banners keep the top.
-  bell: { position: 'absolute', end: spacing.space6, bottom: spacing.space6 },
   reportsBox: { alignSelf: 'flex-start' },
 });

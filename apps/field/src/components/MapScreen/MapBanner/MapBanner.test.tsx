@@ -9,17 +9,7 @@ import { useRouteReminder } from '../../../tracking/routeDeviation';
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const polygons = { isError: false, isFetching: false, data: [], refetch: vi.fn(), notUpToDate: false };
-const show = () =>
-  render(
-    <MapBanner
-      polygons={polygons}
-      locatedWaiting={false}
-      missionLocated={false}
-      missionStopped={null}
-      missionPaused={false}
-    />,
-    { wrapper: TestProviders },
-  );
+const show = () => render(<MapBanner polygons={polygons} locatedWaiting={false} />, { wrapper: TestProviders });
 
 describe('MapBanner', () => {
   beforeEach(() => {

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessagesScreen } from '.';
 import { useAlerts } from '../../alerts';
+import { useNotificationCenter } from '../../notifications/center';
 import { missionKeys } from '../../mission/queries';
 import { makeCritical, makeMessage, makeMissionOf } from '../../messages/fixtures';
 import { MISSION_ID } from '../../reports/fixtures';
@@ -12,6 +13,27 @@ import { TestProviders } from '../../test/providers';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+// The tab's address, so switching sides re-renders the screen as the router would.
+const address = vi.hoisted(() => ({ view: undefined as string | undefined, changed: new Set<() => void>() }));
+vi.mock('expo-router', async () => {
+  const { useEffect, useSyncExternalStore } = await import('react');
+  const subscribe = (listener: () => void) => {
+    address.changed.add(listener);
+    return () => address.changed.delete(listener);
+  };
+  return {
+    useRouter: () => ({
+      push: vi.fn(),
+      setParams: ({ view }: { view?: string }) => {
+        address.view = view;
+        address.changed.forEach((listener) => listener());
+      },
+    }),
+    useLocalSearchParams: () => ({ view: useSyncExternalStore(subscribe, () => address.view) }),
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
 
 let client: QueryClient;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -27,6 +49,8 @@ function show(answer: () => Response | Promise<Response>) {
 }
 
 beforeEach(() => {
+  address.view = undefined;
+  useNotificationCenter.setState(useNotificationCenter.getInitialState());
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true, missionId: MISSION_ID });
 });
@@ -64,7 +88,7 @@ describe('MessagesScreen', () => {
     show(() =>
       json([makeCritical(), makeMessage(), makeMessage({ status: 'read', readAt: '2026-10-03T16:30:00.000Z' })]),
     );
-    expect(await screen.findByText('2 הודעות חדשות')).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: 'מהמנהל (2)' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getAllByLabelText(/^הודעה /)).toHaveLength(3);
     expect(screen.getByText(/ללא מענה בצ'אט/)).toBeInTheDocument();
   });
@@ -90,6 +114,31 @@ describe('MessagesScreen', () => {
     await screen.findByText('עדיין לא התקבלו הודעות מהמנהל');
     client.setQueryData(missionKeys.messages(MISSION_ID), [makeMessage({ body: 'חוזרים לחניון' })]);
     expect(await screen.findByText('חוזרים לחניון')).toBeInTheDocument();
+  });
+
+  describe('the alerts side', () => {
+    const note = { id: 'lkp', kind: 'lkp' as const, title: 'נקודה חדשה', text: 'x', href: null };
+
+    it('shows the notifications with their count, lets the message pop-ups through and hides the call', async () => {
+      useNotificationCenter.getState().add({ ...note, occurredAt: '2026-10-03T16:00:00.000Z' });
+      client.setQueryData(missionKeys.mission(MISSION_ID), makeMissionOf('+972501234567'));
+      show(() => json([makeMessage()]));
+      fireEvent.click(await screen.findByRole('radio', { name: 'התראות (1)' }));
+      expect(screen.getByRole('button', { name: /נקודה חדשה/ })).toBeInTheDocument();
+      expect(screen.queryByLabelText('הודעה רגילה')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'התקשר למנהל' })).not.toBeInTheDocument();
+      expect(useAlerts.getState().messagesOpen).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'סמן הכל כנקרא' }));
+      expect(screen.getByRole('radio', { name: 'התראות' })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('opens on the alerts side when the address says so, and goes back to the messages', async () => {
+      address.view = 'alerts';
+      show(() => json([makeMessage()]));
+      expect(screen.getByText('אין התראות במסע הזה עדיין.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('radio', { name: /^מהמנהל/ }));
+      expect(await screen.findByLabelText('הודעה רגילה')).toBeInTheDocument();
+    });
   });
 
   describe('call the commander', () => {

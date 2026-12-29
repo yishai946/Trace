@@ -26,12 +26,12 @@ export const routes = {
   messages: '/messages',
   /** Fm12: SOS. */
   sos: '/sos',
-  /** The searcher's notifications of the mission, opened from the bell. */
-  notifications: '/notifications',
   /** Fm16: more. */
   more: '/more',
   /** Fm15: my missions and their history. */
   myMissions: '/my-missions',
+  /** One ended mission of my missions, read-only (UC-F17). Opened with `?id=` of the mission. */
+  history: '/history',
   /** "הפרופיל שלי": what the searcher tells about themselves for assignment (UC-F18). */
   profile: '/profile',
 } as const;

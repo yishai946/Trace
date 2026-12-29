@@ -6,12 +6,6 @@ describe('mapWarning', () => {
     expect(mapWarning({ gpsLost: false, locatedWaiting: false })).toBeNull();
   });
 
-  it('says the mission ended, not that the battery is low, once the commander ended it', () => {
-    const base = { gpsLost: false, locatedWaiting: false, batteryLevel: 1 };
-    expect(mapWarning({ ...base, missionLocated: true })?.text).toContain('הנעדר אותר');
-    expect(mapWarning({ ...base, missionStopped: 'מזג אוויר' })?.text).toContain('החיפוש הופסק');
-  });
-
   it('warns of a low battery, after a lost GPS (UC-S04)', () => {
     const base = { locatedWaiting: false, batteryLevel: 19, notUpToDate: true };
     expect(mapWarning({ ...base, gpsLost: false })?.text).toContain('הסוללה נמוכה');
@@ -42,35 +36,6 @@ describe('mapWarning', () => {
     const warning = mapWarning({ gpsLost: true, locatedWaiting: true, notUpToDate: true, outsidePolygon: true });
     expect(warning?.text).toContain('יצאתם מגבול הפוליגון');
     expect(mapWarning({ gpsLost: false, locatedWaiting: false, outsidePolygon: false })).toBeNull();
-  });
-
-  it('says the mission ended because the missing person was located, after leaving the polygon (UC-C16)', () => {
-    const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
-    expect(mapWarning({ ...base, missionLocated: true })?.text).toBe(
-      'הנעדר אותר והמסע הסתיים. יש להפסיק את החיפוש ולחזור מהשטח. בסיום אפשר ללחוץ על "סיימתי פעילות" למטה.',
-    );
-    expect(mapWarning({ ...base, missionLocated: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
-    expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionLocated: false })).toBeNull();
-  });
-
-  it('tells the searchers to return to the Rally Point while the commander paused the mission (UC-C15)', () => {
-    const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
-    expect(mapWarning({ ...base, missionPaused: true })?.text).toBe('החיפוש הושהה, יש לחזור לנקודת הכינוס.');
-    expect(mapWarning({ ...base, missionPaused: true, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
-    expect(mapWarning({ ...base, missionPaused: true, missionLocated: true })?.text).toContain('הנעדר אותר');
-    expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionPaused: false })).toBeNull();
-  });
-
-  it('says the mission was stopped with the reason, after located and before paused (UC-C17)', () => {
-    const base = { gpsLost: true, locatedWaiting: true, notUpToDate: true };
-    const stopped = { ...base, missionStopped: 'מזג אוויר' };
-    expect(mapWarning(stopped)?.text).toBe(
-      'החיפוש הופסק: \u2068מזג אוויר\u2069. יש להפסיק את החיפוש ולחזור מהשטח. בסיום אפשר ללחוץ על "סיימתי פעילות" למטה.',
-    );
-    expect(mapWarning({ ...stopped, outsidePolygon: true })?.text).toContain('יצאתם מגבול');
-    expect(mapWarning({ ...stopped, missionLocated: true })?.text).toContain('הנעדר אותר');
-    expect(mapWarning({ ...stopped, missionPaused: true })?.text).toContain('החיפוש הופסק');
-    expect(mapWarning({ gpsLost: false, locatedWaiting: false, missionStopped: null })).toBeNull();
   });
 
   it('says nothing is lost while offline, after the battery and before saved information (UC-F04)', () => {

@@ -49,7 +49,6 @@ const icons = {
       <Path d="M12 7v6M12 16h.01" />
     </>
   ),
-  bell: <Path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" />,
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   camera: (
     <>
@@ -96,6 +95,7 @@ const icons = {
   turnBack: <Path d="M12 20V10M7 15l5 5 5-5M12 10a5 5 0 0 0-5-5" />,
   battery: <Path d="M3 8h15v8H3zM21 11v2M6 11v2" />,
   phone: <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  qr: <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 20h-3M20 14v3" />,
 } as const;
 
 export type IconName = keyof typeof icons;

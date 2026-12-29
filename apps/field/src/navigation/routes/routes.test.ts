@@ -16,6 +16,7 @@ describe('routes', () => {
   it('has a screen for every route of the Field app', () => {
     expect(Object.keys(routes).sort()).toEqual(
       [
+        'history',
         'join',
         'login',
         'map',
@@ -24,7 +25,6 @@ describe('routes', () => {
         'more',
         'myMissions',
         'name',
-        'notifications',
         'profile',
         'report',
         'reportEdit',
