@@ -20,7 +20,7 @@ interface UndeliveredState {
   before: Sos[] | undefined;
   start: (key: string, list: Sos[] | undefined) => void;
   fail: (key: string, failure: SosSendFailure) => void;
-  delivered: () => void;
+  delivered: (key: string) => void;
   dismiss: () => void;
 }
 
@@ -38,9 +38,17 @@ export const useUndeliveredStore = create<UndeliveredState>()((set) => ({
       return { key, before, unanswered: true, failure: same ? s.failure : null };
     }),
   fail: (key, failure) => set((s) => (s.key === key && s.unanswered ? { failure } : s)),
-  delivered: () => set({ unanswered: false, failure: null, before: undefined }),
+  // By key: a late answer to another searcher's or mission's send must not clear this one.
+  delivered: (key) => set((s) => (s.key === key ? { unanswered: false, failure: null, before: undefined } : s)),
   dismiss: () => set({ failure: null }),
 }));
+
+// Signing out forgets it, so it does not come back with the next sign-in.
+useSession.subscribe((session) => {
+  if (!session.token && useUndeliveredStore.getState().key) {
+    useUndeliveredStore.setState(useUndeliveredStore.getInitialState());
+  }
+});
 
 /**
  * The searcher's SOS that was not delivered, or null. It is dropped once their SOS shows up from the server: active, or one
@@ -51,11 +59,12 @@ export function useUndeliveredSos(): SosSendFailure | null {
   const participantId = useSession((s) => s.participation?.id);
   const list = useMissionSos().data ?? [];
   const { key, unanswered, failure, before, delivered } = useUndeliveredStore();
-  const mine = key === sosAttemptKey(missionId, participantId);
+  const ownKey = sosAttemptKey(missionId, participantId);
+  const mine = key === ownKey;
   const arrived =
     mine && (ownActiveSos(list, participantId) !== null || (unanswered && reachedServer(list, participantId, before)));
   useEffect(() => {
-    if (arrived && unanswered) delivered();
-  }, [arrived, unanswered, delivered]);
+    if (arrived && unanswered) delivered(ownKey);
+  }, [arrived, unanswered, delivered, ownKey]);
   return mine && !arrived ? failure : null;
 }

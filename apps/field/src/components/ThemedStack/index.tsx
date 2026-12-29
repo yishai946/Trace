@@ -6,6 +6,7 @@ import { useWideWindow } from '../../orientation/useWideWindow';
 import { useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
 import { Splash } from '../Splash';
+import { sosBarLayout } from './sosBarLayout';
 
 /** The app's screens in the theme's colours, under the splash until it is done. */
 export function ThemedStack() {
@@ -25,7 +26,10 @@ export function ThemedStack() {
           accessibilityElementsHidden={!splashDone}
           importantForAccessibility={splashDone ? 'auto' : 'no-hide-descendants'}
         >
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.surface } }}>
+          <Stack
+            screenLayout={sosBarLayout}
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.surface } }}
+          >
             <Stack.Screen name="report" options={{ presentation: 'modal' }} />
             <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />

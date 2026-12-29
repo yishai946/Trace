@@ -3,7 +3,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { ThemedStack } from '../components/ThemedStack';
-import { UndeliveredSosBar } from '../components/UndeliveredSosBar';
 // Importing the tracking module defines the background GPS task at load time, before any screen
 // (expo-task-manager); `useOutboxSync` is the hook that sends what is queued.
 import { useOutboxSync } from '../tracking';
@@ -40,7 +39,6 @@ function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ThemedStack />
-        <UndeliveredSosBar root />
       </ThemeProvider>
     </QueryClientProvider>
   );

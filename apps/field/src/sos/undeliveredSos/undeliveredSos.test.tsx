@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useUndeliveredStore } from '.';
+import { useSession } from '../../state/session';
 import { makeSos } from '../fixtures';
 
 const store = () => useUndeliveredStore.getState();
@@ -11,7 +12,7 @@ describe('undelivered SOS store', () => {
     store().start('a', []);
     store().fail('a', 'offline');
     expect(store().failure).toBe('offline');
-    store().delivered();
+    store().delivered('a');
     expect(store()).toMatchObject({ failure: null, unanswered: false });
   });
 
@@ -33,8 +34,20 @@ describe('undelivered SOS store', () => {
     expect(store()).toMatchObject({ failure: null, before: [] });
     store().fail('a', 'refused');
     expect(store().failure).toBeNull();
-    store().delivered();
+    store().start('b', []);
+    store().delivered('a');
+    store().fail('b', 'offline');
+    expect(store().failure).toBe('offline');
+    store().delivered('b');
     store().fail('b', 'offline');
     expect(store().failure).toBeNull();
+  });
+
+  it('is forgotten on sign-out', () => {
+    useSession.setState({ token: 't1' });
+    store().start('a', []);
+    store().fail('a', 'offline');
+    useSession.setState({ token: null });
+    expect(store()).toMatchObject({ key: null, failure: null });
   });
 });

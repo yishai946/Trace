@@ -5,6 +5,7 @@ import { UndeliveredSosBar } from '.';
 import { missionKeys } from '../../mission/queries';
 import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { makeSos } from '../../sos/fixtures';
+import type { SosSendFailure } from '../../sos/sendFailure';
 import { sosAttemptKey, useUndeliveredStore } from '../../sos/undeliveredSos';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
@@ -33,10 +34,10 @@ beforeEach(() => {
   client.setQueryData(missionKeys.sos(MISSION_ID), []);
 });
 
-const fail = () => {
+const fail = (failure: SosSendFailure = 'offline') => {
   const key = sosAttemptKey(MISSION_ID, assigned.id);
   useUndeliveredStore.getState().start(key, []);
-  useUndeliveredStore.getState().fail(key, 'offline');
+  useUndeliveredStore.getState().fail(key, failure);
 };
 const show = (root = false) =>
   render(
@@ -53,6 +54,22 @@ describe('UndeliveredSosBar', () => {
     expect(screen.getByText(/נסה שוב או התקשר/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
     expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
+  });
+
+  it.each([
+    ['the server does not allow it', () => fail('forbidden')],
+    [
+      'the activity has ended',
+      () => {
+        useSession.setState({ participation: { ...assigned, status: 'ended' } });
+        fail();
+      },
+    ],
+  ])('offers only the call when %s', (_name, arrange) => {
+    arrange();
+    show();
+    expect(screen.getByText(/התקשר/)).toBeInTheDocument();
+    expect(screen.queryByText(/נסה שוב/)).toBeNull();
   });
 
   it('goes away when the searcher closes it', () => {

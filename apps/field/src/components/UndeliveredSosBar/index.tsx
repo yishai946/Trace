@@ -6,7 +6,9 @@ import { ltr, RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes, tabs } from '../../navigation/routes';
 import { EMERGENCY_NUMBER } from '../../phone';
+import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useUndeliveredSos, useUndeliveredStore } from '../../sos/undeliveredSos';
+import { useSession } from '../../state/session';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
 
@@ -24,11 +26,15 @@ export function UndeliveredSosBar({ root = false }: { root?: boolean }) {
   const { color } = useTheme().theme;
   const failure = useUndeliveredSos();
   const dismiss = useUndeliveredStore((s) => s.dismiss);
+  // After the activity ended, or when the server does not allow it, trying again cannot help: only the call is offered.
+  const ended = useSession((s) => s.participation?.status === 'ended');
   if (!failure || pathname === routes.sos || (root && TAB_PATHS.includes(pathname))) return null;
   const title = `${RLM}ה-SOS לא נמסר`;
-  const next = `נסה שוב או התקשר ${ltr(EMERGENCY_NUMBER)}`;
+  const call = `התקשר ${ltr(EMERGENCY_NUMBER)}`;
+  const next = canRetry(failure) && !ended ? `נסה שוב או ${call}` : call;
   return (
     <View
+      accessibilityLiveRegion="assertive"
       style={[
         styles.bar,
         { backgroundColor: color.danger, borderTopColor: color.dangerBorder, paddingBottom: root ? insets.bottom : 0 },

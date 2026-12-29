@@ -55,8 +55,8 @@ export function useActivateSos() {
         schema: Sos,
       });
     },
-    onSuccess: (sos) => {
-      useUndeliveredStore.getState().delivered();
+    onSuccess: (sos, _body, context) => {
+      useUndeliveredStore.getState().delivered(context.key);
       if (!missionId) return;
       queryClient.setQueryData<Sos[]>(missionKeys.sos(missionId), (list) => upsertSos(sos)(list ?? []));
     },
