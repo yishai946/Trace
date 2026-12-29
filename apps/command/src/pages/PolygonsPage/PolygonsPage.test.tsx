@@ -358,3 +358,72 @@ describe('PolygonsPage', () => {
     });
   });
 });
+
+describe('PolygonsPage with many areas', () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({
+    ...polygonB,
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    name: `אזור ${i + 1}`,
+  }));
+  const actions = {
+    disabled: false,
+    onSetStatus: vi.fn(),
+    onEditBoundary: vi.fn(),
+    onDelete: vi.fn(),
+    onDeleteMany: vi.fn(),
+  };
+
+  it('draws only the rows near the view, and counts them all', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '301');
+    expect(rows().length).toBeLessThan(200);
+  });
+
+  const list = () => screen.getByRole('table').parentElement as HTMLElement;
+  const scrollDown = () => {
+    list().scrollTop = 300 * 40;
+    fireEvent.scroll(list());
+  };
+
+  it('reaches the last area by scrolling', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+    expect(rows().at(-1)).toHaveAttribute('aria-rowindex', '301');
+    expect(screen.getByText('300 אזורים')).toBeInTheDocument();
+  });
+
+  it('searches the whole list, and goes back to the top', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'אזור 30' } });
+
+    expect(list().scrollTop).toBe(0);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining('אזור 30'),
+      expect.stringContaining('אזור 300'),
+    ]);
+  });
+
+  it('marks and deletes every listed area, drawn or not', () => {
+    const onDeleteMany = vi.fn();
+    render(<PolygonsPage {...props({ polygons: many, actions: { ...actions, onDeleteMany } })} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /כל/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^מחק/ }));
+
+    expect(onDeleteMany.mock.calls[0]?.[0]).toHaveLength(300);
+  });
+
+  it('on the phone draws only the cards near the view, each with its place in the list', () => {
+    render(<PolygonsPage {...props({ polygons: many, phone: true })} />);
+
+    const list = screen.getByRole('list', { name: 'רשימת אזורי חיפוש' });
+    const [first] = within(list).getAllByRole('listitem');
+    expect(first).toHaveAttribute('aria-setsize', '300');
+    expect(first).toHaveAttribute('aria-posinset', '1');
+    expect(within(list).getAllByRole('listitem').length).toBeLessThan(200);
+  });
+});

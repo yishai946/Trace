@@ -21,21 +21,19 @@ const searchers = link('searchers', 'מחפשים');
 const reports = link('reports', 'דיווחים');
 const sightings = link('sightings', 'תצפיות');
 const messages = link('messages', 'הודעות');
-const sos = link('sos', 'SOS');
 const timeline = link('timeline', 'ציר זמן');
 
 /** Every screen as a row of its own. The mission details are not here: the top bar opens them. */
-export const FULL_NAV: NavEntry[] = [map, polygons, searchers, reports, sightings, messages, sos, timeline];
+export const FULL_NAV: NavEntry[] = [map, polygons, searchers, reports, sightings, messages, timeline];
 
 /**
- * For a short window: five rows. The map, SOS and the Timeline stay one press away; an SOS must never hide inside a
+ * For a short window: four rows. The map and the Timeline, which shows an active SOS, stay one press away; an SOS must never hide inside a
  * group.
  */
 export const GROUPED_NAV: NavEntry[] = [
   map,
   { id: 'search', label: 'חיפוש', items: [polygons, searchers] },
   { id: 'updates', label: 'עדכונים', items: [reports, sightings, messages] },
-  sos,
   timeline,
 ];
 

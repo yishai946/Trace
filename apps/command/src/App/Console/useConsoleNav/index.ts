@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { readOpenMission, writeOpenMission } from '../openMissionMemory';
 import type { SightingRequest } from '../../MissionWorkspace/useSightingRequest';
+import type { SosRequest } from '../../../pages/TimelinePage/useSosRequest';
 import type { MissionView } from '../../../mission/MissionNav';
 import type { NewAreaKind } from '../../MissionWorkspace/useNewAreaRequest';
 import { useRequest } from './useRequest';
@@ -41,6 +42,9 @@ export function useConsoleNav(userId = '') {
   const newArea = useRequest<NewAreaKind>();
   /** A sighting to open on the map: a notification or an arrival asked for it, and the map's panel takes the request. */
   const [sightingRequest, setSightingRequest] = useState<SightingRequest | null>(null);
+
+  const [sosRequest, setSosRequest] = useState<SosRequest | null>(null);
+  const clearSosRequest = useCallback(() => setSosRequest(null), []);
 
   const setView = setViewState;
   const panel = asPanel(view);
@@ -86,12 +90,20 @@ export function useConsoleNav(userId = '') {
       newArea.clear();
       setAddSightingRequested(false);
       setSightingRequest(null);
+      setSosRequest(null);
     },
     /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) =>
       setViewState((current) => (open ? target : current === target ? 'map' : current)),
-    /** The alert opens the SOS page, or the SOS screen on the phone. */
-    openSos: () => setView('sos'),
+    /** The alert opens the Timeline, which pins the active SOS. */
+    openSos: () => setView('timeline'),
+    /** Opens the Timeline on one SOS's entry, from its notification. */
+    openSosEntry: (sosId: string) => {
+      setSosRequest({ sosId });
+      setView('timeline');
+    },
+    sosRequest,
+    clearSosRequest,
     /** Shows a searcher's panel on the map, in place of an open polygon panel, which would hold its slot. */
     openSearcher: (id: string) => {
       setSelectedSearcherId(id);

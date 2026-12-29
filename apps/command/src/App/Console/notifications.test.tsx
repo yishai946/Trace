@@ -165,10 +165,12 @@ describe('Console notifications', () => {
 
   it('returns to the page the commander was on before the notifications', async () => {
     const bell = await openMission();
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'ניווט מסע' })).getByRole('link', { name: /SOS/ }));
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'ניווט מסע' })).getByRole('link', { name: /ציר זמן/ }),
+    );
     fireEvent.click(bell);
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(screen.getByRole('region', { name: 'SOS' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'ציר זמן מבצעי' })).toBeInTheDocument();
   });
 
   it('closes the notifications screen on the phone and focuses the bell of the mission bar', async () => {
