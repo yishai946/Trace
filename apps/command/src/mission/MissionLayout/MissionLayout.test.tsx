@@ -9,7 +9,7 @@ function Harness() {
   return (
     <MissionLayout missionName="מסע 0412" view={view} onNavigate={setView}>
       {view === 'timeline' && <p>ציר הזמן</p>}
-      {view === 'details' && <button onClick={() => setView('map')}>בטל</button>}
+      {view === 'messages' && <button onClick={() => setView('map')}>בטל</button>}
     </MissionLayout>
   );
 }
@@ -65,7 +65,7 @@ describe('MissionLayout', () => {
 
   it('returns focus to the navigation when the page that held it closes', () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole('link', { name: 'פרטי מסע' }));
+    fireEvent.click(screen.getByRole('link', { name: 'הודעות' }));
     const cancel = screen.getByRole('button', { name: 'בטל' });
     cancel.focus();
     fireEvent.click(cancel);

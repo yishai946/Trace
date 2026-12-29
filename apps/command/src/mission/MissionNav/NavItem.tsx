@@ -3,6 +3,7 @@ import { Link } from 'react-aria-components';
 import { Tip } from '../../components/Tip';
 import styles from './MissionNav.module.css';
 import { icons } from './icons';
+import { NavIcon } from './NavIcon';
 import type { NavView } from '.';
 
 interface NavItemProps {
@@ -28,17 +29,7 @@ export function NavItem({ view, label, current, count: raw, collapsed, onOpen }:
         : undefined;
   const link = (
     <Link className={styles.item} aria-current={current ? 'page' : undefined} aria-label={name} onPress={onOpen}>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        {icons[view]}
-      </svg>
+      <NavIcon>{icons[view]}</NavIcon>
       <span className={styles.text}>{label}</span>
       {(unknown || count > 0) && (
         <span className={styles.count} data-danger={view === 'sos' || undefined}>

@@ -98,25 +98,12 @@ describe('MissionNav', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('polygons');
   });
 
-  it('lists the details after the pages, with no rally point, control or join code tab, and opens them like pages', () => {
-    const onNavigate = vi.fn();
-    const { rerender } = render(<MissionNav missionName="מסע 0412" view="map" onNavigate={onNavigate} />);
-    const names = screen.getAllByRole('link').map((link) => link.textContent);
-    expect(names.slice(8)).toEqual(['פרטי מסע']);
-    for (const [name, view] of [['פרטי מסע', 'details']] as const) {
-      fireEvent.click(screen.getByRole('link', { name }));
-      expect(onNavigate).toHaveBeenLastCalledWith(view);
-      rerender(<MissionNav missionName="מסע 0412" view={view} onNavigate={onNavigate} />);
-      expect(screen.getByRole('link', { name }).getAttribute('aria-current')).toBe('page');
-      expect(screen.getByRole('link', { name: 'מפה' }).getAttribute('aria-current')).toBeNull();
-    }
-  });
-
-  it('marks the details as the open page while the control or the join code view shows them', () => {
-    const { rerender } = render(<MissionNav missionName="מסע 0412" view="control" onNavigate={vi.fn()} />);
-    expect(screen.getByRole('link', { name: 'פרטי מסע' }).getAttribute('aria-current')).toBe('page');
-    rerender(<MissionNav missionName="מסע 0412" view="join" onNavigate={vi.fn()} />);
-    expect(screen.getByRole('link', { name: 'פרטי מסע' }).getAttribute('aria-current')).toBe('page');
+  it('has no item for the details, the rally point, the control or the join code: the top bar opens the details', () => {
+    render(<MissionNav missionName="מסע 0412" view="details" onNavigate={vi.fn()} />);
+    expect(screen.getAllByRole('link')).toHaveLength(8);
+    expect(screen.queryByRole('link', { name: 'פרטי מסע' })).toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(document.querySelector('[aria-current]')).toBeNull();
   });
 
   it('collapses to icons: every link keeps its name and the toggle says what it does', () => {
