@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import MissingPersonScreen from '../app/missing-person';
+import MissingPersonScreen from '../app/(mission)/missing-person';
 import { MISSION_ID, mission } from '../offline/downloadPackage/fixtures';
 import { saveStep } from '../offline/store';
 import { useSession } from '../state/session';

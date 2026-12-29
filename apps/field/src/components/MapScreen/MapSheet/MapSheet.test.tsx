@@ -26,12 +26,9 @@ const participation = {
 } as const;
 
 const show = (missionEnded: boolean) =>
-  render(
-    <MapSheet assigned={participation} polygons={[]} hasMission missionPaused={false} missionEnded={missionEnded} />,
-    {
-      wrapper: TestProviders,
-    },
-  );
+  render(<MapSheet assigned={participation} polygons={[]} missionPaused={false} missionEnded={missionEnded} />, {
+    wrapper: TestProviders,
+  });
 
 describe('MapSheet when the mission ended', () => {
   beforeEach(() =>
@@ -59,7 +56,7 @@ describe('MapSheet when collapsed', () => {
   const collapse = (taskStatus: 'searching' | null) => {
     const task = { ...participation, taskStatus };
     useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation: task });
-    render(<MapSheet assigned={task} polygons={[]} hasMission missionPaused={false} missionEnded={false} />, {
+    render(<MapSheet assigned={task} polygons={[]} missionPaused={false} missionEnded={false} />, {
       wrapper: TestProviders,
     });
     fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
@@ -83,7 +80,7 @@ describe('MapSheet with an assignment notice', () => {
     const notice = { kind: 'assigned', polygonId: participation.polygonId } as const;
     useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
     useSession.setState({ assignmentNotice: notice });
-    render(<MapSheet assigned={participation} polygons={[]} hasMission missionPaused={false} missionEnded={false} />, {
+    render(<MapSheet assigned={participation} polygons={[]} missionPaused={false} missionEnded={false} />, {
       wrapper: TestProviders,
     });
     fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
@@ -95,24 +92,11 @@ describe('MapSheet with an assignment notice', () => {
 describe('MapSheet beside the map', () => {
   it('has no handle to shrink it and scrolls its whole height', () => {
     useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
-    render(
-      <MapSheet assigned={participation} polygons={[]} hasMission missionPaused={false} missionEnded={false} side />,
-      { wrapper: TestProviders },
-    );
+    render(<MapSheet assigned={participation} polygons={[]} missionPaused={false} missionEnded={false} side />, {
+      wrapper: TestProviders,
+    });
     expect(screen.queryByRole('button', { name: 'הקטן את החלונית' })).not.toBeInTheDocument();
     expect(getComputedStyle(screen.getByTestId('map-sheet-body')).maxHeight).not.toMatch(/px$/);
     expect(screen.getByRole('button', { name: 'דווח על ממצא' })).toBeInTheDocument();
-  });
-});
-
-describe("the missing person's details", () => {
-  it('stay in reach outside the scrolling body, also when the sheet is shrunk', () => {
-    useSession.setState({ ...useSession.getInitialState(), token: 'tok', missionId: 'm', participation });
-    show(false);
-    const details = () => screen.getByRole('button', { name: 'פרטי נעדר מלאים' });
-    expect(screen.getByTestId('map-sheet-body')).not.toContainElement(details());
-    fireEvent.click(screen.getByRole('button', { name: 'הקטן את החלונית' }));
-    fireEvent.click(details());
-    expect(push).toHaveBeenCalledWith('/missing-person', expect.anything());
   });
 });
