@@ -10,7 +10,7 @@ import { useTheme } from '../../theme';
  * The red circle with the word SOS that opens the SOS screen (#570), in place of a tab. Opening the screen sends nothing:
  * the SOS goes only after the 3 second hold there, so a stray touch costs nothing and a real one is never slowed.
  * Gone once no SOS can be sent. Over the map it is larger; in the bar of the other
- * mission screens it is a little smaller, beside the bell.
+ * mission screens it is a little smaller.
  */
 export function SosButton({ large = false, onOpen }: { large?: boolean; onOpen?: () => void }) {
   const router = useRouter();

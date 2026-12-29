@@ -65,7 +65,7 @@ export function GuidanceView({
 }
 
 const styles = StyleSheet.create({
-  // Above the reports and bell buttons at the foot of the map.
+  // Above the reports button at the foot of the map.
   wrap: {
     position: 'absolute',
     start: spacing.space6,
