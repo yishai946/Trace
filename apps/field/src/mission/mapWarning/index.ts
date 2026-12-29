@@ -1,7 +1,9 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
 import { isolate } from '../../i18n/rtl';
 
-const isLowBattery = (level: number | null | undefined) => typeof level === 'number' && level < LOW_BATTERY_PERCENT;
+/** The level the searcher is warned about (decision 45). */
+export const isLowBattery = (level: number | null | undefined) =>
+  typeof level === 'number' && level < LOW_BATTERY_PERCENT;
 
 /** Said wherever information saved on the phone shows because the server cannot be reached (UC-F04). */
 export const NOT_UP_TO_DATE = 'מוצג מידע שנשמר במכשיר. ייתכן שהוא לא מעודכן.';

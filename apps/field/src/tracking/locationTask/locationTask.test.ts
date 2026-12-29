@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordFixes, trackPointSender } from '.';
+import { useLocationSent } from '../locationSent';
 import { pending, type OutboxItem } from '../../outbox';
 import { clearRoutes, routeForSos } from '../../routeLog';
 import { useSession } from '../../state/session';
@@ -83,7 +84,10 @@ describe('trackPointSender', () => {
     vi.stubGlobal('fetch', fetch);
 
     expect(sender.batchSize).toBe(500);
+    useLocationSent.setState({ at: null });
     await expect(sender.send(missionId, [item(point)])).resolves.toBe('sent');
+    // The map says when the location last reached the commander (#1138).
+    expect(useLocationSent.getState().at).not.toBeNull();
     expect(fetch).toHaveBeenCalledWith(
       `https://api.test/api/missions/${missionId}/track-points`,
       expect.objectContaining({

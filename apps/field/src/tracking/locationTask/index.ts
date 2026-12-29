@@ -3,6 +3,7 @@ import { ApiRequestError, apiBaseUrl, apiRequest } from '../../api';
 import { enqueue, type OutboxSender } from '../../outbox';
 import { appendRoute } from '../../routeLog';
 import { useSession } from '../../state/session';
+import { noteLocationSent } from '../locationSent';
 import { toTrackPoints, type Fix } from '../trackPoints';
 
 /** The background task that receives the phone's GPS fixes (expo-task-manager). */
@@ -47,6 +48,7 @@ export function trackPointSender(onParticipationEnded: (missionId: string) => vo
           body: { points: items.map((item) => item.payload) },
           schema: TrackPointsResult,
         });
+        noteLocationSent();
         return 'sent';
       } catch (error) {
         if (!(error instanceof ApiRequestError)) throw error;
