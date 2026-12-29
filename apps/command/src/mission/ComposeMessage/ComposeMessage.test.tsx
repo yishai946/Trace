@@ -72,6 +72,21 @@ describe('ComposeMessage', () => {
     expect(screen.getByRole('status').textContent).toBe('ההודעה נשלחה ל-2 מחפשים.');
   });
 
+  it('sends once while a send is running, and again after it failed', () => {
+    const onSend = vi.fn();
+    const props = composeProps({ onSend });
+    const { rerender } = render(<ComposeMessage {...props} />);
+    fireEvent.change(text(), { target: { value: 'חזרו לכינוס' } });
+    fireEvent.click(send());
+    fireEvent.click(send());
+    expect(onSend).toHaveBeenCalledTimes(1);
+
+    rerender(<ComposeMessage {...props} sending />);
+    rerender(<ComposeMessage {...props} sendError="ההודעה לא נשלחה." />);
+    fireEvent.click(send());
+    expect(onSend).toHaveBeenCalledTimes(2);
+  });
+
   it('explains the confirmation only for a critical message', () => {
     render(
       <ComposeMessage
