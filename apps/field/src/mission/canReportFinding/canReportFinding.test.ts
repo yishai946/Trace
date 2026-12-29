@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReportFinding } from './SheetActions';
+import { canReportFinding } from '.';
 
 describe('canReportFinding', () => {
   it.each([

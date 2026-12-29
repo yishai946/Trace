@@ -7,6 +7,7 @@ import { useAdminMissions } from '../adminQueries';
 import { AdminMissionTable } from './AdminMissionTable';
 import { ReplaceCommanderDialog } from './ReplaceCommanderDialog';
 import { MissionFilters, type Filters } from './MissionFilters';
+import { useFilterParams } from './useFilterParams';
 import styles from './AdminMissionsPage.module.css';
 
 const PAGE = 25;
@@ -24,7 +25,7 @@ const toQuery = ({ status, commanderId, from, to }: Filters, offset: number): Pa
  * except handing a mission that has not ended to another commander (decision 122).
  */
 export function AdminMissionsPage({ canCreate, onNew }: { canCreate: boolean; onNew: () => void }) {
-  const [filters, setFilters] = useState<Filters>({ status: '', commanderId: '', from: '', to: '' });
+  const [filters, setFilters] = useFilterParams();
   const [offset, setOffset] = useState(0);
   const missions = useAdminMissions(toQuery(filters, offset));
   const total = missions.data?.total ?? 0;

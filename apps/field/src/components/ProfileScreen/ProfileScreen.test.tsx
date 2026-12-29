@@ -59,7 +59,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const show = () => render(<ProfileScreen />, { wrapper: TestProviders });
+const back = vi.fn();
+const show = () => render(<ProfileScreen onBack={back} />, { wrapper: TestProviders });
 const waiting = () => pendingOf('profile', PROFILE_STREAM);
 
 describe('ProfileScreen (UC-F18)', () => {
@@ -89,7 +90,7 @@ describe('ProfileScreen (UC-F18)', () => {
     });
     await waitFor(async () => expect(await waiting()).toHaveLength(0));
 
-    fireEvent.click(screen.getByRole('radio', { name: 'חבר ביחידת חילוץ' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'ביחידת חילוץ' }));
     await waitFor(() => expect(server.requests).toHaveLength(2));
     expect(server.requests[1]?.body).toMatchObject({ skills: ['navigation'], experience: 'rescue_unit' });
   });
@@ -182,5 +183,37 @@ describe('ProfileScreen (UC-F18)', () => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(server.requests.map((request) => request.method)).toEqual(['DELETE']);
     expect(server.profile).toMatchObject({ fitness: null, note: null });
+  });
+
+  it('shows one link field, adds up to three, and shows every saved link', async () => {
+    show();
+    await screen.findByLabelText('קישור 1');
+    expect(screen.queryByLabelText('קישור 2')).toBeNull();
+    const more = () => screen.getByRole('button', { name: 'עוד קישור, עד 3' });
+    fireEvent.click(more());
+    fireEvent.click(more());
+    expect(screen.getByLabelText('קישור 3')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'עוד קישור, עד 3' })).toBeNull();
+  });
+
+  it('opens with a field for each saved link', async () => {
+    server.profile = { ...empty, links: ['https://a.org', 'https://b.org'], updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    expect(await screen.findByLabelText('קישור 2')).toHaveValue('https://b.org');
+    expect(screen.queryByLabelText('קישור 3')).toBeNull();
+  });
+
+  it('goes back from the top bar', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'חזרה' }));
+    expect(back).toHaveBeenCalled();
+  });
+
+  it('clears a rating with "לא צוין"', async () => {
+    server.profile = { ...empty, fitness: 'high', updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    const fitness = within(await screen.findByRole('radiogroup', { name: 'כושר גופני' }));
+    fireEvent.click(fitness.getByRole('radio', { name: 'לא צוין' }));
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ fitness: null }));
   });
 });

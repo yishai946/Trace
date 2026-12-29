@@ -1,4 +1,4 @@
-import { radius, size, spacing, typography } from '@trace/design';
+import { size, spacing, typography } from '@trace/design';
 import { OTP_LENGTH } from '@trace/schemas';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatCountdown } from '../../auth';
@@ -50,12 +50,12 @@ export function CodeStep({
   const { color } = useTheme().theme;
   return (
     <AuthLayout
-      heading="הזנת הקוד שנשלח אליך"
-      steps={{ labels: ['טלפון', 'אימות'], current: 1 }}
+      heading="הקלד את הקוד"
+      step={{ number: 2, name: 'אימות' }}
       footer={
         <>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="lg"
             block
             label={countdown > 0 ? `שליחת קוד חדש בעוד ${ltr(formatCountdown(countdown))}` : 'שליחת קוד חדש'}
@@ -64,7 +64,7 @@ export function CodeStep({
           />
           <Button
             variant="primary"
-            size="lg"
+            size="xl"
             block
             label={verifyPending ? 'מאמת…' : profileFailed ? 'נסה שוב' : 'אמת והמשך'}
             disabled={verifyPending || (!profileFailed && code.length < OTP_LENGTH)}
@@ -73,21 +73,18 @@ export function CodeStep({
         </>
       }
     >
-      <View style={[styles.card, { backgroundColor: color.surfaceSunken, borderColor: color.border }]}>
-        <View style={styles.row}>
-          <Text style={[typography.meta, { color: color.inkMuted }]}>טלפון</Text>
-          <Text style={[typography.bodyStrong, styles.phone, { color: color.ink }]}>
-            {ltr(formatPhone(phoneNumber))}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="שנה מספר"
-            onPress={onChangeNumber}
-            style={styles.change}
-          >
-            <Text style={[typography.body, { color: color.accent }]}>שנה מספר</Text>
-          </Pressable>
-        </View>
+      <View style={styles.sentTo}>
+        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>
+          נשלח אל {ltr(formatPhone(phoneNumber))}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="שינוי מספר"
+          onPress={onChangeNumber}
+          style={styles.change}
+        >
+          <Text style={[typography.fieldBody, styles.link, { color: color.accent }]}>שינוי</Text>
+        </Pressable>
       </View>
       <CodeInput
         value={code}
@@ -99,10 +96,11 @@ export function CodeStep({
         autoFocus
         editable={!verifyPending}
       />
+      <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>הקוד מאומת אוטומטית בספרה השישית.</Text>
       {error ? (
         <FieldError message={error} />
       ) : notice ? (
-        <Text accessibilityLiveRegion="polite" style={[typography.meta, { color: color.inkSecondary }]}>
+        <Text accessibilityLiveRegion="polite" style={[typography.fieldMeta, { color: color.inkSecondary }]}>
           {notice}
         </Text>
       ) : null}
@@ -111,13 +109,12 @@ export function CodeStep({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingVertical: spacing.space2,
-    paddingHorizontal: spacing.space6,
-    borderWidth: 1,
-    borderRadius: radius.radiusLg,
+  sentTo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.space3 },
+  change: {
+    minHeight: size.touchTarget,
+    minWidth: size.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.space5, minHeight: size.controlHLg },
-  phone: { flex: 1 },
-  change: { minHeight: size.controlHLg, justifyContent: 'center', paddingHorizontal: spacing.space2 },
+  link: { textDecorationLine: 'underline' },
 });

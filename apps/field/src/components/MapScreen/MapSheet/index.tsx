@@ -14,7 +14,7 @@ import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
 import { CollapsedTask } from './CollapsedTask';
 import { SheetActions } from './SheetActions';
-import { SheetHeader } from './SheetHeader';
+import { SheetToggle } from '../SheetToggle';
 import { useSheetCollapse } from './useSheetCollapse';
 import { useStartPinned } from './useStartPinned';
 
@@ -27,8 +27,6 @@ interface MapSheetProps {
   /** The searcher's participation while a polygon is assigned to them. */
   assigned: Task['participation'] | null;
   polygons: Task['polygons'];
-  /** Without a mission loaded, the missing person's details have nowhere to open. */
-  hasMission: boolean;
   /** The commander paused the mission: the personal Resume stays hidden (UC-C15). */
   missionPaused: boolean;
   /** The commander ended the mission, located or stopped: "סיימתי פעילות" is offered here, not only under "עוד". */
@@ -46,7 +44,7 @@ function bodyStyle(side: boolean, collapsed: boolean, height: number) {
 }
 
 /** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and "דווח על ממצא" while there is something to report. */
-export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded, side = false }: MapSheetProps) {
+export function MapSheet({ assigned, polygons, missionPaused, missionEnded, side = false }: MapSheetProps) {
   const { theme } = useTheme();
   const { color } = theme;
   const missionId = useSession((s) => s.missionId);
@@ -71,7 +69,7 @@ export function MapSheet({ assigned, polygons, hasMission, missionPaused, missio
         { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
       ]}
     >
-      <SheetHeader collapsed={collapsed} onToggle={toggle} side={side} hasMission={hasMission} />
+      <SheetToggle hidden={side} collapsed={collapsed} onToggle={toggle} />
       {collapsed && assigned ? (
         <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
       ) : null}

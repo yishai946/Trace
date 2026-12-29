@@ -49,7 +49,7 @@ export function PersonStep({ form, photo, lkp, onChange, onPhoto, profileRun }: 
         value={form.description}
         onChange={(description) => onChange({ description })}
       />
-      <PhotoPicker photo={photo} onChange={onPhoto} />
+      <PhotoPicker className={styles.photo} photo={photo} onChange={onPhoto} />
       <details className={styles.more}>
         <summary>מידע נוסף</summary>
         <TextField
