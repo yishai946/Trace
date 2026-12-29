@@ -1,4 +1,5 @@
 import type { MissionStatus } from '@trace/domain';
+import { alertsUnknownSos } from '../../mission/missionQueries';
 import { MAP_VIEWS, type MissionView } from '../../mission/MissionNav';
 import { SafetyAlert } from '../../mission/SafetyAlert';
 import type { SafetyWarning } from '../../mission/safetyWarnings';
@@ -34,7 +35,7 @@ export function PageAlerts({
   return (
     <>
       {view !== 'timeline' && (
-        <SosAlert sos={sos.data} failed={sos.isError} onRetry={() => void sos.refetch()} onOpen={onOpenSos} />
+        <SosAlert sos={sos.data} failed={alertsUnknownSos(sos)} onRetry={() => void sos.refetch()} onOpen={onOpenSos} />
       )}
       <SafetyAlert warnings={warnings} onOpen={onOpenSearcher} activeInBar />
       {/* The Reports page lists what is new, so it does not announce it. */}
