@@ -47,8 +47,10 @@ interface PhoneMissionScreenProps {
   notifications?: PhoneNotifications;
   /** The mission's SOS, newest first. Undefined while they load. */
   sos: Sos[] | undefined;
-  /** The SOS could not be loaded: the alert says the state is unknown. */
+  /** The SOS could not be loaded: its count on the tab bar shows "?". */
   sosFailed: boolean;
+  /** The alert says the SOS state is unknown (`alertsUnknownSos`). */
+  sosAlertFailed: boolean;
   onRetrySos: () => void;
   onOpenSos: () => void;
   /** Newest first. Undefined while they load. */
@@ -95,6 +97,7 @@ export function PhoneMissionScreen({
   notifications,
   sos,
   sosFailed,
+  sosAlertFailed,
   onRetrySos,
   onOpenSos,
   reports,
@@ -145,7 +148,7 @@ export function PhoneMissionScreen({
             mission={mission}
             critical={alert.critical}
             sos={sos}
-            sosFailed={sosFailed}
+            sosFailed={sosAlertFailed}
             onRetrySos={onRetrySos}
             reports={reports}
             notice={notice}
@@ -179,7 +182,7 @@ export function PhoneMissionScreen({
           screen={screen}
           content={screen === 'more' ? renderMore(bar.moreRows) : screens[screen]}
           sos={sos}
-          sosFailed={sosFailed}
+          sosFailed={sosAlertFailed}
           onRetrySos={onRetrySos}
           onOpenSos={() => onScreenChange('timeline')}
           status={mission.status}
