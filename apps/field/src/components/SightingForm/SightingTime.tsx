@@ -14,11 +14,15 @@ import { TextField } from '../TextField';
  */
 export function SightingTime({
   clock,
-  onChange,
+  onType,
+  onNow,
   error,
 }: {
   clock: string | null;
-  onChange: (clock: string) => void;
+  /** The searcher typed a time. */
+  onType: (clock: string) => void;
+  /** The form put the present time there. */
+  onNow: (clock: string) => void;
   error?: string;
 }) {
   const { color } = useTheme().theme;
@@ -37,7 +41,7 @@ export function SightingTime({
           label="שינוי שעה"
           size="sm"
           onPress={() => {
-            onChange(clockOf(new Date()));
+            onNow(clockOf(new Date()));
             setEditing(true);
           }}
         />
@@ -54,10 +58,10 @@ export function SightingTime({
           maxLength={5}
           value={clock ?? ''}
           error={error}
-          onChangeText={onChange}
+          onChangeText={onType}
         />
       </View>
-      <Button label="עכשיו" size="lg" onPress={() => onChange(clockOf(new Date()))} />
+      <Button label="עכשיו" size="lg" onPress={() => onNow(clockOf(new Date()))} />
     </View>
   );
 }

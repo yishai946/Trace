@@ -37,20 +37,8 @@ export interface SightingFormProps {
  */
 export function SightingForm({ missionId, mission, polygons, assignedPolygonId, onCancel, onDone }: SightingFormProps) {
   const draft = useSightingDraft({ missionId, polygons, assignedPolygonId });
-  const {
-    source,
-    setSource,
-    mode,
-    setMode,
-    clock,
-    setClock,
-    description,
-    setDescription,
-    errors,
-    setErrors,
-    position,
-    meta,
-  } = draft;
+  const { source, setSource, mode, setMode, clock, putClock, description, setDescription, errors, position, meta } =
+    draft;
   const area = toMissionArea(polygons, mission, assignedPolygonId);
   const { status, sent } = draft;
 
@@ -65,7 +53,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
       title={TITLE}
       subtitle={describePerson(mission)}
       action={<SosButton />}
-      leading={<CancelDraft dirty={Boolean(description.trim())} disabled={status === 'sending'} onCancel={onCancel} />}
+      leading={<CancelDraft dirty={draft.dirty} disabled={status === 'sending'} onCancel={onCancel} />}
       footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >
       <SegmentedChoice label="מקור התצפית" options={sources} value={source} onChange={setSource} />
@@ -82,10 +70,8 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
       <SightingTime
         clock={clock}
         error={errors.clock}
-        onChange={(text) => {
-          setClock(text);
-          setErrors((e) => ({ ...e, clock: undefined }));
-        }}
+        onType={(text) => putClock(text, true)}
+        onNow={(text) => putClock(text, false)}
       />
       <TextField
         label="מה ראית?"

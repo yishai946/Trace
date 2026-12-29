@@ -371,6 +371,33 @@ describe('SightingForm', () => {
     expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 16, 0).toISOString());
   });
 
+  it.each([
+    ['a witness source', () => fireEvent.click(screen.getByRole('radio', { name: 'עד ראייה' }))],
+    ['a point picked on the map', () => fireEvent.click(screen.getByRole('button', { name: 'סמן במפה' }))],
+    [
+      'a typed time',
+      () => {
+        openTime();
+        fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '10:00' } });
+      },
+    ],
+  ])('asks before throwing away %s', (_what, enter) => {
+    renderForm();
+    enter();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(screen.getByText('לבטל ולמחוק את מה שנכתב?')).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('does not count only looking at the time, or going back to "עכשיו"', () => {
+    renderForm();
+    openTime();
+    fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '10:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'עכשיו' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('closes without sending', () => {
     renderForm();
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
