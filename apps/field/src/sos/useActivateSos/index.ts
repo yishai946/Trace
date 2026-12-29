@@ -2,10 +2,12 @@ import { Sos, type CreateSosBody, type SosTrackPoint } from '@trace/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { upsertSos } from '@trace/mission-cache';
 import { getNetworkStateAsync } from 'expo-network';
+import { useEffect, useState } from 'react';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../../api';
 import { missionKeys } from '../../mission/queries';
 import { routeForSos } from '../../routeLog';
-import { reachedServer } from '../sosList';
+import { sosSendFailure } from '../sendFailure';
+import { ownActiveSos, reachedServer } from '../sosList';
 import { useSession } from '../../state/session';
 
 /** How long the SOS waits for the kept route to be read. */
@@ -53,13 +55,24 @@ export function useActivateSos() {
   });
 }
 
-/** The last send's error, unless its SOS has since appeared in the list: it was delivered after all (#1178). */
-export function undeliveredError(
-  send: ReturnType<typeof useActivateSos>,
-  list: Sos[] | undefined,
-  participantId: string | undefined,
-): Error | null {
-  if (!send.isError) return null;
-  const attempt = { before: send.context?.before, sentAt: send.submittedAt };
-  return reachedServer(list ?? [], participantId, attempt) ? null : send.error;
+/**
+ * The SOS send as the screen shows it: `failure` is why it was not delivered, and is dropped once its SOS shows up in the
+ * list (#1178). After a retry, a closed SOS may be the one of the earlier try, so it does not drop the retry's failure.
+ */
+export function useSosSend(list: Sos[] | undefined, participantId: string | undefined) {
+  const { mutate, reset, isPending, isError, error, context } = useActivateSos();
+  const [retried, setRetried] = useState(false);
+  const own = list ?? [];
+  const arrived = isError && reachedServer(own, participantId, retried ? undefined : context?.before);
+  const failure = arrived ? null : sosSendFailure(error);
+  const active = ownActiveSos(own, participantId) !== null;
+  // Forget the error while the SOS is active, so it does not come back once that SOS is closed.
+  useEffect(() => {
+    if (active && isError) reset();
+  }, [active, isError, reset]);
+  const send = (body: CreateSosBody) => {
+    setRetried(failure !== null);
+    mutate(body);
+  };
+  return { sending: isPending, failure, send };
 }

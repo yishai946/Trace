@@ -19,25 +19,15 @@ export function ownClosedSos(list: Sos[], participantId: string | undefined): So
   return newest?.status === 'closed' ? newest : null;
 }
 
-/** What a send knew when it started: the SOS list as it was (undefined when not read yet), and the time. */
-export interface SosSendAttempt {
-  before: Sos[] | undefined;
-  sentAt: number;
-}
-
 /**
- * Whether an SOS of the searcher's appeared since the send attempt, so the server got it although its answer was lost
- * (#1178). It goes by the ids known then, not by the clock: the phone's and the server's may differ. Only with no list to
- * compare with is the time used; a phone clock that is ahead then keeps "not delivered", the safe side.
+ * Whether the searcher's SOS is on the server although the send failed, so its answer was lost (#1178): their newest SOS
+ * is active, or it is one that was not in `before`, the list as it was at send time. Ids decide, not clocks: the phone's
+ * and the server's may differ. With no `before` a closed SOS proves nothing, so "not delivered" stays.
  */
-export function reachedServer(
-  list: Sos[],
-  participantId: string | undefined,
-  { before, sentAt }: SosSendAttempt,
-): boolean {
+export function reachedServer(list: Sos[], participantId: string | undefined, before: Sos[] | undefined): boolean {
   const newest = ownNewest(list, participantId);
   if (!newest) return false;
-  return before ? !before.some((sos) => sos.id === newest.id) : Date.parse(newest.activatedAt) >= sentAt;
+  return newest.status === 'active' || (before !== undefined && !before.some((sos) => sos.id === newest.id));
 }
 
 /** How a closed SOS ended, as a sentence for its sender: closed by the commander, or cancelled by themselves, and when. */

@@ -488,19 +488,27 @@ describe('SosScreen after a lost answer', () => {
     await waitFor(() => expect(screen.queryByText('ה-SOS לא נמסר')).toBeNull());
   });
 
-  it.each([
-    ['older than the send', -60_000, true],
-    ['newer than the send', 60_000, false],
-  ])('with no list at send time, judges an SOS %s by its time', async (_name, offset, stays) => {
+  it('keeps the card of a retry that failed when the SOS of the first try shows up closed', async () => {
+    await failSend();
+    hold(SOS_HOLD_MS);
+    await waitFor(() => expect(posts('/sos')).toHaveLength(2));
+    await screen.findByText('ה-SOS לא נמסר');
+    arrives(closedByCommander);
+    expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
+  });
+
+  // With no list at send time a closed SOS may be an old one: the clocks of phone and server are not compared.
+  it('keeps the card when the list was not read at send time and a closed SOS loads', async () => {
     fetchMock.mockImplementation(async () => {
       throw new TypeError('Network request failed');
     });
     view();
     hold(SOS_HOLD_MS);
     await screen.findByText('ה-SOS לא נמסר');
-    arrives({ ...closedByCommander, activatedAt: new Date(Date.now() + offset).toISOString() });
+    arrives({ ...closedByCommander, activatedAt: new Date(Date.now() + 60_000).toISOString() });
     expect(await screen.findByText(/נסגר על ידי המנהל/)).toBeInTheDocument();
-    expect(screen.queryByText('ה-SOS לא נמסר') !== null).toBe(stays);
+    expect(screen.getByText('ה-SOS לא נמסר')).toBeInTheDocument();
   });
 });
 
