@@ -9,8 +9,8 @@ import { useAlertCards } from './useAlertCards';
 
 /**
  * The alerts the app raised while it is open, as one card that floats over the mission screens, so they never pile up
- * or push the screen down. It starts below the bar with the SOS circle and below a
- * warning of up to two lines at the top of the map. Each opens its screen when it has
+ * or push the screen down. It starts below the bar with the SOS circle and below the
+ * notice at the top of the map. Each opens its screen when it has
  * one and can be closed, which brings up the next.
  */
 export function AlertBanners() {
@@ -20,7 +20,7 @@ export function AlertBanners() {
   useWithdrawPauseAlert();
   if (!card) return null;
   return (
-    <View style={[styles.area, { top: insets.top + size.controlHTile * 2 }]} pointerEvents="box-none">
+    <View style={[styles.area, { top: insets.top + size.controlHTile * 2 + size.controlHLg }]} pointerEvents="box-none">
       <View style={[styles.card, { backgroundColor: theme.color.surface, boxShadow: theme.shadow.shadowPanel }]}>
         {/* A card of its own per alert, so a screen reader hears the next one as new. */}
         <AlertCard key={card.key} card={card} more={rest.length} />

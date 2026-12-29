@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapScreen from '../app/(mission)/map';
@@ -97,37 +97,10 @@ describe('the map sheet actions', () => {
     beforeEach(() => useSession.setState({ token: 'tok' }));
     afterEach(() => vi.unstubAllGlobals());
 
-    it('opens the reports of the polygon with "דיווחים בפוליגון"', () => {
-      serve([]);
-      show();
-      fireEvent.click(screen.getByRole('button', { name: /דיווחים בפוליגון/ }));
-      expect(router.push).toHaveBeenCalledWith('/reports', { dangerouslySingular: true });
-    });
-
-    it('counts the reports of the polygon on the button and draws them on the map', async () => {
+    it('draws the reports of the polygon on the map, without a button of their own beside the tab (#1145)', async () => {
       serve([makeReport(), makeReport({ type: 'general' }), makeReport({ polygonId: POLYGON_B })]);
       show();
-      expect(await screen.findByRole('button', { name: 'דיווחים בפוליגון, 2' })).toBeInTheDocument();
-      expect(mapProps.last?.area.data.reports).toHaveLength(2);
-    });
-
-    it.each(['ready', 'searching', 'paused'] as const)(
-      'floats over the map, never inside the sheet, while the task is %s',
-      (taskStatus) => {
-        useSession.setState({ participation: { ...assigned, taskStatus } });
-        serve([]);
-        show();
-        const button = screen.getByRole('button', { name: /דיווחים בפוליגון/ });
-        // The map area ends where the sheet begins, whatever the sheet's height, so the sheet cannot cover the button.
-        expect(within(screen.getByTestId('map-area')).getByRole('button', { name: /דיווחים בפוליגון/ })).toBe(button);
-        expect(within(screen.getByTestId('map-sheet')).queryByRole('button', { name: /דיווחים בפוליגון/ })).toBeNull();
-      },
-    );
-
-    it('is not offered to a searcher without a polygon', () => {
-      useSession.setState({ participation: { ...assigned, status: 'available', polygonId: null, taskStatus: null } });
-      serve([]);
-      show();
+      await waitFor(() => expect(mapProps.last?.area.data.reports).toHaveLength(2));
       expect(screen.queryByRole('button', { name: /דיווחים בפוליגון/ })).toBeNull();
     });
   });

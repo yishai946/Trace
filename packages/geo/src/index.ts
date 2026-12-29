@@ -18,3 +18,4 @@ export * from './hexRegion';
 export * from './hexSmooth';
 export * from './simplify';
 export * from './areaSplit';
+export * from './wayToPolygon';

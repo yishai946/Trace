@@ -8,7 +8,7 @@ import { useMissionReports } from '../../reports/useMissionReports';
 import { usePendingReports } from '../../reports/usePendingReports';
 import { useSession } from '../../state/session';
 
-/** What the mission map shows for this searcher: the mission area, their polygon's reports and their number. */
+/** What the mission map shows for this searcher: the mission area with their polygon's reports. */
 export function useMapArea() {
   const missionId = useSession((s) => s.missionId);
   const participation = useSession((s) => s.participation);
@@ -41,8 +41,6 @@ export function useMapArea() {
     polygons: { ...polygons, notUpToDate: polygons.notUpToDate || scanRoute.notUpToDate },
     assigned,
     area,
-    /** Null while the reports load. */
-    polygonReports: reports.data ? area.data.reports.length : null,
     locatedWaiting: pendingReports.located,
   };
 }
