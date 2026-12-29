@@ -55,19 +55,34 @@ describe('the missing person route', () => {
     expect(screen.getByText('redirect /map')).toBeInTheDocument();
   });
 
-  it('opens the map at the last known point (#1139)', () => {
-    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    client.setQueryData(missionKeys.mission(missionId), {
-      ...mission,
-      lkp: { position: point, observedAt: '2026-11-06T09:00:00.000Z' },
+  describe('from the field (#1139)', () => {
+    const showWith = (status: 'assigned' | 'available', missionStatus: Mission['status'] = 'active') => {
+      const polygonId = status === 'assigned' ? 'a' : null;
+      const taskStatus = status === 'assigned' ? 'searching' : null;
+      useSession.setState({ participation: { id: 'p', callsign: 7, status, polygonId, taskStatus } });
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+      const lkp = { position: point, observedAt: '2026-11-06T09:00:00.000Z' };
+      client.setQueryData(missionKeys.mission(missionId), { ...mission, status: missionStatus, lkp });
+      vi.stubGlobal('fetch', vi.fn());
+      render(<MissingPersonScreen />, {
+        wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+      });
+    };
+
+    it('opens the map at the last known point, and the sighting form', () => {
+      showWith('assigned');
+      fireEvent.click(screen.getByRole('button', { name: 'הצג במפה' }));
+      expect(useMapFocus.getState().target?.point).toEqual(point.coordinates);
+      expect(router.navigate).toHaveBeenCalledWith('/map');
+      fireEvent.click(screen.getByRole('button', { name: 'תצפית בנעדר' }));
+      expect(router.push).toHaveBeenCalledWith('/sighting', expect.anything());
     });
-    vi.stubGlobal('fetch', vi.fn());
-    render(<MissingPersonScreen />, {
-      wrapper: ({ children }) => <TestProviders client={client}>{children}</TestProviders>,
+
+    it('offers neither to a searcher who waits for a polygon, also while the mission is paused', () => {
+      showWith('available', 'paused');
+      expect(screen.queryByRole('button', { name: 'הצג במפה' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'תצפית בנעדר' })).toBeNull();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'הצג במפה' }));
-    expect(useMapFocus.getState().target?.point).toEqual(point.coordinates);
-    expect(router.navigate).toHaveBeenCalledWith('/map');
   });
 
   it('offers a retry when the mission cannot be loaded', async () => {

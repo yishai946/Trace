@@ -1,17 +1,19 @@
 import { act, render } from '@testing-library/react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, type ReactNode, type Ref } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as WebMissionMap from '.';
 import type { MissionPolygon } from '@trace/schemas';
 import { toMissionArea } from '../../mission/missionArea';
 import { usePreferences } from '../../state/preferences';
 import { ThemeProvider } from '../../theme';
+import { useMapFocus } from './mapFocus';
 
 const nativeMaps = vi.hoisted(() => ({
   created: 0,
   style: undefined as unknown,
   markers: undefined as unknown,
   camera: undefined as unknown,
+  easeTo: vi.fn(),
 }));
 
 // The phone's location is not part of this: its hook loads native modules.
@@ -40,8 +42,9 @@ vi.mock('../../map/provider', async () => {
     GeoJSONSource,
     Layer: () => null,
     Map: FakeMap,
-    Camera: (props: unknown) => {
+    Camera: ({ ref, ...props }: { ref?: Ref<unknown> }) => {
       nativeMaps.camera = props;
+      useImperativeHandle(ref, () => ({ easeTo: nativeMaps.easeTo }));
       return null;
     },
     Marker: () => null,
@@ -113,5 +116,16 @@ describe('MissionMap on Android and iOS', () => {
       render(<MissionMap area={toMissionArea(polygons)} />, { wrapper: ThemeProvider });
       expect(nativeMaps.camera).toMatchObject({ bounds: [35, 31, 35.51, 31.01] });
     });
+  });
+
+  it('moves only the mission map to a point asked for, not a map opened to place a sighting (#1139)', () => {
+    useMapFocus.getState().focus([35, 31]);
+    const area = toMissionArea([]);
+    const { unmount } = render(<MissionMap area={area} />, { wrapper: ThemeProvider });
+    expect(nativeMaps.easeTo).not.toHaveBeenCalled();
+    unmount();
+    render(<MissionMap area={area} controls />, { wrapper: ThemeProvider });
+    expect(nativeMaps.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [35, 31] }));
+    useMapFocus.setState({ target: null });
   });
 });

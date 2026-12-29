@@ -1,6 +1,6 @@
-import { spacing, typography } from '@trace/design';
+import { typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { NOT_UP_TO_DATE } from '../../mission/mapWarning';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -8,14 +8,14 @@ import { Card } from '../Card';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
 import { PersonHeader } from './PersonHeader';
-import { TimeCard } from './TimeCard';
+import { PersonTimes } from './PersonTimes';
 
 export interface MissingPersonDetailsProps {
   mission: Mission;
   /** The details are the copy saved on the phone and the server could not be reached (UC-F04). */
   notUpToDate?: boolean;
-  /** "הצג במפה": opens the map at the last known point. */
-  onShowOnMap: () => void;
+  /** "הצג במפה": opens the map at the last known point; absent while the searcher has no mission map. */
+  onShowOnMap?: () => void;
   /** "תצפית בנעדר"; absent while the searcher has nothing to report from the field. */
   onReportSighting?: () => void;
 }
@@ -52,18 +52,7 @@ export function MissingPersonDetails({
           <Text style={[typography.fieldTitle, { color: color.ink }]}>{description}</Text>
         </Card>
       ) : null}
-      {disappearedAt || lkp ? (
-        <View style={styles.times}>
-          {disappearedAt ? <TimeCard label="נעלם" at={disappearedAt} /> : null}
-          {lkp ? (
-            <TimeCard
-              label="נראה לאחרונה"
-              at={lkp.observedAt}
-              action={<Button label="הצג במפה" size="sm" block onPress={onShowOnMap} />}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      <PersonTimes disappearedAt={disappearedAt} lastSeenAt={lkp?.observedAt ?? null} onShowOnMap={onShowOnMap} />
       {additionalInfo ? (
         <Card>
           <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>מידע נוסף</Text>
@@ -76,7 +65,3 @@ export function MissingPersonDetails({
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  times: { flexDirection: 'row', gap: spacing.space4 },
-});

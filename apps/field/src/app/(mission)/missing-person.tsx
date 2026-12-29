@@ -18,7 +18,7 @@ export default function MissingPersonScreen() {
   const mission = useMission();
   const focus = useMapFocus((s) => s.focus);
   const inMission = useSession((s) => !!s.token && !!s.missionId);
-  const taskStatus = useSession((s) => s.participation?.taskStatus ?? null);
+  const participation = useSession((s) => s.participation);
 
   // Without a mission there is nothing to load: the map says why (signed out, no mission, no server).
   if (!mission.data && (!inMission || mission.fetchStatus === 'idle') && !mission.isError) {
@@ -26,15 +26,18 @@ export default function MissingPersonScreen() {
   }
   if (mission.data) {
     const { lkp, status } = mission.data;
-    const canReport = canReportFinding(taskStatus, status === 'paused');
+    // The mission map, and reporting from the field, are for a searcher with a polygon; one who waits has a status screen.
+    const assigned = participation?.status === 'assigned';
+    const canReport = assigned && canReportFinding(participation.taskStatus, status === 'paused');
+    const showOnMap = () => {
+      if (lkp) focus(lkp.position.coordinates);
+      router.navigate(routes.map);
+    };
     return (
       <MissingPersonDetails
         mission={mission.data}
         notUpToDate={mission.notUpToDate}
-        onShowOnMap={() => {
-          if (lkp) focus(lkp.position.coordinates);
-          router.navigate(routes.map);
-        }}
+        onShowOnMap={assigned ? showOnMap : undefined}
         onReportSighting={canReport ? () => openScreen(router, routes.sighting) : undefined}
       />
     );
