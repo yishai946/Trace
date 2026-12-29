@@ -15,9 +15,9 @@ describe('MissionNav in a short window', () => {
   beforeEach(shortWindow);
   afterEach(() => vi.unstubAllGlobals());
 
-  it('shows five rows: the map, SOS and the Timeline on their own, and two groups', () => {
+  it('shows four rows: the map and the Timeline on their own, and two groups', () => {
     nav();
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['מפה', 'SOS', 'ציר זמן']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['מפה', 'ציר זמן']);
     for (const name of ['חיפוש', 'עדכונים']) expect(row(name)).toHaveAttribute('aria-expanded', 'false');
   });
 

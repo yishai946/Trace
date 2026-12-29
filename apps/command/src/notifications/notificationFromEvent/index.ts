@@ -25,7 +25,7 @@ export function notificationFromEvent(event: MissionEvent, receivedAt: string): 
         title: `SOS מ-${searcher(sos.sender.callsign, sos.sender.name)}`,
         detail: `${sos.message ?? 'ללא הודעה'}${where}`,
         occurredAt: sos.activatedAt,
-        target: { view: 'sos' },
+        target: { view: 'sos', id: sos.id },
       };
     }
     case 'report.saved': {

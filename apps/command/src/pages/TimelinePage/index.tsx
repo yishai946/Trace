@@ -1,5 +1,5 @@
 import type { Sos, TimelineEvent } from '@trace/schemas';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { chooseFirst } from '../../choose';
 import { countOf as countWithNoun } from '../../plural';
@@ -18,6 +18,8 @@ import type { Connection } from '../../components/ConnectionStatus';
 import { TimelineBar } from './TimelineBar';
 import { SpacerRow } from '../../components/SpacerRow';
 import { useVirtualRows } from '../../hooks/useVirtualRows';
+import { sosDetail } from './sosDetail';
+import { useSosRequest, type SosRequest } from './useSosRequest';
 
 /** The height of a one-line event row, until it is measured. */
 const ROW_ESTIMATE = 44;
@@ -31,6 +33,11 @@ export interface TimelinePageProps {
   onGo: (destination: EventDestination) => void;
   /** The mission's SOS: a closed SOS in the Timeline names its sender. Undefined while they load. */
   sos?: Sos[];
+  /** What stays above the list whatever it shows: the active SOS. */
+  pinned?: ReactNode;
+  /** A notification asked for this SOS's entry: the list shows the SOS events and scrolls to it. */
+  sosRequest?: SosRequest | null;
+  onSosRequestDone?: () => void;
   /** The phone layout (Cm14): a bar with the title and the connection, no panel frame. */
   phone?: { connection: Connection };
 }
@@ -39,8 +46,10 @@ type Filter = TimelineCategory | 'all';
 const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 
 /** The operational Timeline (UC-C19, wireframe Cd14): significant events newest first, filterable by kind. */
-export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: TimelinePageProps) {
+export function TimelinePage(props: TimelinePageProps) {
+  const { events, loadFailed, onRetry, onGo, sos, pinned, phone } = props;
   const [filter, setFilter] = useState<Filter>('all');
+  const asked = useSosRequest(props.sosRequest, props.onSosRequestDone, () => setFilter('sos'));
 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;
   const newestFirst = events ? [...events].reverse() : [];
@@ -50,6 +59,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
     estimate: ROW_ESTIMATE,
     keepPlace: true,
     resetKey: filter,
+    scrollTo: { key: filtered.find((e) => e.subject.id === asked?.sosId)?.id, request: asked },
   });
   const withDate = events ? spansDays(events) : false;
   const countOf = (category: TimelineCategory) => newestFirst.filter((e) => CATEGORY_OF[e.type] === category).length;
@@ -62,6 +72,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
   return (
     <section className={styles.panel} data-phone={phone ? true : undefined} aria-label="ציר זמן מבצעי">
       <TimelineBar phone={phone} />
+      {pinned}
       <div className={styles.section}>
         {oldest && newest && (
           <span className={styles.meta}>
@@ -90,7 +101,7 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
             <ToggleButton id="all" className={styles.chip}>
               הכל <span className={styles.count}>{newestFirst.length}</span>
             </ToggleButton>
-            {TIMELINE_CATEGORIES.filter((c) => countOf(c.id) > 0).map((c) => (
+            {TIMELINE_CATEGORIES.filter((c) => countOf(c.id) > 0 || c.id === filter).map((c) => (
               <ToggleButton key={c.id} id={c.id} className={styles.chip}>
                 {c.label} <span className={styles.count}>{countOf(c.id)}</span>
               </ToggleButton>
@@ -128,7 +139,15 @@ export function TimelinePage({ events, loadFailed, onRetry, onGo, sos, phone }: 
                     event && (
                       <Fragment key={event.id}>
                         <SpacerRow height={gap} columns={4} />
-                        <EventRow rowProps={props} event={event} withDate={withDate} onGo={onGo} senderOf={senderOf} />
+                        <EventRow
+                          rowProps={props}
+                          event={event}
+                          withDate={withDate}
+                          onGo={onGo}
+                          senderOf={senderOf}
+                          detail={sosDetail(event, sos)}
+                          focused={asked?.sosId === event.subject.id}
+                        />
                       </Fragment>
                     )
                   );

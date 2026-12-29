@@ -4,13 +4,13 @@ import { Link } from 'react-aria-components';
 import styles from './MissionTabBar.module.css';
 import { Icon } from './Icon';
 
-export type MissionTab = 'board' | 'searchers' | 'polygons' | 'reports' | 'messages' | 'sos';
+export type MissionTab = 'board' | 'searchers' | 'polygons' | 'reports' | 'messages' | 'timeline';
 
 interface MissionTabBarProps {
   /** The marked item; none on a screen that is not one of them, such as the notifications. */
   current: MissionTab | null;
   onNavigate: (tab: MissionTab) => void;
-  /** The count on an item: New reports on "דיווחים", active SOS on "SOS". Nothing shows for 0; null is "not known" and shows "?". */
+  /** The count on an item: New reports on "דיווחים", active SOS on "ציר זמן". Nothing shows for 0; null is "not known" and shows "?". */
   counts?: Partial<Record<MissionTab, number | null>>;
 }
 
@@ -64,18 +64,18 @@ const ITEMS: { tab: MissionTab; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    tab: 'sos',
-    label: 'SOS',
+    tab: 'timeline',
+    label: 'ציר זמן',
     icon: (
       <Icon>
         <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v6M12 16h.01" />
+        <path d="M12 7v5l3 2" />
       </Icon>
     ),
   },
 ];
 
-/** The bottom tab bar of the phone mission screen (Console "Command בטלפון", wireframes Cm04 and Cm11): board, searchers, search areas, reports, messages and SOS. */
+/** The bottom tab bar of the phone mission screen (Console "Command בטלפון", wireframes Cm04 and Cm11): board, searchers, search areas, reports, messages and the Timeline. */
 export function MissionTabBar({ current, onNavigate, counts }: MissionTabBarProps) {
   return (
     <nav className={styles.bar} aria-label="ניווט ראשי">
@@ -96,7 +96,7 @@ export function MissionTabBar({ current, onNavigate, counts }: MissionTabBarProp
             {icon}
             {label}
             {(unknown || count > 0) && (
-              <span className={styles.count} data-danger={tab === 'sos' || undefined} aria-hidden="true">
+              <span className={styles.count} data-danger={tab === 'timeline' || undefined} aria-hidden="true">
                 {unknown ? '?' : count}
               </span>
             )}

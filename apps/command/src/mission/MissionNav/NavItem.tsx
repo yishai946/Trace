@@ -32,7 +32,7 @@ export function NavItem({ view, label, current, count: raw, collapsed, onOpen }:
       <NavIcon>{icons[view]}</NavIcon>
       <span className={styles.text}>{label}</span>
       {(unknown || count > 0) && (
-        <span className={styles.count} data-danger={view === 'sos' || undefined}>
+        <span className={styles.count} data-danger={view === 'timeline' || undefined}>
           {unknown ? '?' : count}
         </span>
       )}
