@@ -15,6 +15,7 @@ export default function JoinScreen() {
       scanning={focused}
       onJoined={() => router.replace(routes.map)}
       onOpenMyMissions={() => openScreen(router, routes.myMissions)}
+      onOpenProfile={() => openScreen(router, routes.profile)}
     />
   );
 }

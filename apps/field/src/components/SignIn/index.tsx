@@ -124,7 +124,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     : verify.isError
       ? verifyErrorMessage(verify.error)
       : resend.isError
-        ? sendCodeErrorMessage(resend.error)
+        ? sendCodeErrorMessage(resend.error, countdown > 0)
         : null;
 
   return (

@@ -43,6 +43,12 @@ describe('CodeInput', () => {
     expect(screen.getByText('8')).toBeInTheDocument();
   });
 
+  // react-native-web drops the `direction` style, so on the web the cells need the DOM attribute.
+  it('lays the digits left to right on the web too', () => {
+    setup({ value: '12' });
+    expect(screen.getByText('1').closest('[dir="ltr"]')).not.toBeNull();
+  });
+
   it('takes the focus back, empty, once it can be edited again after a wrong code', () => {
     const props = { value: '', onChange: vi.fn(), onComplete: vi.fn() };
     const { rerender } = render(<CodeInput {...props} editable={false} />, { wrapper: ThemeProvider });

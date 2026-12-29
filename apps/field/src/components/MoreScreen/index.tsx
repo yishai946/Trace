@@ -6,7 +6,7 @@ import { useSession } from '../../state/session';
 import { FinishActivity } from '../FinishActivity';
 import { Screen } from '../Screen';
 import { ThemeChoice } from '../ThemeChoice';
-import { MenuRow } from './MenuRow';
+import { MenuRow } from '../MenuRow';
 import { OfflineRow } from './OfflineRow';
 
 /**
