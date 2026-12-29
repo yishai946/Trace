@@ -39,7 +39,7 @@ export function RecipientDetail({ message, participants, polygons }: RecipientDe
         <DeliveryCounts message={message} className={styles.fullRow} />
       </div>
       <div className={styles.scroll}>
-        <table className={`${styles.table} ${styles.fixed}`}>
+        <table className={`${styles.table} ${styles.fixed} ${styles.detailTable}`}>
           <thead>
             <tr>
               <th scope="col" className={styles.colSearcher}>
