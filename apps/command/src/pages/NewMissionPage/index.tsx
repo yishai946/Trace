@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
@@ -27,6 +28,12 @@ export interface NewMissionPageProps {
   onCreated: (mission: { id: string }, photoFailed: boolean) => void;
 }
 
+/** Shows a found place in the part of the map the panel (on the right) leaves clear; on a phone it covers it all. */
+function clearOfPanel(panel: HTMLElement | null): [number, number] | undefined {
+  const width = panel?.offsetWidth ?? 0;
+  return width > 0 && width < window.innerWidth * 0.8 ? [-width / 2, 0] : undefined;
+}
+
 /** The new-mission screen (UC-C02): three steps, where, who, and who runs it, over the map. */
 export function NewMissionPage({ provider, themeId, online, onCancel, onCreated }: NewMissionPageProps) {
   const flow = useNewMissionForm({ online });
@@ -35,6 +42,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
   const placing = step === 1 ? flow.active : null;
   const commanderName = commanders.data?.find((c) => c.id === flow.commanderId)?.name ?? '';
   const stepMissing = locationMissing(form);
+  const panel = useRef<HTMLElement>(null);
   return (
     <>
       <MissionMap
@@ -45,7 +53,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
         focus={flow.focus}
         onMapClick={placing ? (point) => flow.setPoint(placing, point) : undefined}
       />
-      <section className={styles.panel} aria-label="מסע חדש">
+      <section ref={panel} className={styles.panel} aria-label="מסע חדש">
         <div className={styles.head}>
           <LeaveButton
             isDisabled={flow.creating}
@@ -78,7 +86,7 @@ export function NewMissionPage({ provider, themeId, online, onCancel, onCreated 
                   active={flow.active}
                   onActivate={flow.setActive}
                   onPoint={flow.setPoint}
-                  onPlaceFound={(place) => flow.setFocus({ center: place.center })}
+                  onPlaceFound={(place) => flow.setFocus({ center: place.center, offset: clearOfPanel(panel.current) })}
                   onTime={(lkpObservedAt) => flow.update({ lkpObservedAt })}
                 />
               )}

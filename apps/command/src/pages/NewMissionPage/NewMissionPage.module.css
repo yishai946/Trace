@@ -227,7 +227,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: var(--space-4);
-    padding: var(--space-4) var(--space-6);
+    padding: var(--space-3) var(--space-6);
   }
 
   .body > :first-child {
@@ -240,12 +240,6 @@
 
   .body[data-step='1'] {
     grid-template-rows: auto auto 1fr;
-  }
-
-  /* The photo's drop area gives up its height first. */
-  .body[data-step='2'] [class*='square'],
-  .body[data-step='2'] [class*='photoEmpty'] {
-    min-height: calc(var(--control-h) * 2);
   }
 
   /* Step 1: the "last seen" card, with its time and ground, takes the second column beside the search and the rally point. */
