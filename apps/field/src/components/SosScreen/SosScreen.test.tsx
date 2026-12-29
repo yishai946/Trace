@@ -73,7 +73,7 @@ const view = () =>
 describe('SosScreen activation', () => {
   it('sends the SOS with the message and location after a 3 second hold and shows the active state with a close option', async () => {
     view();
-    fireEvent.change(screen.getByLabelText('או הודעה קצרה'), { target: { value: 'נפלתי' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'נפלתי' } });
     hold(SOS_HOLD_MS);
     await waitFor(() => expect(posts('/sos')).toHaveLength(1));
     expect(JSON.parse(posts('/sos')[0]?.[1].body)).toEqual({
@@ -143,7 +143,7 @@ describe('SosScreen activation', () => {
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const vibrate = vi.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
     view();
-    fireEvent.change(screen.getByLabelText('או הודעה קצרה'), { target: { value: 'עזרה' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'עזרה' } });
     hold(SOS_HOLD_MS);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ה-SOS לא נמסר');
@@ -152,7 +152,7 @@ describe('SosScreen activation', () => {
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(alert).toHaveTextContent(/אין חיבור/);
     expect(posts('/sos')).toHaveLength(0);
-    expect(screen.getByLabelText('או הודעה קצרה')).toHaveValue('עזרה');
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveValue('עזרה');
     fireEvent.click(screen.getByRole('button', { name: /חירום 100/ }));
     expect(open).toHaveBeenCalledWith('tel:100');
   });
@@ -177,13 +177,13 @@ describe('SosScreen activation', () => {
         : json([]),
     );
     view();
-    fireEvent.change(screen.getByLabelText('או הודעה קצרה'), { target: { value: 'עזרה' } });
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'עזרה' } });
     hold(SOS_HOLD_MS);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('ה-SOS לא נמסר');
     expect(alert).toHaveTextContent(/השרת/);
     expect(screen.getByRole('button', { name: /חירום 100/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('או הודעה קצרה')).toHaveValue('עזרה');
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveValue('עזרה');
     expect(screen.queryByLabelText('SOS פעיל')).toBeNull();
     fireEvent.mouseUp(sosButton());
     hold(SOS_HOLD_MS);
@@ -242,7 +242,7 @@ describe('SosScreen activation', () => {
   it('fills the message from a ready one without sending, and sends it, edited, on the hold', async () => {
     view();
     fireEvent.click(screen.getByRole('button', { name: 'נפלתי' }));
-    const field = screen.getByLabelText('או הודעה קצרה');
+    const field = screen.getByLabelText('מה קרה? (רשות)');
     expect(field).toHaveValue('נפלתי');
     expect(posts('/sos')).toHaveLength(0);
     fireEvent.change(field, { target: { value: 'נפלתי, כאב ברגל' } });
@@ -253,12 +253,14 @@ describe('SosScreen activation', () => {
 
   it('limits the message to the allowed length', () => {
     view();
-    expect(screen.getByLabelText('או הודעה קצרה')).toHaveAttribute('maxlength', '500');
+    expect(screen.getByLabelText('מה קרה? (רשות)')).toHaveAttribute('maxlength', '500');
   });
 
-  it('shows the character counter as one left-to-right run, used over the limit', () => {
+  it('shows the character counter as one left-to-right run near the limit only', () => {
     view();
-    expect(screen.getByText('\u20660/500\u2069')).toBeInTheDocument();
+    expect(screen.queryByText(/\/500/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('מה קרה? (רשות)'), { target: { value: 'א'.repeat(450) } });
+    expect(screen.getByText('\u2066450/500\u2069')).toBeInTheDocument();
   });
 });
 

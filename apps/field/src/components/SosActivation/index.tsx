@@ -31,6 +31,9 @@ export interface SosActivationProps {
   onHeldChange?: (held: boolean) => void;
 }
 
+/** From this length the searcher is shown how much room is left. */
+const COUNTER_FROM = SOS_MESSAGE_MAX_LENGTH - 100;
+
 /** Fm12 before an SOS: who and where it is sent from, an optional short message (decision 24) and the hold button. */
 export function SosActivation({
   callsign,
@@ -58,18 +61,21 @@ export function SosActivation({
   );
   const field = (
     <View style={styles.field}>
-      <SosQuickMessages value={message} onChange={setMessage} maxLength={SOS_MESSAGE_MAX_LENGTH} disabled={sending} />
       <TextField
-        label="או הודעה קצרה"
+        label="מה קרה? (רשות)"
         value={message}
         onChangeText={setMessage}
-        placeholder="לדוגמה: כאב ברגל"
+        placeholder="כתוב בקצרה"
         maxLength={SOS_MESSAGE_MAX_LENGTH}
         editable={!sending}
       />
-      <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>
-        {ltr(`${message.length}/${SOS_MESSAGE_MAX_LENGTH}`)}
-      </Text>
+      <SosQuickMessages value={message} onChange={setMessage} maxLength={SOS_MESSAGE_MAX_LENGTH} disabled={sending} />
+      {/* Only near the limit: on a small phone the line would push the calls off the screen. */}
+      {message.length >= COUNTER_FROM ? (
+        <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>
+          {ltr(`${message.length}/${SOS_MESSAGE_MAX_LENGTH}`)}
+        </Text>
+      ) : null}
     </View>
   );
   return (
@@ -90,8 +96,8 @@ export function SosActivation({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: spacing.space6 },
-  field: { gap: spacing.space2 },
+  stack: { gap: spacing.space5 },
+  field: { gap: spacing.space4 },
   location: { flexDirection: 'row', alignItems: 'center', gap: spacing.space4 },
   locationText: { flex: 1 },
 });

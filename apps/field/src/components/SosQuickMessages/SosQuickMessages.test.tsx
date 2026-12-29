@@ -32,6 +32,13 @@ describe('SosQuickMessages', () => {
     expect(chip('נפצעתי')).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('takes a chosen message back on a second press', () => {
+    view();
+    fireEvent.click(chip('נפלתי'));
+    fireEvent.click(chip('נפלתי'));
+    expect(message()).toBe('');
+  });
+
   it('replaces another ready message', () => {
     view({ initial: 'נפלתי' });
     fireEvent.click(chip('צריך מים'));

@@ -15,47 +15,43 @@ export interface SosQuickMessagesProps {
 export function SosQuickMessages({ value, onChange, maxLength, disabled }: SosQuickMessagesProps) {
   const { color } = useTheme().theme;
   return (
-    <View style={styles.group}>
-      <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>מה קרה? (רשות)</Text>
-      <View style={styles.row}>
-        {QUICK_MESSAGES.map((quick) => {
-          const chosen = value === quick;
-          return (
-            <Pressable
-              key={quick}
-              accessibilityRole="button"
-              accessibilityState={{ selected: chosen, disabled }}
-              aria-pressed={chosen}
-              aria-disabled={disabled}
-              disabled={disabled}
-              onPress={() => onChange(addQuickMessage(value, quick, maxLength))}
-              style={({ pressed }) => [
-                styles.chip,
-                {
-                  backgroundColor: chosen || pressed ? color.surfaceRaised : 'transparent',
-                  borderColor: chosen ? color.accent : color.borderStrong,
-                  borderWidth: chosen ? stroke.strokeStrong : stroke.strokeHairline,
-                },
+    <View role="group" aria-label="הודעות מוכנות" style={styles.row}>
+      {QUICK_MESSAGES.map((quick) => {
+        const chosen = value === quick;
+        return (
+          <Pressable
+            key={quick}
+            accessibilityRole="button"
+            accessibilityState={{ selected: chosen, disabled }}
+            aria-pressed={chosen}
+            aria-disabled={disabled}
+            disabled={disabled}
+            onPress={() => onChange(addQuickMessage(value, quick, maxLength))}
+            style={({ pressed }) => [
+              styles.chip,
+              {
+                backgroundColor: chosen || pressed ? color.surfaceRaised : 'transparent',
+                borderColor: chosen ? color.accent : color.borderStrong,
+                borderWidth: chosen ? stroke.strokeStrong : stroke.strokeHairline,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                chosen ? typography.fieldBodyStrong : typography.fieldBody,
+                { color: disabled ? color.inkMuted : color.ink },
               ]}
             >
-              <Text
-                style={[
-                  chosen ? typography.fieldBodyStrong : typography.fieldBody,
-                  { color: disabled ? color.inkMuted : color.ink },
-                ]}
-              >
-                {quick}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+              {quick}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.space2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.space4 },
   chip: {
     flexGrow: 1,
