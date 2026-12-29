@@ -17,7 +17,7 @@ import { useSosScreen } from './useSosScreen';
 /** Fm12: the SOS screen (UC-F13). It shows the activation view, or the active SOS with a way to close it. */
 export function SosScreen() {
   const router = useRouter();
-  const { callsign, fix, list, activate, close, active, polygonName, endedNote, failure, held, setHeld, send } =
+  const { callsign, fix, list, sending, close, active, polygonName, endedNote, failure, held, setHeld, send } =
     useSosScreen();
 
   return (
@@ -49,7 +49,7 @@ export function SosScreen() {
             <SosActivation
               callsign={callsign}
               fix={fix}
-              sending={activate.isPending}
+              sending={sending}
               failure={failure}
               calls={<SosCalls layout="urgent" />}
               endedNote={endedNote}
