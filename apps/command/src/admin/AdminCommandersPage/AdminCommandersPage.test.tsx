@@ -51,6 +51,14 @@ describe('AdminCommandersPage (UC-C31)', () => {
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
+  it('says at the field that a password is too long', async () => {
+    show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill('a'.repeat(129));
+    expect(screen.getByRole('alert')).toHaveTextContent('עד 128 תווים');
+    expect(screen.getByRole('button', { name: 'צור חשבון' })).toBeDisabled();
+  });
+
   it('says at the email field that the address is not valid, and sends nothing', async () => {
     const fetch = show(() => reply(201, ronit));
     await screen.findByRole('rowheader', { name: 'רונית לוי' });
