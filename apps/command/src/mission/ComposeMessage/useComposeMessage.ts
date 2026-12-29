@@ -9,6 +9,7 @@ import {
   type MessageForm,
   type MessageFormErrors,
 } from '../messageForm';
+import { useSendOnce } from '../../hooks/useSendOnce';
 
 interface ComposeInput {
   participants: Participant[] | undefined;
@@ -37,12 +38,12 @@ export function useComposeMessage({
   const formRef = useRef<HTMLFormElement>(null);
   /** A critical message waits for the commander to confirm it. */
   const [confirming, setConfirming] = useState(false);
-  // Set at once on submit: `sending` only re-renders after a second click could already have passed.
-  const inFlight = useRef(false);
+  const { sendOnce, release, isSending } = useSendOnce();
 
+  // `onSend` reports only success: a send that failed is over once `sending` is.
   useEffect(() => {
-    if (!sending) inFlight.current = false;
-  }, [sending]);
+    if (!sending) release();
+  }, [sending, release]);
 
   const change = (patch: Partial<MessageForm>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -63,26 +64,27 @@ export function useComposeMessage({
       formRef.current?.querySelector<HTMLElement>(first)?.focus();
       return;
     }
-    if (!onSend || noRecipients || inFlight.current) return;
+    if (!onSend || noRecipients || isSending()) return;
     if (form.urgency === 'critical') setConfirming(true);
     else send();
   };
 
   const send = () => {
     setConfirming(false);
-    if (!onSend || blocked || inFlight.current) return;
-    inFlight.current = true;
-    setDismissedError(null);
-    onSend(toSendBody(form), (message) => {
-      inFlight.current = false;
-      formRef.current?.querySelector<HTMLElement>('textarea')?.focus();
-      setForm((current) => ({ ...current, body: '' }));
-      setAnnouncement(
-        message.recipients.length === 1
-          ? 'ההודעה נשלחה למחפש אחד.'
-          : `ההודעה נשלחה ל-${message.recipients.length} מחפשים.`,
-      );
-      onSent?.(message);
+    if (!onSend || blocked) return;
+    sendOnce((settled) => {
+      setDismissedError(null);
+      onSend(toSendBody(form), (message) => {
+        settled();
+        formRef.current?.querySelector<HTMLElement>('textarea')?.focus();
+        setForm((current) => ({ ...current, body: '' }));
+        setAnnouncement(
+          message.recipients.length === 1
+            ? 'ההודעה נשלחה למחפש אחד.'
+            : `ההודעה נשלחה ל-${message.recipients.length} מחפשים.`,
+        );
+        onSent?.(message);
+      });
     });
   };
 

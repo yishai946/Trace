@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { useAlerts } from '../../alerts';
 import { useConnectivity } from '../../connectivity';
@@ -29,7 +29,10 @@ export const useCriticalAcks = create<{ entries: Record<string, CriticalAck> }>(
 export function useOwnCriticalAcks(): Record<string, CriticalAck> {
   const entries = useCriticalAcks((s) => s.entries);
   const participantId = useSession((s) => s.participation?.id);
-  return Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry.participantId === participantId));
+  return useMemo(
+    () => Object.fromEntries(Object.entries(entries).filter(([, entry]) => entry.participantId === participantId)),
+    [entries, participantId],
+  );
 }
 
 function put(messageId: string, entry: CriticalAck | null) {

@@ -15,11 +15,15 @@ export function urgentFirst(list: OwnMessage[]): OwnMessage[] {
   return [...list.filter(awaitsAcknowledgement), ...list.filter((message) => !awaitsAcknowledgement(message))];
 }
 
-/** Unread, or critical and not yet acknowledged: the commander is still waiting for the searcher (decision 27). */
-export function needsAttention(message: OwnMessage): boolean {
+/**
+ * Unread, or critical and not yet acknowledged: the commander is still waiting for the searcher (decision 27). One in
+ * `confirmed` (by id) was confirmed on this phone and only waits to be sent, so nothing is left for the searcher to do.
+ */
+export function needsAttention(message: OwnMessage, confirmed: Record<string, unknown> = {}): boolean {
+  if (message.requiresAcknowledgement && confirmed[message.id]) return false;
   return message.status === 'sent' || awaitsAcknowledgement(message);
 }
 
-export function countNeedingAttention(list: OwnMessage[]): number {
-  return list.filter(needsAttention).length;
+export function countNeedingAttention(list: OwnMessage[], confirmed: Record<string, unknown> = {}): number {
+  return list.filter((message) => needsAttention(message, confirmed)).length;
 }
