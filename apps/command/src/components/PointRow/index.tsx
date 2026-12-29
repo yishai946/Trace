@@ -18,10 +18,10 @@ export function PointRow({ label, detail, point, action }: PointRowProps) {
   return (
     <div className={styles.row}>
       <div className={styles.text}>
-        <p className={styles.caption}>
-          <span>{label}</span>
+        <div className={styles.caption}>
+          <h3 className={styles.label}>{label}</h3>
           {detail}
-        </p>
+        </div>
         <p className={styles.coords} dir="ltr">
           {point ? `${formatCoordinate(point[1])}, ${formatCoordinate(point[0])}` : 'לא נקבע'}
         </p>

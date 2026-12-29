@@ -32,9 +32,10 @@
   min-width: 0;
 }
 
-/* The date gives way first in a narrow column, down to what its digits need; then the time takes a line of its own. */
+/* A caller in a narrow column sets --date-flex, so the date gives way first; then the time takes a line of its own. */
 .splitDate {
-  flex: 1 1 calc(var(--control-h) * 4);
+  flex: var(--date-flex, none);
+  width: var(--date-w, auto);
   max-width: var(--date-w, none);
 }
 

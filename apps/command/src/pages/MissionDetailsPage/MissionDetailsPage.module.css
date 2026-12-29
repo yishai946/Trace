@@ -345,6 +345,7 @@
 .when {
   --date-w: calc(var(--fact-label-w) * 1.5 + var(--space-3));
   --time-w: var(--fact-label-w);
+  --date-flex: 1 1 calc(var(--control-h) * 4);
 }
 
 .descs {

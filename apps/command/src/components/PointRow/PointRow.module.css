@@ -22,6 +22,11 @@
   font: var(--text-caption);
 }
 
+.label {
+  margin: 0;
+  font: inherit;
+}
+
 .coords {
   margin: 0;
   font: var(--text-body-strong);
