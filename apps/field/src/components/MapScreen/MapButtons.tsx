@@ -38,7 +38,6 @@ export function MapButtons({ polygonReports, assigned }: MapButtonsProps) {
               label="דיווחים בפוליגון"
               accessibilityLabel={countLabel}
               variant="ghost"
-              size="lg"
               icon="reports"
               badge={polygonReports === null ? undefined : String(polygonReports)}
               onPress={() => openScreen(router, routes.reports)}
