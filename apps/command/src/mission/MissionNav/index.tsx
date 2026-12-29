@@ -1,6 +1,10 @@
 import { Button } from 'react-aria-components';
 import styles from './MissionNav.module.css';
 import { NavItem } from './NavItem';
+import { NavGroup } from './NavGroup';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { FULL_NAV, GROUPED_NAV, groupCount, isCurrent, type NavEntry, type NavLinkEntry } from './entries';
+import { useFlyout } from './useFlyout';
 
 /**
  * What the mission navigation opens. The map, its pages and
@@ -29,9 +33,6 @@ export type NavView = Exclude<MissionView, 'notifications' | 'more'>;
 /** The views that show the live map under the navigation. */
 export const MAP_VIEWS: readonly MissionView[] = ['map'];
 
-/** The mission control and the join code live in the mission details: those views show the details page, and its item is current. */
-const DETAILS_VIEWS: readonly MissionView[] = ['details', 'control', 'join'];
-
 interface MissionNavProps {
   missionName: string;
   view: MissionView;
@@ -44,17 +45,13 @@ interface MissionNavProps {
   onToggleCollapsed?: () => void;
 }
 
-const items: { view: NavView; label: string; group: 'pages' | 'mission' }[] = [
-  { view: 'map', label: 'מפה', group: 'pages' },
-  { view: 'polygons', label: 'אזורי חיפוש', group: 'pages' },
-  { view: 'searchers', label: 'מחפשים', group: 'pages' },
-  { view: 'reports', label: 'דיווחים', group: 'pages' },
-  { view: 'sightings', label: 'תצפיות', group: 'pages' },
-  { view: 'messages', label: 'הודעות', group: 'pages' },
-  { view: 'sos', label: 'SOS', group: 'pages' },
-  { view: 'timeline', label: 'ציר זמן', group: 'pages' },
-  { view: 'details', label: 'פרטי מסע', group: 'mission' },
-];
+/**
+ * Under this window height the menu of the map's "+" button, which opens upward, would reach the nine rows of the
+ * navigation: the rows are grouped into five.
+ */
+export const SHORT_NAV_QUERY = '(height < 700px)';
+
+const GROUP_IDS = ['search', 'updates', 'journey'] as const;
 
 /**
  * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages, then the mission's own views
@@ -68,19 +65,42 @@ export function MissionNav({
   collapsed = false,
   onToggleCollapsed,
 }: MissionNavProps) {
-  const row = (item: (typeof items)[number]) => (
+  const nav = useMediaQuery(SHORT_NAV_QUERY) ? GROUPED_NAV : FULL_NAV;
+  const { open, close, hover, press } = useFlyout(GROUP_IDS);
+  const link = (item: NavLinkEntry, inGroup = false) => (
     <NavItem
       key={item.view}
       view={item.view}
       label={item.label}
-      current={item.view === 'details' ? DETAILS_VIEWS.includes(view) : item.view === view}
+      current={isCurrent(item, view)}
       count={counts?.[item.view]}
-      collapsed={collapsed}
-      onOpen={() => onNavigate(item.view)}
+      collapsed={collapsed && !inGroup}
+      onOpen={() => {
+        close();
+        onNavigate(item.view);
+      }}
     />
   );
+  const row = (entry: NavEntry) =>
+    'view' in entry ? (
+      link(entry)
+    ) : (
+      <NavGroup
+        key={entry.id}
+        group={entry}
+        current={entry.items.some((item) => isCurrent(item, view))}
+        count={groupCount(entry.items, counts)}
+        collapsed={collapsed}
+        open={open?.id === entry.id ? open : null}
+        onHover={() => hover(entry.id)}
+        onPress={(fromKeyboard) => press(entry.id, fromKeyboard)}
+        onClose={close}
+      >
+        {entry.items.map((item) => link(item, true))}
+      </NavGroup>
+    );
   return (
-    <nav aria-label="ניווט מסע" className={styles.nav} data-collapsed={collapsed || undefined}>
+    <nav data-mission-nav aria-label="ניווט מסע" className={styles.nav} data-collapsed={collapsed || undefined}>
       <div className={styles.head}>
         {!collapsed && (
           <div className={styles.label} title={missionName}>
@@ -108,9 +128,9 @@ export function MissionNav({
           </Button>
         )}
       </div>
-      {items.filter((item) => item.group === 'pages').map(row)}
+      {nav.pages.map(row)}
       <div className={styles.divider} role="separator" />
-      {items.filter((item) => item.group === 'mission').map(row)}
+      {nav.mission.map(row)}
     </nav>
   );
 }
