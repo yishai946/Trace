@@ -20,6 +20,8 @@ export interface CriticalMessageState {
   placement: 'screen' | 'card' | null;
   /** A confirmation of this searcher has not reached the server yet. */
   unsent: boolean;
+  /** The message cards on the screen already say so, each on its own message (the messages tab, commander's side). */
+  unsentOnScreen: boolean;
 }
 
 export function useCriticalMessage(): CriticalMessageState {
@@ -32,13 +34,16 @@ export function useCriticalMessage(): CriticalMessageState {
   const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own[m.id]);
   const message = waiting[0] ?? null;
   const hidden = !message || pathname === routes.sos || participation?.status === 'ended';
-  // The alerts side of the messages tab has no message cards, so it keeps the floating one.
-  const card = pathname === routes.messages && view !== 'alerts' ? null : 'card';
+  // The alerts side of the messages tab has no message cards, so it keeps the floating ones.
+  const onMessageCards = pathname === routes.messages && view !== 'alerts';
+  const card = onMessageCards ? null : 'card';
+  const failed = Object.keys(own).filter((id) => own[id]?.failed);
   const placement = hidden ? null : ownActiveSos(sos.data ?? [], participation?.id) ? card : 'screen';
   return {
     message,
     waitingIds: waiting.map((m) => m.id),
     placement,
-    unsent: Object.values(own).some((entry) => entry.failed),
+    unsent: failed.length > 0,
+    unsentOnScreen: onMessageCards && failed.every((id) => data?.some((m) => m.id === id)),
   };
 }

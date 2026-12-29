@@ -173,4 +173,54 @@ describe('AlertBanners', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(useCriticalAcks.getState().entries.a?.failed).toBe(true);
   });
+
+  const unsentOf = (id: string) =>
+    useCriticalAcks.setState({
+      entries: { [id]: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },
+    });
+
+  it('leaves an unsent confirmation to its card on the messages screen', () => {
+    const message = makeCritical();
+    route.path = '/messages';
+    client.setQueryData(missionKeys.messages(MISSION_ID), [message]);
+    unsentOf(message.id);
+    show();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('still says it on the alerts side of the messages tab, which has no message cards', () => {
+    const message = makeCritical();
+    route.path = '/messages';
+    route.view = 'alerts';
+    client.setQueryData(missionKeys.messages(MISSION_ID), [message]);
+    unsentOf(message.id);
+    show();
+    expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
+  });
+
+  it('still says it on the messages screen when no card there does', () => {
+    route.path = '/messages';
+    unsentOf('not-listed');
+    show();
+    expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
+  });
+
+  it('keeps the banner closed after a visit to the messages screen', () => {
+    const message = makeCritical();
+    client.setQueryData(missionKeys.messages(MISSION_ID), [message]);
+    unsentOf(message.id);
+    const view = show();
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    const goTo = (path: string) => {
+      route.path = path;
+      view.rerender(
+        <TestProviders client={client}>
+          <AlertBanners />
+        </TestProviders>,
+      );
+    };
+    goTo('/messages');
+    goTo('/map');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });
