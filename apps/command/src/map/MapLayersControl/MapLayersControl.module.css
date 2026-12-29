@@ -80,6 +80,15 @@
   }
 }
 
+/* A short phone (MissionMap): the tile is at the left edge, so the panel opens to its right. */
+@media (width <= 768px) and (height <= 800px) {
+  .panel {
+    right: auto;
+    left: calc(var(--tile-right) + var(--space-6));
+    max-width: calc(100vw - var(--tile-right) - var(--space-6) * 2);
+  }
+}
+
 .group {
   display: flex;
   flex-direction: column;

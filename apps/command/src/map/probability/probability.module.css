@@ -104,10 +104,12 @@
   }
 }
 
-/* A short phone has no room for the messages above the "+" button, so they stand beside it. */
-@media (width <= 768px) and (height <= 600px) {
+/* A short phone: the messages end above the layers tile and the "+" button, which stand side by side (MissionMap). */
+@media (width <= 768px) and (height <= 800px) {
   .notices {
-    inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target));
-    max-width: calc(100% - var(--space-6) * 4 - var(--touch-target) * 2 - var(--space-4));
+    max-height: calc(
+      100% - var(--space-6) * 4 - var(--header-h) - var(--map-overlay-top, 0px) -
+        min(var(--sheet-h), var(--sheet-max, 45%)) - var(--map-thumb) - var(--space-4)
+    );
   }
 }

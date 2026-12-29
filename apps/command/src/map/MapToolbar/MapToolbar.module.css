@@ -15,3 +15,10 @@
     flex-direction: column;
   }
 }
+
+/* A short phone has no room for a column above the "+" button and the sheet (#1096). */
+@media (width <= 768px) and (height <= 800px) {
+  .toolbar {
+    flex-direction: row;
+  }
+}
