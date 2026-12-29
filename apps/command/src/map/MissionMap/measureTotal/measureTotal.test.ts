@@ -116,6 +116,11 @@ describe('createMeasureTotal styles', () => {
     expect(root).toBeDefined();
     expect(root).not.toMatch(/position/);
   });
+
+  it('gives the total and the delete action a full touch target for a finger', () => {
+    const coarse = styles.slice(styles.indexOf('@media (pointer: coarse)'));
+    expect(coarse).toMatch(/\.total,\s*\.delete \{\s*min-height: var\(--touch-target\);/);
+  });
 });
 
 describe('createMeasureTotal placement', () => {
