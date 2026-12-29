@@ -1,10 +1,13 @@
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** Rows drawn beyond each edge of the view, so a fast scroll does not show a blank strip. */
 const OVERSCAN = 10;
 /** The view's height until it is measured. */
 const FIRST_VIEW_HEIGHT = 800;
+
+/** What the hook returns, without the scroll element's ref: what a list component needs to draw itself. */
+export type VirtualRows = Omit<ReturnType<typeof useVirtualRows>, 'attach'>;
 
 export interface VirtualRowsOptions {
   /** One key per row of the whole list, in the order shown. */
@@ -18,19 +21,21 @@ export interface VirtualRowsOptions {
   keepPlace?: boolean;
   /** What the list shows (its filter): when it changes, the view goes back to the top. */
   resetKey?: string;
+  /** A row that was asked for: the view goes to it, once per `request`. */
+  scrollTo?: { key: string | undefined; request: object | null };
 }
 
 /**
- * A table that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
+ * A list (table rows or `<li>`s) that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
  * scrolling element (with `data-virtual-scroll`), each row's `gap` and `after` stand in for the rows left out.
  */
-export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey }: VirtualRowsOptions) {
+export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, scrollTo }: VirtualRowsOptions) {
   const [view, attach] = useState<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
   // The row last focused stays drawn wherever it goes: its menu or confirm dialog lives inside it and would close
   // with it, when the list re-sorts live or is scrolled.
   const [held, setHeld] = useState<string | null>(null);
-  const virtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+  const virtualizer = useVirtualizer<HTMLDivElement, Element>({
     count: keys.length,
     getScrollElement: () => view,
     getItemKey: (index) => keys[index] ?? index,
@@ -50,6 +55,17 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey }: 
     virtualizer.scrollToOffset(0);
     // Only a new resetKey goes back up, not the view being attached.
   }, [resetKey, virtualizer]);
+  // Once per request: it must not pull the view back when rows arrive above the one asked for.
+  const reached = useRef<object | null>(null);
+  const wantedKey = scrollTo?.key;
+  const request = scrollTo?.request ?? null;
+  useLayoutEffect(() => {
+    // Before the scrolling element is attached a scroll goes nowhere.
+    const at = !view || wantedKey === undefined ? -1 : keys.indexOf(wantedKey);
+    if (at < 0 || reached.current === request) return;
+    reached.current = request;
+    virtualizer.scrollToIndex(at);
+  }, [view, wantedKey, request, keys, virtualizer]);
   const items = virtualizer.getVirtualItems();
   return {
     attach,
@@ -57,7 +73,7 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey }: 
       index: item.index,
       /** The height of the rows left out just above this one. */
       gap: item.start - (items[at - 1]?.end ?? 0),
-      /** Spread on the row's `<tr>`: its height is measured, and a screen reader hears its place in the whole list. */
+      /** Spread on the row's `<tr>`: its height is measured, and in a table a screen reader hears its place in the whole list. */
       props: {
         ref: virtualizer.measureElement,
         'data-index': item.index,

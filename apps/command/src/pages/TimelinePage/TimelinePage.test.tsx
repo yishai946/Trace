@@ -2,7 +2,7 @@ import type { TimelineEvent } from '@trace/schemas';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TimelinePage, type TimelinePageProps } from '.';
-import { eventSamples, sosActive, timelineEvents } from '../../mission/fixtures';
+import { eventSamples, sosActive, sosClosed, timelineEvents } from '../../mission/fixtures';
 import { formatEventTime } from '../../mission/timelineEvent';
 
 const props = (overrides: Partial<TimelinePageProps> = {}): TimelinePageProps => ({
@@ -208,5 +208,52 @@ describe('TimelinePage', () => {
     expect(within(left).getByText('גבול').getAttribute('data-warning')).toBe('true');
     expect(left.getAttribute('data-danger')).toBeNull();
     expect(within(returned).getByText('גבול').getAttribute('data-warning')).toBeNull();
+  });
+
+  it('shows what stays above the list, whatever the filter', () => {
+    render(<TimelinePage {...props({ pinned: <p>SOS נעוץ</p> })} />);
+    fireEvent.click(screen.getByRole('radio', { name: /שינויי מסע/ }));
+    expect(screen.getByText('SOS נעוץ')).toBeInTheDocument();
+  });
+
+  it('adds the searcher message to an SOS row', () => {
+    render(<TimelinePage {...props()} />);
+    const { message } = eventSamples['sos.activated'].details as { message: string | null };
+    expect(rows()[0]?.textContent).toContain(message ?? 'ללא הודעה');
+  });
+
+  it('names who closed an SOS and their role', () => {
+    const closed = {
+      ...eventSamples['sos.closed'],
+      subject: { ...eventSamples['sos.closed'].subject, id: sosClosed.id },
+    };
+    render(<TimelinePage {...props({ events: [closed], sos: [sosClosed] })} />);
+    expect(rows()[0]?.textContent).toContain('(מנהל מסע)');
+    expect(rows()[0]?.getAttribute('data-danger')).toBe('true');
+  });
+
+  it('shows the SOS events and marks the one asked for', () => {
+    const onSosRequestDone = vi.fn();
+    const sosId = eventSamples['sos.activated'].subject.id;
+    render(<TimelinePage {...props({ sosRequest: { sosId }, onSosRequestDone })} />);
+    expect(screen.getByRole('radio', { name: /SOS/ })).toBeChecked();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.getAttribute('data-focused')).toBe('true');
+    expect(onSosRequestDone).toHaveBeenCalled();
+  });
+
+  it('scrolls a long list to the SOS asked for, also when the events were already loaded', () => {
+    const events: TimelineEvent[] = manyEvents(600).map((e) => ({
+      ...eventSamples['sos.activated'],
+      id: e.id,
+      occurredAt: e.occurredAt,
+      subject: { ...eventSamples['sos.activated'].subject, id: e.id },
+    }));
+    const oldest = events[0] as TimelineEvent;
+    render(<TimelinePage {...props({ events, sosRequest: { sosId: oldest.subject.id } })} />);
+    // jsdom moves the list without telling it that it scrolled.
+    fireEvent.scroll(list());
+    expect(list().scrollTop).toBeGreaterThan(0);
+    expect(rows().some((row) => row.getAttribute('data-focused') === 'true')).toBe(true);
   });
 });

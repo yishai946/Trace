@@ -190,7 +190,7 @@ describe('App mission details', () => {
     expect(await screen.findByText('עוד לא נשלחו הודעות במסע הזה.')).toBeInTheDocument();
   });
 
-  it('keeps the SOS alert on the Messages and Timeline pages, not on the SOS page', async () => {
+  it('keeps the SOS alert on the Messages page, and pins the SOS on the Timeline instead', async () => {
     renderApp([sosActive]);
     fireEvent.click(await screen.findByText(mission.name));
     // The window that blocks the screen comes first; the alert stays after it is acknowledged.
@@ -198,9 +198,7 @@ describe('App mission details', () => {
     fireEvent.click(await screen.findByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /ציר זמן/ }));
-    expect(await screen.findByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: /SOS/ }));
-    await screen.findByRole('heading', { name: /SOS/ });
+    expect(await screen.findByRole('region', { name: 'SOS פעיל' })).toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'התראת SOS' })).toBeNull();
   });
 
@@ -210,7 +208,7 @@ describe('App mission details', () => {
     expect(await screen.findByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
   });
 
   it('opens the reports screen from the mission navigation', async () => {
