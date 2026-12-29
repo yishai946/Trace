@@ -158,6 +158,11 @@
     bottom: var(--space-6);
   }
 
+  /* Past the map tools column, whose tab is at the same height (NavControls). */
+  .notice {
+    inset-inline-start: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2);
+  }
+
   /* The rally point and mission control panels (Cm13) dock over the bottom sheet, full width, and leave the top of the map free for placing a point. */
   .rallyPanel {
     bottom: var(--space-6);
