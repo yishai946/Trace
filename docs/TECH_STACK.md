@@ -45,13 +45,14 @@
 
 ## Command (`apps/command`)
 
-| תחום      | בחירה                                    | למה                                                                                                 |
-| --------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| בסיס      | React 19, Vite                           |                                                                                                     |
-| רכיבים    | React Aria Components                    | נגישות ומקלדת ברמה הגבוהה ביותר, RTL ועברית מובנים (`I18nProvider locale="he-IL"`), בלי עיצוב מובנה |
-| עיצוב     | CSS Modules + `@trace/design/tokens.css` | CSS רגיל עם `var(--token)`, נאכף ב-Stylelint. בלי Tailwind                                          |
-| נתוני שרת | TanStack Query                           |                                                                                                     |
-| מפה       | MapLibre GL JS, terra-draw               | קוד פתוח, כל מקור אריחים, הצללה, קווי גובה ותלת-ממד; ציור ועריכת פוליגונים                          |
+| תחום          | בחירה                                    | למה                                                                                                 |
+| ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| בסיס          | React 19, Vite                           |                                                                                                     |
+| רכיבים        | React Aria Components                    | נגישות ומקלדת ברמה הגבוהה ביותר, RTL ועברית מובנים (`I18nProvider locale="he-IL"`), בלי עיצוב מובנה |
+| עיצוב         | CSS Modules + `@trace/design/tokens.css` | CSS רגיל עם `var(--token)`, נאכף ב-Stylelint. בלי Tailwind                                          |
+| נתוני שרת     | TanStack Query                           |                                                                                                     |
+| רשימות ארוכות | TanStack Virtual                         | מצייר רק את השורות שעל המסך; בלי רכיבים ובלי עיצוב משלו, כך שהטבלאות נשארות HTML רגיל               |
+| מפה           | MapLibre GL JS, terra-draw               | קוד פתוח, כל מקור אריחים, הצללה, קווי גובה ותלת-ממד; ציור ועריכת פוליגונים                          |
 
 ## Field (`apps/field`)
 
@@ -163,7 +164,7 @@
 
 ## נתוני שטח מ-OpenStreetMap
 
-אריחי MapTiler משמשים לתצוגה בלבד; לחישובי שטח בשרת (שכבת ההסתברות, V1) יש נתונים גיאומטריים משלו בסכמה `terrain` ב-PostGIS: `roads`, `trails`, `waterways`, `water`, `coastline`, `buildings`. הם מיובאים מתמליל של Geofabrik (`israel-and-palestine`) עם `osm2pgsql` בתצורת flex (`pnpm terrain:import`, `apps/api/src/scripts/terrain`), בגיאומטריית ITM (EPSG:2039) עם אינדקסי GiST, כך שמרחקים ב-PostGIS הם במטרים כמו ב-`@trace/geo`. הייבוא כותב לסכמת ביניים ומחליף את הטבלאות בטרנזקציה אחת, ולכן אפשר להריץ אותו שוב לעדכון. `distancesToTerrain` (`apps/api/src/modules/terrain`) מחזיר מרחק מנקודה לכל שכבה. הנתונים ברישיון ODbL וחייבים ייחוס `© OpenStreetMap contributors` בכל מקום שבו הם מוצגים. פירוט הפריסה, הגודל והמשך: [`DEPLOYMENT.md`](DEPLOYMENT.md#נתוני-שטח-osm). `osm2pgsql` נדרש רק להרצת הייבוא, לא להרצת ה-API.
+אריחי MapTiler משמשים לתצוגה בלבד; לחישובי שטח בשרת (שכבת ההסתברות, V1) יש נתונים גיאומטריים משלו בסכמה `terrain` ב-PostGIS: `roads`, `trails`, `waterways`, `water`, `coastline`, `buildings`, ושמות יישובים ושכונות ב-`places` (לשמות אזורי החיפוש; אריחים שנטענו לפני שהטבלה נוספה אינם כוללים אותם). הם מיובאים מתמליל של Geofabrik (`israel-and-palestine`) עם `osm2pgsql` בתצורת flex (`pnpm terrain:import`, `apps/api/src/scripts/terrain`), בגיאומטריית ITM (EPSG:2039) עם אינדקסי GiST, כך שמרחקים ב-PostGIS הם במטרים כמו ב-`@trace/geo`. הייבוא כותב לסכמת ביניים ומחליף את הטבלאות בטרנזקציה אחת, ולכן אפשר להריץ אותו שוב לעדכון. `distancesToTerrain` (`apps/api/src/modules/terrain`) מחזיר מרחק מנקודה לכל שכבה. הנתונים ברישיון ODbL וחייבים ייחוס `© OpenStreetMap contributors` בכל מקום שבו הם מוצגים. פירוט הפריסה, הגודל והמשך: [`DEPLOYMENT.md`](DEPLOYMENT.md#נתוני-שטח-osm). `osm2pgsql` נדרש רק להרצת הייבוא, לא להרצת ה-API.
 
 ## מנוע מפת ההסתברות (V1)
 

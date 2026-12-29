@@ -63,7 +63,9 @@ export function useSmartSplitFlow(
     setSaving(true);
     setError(null);
     try {
-      const created = await createMany.mutateAsync(split.kept.map((area) => ({ geometry: area.polygon })));
+      const created = await createMany.mutateAsync(
+        split.kept.map((area) => ({ geometry: area.polygon, place: area.place })),
+      );
       setSaved((ids) => [...ids, ...created.map((polygon) => polygon.id)]);
       for (const area of split.kept) split.remove(area.priority);
     } catch {

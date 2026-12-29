@@ -103,8 +103,8 @@ describe('SmartSplitPanel', () => {
   });
 
   it('shows the name and reason when the server could word them', () => {
-    render_({ kept: [area(1, { title: 'מזרח, 1.2 ק״מ', reason: 'הכי הרבה הסתברות לגודל' })] });
-    expect(screen.getByText('מזרח, 1.2 ק״מ')).toBeTruthy();
+    render_({ kept: [area(1, { place: 'צפון סולם', reason: 'הכי הרבה הסתברות לגודל' })] });
+    expect(screen.getByText('צפון סולם')).toBeTruthy();
     expect(screen.getByText('הכי הרבה הסתברות לגודל')).toBeTruthy();
   });
 

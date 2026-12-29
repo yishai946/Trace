@@ -35,6 +35,8 @@ export function polygonRoster(polygons: MissionPolygon[], participants: Particip
       };
     })
     .sort(
-      (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.polygon.name.localeCompare(b.polygon.name, 'he'),
+      (a, b) =>
+        STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+        a.polygon.name.localeCompare(b.polygon.name, 'he', { numeric: true }),
     );
 }
