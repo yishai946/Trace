@@ -1,6 +1,6 @@
 import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JoinForm, toJoinCode, toTypedCode } from '.';
 import { usePreferences } from '../../state/preferences';
@@ -8,9 +8,12 @@ import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 // The camera is a button here: pressing it "scans" the QR whose text the test put in `qr.text`.
-const qr = vi.hoisted(() => ({ text: '', granted: true }));
+const qr = vi.hoisted(() => ({ text: '', granted: true, status: 'denied', ask: vi.fn() }));
 vi.mock('expo-camera', () => ({
-  useCameraPermissions: () => [{ granted: qr.granted, canAskAgain: true }, vi.fn()],
+  useCameraPermissions: () => [
+    { granted: qr.granted, canAskAgain: true, status: qr.granted ? 'granted' : qr.status },
+    qr.ask,
+  ],
   CameraView: ({ onBarcodeScanned }: { onBarcodeScanned: (result: { data: string }) => void }) => (
     <button onClick={() => onBarcodeScanned({ data: qr.text })}>scan</button>
   ),
@@ -67,15 +70,19 @@ function stubApi(handlers: { preview?: () => Response; join?: () => Response } =
 }
 
 const renderForm = (onJoined = vi.fn()) => {
-  render(<JoinForm onJoined={onJoined} onOpenMyMissions={() => {}} />, { wrapper: TestProviders });
+  render(<JoinForm onJoined={onJoined} onOpenMyMissions={() => {}} onOpenProfile={() => {}} />, {
+    wrapper: TestProviders,
+  });
   return onJoined;
 };
 const typeCode = (text: string) => fireEvent.change(screen.getByLabelText('קוד הצטרפות'), { target: { value: text } });
-const confirm = () => screen.getByRole('button', { name: 'אשר והצטרף' });
+const confirm = () => screen.getByRole('button', { name: 'הצטרף למסע' });
 
 beforeEach(() => {
   qr.text = '';
   qr.granted = true;
+  qr.status = 'denied';
+  qr.ask.mockReset();
   useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true });
 });
 afterEach(() => {
@@ -85,8 +92,10 @@ afterEach(() => {
 
 describe('toTypedCode', () => {
   it('tells the searcher where to point the camera', () => {
-    render(<JoinForm onJoined={() => {}} onOpenMyMissions={() => {}} />, { wrapper: TestProviders });
-    expect(screen.getByText('יש לכוון את המצלמה אל קוד ה-QR')).toBeInTheDocument();
+    render(<JoinForm onJoined={() => {}} onOpenMyMissions={() => {}} onOpenProfile={() => {}} />, {
+      wrapper: TestProviders,
+    });
+    expect(screen.getByText('כוון אל קוד ה־QR של המנהל')).toBeInTheDocument();
   });
 
   it('keeps what is typed, without adding the dash under the caret', () => {
@@ -112,7 +121,7 @@ describe('JoinForm', () => {
   it('shows the mission of a typed code and joins it', async () => {
     const fetch = stubApi();
     const onJoined = renderForm();
-    expect(confirm()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'הצטרף למסע' })).toBeNull();
     typeCode('k74q2');
 
     expect(await screen.findByText('מסע 0412')).toBeInTheDocument();
@@ -131,7 +140,7 @@ describe('JoinForm', () => {
   it('opens with the code of a join link and scanning the QR leads to the same mission', async () => {
     stubApi();
     useSession.setState({ pendingJoinCode: 'K7-4Q2' });
-    const { unmount } = render(<JoinForm onJoined={() => {}} onOpenMyMissions={() => {}} />, {
+    const { unmount } = render(<JoinForm onJoined={() => {}} onOpenMyMissions={() => {}} onOpenProfile={() => {}} />, {
       wrapper: TestProviders,
     });
     expect(screen.getByLabelText('קוד הצטרפות')).toHaveValue('K7-4Q2');
@@ -176,17 +185,38 @@ describe('JoinForm', () => {
     qr.granted = false;
     stubApi();
     renderForm();
-    expect(screen.getByText('יש לכוון את המצלמה אל קוד ה-QR')).toBeInTheDocument();
+    expect(screen.getByText('כוון אל קוד ה־QR של המנהל')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'הפעל מצלמה' })).toBeInTheDocument();
     typeCode('K7-4Q2');
     expect(await screen.findByText('מסע 0412')).toBeInTheDocument();
   });
 
-  it('says why the confirm button is disabled until a mission is found', () => {
+  it('opens my missions and my profile from the two buttons under the form', () => {
     stubApi();
+    const missions = vi.fn();
+    const profile = vi.fn();
+    render(<JoinForm onJoined={() => {}} onOpenMyMissions={missions} onOpenProfile={profile} />, {
+      wrapper: TestProviders,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'המסעות שלי' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הפרופיל שלי' }));
+    expect(missions).toHaveBeenCalledOnce();
+    expect(profile).toHaveBeenCalledOnce();
+  });
+
+  it('asks for the camera on opening, but not when a link already filled the code', () => {
+    qr.granted = false;
+    qr.status = 'undetermined';
+    stubApi();
+    useSession.setState({ pendingJoinCode: 'K7-4Q2' });
     renderForm();
-    expect(screen.getByText(/יש להזין קוד הצטרפות תקין/)).toBeInTheDocument();
-    expect(confirm()).toBeDisabled();
+    typeCode('');
+    expect(qr.ask).not.toHaveBeenCalled();
+    cleanup();
+
+    useSession.setState({ pendingJoinCode: null });
+    renderForm();
+    expect(qr.ask).toHaveBeenCalledOnce();
   });
 
   it('says to wait after too many wrong codes', async () => {
@@ -205,7 +235,7 @@ describe('JoinForm', () => {
     typeCode('k7-4q2');
     await screen.findByRole('alert');
     limited = false;
-    await waitFor(() => expect(confirm()).toBeEnabled(), { timeout: 3000 });
+    expect(await screen.findByRole('button', { name: 'הצטרף למסע' }, { timeout: 3000 })).toBeEnabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -215,7 +245,7 @@ describe('JoinForm', () => {
     typeCode('K7-4Q2');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('לא נמצא מסע עם הקוד הזה');
-    expect(confirm()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'הצטרף למסע' })).toBeNull();
   });
 
   it('shows a paused mission as paused and explains the refusal', async () => {
