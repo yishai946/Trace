@@ -141,6 +141,14 @@ describe('AlertBanners', () => {
     expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
   });
 
+  it('leaves the critical message to the messages screen while the own SOS is active', () => {
+    route.path = '/messages';
+    client.setQueryData(missionKeys.messages(MISSION_ID), [makeCritical()]);
+    client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ status: 'active' })]);
+    show();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says that a confirmation did not get through, and can be closed while it is retried', async () => {
     useCriticalAcks.setState({
       entries: { a: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },

@@ -13,8 +13,9 @@ export interface CriticalMessageState {
   /** Every critical message still waiting, that one included. */
   waitingIds: string[];
   /**
-   * Where to show it: over the whole app, as a floating card while the searcher's own SOS is active, or nowhere on the
-   * SOS screen itself, where nothing may be in the way of the hold, and after the searcher's activity ended.
+   * Where to show it: over the whole app, or as a floating card while the searcher's own SOS is active. Nowhere on the
+   * SOS screen itself, where nothing may be in the way of the hold, after the searcher's activity ended, and, with an
+   * active SOS, on the messages screen, which already has the message and its confirmation.
    */
   placement: 'screen' | 'card' | null;
   /** A confirmation of this searcher has not reached the server yet. */
@@ -31,7 +32,8 @@ export function useCriticalMessage(): CriticalMessageState {
   const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own(m.id));
   const message = waiting[0] ?? null;
   const hidden = !message || pathname === routes.sos || participation?.status === 'ended';
-  const placement = hidden ? null : ownActiveSos(sos.data ?? [], participation?.id) ? 'card' : 'screen';
+  const card = pathname === routes.messages ? null : 'card';
+  const placement = hidden ? null : ownActiveSos(sos.data ?? [], participation?.id) ? card : 'screen';
   return {
     message,
     waitingIds: waiting.map((m) => m.id),
