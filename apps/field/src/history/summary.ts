@@ -22,3 +22,12 @@ export function endedOutcome(mission: Mission): { word: string; result: string; 
   }
   return { word: 'הסתיים', result: 'המסע הסתיים', endedAt: null };
 }
+
+/** How long the searcher took part, in whole minutes: "45 דקות", or "2:05 שעות" from an hour on. */
+export function formatSearchDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 1) return 'פחות מדקה';
+  if (minutes === 1) return 'דקה אחת';
+  if (minutes < 60) return `${minutes} דקות`;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} שעות`;
+}

@@ -5,11 +5,19 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActivityEnded } from '.';
 import { usePreferences } from '../../state/preferences';
+import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 vi.mock('../../auth', () => ({ useSearcherProfile: () => ({ data: { name: 'איתי מזרחי' } }) }));
 
-afterEach(() => usePreferences.setState(usePreferences.getInitialState()));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useSession.setState({ token: null });
+  usePreferences.setState(usePreferences.getInitialState());
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 const mission: Mission = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -89,6 +97,44 @@ describe('ActivityEnded', () => {
     );
     expect(screen.queryByRole('button', { name: 'הצטרף שוב' })).toBeNull();
     expect(screen.getByText('מעקב הבטיחות נפסק. ההשתתפות נשמרה בהיסטוריה.')).toBeInTheDocument();
+  });
+
+  it('shows how long I searched and how many reports and sightings I made', async () => {
+    useSession.setState({ token: 'tok' });
+    const fetch = vi.fn(async () => json({ activeSeconds: 7500, reportCount: 3, sightingCount: 1 }));
+    vi.stubGlobal('fetch', fetch);
+    render(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
+      wrapper: TestProviders,
+    });
+
+    expect(await screen.findByText('2:05 שעות')).toBeInTheDocument();
+    expect(screen.getByText('משך החיפוש')).toBeInTheDocument();
+    expect(screen.getByLabelText('דיווחים: 3')).toBeInTheDocument();
+    expect(screen.getByLabelText('תצפיות: 1')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining(`/missions/${mission.id}/my-activity/summary`),
+      expect.anything(),
+    );
+  });
+
+  it('says the summary could not be loaded and loads it again on request', async () => {
+    useSession.setState({ token: 'tok' });
+    const responses = [
+      json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500),
+      json({ activeSeconds: 30, reportCount: 0, sightingCount: 0 }),
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => responses.shift()),
+    );
+    render(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
+      wrapper: TestProviders,
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent('טוען');
+    expect(await screen.findByText('לא ניתן לטעון את סיכום הפעילות')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
+    expect(await screen.findByText('פחות מדקה')).toBeInTheDocument();
   });
 
   it.each(['night', 'day'] as const)('works in %s', (id) => {

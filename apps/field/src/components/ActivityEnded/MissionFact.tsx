@@ -1,26 +1,15 @@
-import { spacing, typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../theme';
 import { Card } from '../Card';
+import { ActivityFacts } from './ActivityFacts';
+import { Fact } from './Fact';
 
-/** Which mission it was: its name and the missing person. */
+/** Which mission it was, by its name and the missing person, and what the searcher did in it. */
 export function MissionFact({ mission }: { mission: Mission }) {
-  const { color } = useTheme().theme;
   const person = mission.missingPerson.name;
   return (
     <Card>
-      <View style={styles.fact}>
-        <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>מסע</Text>
-        <Text style={[typography.fieldBodyStrong, styles.value, { color: color.ink }]}>
-          {person ? `${mission.name}, ${person}` : mission.name}
-        </Text>
-      </View>
+      <Fact label="מסע" value={person ? `${mission.name}, ${person}` : mission.name} />
+      <ActivityFacts missionId={mission.id} />
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  fact: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.space6 },
-  value: { flexShrink: 1 },
-});
