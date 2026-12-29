@@ -1,0 +1,97 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.search {
+  display: flex;
+  min-width: 0;
+}
+
+.input {
+  inline-size: 12rem;
+  max-inline-size: 100%;
+  min-block-size: var(--control-h);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--border-field);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.input[data-focused] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+.sort {
+  inline-size: 9rem;
+  flex: none;
+}
+
+/* Marked while its sidebar is open or a filter narrows the list, so a partial list is not taken for the whole. */
+.funnel {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  outline: none;
+}
+
+.funnel svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.funnel[data-hovered] {
+  background-color: var(--surface-hover);
+}
+
+.funnel[data-selected],
+.funnel[data-filtered] {
+  border-color: var(--accent);
+  background-color: var(--surface-raised);
+  color: var(--accent);
+}
+
+.funnel[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
+}
+
+/* Phone: the toolbar takes its own line, and the search gives up what the rest needs. */
+@media (width <= 768px) {
+  .toolbar {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .search {
+    flex: 1;
+  }
+
+  .input {
+    inline-size: 100%;
+    min-block-size: var(--touch-target);
+  }
+
+  .sort {
+    inline-size: 7rem;
+  }
+
+  .funnel {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
