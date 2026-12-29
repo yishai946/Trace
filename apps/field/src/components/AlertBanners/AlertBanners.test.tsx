@@ -1,20 +1,46 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertBanners } from '.';
 import { useAlerts } from '../../alerts';
+import { useCriticalAcks } from '../../messages/criticalAck';
+import { makeCritical } from '../../messages/fixtures';
+import { missionKeys } from '../../mission/queries';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
+import { makeSos } from '../../sos/fixtures';
+import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 const push = vi.fn();
-vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
+const route = vi.hoisted(() => ({ path: '/map' }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }), usePathname: () => route.path }));
 
+let client: QueryClient;
 beforeEach(() => {
   push.mockClear();
+  route.path = '/map';
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(missionKeys.messages(MISSION_ID), []);
+  client.setQueryData(missionKeys.sos(MISSION_ID), []);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new TypeError('offline'))),
+  );
   useAlerts.setState(useAlerts.getInitialState());
+  useCriticalAcks.setState(useCriticalAcks.getInitialState());
+  useSession.setState({
+    ...useSession.getInitialState(),
+    token: 't1',
+    restored: true,
+    missionId: MISSION_ID,
+    participation: assigned,
+  });
 });
+afterEach(() => vi.unstubAllGlobals());
 
 const show = () =>
   render(
-    <TestProviders>
+    <TestProviders client={client}>
       <AlertBanners />
     </TestProviders>,
   );
@@ -68,29 +94,57 @@ describe('AlertBanners', () => {
     expect(card.getByRole('button', { name: 'סגור' })).toBeInTheDocument();
   });
 
-  it('takes its own room above the screen instead of floating over the map banner', () => {
-    useAlerts.getState().raise({ id: 'a', kind: 'lkp', title: 'ה-LKP עודכן', text: 'x', href: null });
+  it('truncates a long message, which "פתח" shows in full', () => {
+    useAlerts.getState().raise({ id: 'm', kind: 'message', title: 'הודעה', text: 'ארוכה', href: '/messages' });
     show();
-    for (let node: Element | null = screen.getByRole('alert'); node; node = node.parentElement) {
-      expect(getComputedStyle(node).position).not.toBe('absolute');
-    }
+    expect(getComputedStyle(screen.getByText('הודעה: ארוכה')).getPropertyValue('-webkit-line-clamp')).toBe('2');
   });
 
-  it('truncates a long message, which "פתח" shows in full, and never an SOS, which has no other screen', () => {
-    const { raise } = useAlerts.getState();
-    raise({ id: 'm', kind: 'message', title: 'הודעה', text: 'ארוכה', href: '/messages' });
-    raise({ id: 's', kind: 'sos', title: 'SOS', text: 'ארוכה', href: null });
+  it('never truncates an SOS, which has no other screen', () => {
+    useAlerts.getState().raise({ id: 's', kind: 'sos', title: 'SOS', text: 'ארוכה', href: null });
     show();
-    const clamp = (text: string) => getComputedStyle(screen.getByText(text)).getPropertyValue('-webkit-line-clamp');
-    expect(clamp('הודעה: ארוכה')).toBe('2');
-    expect(clamp('SOS: ארוכה')).toBe('none');
+    expect(getComputedStyle(screen.getByText('SOS: ארוכה')).getPropertyValue('-webkit-line-clamp')).toBe('none');
   });
 
-  it('keeps an SOS above newer alerts, so it is never the one scrolled out of sight', () => {
+  it('shows one card, an SOS first, and the next once it is closed', () => {
     const { raise } = useAlerts.getState();
     raise({ id: 's', kind: 'sos', title: 'SOS', text: 'x', href: null });
     raise({ id: 'm', kind: 'message', title: 'הודעה', text: 'y', href: '/messages' });
     show();
-    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['SOS: xסגור', 'הודעה: yפתחסגור']);
+    expect(screen.getByRole('alert').textContent).toBe('SOS: xסגורועוד התראה אחת');
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(screen.getByRole('alert').textContent).toBe('הודעה: yפתחסגור');
+  });
+
+  it('shows only the SOS of others on the SOS screen', () => {
+    route.path = '/sos';
+    useAlerts.getState().raise({ id: 'l', kind: 'lkp', title: 'ה-LKP עודכן', text: 'x', href: null });
+    show();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('carries the critical message while the own SOS is active, with no way to close it unconfirmed', async () => {
+    const message = makeCritical();
+    client.setQueryData(missionKeys.messages(MISSION_ID), [message]);
+    client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ status: 'active' })]);
+    useAlerts
+      .getState()
+      .raise({ id: `message-${message.id}`, kind: 'message', title: 'הודעה', text: 'x', href: '/messages' });
+    show();
+    expect(screen.getByRole('alert').textContent).toContain('הודעה קריטית מהמנהל: חוזרים לחניון');
+    expect(screen.queryByRole('button', { name: 'סגור' })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
+    expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
+  });
+
+  it('says that a confirmation did not get through, and can be closed while it is retried', async () => {
+    useCriticalAcks.setState({
+      entries: { a: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },
+    });
+    show();
+    expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
+    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(useCriticalAcks.getState().entries.a?.failed).toBe(true);
   });
 });
