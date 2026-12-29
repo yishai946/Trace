@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { canReportFinding } from '../../../mission/canReportFinding';
 import { Button } from '../../Button';
 import { ReportChoice } from '../../ReportChoice';
 
@@ -7,11 +8,6 @@ interface SheetActionsProps {
   taskStatus: string | null;
   /** The commander paused the mission: the searcher stays out, but may still report what they find. */
   missionPaused: boolean;
-}
-
-/** Whether there is something to report: while searching, in a pause of their own, or in the commander's pause. */
-export function canReportFinding(taskStatus: string | null, missionPaused: boolean): boolean {
-  return taskStatus === 'searching' || taskStatus === 'paused' || (missionPaused && taskStatus !== 'finished');
 }
 
 /** "דווח על ממצא", the one reporting action at the foot of the sheet: it asks what to report, then opens the form. */

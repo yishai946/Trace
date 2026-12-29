@@ -1,62 +1,67 @@
-import { spacing, typography } from '@trace/design';
+import { typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { ltr } from '../../i18n/rtl';
-import { formatDateTime } from '../../mission/missionArea';
+import { Text } from 'react-native';
 import { NOT_UP_TO_DATE } from '../../mission/mapWarning';
 import { useTheme } from '../../theme';
-import { MissingPersonPhoto } from '../MissingPersonPhoto';
+import { Button } from '../Button';
+import { Card } from '../Card';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
+import { PersonHeader } from './PersonHeader';
+import { PersonTimes } from './PersonTimes';
 
 export interface MissingPersonDetailsProps {
   mission: Mission;
-  /** "סגור", at the start of the bar. */
-  closeAction: ReactNode;
   /** The details are the copy saved on the phone and the server could not be reached (UC-F04). */
   notUpToDate?: boolean;
+  /** "הצג במפה": opens the map at the last known point; absent while the searcher has no mission map. */
+  onShowOnMap?: () => void;
+  /** "תצפית בנעדר"; absent while the searcher has nothing to report from the field. */
+  onReportSighting?: () => void;
 }
 
 /**
- * "פרטי נעדר מלאים" (Fm04): everything the commander entered about the missing person, read-only for the searcher
- * for the whole mission (UC-F04, decision 33). Fields the commander left empty are not shown.
+ * The "הנעדר" tab (#1139): everything the commander entered about the missing person, read-only for the searcher for
+ * the whole mission (UC-F04, decision 33), with what to recognise them by first. What was left empty is not shown.
  */
-export function MissingPersonDetails({ mission, closeAction, notUpToDate = false }: MissingPersonDetailsProps) {
+export function MissingPersonDetails({
+  mission,
+  notUpToDate = false,
+  onShowOnMap,
+  onReportSighting,
+}: MissingPersonDetailsProps) {
   const { color } = useTheme().theme;
-  const person = mission.missingPerson;
-  const rows: { label: string; value: string }[] = [
-    person.age === null ? null : { label: 'גיל', value: ltr(person.age) },
-    person.disappearedAt ? { label: 'נעלם', value: ltr(formatDateTime(person.disappearedAt)) } : null,
-    mission.lkp ? { label: 'נראה לאחרונה', value: ltr(formatDateTime(mission.lkp.observedAt)) } : null,
-    person.description ? { label: 'תיאור', value: person.description } : null,
-    person.additionalInfo ? { label: 'מידע נוסף', value: person.additionalInfo } : null,
-  ].filter((row) => row !== null);
+  const { missingPerson: person, lkp } = mission;
+  const { disappearedAt, description, additionalInfo } = person;
+  const empty = person.age === null && !disappearedAt && !lkp && !description && !additionalInfo;
+  const sighting = onReportSighting ? (
+    <Button label="תצפית בנעדר" variant="primary" size="xl" block icon="sighting" onPress={onReportSighting} />
+  ) : null;
 
   return (
-    <Screen title="פרטי הנעדר" leading={closeAction}>
+    <Screen title="הנעדר" tabbed footer={sighting}>
       {notUpToDate ? (
         <Notice icon="wifiOff" tone="warn" live>
           {NOT_UP_TO_DATE}
         </Notice>
       ) : null}
-      <MissingPersonPhoto url={person.photoUrl} large fromPhone={notUpToDate} />
-      <Text accessibilityRole="header" style={[typography.title, { color: color.ink }]}>
-        {person.name ?? 'שם הנעדר לא הוזן'}
-      </Text>
-      {rows.map((row) => (
-        <View key={row.label} style={[styles.row, { borderTopColor: color.borderSubtle }]}>
-          <Text style={[typography.meta, { color: color.inkMuted }]}>{row.label}</Text>
-          <Text style={[typography.body, { color: color.ink }]}>{row.value}</Text>
-        </View>
-      ))}
-      {rows.length === 0 ? (
-        <Text style={[typography.body, { color: color.inkSecondary }]}>המנהל עוד לא הוסיף פרטים על הנעדר.</Text>
+      <PersonHeader person={person} fromPhone={notUpToDate} />
+      {description ? (
+        <Card tone="strong">
+          <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>לזהות לפי</Text>
+          <Text style={[typography.fieldTitle, { color: color.ink }]}>{description}</Text>
+        </Card>
+      ) : null}
+      <PersonTimes disappearedAt={disappearedAt} lastSeenAt={lkp?.observedAt ?? null} onShowOnMap={onShowOnMap} />
+      {additionalInfo ? (
+        <Card>
+          <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>מידע נוסף</Text>
+          <Text style={[typography.fieldBody, { color: color.ink }]}>{additionalInfo}</Text>
+        </Card>
+      ) : null}
+      {empty ? (
+        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>המנהל עוד לא הוסיף פרטים על הנעדר.</Text>
       ) : null}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { gap: spacing.space1, paddingTop: spacing.space5, borderTopWidth: 1 },
-});
