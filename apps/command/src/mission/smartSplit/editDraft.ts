@@ -8,6 +8,7 @@ export function joinedArea(one: AreaSplitArea, two: AreaSplitArea, polygon: Area
   const steep = squareKm > 0 ? (one.steepShare * one.squareKm + two.steepShare * two.squareKm) / squareKm : 0;
   return {
     priority: first.priority,
+    place: first.place,
     polygon,
     squareKm: Math.round(squareKm * 1000) / 1000,
     poa: Math.min(1, one.poa + two.poa),

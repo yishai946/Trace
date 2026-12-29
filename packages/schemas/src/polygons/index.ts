@@ -102,6 +102,13 @@ export const CreatePolygonBody = z.object({
     .max(60)
     .transform((value) => value || undefined)
     .optional(),
+  /** Where the area lies, from a proposal: the server puts the area's number before it. Ignored with a name. */
+  place: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((value) => value || undefined)
+    .optional(),
 });
 
 /** The polygons to draw together, all or none: the areas of a proposal. */

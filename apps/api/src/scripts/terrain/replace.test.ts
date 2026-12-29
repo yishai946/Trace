@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '../../db';
 import { ASHKELON_DUNES, clearTerrain, insertTerrainFixture } from '../../modules/terrain/fixtures';
 import { distancesToTerrain } from '../../modules/terrain/terrain.distances';
-import { TERRAIN_TABLES } from '../../modules/terrain/terrain.tables';
+import { OSM_TABLES } from '../../modules/terrain/terrain.tables';
 import { TEST_DATABASE_URL } from '../../testing/testing.config';
 import { replaceTerrain } from './replace';
 
@@ -14,7 +14,7 @@ const STAGING = 'terrain_replace_test';
 async function stage(features = ASHKELON_DUNES) {
   await db.execute(sql.raw(`drop schema if exists ${STAGING} cascade`));
   await db.execute(sql.raw(`create schema ${STAGING}`));
-  for (const name of Object.values(TERRAIN_TABLES)) {
+  for (const name of Object.values(OSM_TABLES)) {
     await db.execute(sql.raw(`create table ${STAGING}.${name} (like terrain.${name} including defaults)`));
   }
   await insertTerrainFixture(db, features, STAGING);
@@ -36,7 +36,7 @@ describe('replaceTerrain', () => {
   it('copies every table and records the source', async () => {
     await stage();
     const counts = await replaceTerrain(db, STAGING, 'dunes.osm');
-    expect(counts).toEqual({ roads: 1, trails: 2, waterways: 1, water: 1, coastline: 1, buildings: 1 });
+    expect(counts).toEqual({ roads: 1, trails: 2, waterways: 1, water: 1, coastline: 1, buildings: 1, places: 0 });
     expect(await count('trails')).toBe(2);
     const [info] = await db.execute<{ source: string }>(sql`select source from terrain.import_info`);
     expect(info?.source).toBe('dunes.osm');

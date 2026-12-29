@@ -1,9 +1,9 @@
 import { LPB_CATEGORIES } from '@trace/domain';
 import { z } from 'zod';
 import type { Env } from '../../../env';
+import { postDecisions, type DecisionsBody } from '../../gemini/decisions';
 import { ClassifierError, answersOnlyClassifier, type CategoryClassifier } from '../classifier';
 
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 const TIMEOUT_MS = 15_000;
 
 export interface Decision2Options {
@@ -29,7 +29,7 @@ const Answer = z.object({
 });
 
 /** The request body of one choice question over the categories (Decisions API, `POST /v1beta/decisions`). */
-export const decisionRequestBody = (model: string, text: string) => ({
+export const decisionRequestBody = (model: string, text: string): DecisionsBody => ({
   model,
   input: text,
   questions: { category: { type: 'choice', instructions: INSTRUCTIONS, criteria: CRITERIA } },
@@ -39,19 +39,14 @@ export const decisionRequestBody = (model: string, text: string) => ({
 export function createDecision2Classifier({
   apiKey,
   model,
-  fetch: fetcher = fetch,
+  fetch: fetcher,
   timeoutMs = TIMEOUT_MS,
 }: Decision2Options): CategoryClassifier {
   return {
     async classify({ text }) {
       let response: Response;
       try {
-        response = await fetcher(ENDPOINT, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(decisionRequestBody(model, text)),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
+        response = await postDecisions(decisionRequestBody(model, text), { apiKey, fetch: fetcher, timeoutMs });
       } catch (error) {
         throw new ClassifierError('The classifier did not answer', { cause: error });
       }

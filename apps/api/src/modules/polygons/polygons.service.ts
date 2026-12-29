@@ -1,4 +1,4 @@
-import { canChangePolygons, nextPolygonName } from '@trace/domain';
+import { areaName, canChangePolygons, nextAreaNumber } from '@trace/domain';
 import { isValidPolygon } from '@trace/geo';
 import {
   type CreatePolygonBody,
@@ -14,6 +14,7 @@ import type { Db, Tx } from '../../db';
 import { polygons } from '../../db/schema';
 import type { Actor } from '../../auth/auth.plugin';
 import { AppError, notFound } from '../../errors';
+import { placesOfAreas } from '../areaNames';
 import { lockMission } from '../lockMission';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
@@ -62,7 +63,7 @@ export async function listPolygons(db: Db, missionId: string): Promise<MissionPo
   return rows.map(toPolygon);
 }
 
-/** Draws a new polygon (UC-C06). Unnamed, it is called "פוליגון N"; it starts unassigned. Overlap is allowed. */
+/** Draws a new polygon (UC-C06). Unnamed, it is called by its number and place; it starts unassigned. Overlap is allowed. */
 export async function createPolygon(
   deps: ServiceDeps,
   missionId: string,
@@ -71,15 +72,21 @@ export async function createPolygon(
 ): Promise<MissionPolygon> {
   const { db, realtime } = deps;
   await assertValid(db, input.geometry);
+  // Named before the lock: the Decisions API can take seconds and must not hold the mission's other changes.
+  const [place] = input.name
+    ? []
+    : input.place
+      ? [input.place]
+      : await placesOfAreas(deps, missionId, [input.geometry]);
   const { polygon, event } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
-    // Deleted polygons count, so a default name is never reused within the mission.
+    // Deleted polygons count, so a number is never reused within the mission.
     const used = await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.missionId, missionId));
     const [created] = await tx
       .insert(polygons)
       .values({
         missionId,
-        name: input.name ?? nextPolygonName(used.map((p) => p.name)),
+        name: input.name ?? areaName(nextAreaNumber(used.map((p) => p.name)), place),
         geometry: input.geometry,
       })
       .returning({ id: polygons.id, name: polygons.name });

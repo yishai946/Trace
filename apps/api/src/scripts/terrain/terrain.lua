@@ -27,7 +27,17 @@ local function areas(name)
   })
 end
 
+local places = osm2pgsql.define_table({
+  name = 'places', schema = schema, ids = { type = 'node', id_column = 'osm_id' },
+  columns = {
+    { column = 'kind', type = 'text', not_null = true },
+    { column = 'name', type = 'text' },
+    { column = 'geom', type = 'point', projection = WGS84, not_null = true },
+  },
+})
+
 local tables = {
+  places = places,
   roads = lines('roads', true),
   trails = lines('trails', true),
   waterways = lines('waterways', true),
@@ -47,6 +57,25 @@ local ROAD = set('motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 
 local TRAIL = set('track', 'path', 'footway', 'bridleway', 'cycleway', 'steps')
 local WATERWAY = set('stream', 'river', 'drain', 'canal', 'ditch', 'wadi')
 
+local PLACE = set('city', 'town', 'village', 'hamlet', 'suburb', 'neighbourhood')
+local NUMBERED_ROAD = set('motorway', 'trunk', 'primary', 'secondary')
+
+local function name_of(tags)
+  return tags['name:he'] or tags.name
+end
+
+local function road_name(tags)
+  if tags.ref and tags.ref:match('^%d+$') and NUMBERED_ROAD[tags.highway] then return 'כביש ' .. tags.ref end
+  return name_of(tags)
+end
+
+function osm2pgsql.process_node(object)
+  local tags = object.tags
+  if PLACE[tags.place] and name_of(tags) then
+    tables.places:insert({ kind = tags.place, name = name_of(tags), geom = object:as_point() })
+  end
+end
+
 local function water_kind(tags)
   if tags.natural == 'water' or tags.natural == 'bay' then return tags.natural end
   if tags.landuse == 'reservoir' then return 'reservoir' end
@@ -61,26 +90,26 @@ end
 function osm2pgsql.process_way(object)
   local tags = object.tags
   if tags.natural == 'coastline' then
-    tables.coastline:insert({ name = tags.name, geom = object:as_linestring() })
+    tables.coastline:insert({ name = name_of(tags), geom = object:as_linestring() })
   elseif ROAD[tags.highway] then
-    tables.roads:insert({ kind = tags.highway, name = tags.name, geom = object:as_linestring() })
+    tables.roads:insert({ kind = tags.highway, name = road_name(tags), geom = object:as_linestring() })
   elseif TRAIL[tags.highway] then
-    tables.trails:insert({ kind = tags.highway, name = tags.name, geom = object:as_linestring() })
+    tables.trails:insert({ kind = tags.highway, name = name_of(tags), geom = object:as_linestring() })
   elseif WATERWAY[tags.waterway] then
-    tables.waterways:insert({ kind = tags.waterway, name = tags.name, geom = object:as_linestring() })
+    tables.waterways:insert({ kind = tags.waterway, name = name_of(tags), geom = object:as_linestring() })
   end
   if object.is_closed then
     local water = water_kind(tags)
-    if water then tables.water:insert({ kind = water, name = tags.name, geom = object:as_multipolygon() }) end
+    if water then tables.water:insert({ kind = water, name = name_of(tags), geom = object:as_multipolygon() }) end
     local building = building_kind(tags)
-    if building then tables.buildings:insert({ kind = building, name = tags.name, geom = object:as_multipolygon() }) end
+    if building then tables.buildings:insert({ kind = building, name = name_of(tags), geom = object:as_multipolygon() }) end
   end
 end
 
 function osm2pgsql.process_relation(object)
   if object.tags.type ~= 'multipolygon' then return end
   local water = water_kind(object.tags)
-  if water then tables.water:insert({ kind = water, name = object.tags.name, geom = object:as_multipolygon() }) end
+  if water then tables.water:insert({ kind = water, name = name_of(object.tags), geom = object:as_multipolygon() }) end
   local building = building_kind(object.tags)
-  if building then tables.buildings:insert({ kind = building, name = object.tags.name, geom = object:as_multipolygon() }) end
+  if building then tables.buildings:insert({ kind = building, name = name_of(object.tags), geom = object:as_multipolygon() }) end
 end
