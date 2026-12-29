@@ -1,10 +1,11 @@
 import { radius, spacing, typography } from '@trace/design';
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { useLeaveGuard } from '../../navigation/useLeaveGuard';
 import { useSession } from '../../state/session';
+import { FullScreenDialog } from '../FullScreenDialog';
 import { Button } from '../Button';
 
 export interface CancelDraftProps {
@@ -46,7 +47,7 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
         onPress={() => (dirty && !over ? setLeave(() => onCancel) : onCancel())}
       />
       {leave && !over ? (
-        <Modal visible animationType="fade" onRequestClose={stay} accessibilityViewIsModal>
+        <FullScreenDialog onRequestClose={stay} accessibilityViewIsModal>
           <SafeAreaView style={[styles.fill, { backgroundColor: color.surface }]}>
             <View
               accessibilityRole="alert"
@@ -66,7 +67,7 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
               />
             </View>
           </SafeAreaView>
-        </Modal>
+        </FullScreenDialog>
       ) : null}
     </>
   );

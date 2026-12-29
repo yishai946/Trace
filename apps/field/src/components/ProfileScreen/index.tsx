@@ -52,7 +52,7 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const bar = {
     title: 'הפרופיל שלי',
     subtitle: 'כל השדות רשות, נשמר מיד',
-    leading: <Button label="חזרה" variant="ghost" onPress={onBack} />,
+    leading: <Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />,
   };
 
   if (!profile && failed) {

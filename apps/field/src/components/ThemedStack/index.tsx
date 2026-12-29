@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWideWindow } from '../../orientation/useWideWindow';
-import { useTheme } from '../../theme';
+import { statusBarStyle, useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
 import { Splash } from '../Splash';
 
@@ -16,7 +16,7 @@ export function ThemedStack() {
   const wide = useWideWindow();
   return (
     <>
-      <StatusBar style={themeId === 'night' ? 'light' : 'dark'} />
+      <StatusBar style={statusBarStyle(themeId)} />
       {/* Hidden from VoiceOver and TalkBack while the splash covers it, so nothing behind it can be focused. */}
       <View style={[styles.sides, { backgroundColor: theme.color.surfaceSunken }]}>
         <View

@@ -27,3 +27,6 @@ export function useTheme(): ThemeContextValue {
   if (!value) throw new Error('useTheme must be used inside <ThemeProvider>');
   return value;
 }
+
+/** The phone's status bar icons in a theme: light over the night theme, dark over the day theme. */
+export const statusBarStyle = (themeId: ThemeId) => (themeId === 'night' ? 'light' : 'dark');
