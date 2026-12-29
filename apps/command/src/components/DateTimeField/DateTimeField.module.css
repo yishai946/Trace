@@ -32,9 +32,11 @@
   min-width: 0;
 }
 
+/* A caller in a narrow column sets --date-flex, so the date gives way first; then the time takes a line of its own. */
 .splitDate {
-  flex: none;
+  flex: var(--date-flex, none);
   width: var(--date-w, auto);
+  max-width: var(--date-w, none);
 }
 
 .splitTime {
@@ -43,8 +45,7 @@
 }
 
 .split .row {
-  flex-wrap: nowrap;
-  gap: var(--space-6);
+  gap: var(--space-5) var(--space-6);
 }
 
 .timeLists {

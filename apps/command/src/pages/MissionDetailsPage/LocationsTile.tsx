@@ -3,8 +3,8 @@ import type { MapProvider } from '@trace/map';
 import type { Mission } from '@trace/schemas';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '../../components/Button';
+import { PointRow } from '../../components/PointRow';
 import { DestinationPoint } from '../../mission/ProfileFields/DestinationPoint';
-import { formatCoordinate } from '../NewMissionPage/newMissionForm';
 import { LocationsMap } from './LocationsMap';
 import type { MissionDetailsForm } from './missionDetailsForm';
 import { blockEnterSubmit } from './blockEnterSubmit';
@@ -62,19 +62,19 @@ export function LocationsTile({ mission, form, readOnly, update, map, rally }: L
               </Button>
             </>
           ) : (
-            <div className={styles.destinationSummary} role="group" aria-label="יעד">
-              <div>
-                <span className={styles.destinationLabel}>מיקום היעד</span>
-                <span className={styles.destinationText} dir="ltr">
-                  {destination ? `${formatCoordinate(destination[1])}, ${formatCoordinate(destination[0])}` : 'לא נקבע'}
-                </span>
-                {named && <span className={styles.destinationLabel}>{named}</span>}
-              </div>
-              {!readOnly && (
-                <Button size="sm" onPress={() => setEditing(true)}>
-                  {destination || named ? 'שינוי' : 'הגדרה'}
-                </Button>
-              )}
+            <div role="group" aria-label="יעד">
+              <PointRow
+                label="מיקום היעד"
+                detail={named && <span>· {named}</span>}
+                point={destination}
+                action={
+                  !readOnly && (
+                    <Button size="sm" onPress={() => setEditing(true)}>
+                      {destination || named ? 'שינוי' : 'הגדרה'}
+                    </Button>
+                  )
+                }
+              />
             </div>
           )}
         </div>
