@@ -11,4 +11,17 @@ describe('BasisSlot', () => {
     fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('closes by Escape and leaves the focus on the map', () => {
+    const onClose = vi.fn();
+    render(
+      <>
+        <canvas className="maplibregl-canvas" tabIndex={0} data-testid="map" />
+        <BasisSlot info={probabilityInfoOf(undefined, undefined, true)} onClose={onClose} />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole('region', { name: 'פרטי החישוב' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('map')).toHaveFocus();
+  });
 });

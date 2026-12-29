@@ -70,6 +70,7 @@ export function NavControls({
           aria-expanded={more}
           aria-controls={MORE_ID}
           data-active={toolsActive || undefined}
+          aria-description={toolsActive ? 'כלי פעיל' : undefined}
           onPress={() => setMore((open) => !open)}
         >
           {icon(<path className={styles.chevron} d="M6 15l6-6 6 6" strokeLinecap="round" />)}

@@ -8,10 +8,10 @@
   );
 }
 
-/* The column's tools are unfolded (up to 5 more buttons): the panels above it make room. */
+/* The column's tools are unfolded (up to 4 more buttons): the panels above it make room. */
 .screen:has([data-map-tools='open']) {
   --map-controls-h: calc(
-    var(--space-6) * 2 + var(--touch-target) * 8 + var(--badge-h) + var(--space-2) * 2 + var(--stroke-hairline) * 2
+    var(--space-6) * 2 + var(--touch-target) * 7 + var(--badge-h) + var(--space-2) * 2 + var(--stroke-hairline) * 2
   );
 }
 

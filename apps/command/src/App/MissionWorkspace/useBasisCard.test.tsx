@@ -4,6 +4,7 @@ import { probabilityInfoOf } from '../../map/probability';
 import { useBasisCard } from './useBasisCard';
 
 interface Slot {
+  noMap?: boolean;
   polygonId: string | null;
   lkp: boolean;
   editing?: boolean;
@@ -14,9 +15,9 @@ const edit = { polygonId: 'polygon-1', original: ring, draft: ring, serverOutsid
 
 const open = (first: Slot) => {
   const calls = { selectPolygon: vi.fn(), closeSighting: vi.fn(), startSplit: vi.fn() };
-  const info = { ...probabilityInfoOf(undefined, undefined, true), hasMap: true };
+  const noMap = probabilityInfoOf(undefined, undefined, true);
   const hook = renderHook(
-    ({ polygonId, lkp, editing }: Slot) =>
+    ({ polygonId, lkp, editing, noMap: gone }: Slot) =>
       useBasisCard({
         polygon: { selectedId: polygonId, edit: editing ? edit : null },
         searcherId: null,
@@ -27,11 +28,11 @@ const open = (first: Slot) => {
           division: { choosing: false, start: calls.startSplit },
         } as never,
         slot: { selectPolygon: calls.selectPolygon },
-        info,
+        info: { ...noMap, hasMap: !gone },
       }),
     { initialProps: first },
   );
-  act(() => hook.result.current.show());
+  act(() => hook.result.current.show?.());
   return { ...hook, calls };
 };
 
@@ -56,9 +57,18 @@ describe('useBasisCard', () => {
     expect(result.current.card).toBeFalsy();
   });
 
-  it('keeps the polygon whose boundary is being edited', () => {
-    const { calls } = open({ polygonId: 'polygon-1', lkp: false, editing: true });
-    expect(calls.selectPolygon).not.toHaveBeenCalled();
+  it('gives way to a boundary being edited, and is not offered during it', () => {
+    const { result, rerender } = open({ polygonId: null, lkp: false });
+    rerender({ polygonId: null, lkp: false, editing: true });
+    expect(result.current.card).toBeFalsy();
+    expect(result.current.show).toBeUndefined();
+  });
+
+  it('does not come back by itself with a map that was gone', () => {
+    const { result, rerender } = open({ polygonId: null, lkp: false });
+    rerender({ polygonId: null, lkp: false, noMap: true });
+    rerender({ polygonId: null, lkp: false });
+    expect(result.current.card).toBeFalsy();
   });
 
   it('gives way to a split asked for from the map', () => {

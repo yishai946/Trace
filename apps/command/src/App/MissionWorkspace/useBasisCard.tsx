@@ -23,23 +23,31 @@ interface BasisCardInput {
 export function useBasisCard({ polygon, searcherId, sighting, proposals, slot, info }: BasisCardInput) {
   const [open, setOpen] = useState(false);
   /** One value for each thing that can hold the slot, empty while it is closed. */
-  const occupants = [polygon.selectedId, searcherId, sighting.open && 'lkp', isProposalOpen(proposals) && 'split'];
+  const occupants = [
+    polygon.selectedId,
+    searcherId,
+    sighting.open && 'lkp',
+    isProposalOpen(proposals) && 'split',
+    !!polygon.edit && 'edit',
+  ];
   const [seen, setSeen] = useState(occupants);
   if (occupants.some((occupant, i) => occupant !== seen[i])) {
     setSeen(occupants);
     if (occupants.some((occupant, i) => occupant && occupant !== seen[i])) setOpen(false);
   }
   const close = () => setOpen(false);
+  // With no map there is nothing to explain, and a map that comes back does not reopen the card unasked.
+  if (open && !info.hasMap) close();
   return {
-    card: open && info.hasMap && <BasisSlot info={info} onClose={close} />,
-    show: () => {
-      // A boundary being edited keeps its polygon: the card shows beside its bar.
-      if (!polygon.edit) {
-        slot.selectPolygon(null);
-        sighting.close();
-      }
-      setOpen(true);
-    },
+    card: open && <BasisSlot info={info} onClose={close} />,
+    /** Absent while a boundary is edited: its bar stays alone, on a phone the card would cover its buttons. */
+    show: polygon.edit
+      ? undefined
+      : () => {
+          slot.selectPolygon(null);
+          sighting.close();
+          setOpen(true);
+        },
     /** The split, which may already count as open behind the card. */
     division: {
       ...proposals.division,

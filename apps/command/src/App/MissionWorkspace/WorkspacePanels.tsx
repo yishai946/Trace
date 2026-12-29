@@ -67,12 +67,7 @@ export function WorkspacePanels({
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
   if (edit && selected) {
-    return (
-      <>
-        <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />
-        {basisCard}
-      </>
-    );
+    return <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />;
   }
 
   // A proposal of areas waits behind the card with its draft.
