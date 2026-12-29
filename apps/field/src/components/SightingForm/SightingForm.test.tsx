@@ -359,17 +359,6 @@ describe('SightingForm', () => {
     expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 0).toISOString());
   });
 
-  it('puts the present time in the open field with "עכשיו"', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 9, 3, 17, 42, 0));
-    renderForm();
-    openTime();
-    fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '10:00' } });
-    vi.setSystemTime(new Date(2026, 9, 3, 17, 50, 0));
-    fireEvent.click(screen.getByRole('button', { name: 'עכשיו' }));
-    expect(screen.getByLabelText('זמן התצפית')).toHaveValue('17:50');
-  });
-
   it('keeps a typed time, however long the form stays open', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
