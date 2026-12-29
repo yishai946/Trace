@@ -89,4 +89,13 @@ describe('CancelDraft', () => {
     act(() => pressBack(leave));
     expect(leave).toHaveBeenCalledTimes(1);
   });
+
+  it('takes the question away, and asks no more, once the participation ends', () => {
+    const onCancel = setup(true);
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    act(() => useSession.setState({ assignmentNotice: { kind: 'ended' } as never }));
+    expect(screen.queryByText('לבטל ולמחוק את מה שנכתב?')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
 });

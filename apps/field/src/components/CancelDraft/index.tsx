@@ -43,9 +43,9 @@ export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCa
         icon="close"
         variant="ghost"
         disabled={disabled}
-        onPress={() => (dirty ? setLeave(() => onCancel) : onCancel())}
+        onPress={() => (dirty && !over ? setLeave(() => onCancel) : onCancel())}
       />
-      {leave ? (
+      {leave && !over ? (
         <Modal visible animationType="fade" onRequestClose={stay} accessibilityViewIsModal>
           <SafeAreaView style={[styles.fill, { backgroundColor: color.surface }]}>
             <View
