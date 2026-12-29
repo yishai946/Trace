@@ -5,7 +5,7 @@ import { statusBadge } from '../../mission/statusBadge';
 import { useSession } from '../../state/session';
 import { useTheme } from '../../theme';
 import { taskState } from '../AssignedTask/taskState';
-import { MissionRow } from '../MissionRow';
+import { MenuRow } from '../MenuRow';
 
 /** "עכשיו": the mission the searcher is in, what they are doing in it, and the way back to it. */
 export function CurrentMission({ onPress }: { onPress: () => void }) {
@@ -20,7 +20,7 @@ export function CurrentMission({ onPress }: { onPress: () => void }) {
       <Text accessibilityRole="header" style={[typography.fieldMeta, { color: color.inkMuted }]}>
         עכשיו
       </Text>
-      <MissionRow
+      <MenuRow
         current
         icon="map"
         title={mission?.name ?? 'המסע הנוכחי'}

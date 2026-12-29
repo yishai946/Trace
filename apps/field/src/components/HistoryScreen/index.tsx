@@ -11,7 +11,7 @@ export function HistoryScreen({ missionId, onBack }: { missionId: string; onBack
   const { color } = useTheme().theme;
   const missions = useEndedMissions();
   const mission = missions.data?.find((m) => m.id === missionId);
-  const leading = <Button label="חזרה" icon="back" variant="ghost" size="sm" onPress={onBack} />;
+  const leading = <Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />;
   const message = [typography.fieldBody, { color: color.inkSecondary }];
 
   return (

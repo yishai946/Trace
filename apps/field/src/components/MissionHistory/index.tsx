@@ -4,7 +4,7 @@ import { useEndedMissions } from '../../history/queries';
 import { endedDetail } from '../../history/summary';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
-import { MissionRow } from '../MissionRow';
+import { MenuRow } from '../MenuRow';
 
 /** "היסטוריה" (UC-F17): the missions the searcher took part in that ended. Pressing one opens it read-only. */
 export function MissionHistory({ onOpen }: { onOpen: (missionId: string) => void }) {
@@ -33,7 +33,7 @@ export function MissionHistory({ onOpen }: { onOpen: (missionId: string) => void
         <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>עוד אין מסעות שהסתיימו</Text>
       ) : (
         missions.data.map((mission) => (
-          <MissionRow
+          <MenuRow
             key={mission.id}
             icon="history"
             title={mission.name}

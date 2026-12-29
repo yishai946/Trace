@@ -19,7 +19,7 @@ export function MyMissions({ onBack, onOpenMission, onOpenHistory, onJoin, onOpe
   return (
     <Screen
       title="המסעות שלי"
-      leading={<Button label="חזרה" icon="back" variant="ghost" size="sm" onPress={onBack} />}
+      leading={<Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />}
       footer={
         <>
           <Button
