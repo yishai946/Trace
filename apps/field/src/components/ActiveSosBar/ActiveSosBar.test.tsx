@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSosBar } from '.';
 import { missionKeys } from '../../mission/queries';
@@ -19,7 +19,7 @@ let client: QueryClient;
 beforeEach(() => {
   push.mockClear();
   route.path = '/reports';
-  useUndeliveredSos.setState({ failure: null });
+  useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal(
     'fetch',
@@ -42,7 +42,7 @@ const show = (sos: ReturnType<typeof makeSos>[]) => {
     </TestProviders>,
   );
 };
-const undelivered = () => useUndeliveredSos.setState({ failure: sosSendFailure(new Error('no network')) });
+const undelivered = () => useUndeliveredSos.setState({ key: assigned.id, failure: sosSendFailure(new Error('x')) });
 
 describe('ActiveSosBar', () => {
   it('shows a bar on the other screens while the searcher has an active SOS, and opens the SOS screen', () => {
@@ -94,14 +94,14 @@ describe('ActiveSosBar', () => {
   });
 
   it('offers no other try when it cannot work', () => {
-    useUndeliveredSos.setState({ failure: 'ended' });
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'ended' });
     show([]);
     expect(screen.queryByText(/נסה שוב/)).toBeNull();
     expect(screen.getByText('התקשר לעזרה')).toBeInTheDocument();
   });
 
   it('offers only the calls once the activity ended, also for a send that failed for lack of a connection', () => {
-    useUndeliveredSos.setState({ failure: 'offline' });
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'offline' });
     useSession.setState({ participation: { ...assigned, status: 'ended', polygonId: null, taskStatus: null } });
     show([]);
     expect(screen.queryByText(/נסה שוב/)).toBeNull();
@@ -123,5 +123,12 @@ describe('ActiveSosBar', () => {
     unmount();
     over(true);
     expect(screen.queryByText(/לא נמסר/)).toBeNull();
+  });
+
+  it('drops it once the SOS shows up from the server, also with the SOS screen closed, as after a restart', async () => {
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'offline', unanswered: true });
+    show([]);
+    act(() => client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos()]));
+    await vi.waitFor(() => expect(useUndeliveredSos.getState().failure).toBeNull());
   });
 });

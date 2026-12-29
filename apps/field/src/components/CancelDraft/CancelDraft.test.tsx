@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CancelDraft } from '.';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useSession } from '../../state/session';
+import { assigned } from '../../reports/fixtures';
+import { TestProviders } from '../../test/providers';
 import { pressBack, release } from '../../test/leaveGuard';
 import { ThemeProvider } from '../../theme';
 
@@ -11,6 +14,7 @@ const insets = { top: 0, left: 0, right: 0, bottom: 0 };
 beforeEach(() => {
   release.mockClear();
   useSession.setState(useSession.getInitialState());
+  useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
 });
 
 function setup(dirty: boolean, disabled = false) {
@@ -97,5 +101,20 @@ describe('CancelDraft', () => {
     expect(screen.queryByText('לבטל ולמחוק את מה שנכתב?')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('says in the question that an SOS was not delivered, and closes it on the way there (#1222)', () => {
+    useSession.setState({ participation: assigned });
+    useUndeliveredSos.setState({ key: assigned.id, failure: 'offline' });
+    render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <TestProviders>
+          <CancelDraft dirty onCancel={vi.fn()} />
+        </TestProviders>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    fireEvent.click(screen.getByRole('link', { name: /ה-SOS לא נמסר/ }));
+    expect(screen.queryByText('לבטל ולמחוק את מה שנכתב?')).toBeNull();
   });
 });

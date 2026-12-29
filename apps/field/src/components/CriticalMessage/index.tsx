@@ -7,7 +7,9 @@ import { confirmCritical, useCriticalAckRetry } from '../../messages/criticalAck
 import { useReadReceipt } from '../../messages/useReadReceipt';
 import { useCriticalMessage } from '../../messages/useCriticalMessage';
 import { formatTime } from '../../mission/missionArea';
+import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useTheme } from '../../theme';
+import { ActiveSosBar } from '../ActiveSosBar';
 import { Button } from '../Button';
 import { CallCommanderButton } from '../CallCommanderButton';
 import { FullScreenDialog } from '../FullScreenDialog';
@@ -21,6 +23,7 @@ import { SosButton } from '../SosButton';
 export function CriticalMessage() {
   const { color } = useTheme().theme;
   const queryClient = useQueryClient();
+  const undelivered = useUndeliveredSos((s) => s.failure !== null);
   const { message, waitingIds, placement } = useCriticalMessage();
   const more = waitingIds.length - 1;
   useReadReceipt(queryClient, placement === 'screen' ? message : null);
@@ -68,6 +71,8 @@ export function CriticalMessage() {
             />
             <CallCommanderButton />
           </View>
+          {/* The message covers the screen, so it says itself that an SOS was not delivered (#1222). */}
+          {undelivered ? <ActiveSosBar /> : null}
         </SafeAreaView>
       </PhoneColumn>
     </FullScreenDialog>

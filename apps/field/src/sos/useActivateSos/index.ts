@@ -1,13 +1,12 @@
 import { Sos, type CreateSosBody, type SosTrackPoint } from '@trace/schemas';
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { upsertSos } from '@trace/mission-cache';
 import { getNetworkStateAsync } from 'expo-network';
-import { useEffect } from 'react';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../../api';
 import { missionKeys } from '../../mission/queries';
 import { routeForSos } from '../../routeLog';
 import { sosSendFailure } from '../sendFailure';
-import { ownActiveSos, reachedServer } from '../sosList';
+import { useUndeliveredFailure } from '../useUndeliveredFailure';
 import { useUndeliveredSos } from '../useUndeliveredSos';
 import { useSession } from '../../state/session';
 
@@ -20,17 +19,11 @@ function withinTime(read: Promise<SosTrackPoint[]>, ms: number): Promise<SosTrac
 }
 
 /**
- * The mission with a send whose fate is unknown: it failed, and no SOS of it was seen since. Kept per query client and not
- * in the screen, so it is still known after the screen is left and opened again.
- */
-const unanswered = new WeakMap<QueryClient, string>();
-
-/**
  * Sends an SOS (UC-F13). It needs the server. With no connection it fails at once with `NETWORK_ERROR` instead of
  * waiting for a request that cannot work, and nothing is queued: UC-F13's Offline flow says the SOS was not delivered and
  * offers to dial instead (#84). An SOS sent late, after the connection is back, could mislead the commander. The API answers 200 with the active SOS when the searcher already has one,
- * so a second send is safe; either way the answer goes into the cached list. `context` keeps the list as it was when the
- * send started, to tell later whether an SOS whose answer was lost did arrive.
+ * so a second send is safe; either way the answer goes into the cached list. The send is noted in `useUndeliveredSos`
+ * until it is answered, so a failure is still known on other screens and after a restart.
  */
 export function useActivateSos() {
   const token = useSession((s) => s.token);
@@ -40,10 +33,18 @@ export function useActivateSos() {
     // Not paused while the client thinks it is offline: the check below must run, so the searcher is told at once.
     networkMode: 'always',
     onMutate: () => {
-      // After an unanswered send, a closed SOS showing up may be that one's, so this send gets no list to compare with.
-      const earlier = unanswered.get(queryClient) === missionId;
-      unanswered.set(queryClient, missionId ?? '');
-      return { before: earlier ? undefined : queryClient.getQueryData<Sos[]>(missionKeys.sos(missionId ?? '')) };
+      const key = useSession.getState().participation?.id;
+      const list = queryClient.getQueryData<Sos[]>(missionKeys.sos(missionId ?? ''));
+      if (key)
+        useUndeliveredSos.getState().start(
+          key,
+          list?.map((sos) => sos.id),
+        );
+      return { key };
+    },
+    onError: (error, _body, context) => {
+      const failure = sosSendFailure(error);
+      if (context?.key && failure) useUndeliveredSos.getState().fail(context.key, failure);
     },
     mutationFn: async (body: CreateSosBody) => {
       const network = await getNetworkStateAsync();
@@ -60,8 +61,8 @@ export function useActivateSos() {
         schema: Sos,
       });
     },
-    onSuccess: (sos) => {
-      unanswered.delete(queryClient);
+    onSuccess: (sos, _body, context) => {
+      if (context.key) useUndeliveredSos.getState().delivered(context.key);
       if (!missionId) return;
       queryClient.setQueryData<Sos[]>(missionKeys.sos(missionId), (list) => upsertSos(sos)(list ?? []));
     },
@@ -69,24 +70,16 @@ export function useActivateSos() {
 }
 
 /**
- * The SOS send as the screen shows it: `failure` is why it was not delivered, and is dropped once its SOS shows up in the
- * list (#1178), or once the searcher says they do not need help. The other screens say it too (#1209).
+ * The SOS send as the screen shows it: `failure` is why it was not delivered, until it is delivered (#1178) or the
+ * searcher says they do not need help. While a retry is on its way the card steps aside, and comes back (and vibrates) if
+ * that one fails too.
  */
-export function useSosSend(list: Sos[] | undefined, participantId: string | undefined) {
-  const { mutate, reset, isPending, isError, error, context } = useActivateSos();
-  const queryClient = useQueryClient();
-  const own = list ?? [];
-  const arrived = isError && reachedServer(own, participantId, context?.before);
-  const failure = arrived ? null : sosSendFailure(error);
-  const active = ownActiveSos(own, participantId) !== null;
-  // Forget the error while the SOS is active, so it does not come back once that SOS is closed.
-  useEffect(() => {
-    if (active || arrived) unanswered.delete(queryClient);
-    if (active && isError) reset();
-  }, [active, arrived, isError, reset, queryClient]);
-  useEffect(() => {
-    useUndeliveredSos.setState({ failure });
-    return () => useUndeliveredSos.setState({ failure: null });
-  }, [failure]);
-  return { sending: isPending, failure, send: mutate, dismissFailure: reset };
+export function useSosSend() {
+  const { mutate, isPending, error } = useActivateSos();
+  const participantId = useSession((s) => s.participation?.id);
+  const noted = useUndeliveredFailure();
+  // With no participation yet there is nothing to note it under; the screen still says this send failed.
+  const failure = participantId ? noted : sosSendFailure(error);
+  const dismissFailure = useUndeliveredSos((s) => s.dismiss);
+  return { sending: isPending, failure: isPending ? null : failure, send: mutate, dismissFailure };
 }
