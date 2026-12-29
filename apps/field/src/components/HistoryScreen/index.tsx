@@ -1,5 +1,5 @@
-import { typography } from '@trace/design';
-import { Text, View } from 'react-native';
+import { spacing, typography } from '@trace/design';
+import { StyleSheet, Text, View } from 'react-native';
 import { useEndedMissions } from '../../history/queries';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
@@ -19,7 +19,7 @@ export function HistoryScreen({ missionId, onBack }: { missionId: string; onBack
       {mission ? (
         <HistoryDetails mission={mission} />
       ) : missions.isError ? (
-        <View accessibilityRole="alert">
+        <View accessibilityRole="alert" style={styles.error}>
           <Text style={message}>לא ניתן לטעון את ההיסטוריה</Text>
           <Button label="נסה שוב" onPress={() => void missions.refetch()} />
         </View>
@@ -33,3 +33,5 @@ export function HistoryScreen({ missionId, onBack }: { missionId: string; onBack
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ error: { gap: spacing.space4, alignItems: 'flex-start' } });

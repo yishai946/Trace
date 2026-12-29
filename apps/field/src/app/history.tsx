@@ -9,6 +9,9 @@ export default function HistoryRoute() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const signedIn = useSession((s) => !!s.token);
+  const restored = useSession((s) => s.restored);
+  // The saved session is read first: opened from a link, the token is not there yet.
+  if (!restored) return null;
   if (!signedIn) return <Redirect href={routes.start} />;
   return <HistoryScreen missionId={id ?? ''} onBack={() => goBackOr(router, routes.myMissions)} />;
 }
