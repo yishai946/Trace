@@ -1,4 +1,4 @@
-import { isActiveInPolygon, isMissionEnded, nextPolygonPresence } from '@trace/domain';
+import { isActiveInPolygon, isMissionEnded, nextPolygonPresence, outOfPolygonMessage } from '@trace/domain';
 import { distanceOutsideMeters, type LngLat } from '@trace/geo';
 import { PolygonGeometry, type TimelineEvent, type TrackPointInput } from '@trace/schemas';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -128,7 +128,7 @@ export async function announcePresence(deps: ServiceDeps, { event, polygonName }
       sentBy: mission.commanderId,
       message: {
         urgency: 'important',
-        body: `יצאתם מהגבול של ${polygonName}. חזרו לתוך האזור או פנו למנהל.`,
+        body: outOfPolygonMessage(polygonName),
         target: { kind: 'searcher', participantId: event.subject.id },
       },
     });

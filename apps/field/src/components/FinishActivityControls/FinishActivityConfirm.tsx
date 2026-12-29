@@ -1,12 +1,13 @@
 import { spacing, typography } from '@trace/design';
 import { rallyPointAdvice } from '@trace/domain';
 import { distanceMeters, type LngLat } from '@trace/geo';
-import { Modal, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useCurrentFix } from '../../location/useCurrentFix';
 import { distanceLabel } from '../../reports/reportItems';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { Card } from '../Card';
+import { FullScreenDialog } from '../FullScreenDialog';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
 
@@ -43,7 +44,7 @@ export function FinishActivityConfirm({
   const advice = state === 'locating' ? 'near' : rallyPointAdvice(meters);
   const warning = advice === 'near' ? null : advice === 'far' && meters !== null ? far(meters) : UNKNOWN;
   return (
-    <Modal visible animationType="fade" onRequestClose={onCancel} accessibilityViewIsModal aria-label="סיום פעילות">
+    <FullScreenDialog onRequestClose={onCancel} accessibilityViewIsModal aria-label="סיום פעילות">
       <Screen
         title="סיום פעילות"
         leading={<Button label="חזרה" icon="back" variant="ghost" disabled={pending} onPress={onCancel} />}
@@ -91,7 +92,7 @@ export function FinishActivityConfirm({
           </Text>
         ) : null}
       </Screen>
-    </Modal>
+    </FullScreenDialog>
   );
 }
 

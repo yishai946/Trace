@@ -5,6 +5,7 @@ import {
   canSendMessage,
   isMessageRecipient,
   MESSAGE_TEMPLATES,
+  outOfPolygonMessage,
   recipientStatus,
   requiresAcknowledgement,
   type ReceiptTimes,
@@ -128,5 +129,11 @@ describe('MESSAGE_TEMPLATES', () => {
       expect(template.text.length).toBeGreaterThan(0);
       expect(template.text.length).toBeLessThanOrEqual(2000);
     }
+  });
+});
+
+describe('outOfPolygonMessage', () => {
+  it('names the polygon the searcher left', () => {
+    expect(outOfPolygonMessage('ואדי צפוני')).toBe('יצאתם מהגבול של ואדי צפוני. חזרו לתוך האזור או פנו למנהל.');
   });
 });

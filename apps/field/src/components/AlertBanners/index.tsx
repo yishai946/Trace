@@ -1,6 +1,7 @@
 import { size, spacing } from '@trace/design';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWithdrawOutsideAlert } from '../../mission/useWithdrawOutsideAlert';
 import { useWithdrawPauseAlert } from '../../mission/useWithdrawPauseAlert';
 import { useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
@@ -18,6 +19,7 @@ export function AlertBanners() {
   const insets = useSafeAreaInsets();
   const [card, ...rest] = useAlertCards();
   useWithdrawPauseAlert();
+  useWithdrawOutsideAlert();
   if (!card) return null;
   return (
     <View style={[styles.area, { top: insets.top + size.controlHTile * 2 + size.controlHLg }]} pointerEvents="box-none">

@@ -1,6 +1,6 @@
 import { radius, spacing, typography } from '@trace/design';
 import { useQueryClient } from '@tanstack/react-query';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isolate, ltr } from '../../i18n/rtl';
 import { confirmCritical, useCriticalAckRetry } from '../../messages/criticalAck';
@@ -10,6 +10,7 @@ import { formatTime } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { CallCommanderButton } from '../CallCommanderButton';
+import { FullScreenDialog } from '../FullScreenDialog';
 import { PhoneColumn } from '../PhoneColumn';
 import { SosButton } from '../SosButton';
 
@@ -28,7 +29,7 @@ export function CriticalMessage() {
   if (!message || placement !== 'screen') return null;
 
   return (
-    <Modal visible animationType="fade" onRequestClose={() => undefined} accessibilityViewIsModal>
+    <FullScreenDialog onRequestClose={() => undefined} accessibilityViewIsModal>
       <PhoneColumn>
         <SafeAreaView style={[styles.fill, { backgroundColor: color.dangerSurface }]}>
           <View style={styles.head}>
@@ -69,7 +70,7 @@ export function CriticalMessage() {
           </View>
         </SafeAreaView>
       </PhoneColumn>
-    </Modal>
+    </FullScreenDialog>
   );
 }
 

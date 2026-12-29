@@ -95,3 +95,8 @@ export type MessageTemplate = (typeof MESSAGE_TEMPLATES)[number];
 
 /** What the searchers are sent when the commander pauses the mission (UC-C15); Field withdraws it on resume. */
 export const MISSION_PAUSED_MESSAGE = 'החיפוש הושהה. הפסיקו לחפש וחזרו לנקודת הכינוס.';
+
+/** What a searcher who left their polygon gets (UC-S04). The phone finds it by this text, since its map says it too. */
+export function outOfPolygonMessage(polygonName: string): string {
+  return `יצאתם מהגבול של ${polygonName}. חזרו לתוך האזור או פנו למנהל.`;
+}
