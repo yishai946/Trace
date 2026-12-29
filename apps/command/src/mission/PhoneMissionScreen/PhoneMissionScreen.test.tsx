@@ -84,6 +84,7 @@ function renderScreen(props: Partial<Props> = {}) {
       onOpenReport={onOpenReport}
       sos={[sosClosed]}
       sosFailed={false}
+      sosAlertFailed={false}
       onRetrySos={vi.fn()}
       onOpenSos={onOpenSos}
       screens={SCREENS}
@@ -340,6 +341,7 @@ describe('PhoneMissionScreen', () => {
         onOpenReport={vi.fn()}
         sos={[]}
         sosFailed={false}
+        sosAlertFailed={false}
         onRetrySos={vi.fn()}
         onOpenSos={vi.fn()}
         screens={SCREENS}
@@ -415,14 +417,28 @@ describe('PhoneMissionScreen', () => {
 
     it('says the state is unknown when the SOS failed to load, on the map and on other screens', () => {
       const onRetrySos = vi.fn();
-      const { unmount } = renderScreen({ sos: undefined, sosFailed: true, onRetrySos });
+      const { unmount } = renderScreen({ sos: undefined, sosFailed: true, sosAlertFailed: true, onRetrySos });
       fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
       expect(onRetrySos).toHaveBeenCalledOnce();
       expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
       unmount();
-      renderScreen({ sos: undefined, sosFailed: true, screen: 'messages' });
+      renderScreen({ sos: undefined, sosFailed: true, sosAlertFailed: true, screen: 'messages' });
       expect(screen.getByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
     });
+  });
+
+  it('shows no unknown SOS alert with no connection, and keeps the "?" on the tab', () => {
+    const { unmount } = renderScreen({ sos: undefined, sosFailed: true });
+    expect(screen.queryByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
+    unmount();
+    renderScreen({ sos: undefined, sosFailed: true, screen: 'messages' });
+    expect(screen.queryByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeNull();
+  });
+
+  it('keeps a known SOS on screen with no connection', () => {
+    renderScreen({ sos: [sosActive], sosFailed: true });
+    expect(screen.getByRole('alert', { name: 'התראת SOS' })).toBeInTheDocument();
   });
 
   describe('new reports and sightings on every screen', () => {

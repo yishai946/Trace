@@ -2,6 +2,7 @@ import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import type { MapProvider } from '@trace/map';
 import { Button } from '../../components/Button';
+import { PointRow } from '../../components/PointRow';
 import { PlacePicker, type PlaceMode } from '../../map/PlacePicker';
 import { formatCoordinate } from '../../pages/NewMissionPage/newMissionForm';
 import { RallyMapDialog } from './RallyMapDialog';
@@ -60,6 +61,43 @@ export function RallyPointCard({
   saved,
   blocked,
 }: RallyPointCardProps) {
+  const savedStatus = saved && (
+    <p className={styles.saved} role="status">
+      נקודת הכינוס עודכנה.
+    </p>
+  );
+  // To read, the point is a short row without the card around it, so the map beside it has the room.
+  if (blocked || !editing) {
+    return (
+      <section className={styles.reading} aria-label="נקודת כינוס">
+        <PointRow
+          label="נקודת כינוס"
+          detail={
+            <span className={styles.badge}>
+              <span className={styles.dot} aria-hidden="true" />
+              פעילה
+            </span>
+          }
+          point={point}
+          action={
+            !blocked && (
+              <Button size="sm" onPress={onEdit}>
+                עריכה
+              </Button>
+            )
+          }
+        />
+        {blocked && <p className={styles.notice}>{BLOCKED_NOTICES[blocked]}</p>}
+        {busy && <p className={styles.hint}>מעדכן…</p>}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {savedStatus}
+      </section>
+    );
+  }
   return (
     <section
       className={styles.card}
@@ -67,8 +105,8 @@ export function RallyPointCard({
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return;
         // Esc steps back one level: drop the chosen point, then leave editing.
-        if (pending && editing) onCancelChange?.();
-        else if (editing) onDoneEditing();
+        if (pending) onCancelChange?.();
+        else onDoneEditing();
       }}
     >
       <div className={styles.head}>
@@ -82,34 +120,24 @@ export function RallyPointCard({
         <p className={styles.coords} dir="ltr">
           {formatCoordinate(point[1])}, {formatCoordinate(point[0])}
         </p>
-        {blocked ? (
-          <p className={styles.notice}>{BLOCKED_NOTICES[blocked]}</p>
-        ) : !editing ? (
-          <Button size="sm" onPress={onEdit}>
-            עריכה
-          </Button>
-        ) : (
-          <>
-            <h3 className={styles.label}>שינוי כינוס</h3>
-            <PlacePicker
-              provider={provider}
-              pointName="נקודת הכינוס"
-              point={point}
-              mode={mode}
-              onModeChange={onModeChange}
-              onChange={(next) => {
-                if (!busy) onChange(next);
-              }}
-              mapless
-            />
-            <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
-            <RallyMapDialog provider={provider} themeId={themeId} point={point} isDisabled={busy} onPick={onChange} />
-            <Button size="sm" isDisabled={busy} onPress={onDoneEditing}>
-              סיום עריכה
-            </Button>
-          </>
-        )}
-        {pending && editing && !blocked && (
+        <h3 className={styles.label}>שינוי כינוס</h3>
+        <PlacePicker
+          provider={provider}
+          pointName="נקודת הכינוס"
+          point={point}
+          mode={mode}
+          onModeChange={onModeChange}
+          onChange={(next) => {
+            if (!busy) onChange(next);
+          }}
+          mapless
+        />
+        <p className={styles.hint}>מתעדכן מיד ב-Field. מחפש לא מקוון יקבל בחיבור הבא.</p>
+        <RallyMapDialog provider={provider} themeId={themeId} point={point} isDisabled={busy} onPick={onChange} />
+        <Button size="sm" isDisabled={busy} onPress={onDoneEditing}>
+          סיום עריכה
+        </Button>
+        {pending && (
           <div className={styles.confirm} role="alertdialog" aria-label="אישור החלפת נקודת כינוס">
             <p className={styles.confirmText}>להחליף את נקודת הכינוס? הנקודה החדשה תישלח לכל המחפשים.</p>
             <p className={styles.coords} dir="ltr">
@@ -131,11 +159,7 @@ export function RallyPointCard({
             {error}
           </p>
         )}
-        {saved && (
-          <p className={styles.saved} role="status">
-            נקודת הכינוס עודכנה.
-          </p>
-        )}
+        {savedStatus}
       </div>
     </section>
   );
