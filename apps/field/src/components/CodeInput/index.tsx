@@ -18,6 +18,9 @@ export interface CodeInputProps {
 // The web takes the direction from the DOM attribute: react-native-web drops the `direction` style below.
 const webLtr = { dir: 'ltr' };
 
+// Too faint to see, but not 0: Android and iOS leave a fully transparent view out of what a screen reader finds.
+const UNSEEN = 0.02;
+
 const label = `קוד אימות, ${OTP_LENGTH} ספרות`;
 
 /**
@@ -113,5 +116,5 @@ const styles = StyleSheet.create({
     fontWeight: typography.callsign.fontWeight,
     fontSize: typography.otp.fontSize,
   },
-  input: { ...StyleSheet.absoluteFill, opacity: 0 },
+  input: { ...StyleSheet.absoluteFill, opacity: UNSEEN },
 });
