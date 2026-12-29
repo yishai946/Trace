@@ -33,8 +33,8 @@ vi.mock('../auth', () => ({
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
 
-/** What `GET /sos` answers: a list, or `'fail'` for a server error. */
-function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
+/** What `GET /sos` answers: a list, `'fail'` for a server error, or `'offline'` for no answer at all. */
+function renderApp(sos: unknown[] | 'fail' | 'offline' = [], openMission = mission) {
   const seenServer = newSeenServer();
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
@@ -47,6 +47,7 @@ function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
     if (url.endsWith('/participants')) return Promise.resolve(json(participants));
     if (url.endsWith('/messages')) return Promise.resolve(json([]));
     if (url.endsWith('/reports')) return Promise.resolve(json([]));
+    if (url.endsWith('/sos') && sos === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
     if (url.endsWith('/sos')) return Promise.resolve(sos === 'fail' ? new Response('{}', { status: 500 }) : json(sos));
     return Promise.resolve(json([openMission]));
   });
@@ -209,6 +210,14 @@ describe('App mission details', () => {
     fireEvent.click(screen.getByRole('link', { name: /הודעות/ }));
     expect(await screen.findByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
+  });
+
+  it('shows no unknown SOS alert when the server does not answer', async () => {
+    renderApp('offline');
+    fireEvent.click(await screen.findByText(mission.name));
+    fireEvent.click(await screen.findByRole('link', { name: /הודעות/ }));
+    expect(await screen.findByRole('link', { name: 'ציר זמן, המצב לא ידוע' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'מצב SOS לא ידוע' })).toBeNull();
   });
 
   it('opens the reports screen from the mission navigation', async () => {

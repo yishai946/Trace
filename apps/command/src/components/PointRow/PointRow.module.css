@@ -1,0 +1,35 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.label {
+  margin: 0;
+  font: inherit;
+}
+
+.coords {
+  margin: 0;
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}

@@ -141,6 +141,13 @@ describe('RallyPointCard', () => {
       expect(screen.getByRole('tablist', { name: 'אופן הגדרת נקודת הכינוס' })).toBeInTheDocument();
     });
 
+    it('still shows a change that is being saved, or that failed, after editing was left', () => {
+      setup({ editing: false, busy: true, error: 'אין חיבור לשרת. נקודת הכינוס לא נשמרה.' });
+      expect(screen.getByText('מעדכן…')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('נקודת הכינוס לא נשמרה');
+      expect(screen.getByRole('heading', { name: 'נקודת כינוס' })).toBeInTheDocument();
+    });
+
     it('still shows that the last change was saved', () => {
       setup({ editing: false, saved: true });
       expect(screen.getByRole('status')).toHaveTextContent('נקודת הכינוס עודכנה.');

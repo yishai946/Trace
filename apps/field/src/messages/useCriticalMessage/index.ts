@@ -4,7 +4,7 @@ import { routes } from '../../navigation/routes';
 import { ownActiveSos } from '../../sos/sosList';
 import { useMissionSos } from '../../sos/useMissionSos';
 import { useSession } from '../../state/session';
-import { useCriticalAcks } from '../criticalAck';
+import { useOwnCriticalAcks } from '../criticalAck';
 import { useMissionMessages } from '../useMissionMessages';
 
 export interface CriticalMessageState {
@@ -24,13 +24,12 @@ export interface CriticalMessageState {
 
 export function useCriticalMessage(): CriticalMessageState {
   const { data } = useMissionMessages();
-  const entries = useCriticalAcks((s) => s.entries);
+  const own = useOwnCriticalAcks();
   const participation = useSession((s) => s.participation);
   const sos = useMissionSos();
   const pathname = usePathname();
   const { view } = useGlobalSearchParams<{ view?: string }>();
-  const own = (id: string) => (entries[id]?.participantId === participation?.id ? entries[id] : undefined);
-  const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own(m.id));
+  const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own[m.id]);
   const message = waiting[0] ?? null;
   const hidden = !message || pathname === routes.sos || participation?.status === 'ended';
   // The alerts side of the messages tab has no message cards, so it keeps the floating one.
@@ -40,6 +39,6 @@ export function useCriticalMessage(): CriticalMessageState {
     message,
     waitingIds: waiting.map((m) => m.id),
     placement,
-    unsent: Object.keys(entries).some((id) => own(id)?.failed),
+    unsent: Object.values(own).some((entry) => entry.failed),
   };
 }

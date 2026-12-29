@@ -72,6 +72,8 @@ export function useCreateCommander() {
   return useMutation({
     mutationFn: (body: CreateCommanderBody) =>
       apiRequest('/admin/commanders', { method: 'POST', body, schema: AdminCommander }),
+    // Fail at once without a connection: a paused creation would be sent later, its password never shown.
+    networkMode: 'always',
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.commanders }),
   });
 }
@@ -81,6 +83,8 @@ export function useResetCommanderPassword() {
   return useMutation({
     mutationFn: ({ id, password }: { id: string; password: string }) =>
       apiRequest(`/admin/commanders/${id}/password`, { method: 'PUT', body: { password } }),
+    // As above: a password changed later, unseen, would lock the commander out.
+    networkMode: 'always',
   });
 }
 
