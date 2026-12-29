@@ -5,6 +5,7 @@ import { getNetworkStateAsync } from 'expo-network';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../../api';
 import { missionKeys } from '../../mission/queries';
 import { routeForSos } from '../../routeLog';
+import { reachedServer } from '../sosList';
 import { useSession } from '../../state/session';
 
 /** How long the SOS waits for the kept route to be read. */
@@ -19,7 +20,8 @@ function withinTime(read: Promise<SosTrackPoint[]>, ms: number): Promise<SosTrac
  * Sends an SOS (UC-F13). It needs the server. With no connection it fails at once with `NETWORK_ERROR` instead of
  * waiting for a request that cannot work, and nothing is queued: UC-F13's Offline flow says the SOS was not delivered and
  * offers to dial instead (#84). An SOS sent late, after the connection is back, could mislead the commander. The API answers 200 with the active SOS when the searcher already has one,
- * so a second send is safe; either way the answer goes into the cached list.
+ * so a second send is safe; either way the answer goes into the cached list. `context` keeps the list as it was when the
+ * send started, to tell later whether an SOS whose answer was lost did arrive.
  */
 export function useActivateSos() {
   const token = useSession((s) => s.token);
@@ -28,6 +30,7 @@ export function useActivateSos() {
   return useMutation({
     // Not paused while the client thinks it is offline: the check below must run, so the searcher is told at once.
     networkMode: 'always',
+    onMutate: () => ({ before: queryClient.getQueryData<Sos[]>(missionKeys.sos(missionId ?? '')) }),
     mutationFn: async (body: CreateSosBody) => {
       const network = await getNetworkStateAsync();
       if (!network.isConnected || network.isInternetReachable === false) {
@@ -48,4 +51,15 @@ export function useActivateSos() {
       queryClient.setQueryData<Sos[]>(missionKeys.sos(missionId), (list) => upsertSos(sos)(list ?? []));
     },
   });
+}
+
+/** The last send's error, unless its SOS has since appeared in the list: it was delivered after all (#1178). */
+export function undeliveredError(
+  send: ReturnType<typeof useActivateSos>,
+  list: Sos[] | undefined,
+  participantId: string | undefined,
+): Error | null {
+  if (!send.isError) return null;
+  const attempt = { before: send.context?.before, sentAt: send.submittedAt };
+  return reachedServer(list ?? [], participantId, attempt) ? null : send.error;
 }

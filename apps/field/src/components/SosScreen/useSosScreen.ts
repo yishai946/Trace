@@ -3,7 +3,7 @@ import { useLiveFix } from '../../location/useLiveFix';
 import { useMissionPolygons } from '../../mission/queries';
 import { endedSentence, ownActiveSos, ownClosedSos, sosLocationOf } from '../../sos/sosList';
 import { sosSendFailure } from '../../sos/sendFailure';
-import { useActivateSos } from '../../sos/useActivateSos';
+import { undeliveredError, useActivateSos } from '../../sos/useActivateSos';
 import { useCloseSos } from '../../sos/useCloseSos';
 import { useMissionSos } from '../../sos/useMissionSos';
 import { useSession } from '../../state/session';
@@ -25,7 +25,7 @@ export function useSosScreen() {
   useEffect(() => resetClose(), [activeId, resetClose]);
   const polygonName = polygons.data?.find((p) => p.id === participation?.polygonId)?.name ?? null;
   const endedNote = endedSentence(closed);
-  const failure = sosSendFailure(activate.error);
+  const failure = sosSendFailure(undeliveredError(activate, list.data, participation?.id));
   // The SOS often turns active while the finger is still on the button. Removing it then made Android lose the next
   // tap anywhere (#644), so it stays mounted until the finger lifts.
   const [held, setHeld] = useState(false);
