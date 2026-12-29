@@ -24,7 +24,8 @@ export interface PinnedSosProps {
 export function PinnedSos({ sos, loadFailed, onRetry, participants, onClose, closingId, error }: PinnedSosProps) {
   const active = sos?.filter((s) => s.status === 'active') ?? [];
   const phoneOf = (s: Sos) => participants.find((p) => p.id === s.sender.participantId)?.phone;
-  if (sos && active.length === 0 && !error) return null;
+  // Cached SOS without an active one say nothing once a reload fails: a new one may be out there.
+  if (sos && active.length === 0 && !error && !loadFailed) return null;
 
   return (
     <section className={styles.pinned} aria-label="SOS פעיל">
@@ -41,6 +42,7 @@ export function PinnedSos({ sos, loadFailed, onRetry, participants, onClose, clo
           </Button>
         </div>
       )}
+      {active.length > 1 && <p className={styles.count}>{active.length} קריאות SOS פעילות</p>}
       {!sos && !loadFailed && <p className={styles.loading}>טוען קריאות SOS…</p>}
       {active.map((s) => (
         <SosCard key={s.id} sos={s} phone={phoneOf(s)} onClose={onClose} closing={closingId === s.id} />

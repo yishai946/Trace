@@ -12,6 +12,15 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.count {
+  position: sticky;
+  inset-block-start: 0;
+  margin: 0;
+  background-color: var(--surface);
+  color: var(--danger-ink);
+  font: var(--text-title);
+}
+
 .loading {
   margin: 0;
   color: var(--ink-muted);

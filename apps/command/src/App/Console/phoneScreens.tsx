@@ -4,7 +4,7 @@ import type { Mission, MissionPolygon, SessionUser } from '@trace/schemas';
 import type { Connection } from '../../components/ConnectionStatus';
 import { MorePage } from '../../pages/MorePage';
 import { NotificationsPage } from '../../pages/NotificationsPage';
-import { TimelinePage } from '../../pages/TimelinePage';
+import { TimelineSlot } from './TimelineSlot';
 import type { MoreRow } from '../../mission/PhoneMissionScreen/useBarToggles';
 import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import { PhoneMessagesPage } from '../../pages/PhoneMessagesPage';
@@ -12,7 +12,6 @@ import { DetailsSlot } from './DetailsSlot';
 import { PolygonsSlot } from './PolygonsSlot';
 import { SightingsSlot } from './SightingsSlot';
 import { PhoneReportsPage } from '../../pages/PhoneReportsPage';
-import { PinnedSos } from '../../pages/TimelinePage/PinnedSos';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
 import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
@@ -72,27 +71,7 @@ export function phoneScreens({
   return {
     details: <DetailsSlot {...{ mission, user, data, nav, provider, themeId, operational }} phone />,
     polygons: <PolygonsSlot {...{ mission, operational, data, nav }} onOpen={onOpenPolygon} phone />,
-    timeline: (
-      <TimelinePage
-        phone={{ connection }}
-        events={data.timeline.data}
-        loadFailed={data.timeline.isError}
-        onRetry={() => void data.timeline.refetch()}
-        onGo={nav.setView}
-        sos={data.sos.data}
-        sosRequest={nav.sosRequest}
-        onSosRequestDone={nav.clearSosRequest}
-        pinned={
-          <PinnedSos
-            sos={data.sos.data}
-            loadFailed={data.sos.isError}
-            onRetry={() => void data.sos.refetch()}
-            participants={data.participants.data ?? []}
-            {...sosActions}
-          />
-        }
-      />
-    ),
+    timeline: <TimelineSlot {...{ data, nav, sosActions }} phone={{ connection }} />,
     notifications: <NotificationsPage phone={{ connection }} {...notifications.pageProps} />,
     messages: (
       <PhoneMessagesPage

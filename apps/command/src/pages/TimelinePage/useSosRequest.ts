@@ -5,19 +5,19 @@ export interface SosRequest {
   sosId: string;
 }
 
-/** Takes a request once: `show` runs for it, and the returned SOS id stays marked until the next one. */
+/** Takes a request once: `show` runs for it, and it is returned until the next one. */
 export function useSosRequest(
   request: SosRequest | null | undefined,
   onDone: (() => void) | undefined,
   show: () => void,
 ) {
   const [seen, setSeen] = useState<SosRequest | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
+  const [focused, setFocused] = useState<SosRequest | null>(null);
   // Adjusted while rendering, when the request changes (no effect needed).
   if (request !== undefined && request !== seen) {
     setSeen(request);
     if (request) {
-      setFocused(request.sosId);
+      setFocused(request);
       show();
     }
   }

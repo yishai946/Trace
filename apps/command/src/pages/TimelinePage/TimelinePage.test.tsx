@@ -242,10 +242,18 @@ describe('TimelinePage', () => {
     expect(onSosRequestDone).toHaveBeenCalled();
   });
 
-  it('scrolls a long list to the SOS asked for', () => {
-    const closed = { ...eventSamples['sos.closed'], occurredAt: new Date(Date.UTC(2026, 0, 1)).toISOString() };
-    const events = [closed, ...manyEvents(600)];
-    render(<TimelinePage {...props({ events, sosRequest: { sosId: closed.subject.id } })} />);
+  it('scrolls a long list to the SOS asked for, also when the events were already loaded', () => {
+    const events: TimelineEvent[] = manyEvents(600).map((e) => ({
+      ...eventSamples['sos.activated'],
+      id: e.id,
+      occurredAt: e.occurredAt,
+      subject: { ...eventSamples['sos.activated'].subject, id: e.id },
+    }));
+    const oldest = events[0] as TimelineEvent;
+    render(<TimelinePage {...props({ events, sosRequest: { sosId: oldest.subject.id } })} />);
+    // jsdom moves the list without telling it that it scrolled.
+    fireEvent.scroll(list());
+    expect(list().scrollTop).toBeGreaterThan(0);
     expect(rows().some((row) => row.getAttribute('data-focused') === 'true')).toBe(true);
   });
 });

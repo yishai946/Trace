@@ -18,15 +18,15 @@ export interface VirtualRowsOptions {
   keepPlace?: boolean;
   /** What the list shows (its filter): when it changes, the view goes back to the top. */
   resetKey?: string;
-  /** A row that was asked for: the view goes to it. */
-  scrollToKey?: string;
+  /** A row that was asked for: the view goes to it, once per `request`. */
+  scrollTo?: { key: string | undefined; request: object | null };
 }
 
 /**
  * A table that scrolls through the whole list and draws only the rows near the view. `attach` is the ref of the
  * scrolling element (with `data-virtual-scroll`), each row's `gap` and `after` stand in for the rows left out.
  */
-export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, scrollToKey }: VirtualRowsOptions) {
+export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, scrollTo }: VirtualRowsOptions) {
   const [view, attach] = useState<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
   // The row last focused stays drawn wherever it goes: its menu or confirm dialog lives inside it and would close
@@ -52,14 +52,17 @@ export function useVirtualRows({ keys, estimate, keepPlace = false, resetKey, sc
     virtualizer.scrollToOffset(0);
     // Only a new resetKey goes back up, not the view being attached.
   }, [resetKey, virtualizer]);
-  // Once per row asked for: it must not pull the view back when rows arrive above it.
-  const reached = useRef<string | undefined>(undefined);
+  // Once per request: it must not pull the view back when rows arrive above the one asked for.
+  const reached = useRef<object | null>(null);
+  const wantedKey = scrollTo?.key;
+  const request = scrollTo?.request ?? null;
   useLayoutEffect(() => {
-    const at = scrollToKey === undefined ? -1 : keys.indexOf(scrollToKey);
-    if (at < 0 || reached.current === scrollToKey) return;
-    reached.current = scrollToKey;
+    // Before the scrolling element is attached a scroll goes nowhere.
+    const at = !view || wantedKey === undefined ? -1 : keys.indexOf(wantedKey);
+    if (at < 0 || reached.current === request) return;
+    reached.current = request;
     virtualizer.scrollToIndex(at);
-  }, [scrollToKey, keys, virtualizer]);
+  }, [view, wantedKey, request, keys, virtualizer]);
   const items = virtualizer.getVirtualItems();
   return {
     attach,

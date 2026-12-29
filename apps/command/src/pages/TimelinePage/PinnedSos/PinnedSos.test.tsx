@@ -109,4 +109,14 @@ describe('PinnedSos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
+
+  it('says the state is unknown when a reload fails over SOS that were all closed', () => {
+    renderPinned({ sos: [sosClosed], loadFailed: true });
+    expect(screen.getByRole('alert').textContent).toContain('לא ניתן לטעון את קריאות ה-SOS');
+  });
+
+  it('counts several active SOS above the cards', () => {
+    renderPinned({ sos: [sosActive, { ...sosActive, id: sosClosed.id }] });
+    expect(screen.getByText('2 קריאות SOS פעילות')).toBeInTheDocument();
+  });
 });

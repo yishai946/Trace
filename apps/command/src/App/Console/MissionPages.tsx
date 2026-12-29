@@ -9,8 +9,7 @@ import { MessagesPage } from '../../pages/MessagesPage';
 import { NotificationsPage } from '../../pages/NotificationsPage';
 import { ReportsPage } from '../../pages/ReportsPage';
 import { SearchersSlot } from './SearchersSlot';
-import { PinnedSos } from '../../pages/TimelinePage/PinnedSos';
-import { TimelinePage } from '../../pages/TimelinePage';
+import { TimelineSlot } from './TimelineSlot';
 import { DetailsSlot } from './DetailsSlot';
 import { missionWarnings } from './missionWarnings';
 import { PageAlerts } from './PageAlerts';
@@ -146,26 +145,7 @@ export function MissionPages({
         />
       )}
       {view === 'notifications' && <NotificationsPage {...notifications.pageProps} />}
-      {view === 'timeline' && (
-        <TimelinePage
-          events={data.timeline.data}
-          loadFailed={data.timeline.isError}
-          onRetry={() => void data.timeline.refetch()}
-          onGo={nav.setView}
-          sos={data.sos.data}
-          sosRequest={nav.sosRequest}
-          onSosRequestDone={nav.clearSosRequest}
-          pinned={
-            <PinnedSos
-              sos={data.sos.data}
-              loadFailed={data.sos.isError}
-              onRetry={() => void data.sos.refetch()}
-              participants={data.participants.data ?? []}
-              {...sosActions}
-            />
-          }
-        />
-      )}
+      {view === 'timeline' && <TimelineSlot {...{ data, nav, sosActions }} />}
     </MissionLayout>
   );
 }

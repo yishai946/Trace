@@ -49,7 +49,7 @@ const FILTERS: Filter[] = ['all', ...TIMELINE_CATEGORIES.map((c) => c.id)];
 export function TimelinePage(props: TimelinePageProps) {
   const { events, loadFailed, onRetry, onGo, sos, pinned, phone } = props;
   const [filter, setFilter] = useState<Filter>('all');
-  const focusedSos = useSosRequest(props.sosRequest, props.onSosRequestDone, () => setFilter('sos'));
+  const asked = useSosRequest(props.sosRequest, props.onSosRequestDone, () => setFilter('sos'));
 
   const senderOf = (sosId: string) => sos?.find((s) => s.id === sosId)?.sender;
   const newestFirst = events ? [...events].reverse() : [];
@@ -59,7 +59,7 @@ export function TimelinePage(props: TimelinePageProps) {
     estimate: ROW_ESTIMATE,
     keepPlace: true,
     resetKey: filter,
-    scrollToKey: filtered.find((e) => e.subject.id === focusedSos)?.id,
+    scrollTo: { key: filtered.find((e) => e.subject.id === asked?.sosId)?.id, request: asked },
   });
   const withDate = events ? spansDays(events) : false;
   const countOf = (category: TimelineCategory) => newestFirst.filter((e) => CATEGORY_OF[e.type] === category).length;
@@ -101,7 +101,7 @@ export function TimelinePage(props: TimelinePageProps) {
             <ToggleButton id="all" className={styles.chip}>
               הכל <span className={styles.count}>{newestFirst.length}</span>
             </ToggleButton>
-            {TIMELINE_CATEGORIES.filter((c) => countOf(c.id) > 0).map((c) => (
+            {TIMELINE_CATEGORIES.filter((c) => countOf(c.id) > 0 || c.id === filter).map((c) => (
               <ToggleButton key={c.id} id={c.id} className={styles.chip}>
                 {c.label} <span className={styles.count}>{countOf(c.id)}</span>
               </ToggleButton>
@@ -146,7 +146,7 @@ export function TimelinePage(props: TimelinePageProps) {
                           onGo={onGo}
                           senderOf={senderOf}
                           detail={sosDetail(event, sos)}
-                          focused={focusedSos === event.subject.id}
+                          focused={asked?.sosId === event.subject.id}
                         />
                       </Fragment>
                     )
