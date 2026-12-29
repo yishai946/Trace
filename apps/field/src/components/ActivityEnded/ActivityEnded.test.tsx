@@ -7,6 +7,8 @@ import { ActivityEnded } from '.';
 import { usePreferences } from '../../state/preferences';
 import { TestProviders } from '../../test/providers';
 
+vi.mock('../../auth', () => ({ useSearcherProfile: () => ({ data: { name: 'איתי מזרחי' } }) }));
+
 afterEach(() => usePreferences.setState(usePreferences.getInitialState()));
 
 const mission: Mission = {
@@ -39,24 +41,26 @@ describe('ActivityEnded', () => {
       wrapper: TestProviders,
     });
 
-    expect(screen.getByRole('heading', { name: 'ההשתתפות בפעילות הוסרה' })).toBeInTheDocument();
-    expect(screen.getByText(/המנהל הסיר אותך מהמסע/)).toBeInTheDocument();
-    expect(screen.getByText('נפסק')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ההשתתפות הוסרה' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'המנהל הסיר אותך מהמסע' })).toBeInTheDocument();
+    expect(screen.getByText(/מעקב הבטיחות נפסק/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'הצטרף שוב' }));
     expect(onJoinAgain).toHaveBeenCalled();
-    expect(screen.getByText('מסע 0412, נועם אברהם')).toBeInTheDocument();
   });
 
-  it('says who ended it: the commander, or the searcher themselves', () => {
-    const { rerender } = render(
-      <ActivityEnded mission={mission} removed onJoinAgain={() => {}} onOpenMyMissions={() => {}} />,
+  it('thanks a searcher who ended it and names the mission', () => {
+    const onOpenMyMissions = vi.fn();
+    render(
+      <ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={onOpenMyMissions} />,
       { wrapper: TestProviders },
     );
-    expect(screen.getByText('הוסרת על ידי המנהל')).toBeInTheDocument();
-    rerender(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />);
-    // The ending is said once in the heading and once in the badge, not a third time as a reason row.
-    expect(screen.getAllByText('הפעילות הסתיימה')).toHaveLength(1);
-    expect(screen.queryByText('הוסרת על ידי המנהל')).not.toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'הפעילות הסתיימה' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'תודה, איתי' })).toBeInTheDocument();
+    expect(screen.getByText('מסע 0412, נועם אברהם')).toBeInTheDocument();
+    expect(screen.queryByText(/הסיר/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'המסעות שלי' }));
+    expect(onOpenMyMissions).toHaveBeenCalled();
   });
 
   it.each([
@@ -69,7 +73,7 @@ describe('ActivityEnded', () => {
       { wrapper: TestProviders },
     );
     expect(screen.getByRole('heading', { name: 'המסע הסתיים' })).toBeInTheDocument();
-    expect(screen.getByText(`${how} ההשתתפות נשמרה בהיסטוריה.`)).toBeInTheDocument();
+    expect(screen.getByText(`${how} מעקב הבטיחות נפסק. ההשתתפות נשמרה בהיסטוריה.`)).toBeInTheDocument();
     expect(screen.queryByText(/הסיר|הוסרת/)).not.toBeInTheDocument();
   });
 
@@ -84,7 +88,7 @@ describe('ActivityEnded', () => {
       { wrapper: TestProviders },
     );
     expect(screen.queryByRole('button', { name: 'הצטרף שוב' })).toBeNull();
-    expect(screen.getByText('המנהל הסיר אותך מהמסע. ההשתתפות נשמרה בהיסטוריה.')).toBeInTheDocument();
+    expect(screen.getByText('מעקב הבטיחות נפסק. ההשתתפות נשמרה בהיסטוריה.')).toBeInTheDocument();
   });
 
   it.each(['night', 'day'] as const)('works in %s', (id) => {

@@ -125,8 +125,13 @@ export function toMapReports(items: ReportItem[]): MapReport[] {
   }));
 }
 
+/** "120 מ׳": to the nearest ten meters under a kilometer, in kilometers with one decimal from there. */
+export function distanceLabel(meters: number): string {
+  const tens = Math.round(meters / 10) * 10;
+  return tens >= 1000 ? `${(meters / 1000).toFixed(1)} ק״מ` : `${tens} מ׳`;
+}
+
 /** "120 מ׳ ממני": to the nearest ten meters under a kilometer, in kilometers with one decimal from there. */
 export function formatDistance(meters: number): string {
-  const tens = Math.round(meters / 10) * 10;
-  return tens >= 1000 ? `${(meters / 1000).toFixed(1)} ק״מ ממני` : `${tens} מ׳ ממני`;
+  return `${distanceLabel(meters)} ממני`;
 }
