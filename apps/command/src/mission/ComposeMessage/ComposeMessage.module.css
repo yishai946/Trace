@@ -37,6 +37,13 @@
   flex: 0 0 auto;
   align-self: flex-start;
   width: var(--message-panel-w);
+  /* Never taller than the page: a form that does not fit scrolls here, so the document never does. */
+  max-height: 100%;
+}
+
+.compose .formBody {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .label {
@@ -80,6 +87,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+/* The empty live region stays for screen readers and takes no line. */
+.status:empty {
+  position: absolute;
 }
 
 /* A choice in a form is a radio group with the segmented-tabs look, as in the sighting form. */
@@ -243,4 +255,43 @@
   height: var(--touch-target);
   padding-inline: var(--space-7);
   border-radius: calc(var(--touch-target) / 2);
+}
+
+/* A short window (a laptop with text scaled up): the form takes the page's height, the text field what is left of it. */
+@media (height <= 700px) and (width > 1100px) {
+  .compose {
+    align-self: stretch;
+  }
+
+  .compose .section {
+    padding-block: var(--space-4);
+  }
+
+  .compose .formBody {
+    flex: 1;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+  }
+
+  .compose .formBody > * {
+    flex-shrink: 0;
+  }
+
+  .compose .formBody > .message {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .compose .message textarea {
+    flex: 1;
+    min-height: calc(var(--control-h) * 1.5);
+    resize: none;
+  }
+
+  /* Choosing searchers or polygons is a list, and scrolls as one. */
+  .compose .list {
+    max-height: calc(var(--control-h-sm) * 3);
+    overflow-y: auto;
+  }
 }

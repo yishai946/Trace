@@ -60,15 +60,20 @@ export function MissionDetailsPage({
   return (
     <div className={styles.details}>
       <Form className={styles.main} aria-label="פרטי מסע ונעדר" onSubmit={details.submit} validationBehavior="aria">
-        <DetailsHead
-          readOnly={readOnly}
-          canSave={details.canSave}
-          saving={save.isPending}
-          changed={changed}
-          onReset={details.reset}
-          notify={notify}
-          onNotify={setNotify}
-        />
+        <div className={styles.top}>
+          <DetailsHead
+            readOnly={readOnly}
+            canSave={details.canSave}
+            saving={save.isPending}
+            changed={changed}
+            onReset={details.reset}
+            notify={notify}
+            onNotify={setNotify}
+          />
+          <MissionFacts mission={mission} commanderName={commanderName} searcherCount={searcherCount}>
+            {control}
+          </MissionFacts>
+        </div>
         <DetailsNotices
           readOnly={readOnly}
           online={online}
@@ -77,9 +82,6 @@ export function MissionDetailsPage({
           saved={details.saved}
         />
         <div className={styles.scroll}>
-          <MissionFacts mission={mission} commanderName={commanderName} searcherCount={searcherCount}>
-            {control}
-          </MissionFacts>
           <div className={styles.bento}>
             <div className={styles.col}>
               <PersonCard

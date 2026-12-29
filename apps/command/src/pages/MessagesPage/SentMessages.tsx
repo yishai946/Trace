@@ -21,7 +21,7 @@ export function SentMessages({ messages, loadFailed, onRetry, selectedId, onSele
     <section className={`${styles.panel} ${styles.sent}`} aria-label="הודעות שנשלחו">
       <div className={styles.section}>
         <h2 className={`${styles.title} ${styles.grow}`}>הודעות שנשלחו</h2>
-        <span className={styles.meta}>נשלחה ← נקראה ← אושרה (קריטית)</span>
+        <span className={`${styles.meta} ${styles.legend}`}>נשלחה ← נקראה ← אושרה (קריטית)</span>
       </div>
       <ListState
         items={messages}
@@ -32,7 +32,7 @@ export function SentMessages({ messages, loadFailed, onRetry, selectedId, onSele
       >
         {(messages) => (
           <div className={styles.tableWrap}>
-            <table className={`${styles.table} ${styles.fixed}`}>
+            <table className={`${styles.table} ${styles.fixed} ${styles.sentTable}`}>
               <thead>
                 <tr>
                   <th scope="col" className={styles.colMessage}>
