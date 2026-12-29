@@ -1,5 +1,6 @@
 import type { useSearchPause } from '../../../mission/useSearchPause';
 import type { useStartSearch } from '../../../mission/useStartSearch';
+import { FinishActivity } from '../../FinishActivity';
 import { ReportActions } from './ReportActions';
 import { RallyAction } from './RallyAction';
 import { SearchActions } from './SearchActions';
@@ -17,8 +18,8 @@ interface SheetActionsProps {
 }
 
 /**
- * The actions of the phase, outside anything that scrolls, with the one main action always first and in the same place.
- * Finishing the activity is not here: it is in the sheet's body, once the search is over.
+ * The actions of the phase, with the one main action always first and in the same place. "סיימתי פעילות" (UC-F15) is
+ * offered once the search is over.
  */
 export function SheetActions({ phase, collapsed, start, startBlockers, pause, onAskFinish }: SheetActionsProps) {
   if (phase === 'ready') return <StartSearch start={start} {...startBlockers} />;
@@ -35,14 +36,12 @@ export function SheetActions({ phase, collapsed, start, startBlockers, pause, on
       />
     );
   }
-  if (phase === 'missionPaused') {
-    return (
-      <>
-        <RallyAction />
-        {/* The searcher stays out, but may still report what they find. */}
-        {collapsed ? null : <ReportActions />}
-      </>
-    );
-  }
-  return null;
+  const paused = phase === 'missionPaused' || phase === 'finishedPaused';
+  return (
+    <>
+      {paused ? <RallyAction /> : null}
+      {/* A searcher the pause stopped may still report what they find; one who finished is left with ending the activity. */}
+      {collapsed ? null : phase === 'missionPaused' ? <ReportActions /> : <FinishActivity />}
+    </>
+  );
 }

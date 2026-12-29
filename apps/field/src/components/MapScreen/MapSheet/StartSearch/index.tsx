@@ -16,7 +16,8 @@ interface StartSearchProps {
 
 /**
  * "התחל חיפוש" and what blocks it. Start Search is blocked until the essential package is saved on the phone (UC-F03,
- * decision 85) and the required permissions are granted (UC-F06, decision 73).
+ * decision 85) and the required permissions are granted (UC-F06, decision 73). While a permission is missing, granting it
+ * is the main action and takes the first place, so it is on the screen also on a small phone.
  */
 export function StartSearch({ start, blockers, grant }: StartSearchProps) {
   const { color } = useTheme().theme;
@@ -28,10 +29,13 @@ export function StartSearch({ start, blockers, grant }: StartSearchProps) {
       : startHint(blockers);
   return (
     <>
+      {firstMissing ? (
+        <Button label="אשר הרשאה" variant="primary" size="xl" block onPress={() => void grant(firstMissing)} />
+      ) : null}
       <Button
         label="התחל חיפוש"
         variant="primary"
-        size="xl"
+        size={firstMissing ? 'lg' : 'xl'}
         block
         icon="play"
         disabled={!blockers?.ready || start.starting}
@@ -44,7 +48,6 @@ export function StartSearch({ start, blockers, grant }: StartSearchProps) {
         {hint}
       </Text>
       <SheetError text={start.error} />
-      {firstMissing ? <Button label="אשר הרשאה" size="lg" block onPress={() => void grant(firstMissing)} /> : null}
     </>
   );
 }

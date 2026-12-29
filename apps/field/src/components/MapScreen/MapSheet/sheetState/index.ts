@@ -4,15 +4,16 @@ import type { MissionEnd } from '../../../../mission/missionEnd';
 import type { BadgeTone } from '../../../Badge';
 
 /** What the sheet is about now; each phase has its own main action. */
-export type SheetPhase = 'ready' | 'searching' | 'paused' | 'finished' | 'missionPaused' | 'missionEnded';
+export type SheetPhase =
+  'ready' | 'searching' | 'paused' | 'finished' | 'finishedPaused' | 'missionPaused' | 'missionEnded';
 
 /**
  * What the commander did to the whole mission comes before the searcher's own status: a paused mission stops the search
- * whatever that status says (UC-C15). Only a finished search stays as it is.
+ * whatever that status says (UC-C15), and sends also a searcher who finished to the Rally Point.
  */
 export function sheetPhase(taskStatus: string | null, missionPaused: boolean, end: MissionEnd): SheetPhase {
   if (end) return 'missionEnded';
-  if (taskStatus === 'finished') return 'finished';
+  if (taskStatus === 'finished') return missionPaused ? 'finishedPaused' : 'finished';
   if (missionPaused) return 'missionPaused';
   return taskStatus === 'searching' || taskStatus === 'paused' ? taskStatus : 'ready';
 }
@@ -54,6 +55,12 @@ export function sheetText({ phase, end, participation, polygons, canStart }: She
         tone: 'warn',
         title: 'המסע מושהה',
         detail: 'חזור לנקודת הכינוס והמתן. אחרי החידוש לוחצים שוב על "התחל חיפוש".',
+      };
+    case 'finishedPaused':
+      return {
+        tone: 'warn',
+        title: 'המסע מושהה',
+        detail: 'החיפוש שלך הסתיים. חזור לנקודת הכינוס והמתן להחלטת המנהל.',
       };
     case 'searching':
       return { tone: 'ok', title: 'בחיפוש', detail: place };

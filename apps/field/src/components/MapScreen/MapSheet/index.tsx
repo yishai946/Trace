@@ -2,11 +2,13 @@ import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import type { MissionEnd } from '../../../mission/missionEnd';
 import { useSearchPause } from '../../../mission/useSearchPause';
 import { useStartSearch } from '../../../mission/useStartSearch';
+import { useSession } from '../../../state/session';
+import { OfflineDownload } from '../../OfflineDownload';
+import { PendingReports } from '../../PendingReports';
 import { SheetToggle } from '../SheetToggle';
 import { AssignmentNoticeCard } from './AssignmentNoticeCard';
 import { FinishQuestion } from './FinishQuestion';
 import { SheetActions } from './SheetActions';
-import { SheetBody } from './SheetBody';
 import { SheetFrame } from './SheetFrame';
 import { SheetHeader } from './SheetHeader';
 import { sheetPhase, sheetText } from './sheetState';
@@ -27,10 +29,11 @@ interface MapSheetProps {
 }
 
 /**
- * The sheet under the map (#1144): the state in one word, and the one thing to do next always in the same place, never
- * behind a scroll. It is also the only place that says the mission was paused or ended.
+ * The sheet under the map (#1144): the state in one word, and the one thing to do next always first, never behind a
+ * scroll. It is also the only place that says the mission was paused or ended.
  */
 export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side = false }: MapSheetProps) {
+  const missionId = useSession((s) => s.missionId);
   const start = useStartSearch();
   const pause = useSearchPause();
   const startBlockers = useStartBlockers();
@@ -48,14 +51,15 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
     );
   }
   return (
-    <SheetFrame side={side}>
-      <SheetToggle hidden={side} collapsed={collapsed} onToggle={sheet.toggle} />
+    <SheetFrame
+      side={side}
+      top={<SheetToggle hidden={side || !!missionEnd} collapsed={collapsed} onToggle={sheet.toggle} />}
+    >
       <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
       <SheetHeader
         {...sheetText({ phase, end: missionEnd, participation: assigned, polygons, canStart })}
         callsign={assigned.callsign}
       />
-      {collapsed ? null : <SheetBody over={phase === 'finished' || phase === 'missionEnded'} side={side} />}
       <SheetActions
         phase={phase}
         collapsed={collapsed}
@@ -64,6 +68,12 @@ export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side =
         pause={pause}
         onAskFinish={finish.ask}
       />
+      {collapsed ? null : (
+        <>
+          <OfflineDownload hideWhenReady />
+          <PendingReports missionId={missionId} />
+        </>
+      )}
     </SheetFrame>
   );
 }

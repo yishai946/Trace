@@ -80,6 +80,6 @@ export function MapScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row' },
-  // Room for the bar, the banner, the map controls and the buttons over it also under an alert: the sheet scrolls instead.
+  // Room for the bar, the banner, the map controls and the buttons over it also under an alert; past it the sheet scrolls.
   main: { flex: 1, minHeight: '45%' },
 });

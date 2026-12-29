@@ -3,8 +3,10 @@ import { themes } from '@trace/design';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapSheet } from '.';
+import { useMapFocus } from '../../MissionMap/mapFocus';
 import { isolate } from '../../../i18n/rtl';
 import type { MissionEnd } from '../../../mission/missionEnd';
+import type * as Queries from '../../../mission/queries';
 import { useOfflineState } from '../../../offline/state';
 import type { FieldPermissions } from '../../../permissions/devicePermissions';
 import { usePreferences } from '../../../state/preferences';
@@ -28,6 +30,10 @@ vi.mock('../../../mission/useSearchPause', () => ({ useSearchPause: () => action
 vi.mock('../../../mission/useSearchFinish', () => ({ useSearchFinish: () => actions.finish }));
 vi.mock('../../../mission/useFinishActivity', () => ({
   useFinishActivity: () => ({ finish: vi.fn(), pending: false, error: null }),
+}));
+vi.mock('../../../mission/queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof Queries>()),
+  useMission: () => ({ data: { rallyPoint: { type: 'Point', coordinates: [35.2, 31.8] } } }),
 }));
 vi.mock('../../../location/useCurrentFix', () => ({
   useCurrentFix: () => ({ state: 'ready', fix: { position: [35.13, 31.78], accuracy: 5, at: 0 } }),
@@ -127,6 +133,8 @@ describe('before the search', () => {
     expect(await screen.findByText(/חסר: מיקום ברקע, התראות, השלמת ההורדה/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'שובצת לפוליגון' })).toBeInTheDocument();
     expect(button('התחל חיפוש')).toBeDisabled();
+    const [first] = within(screen.getByTestId('map-sheet-scroll')).getAllByRole('button');
+    expect(first).toHaveAccessibleName('אשר הרשאה');
     fireEvent.click(button('אשר הרשאה'));
     await waitFor(() => expect(device.request).toHaveBeenCalledWith('backgroundLocation'));
   });
@@ -175,9 +183,14 @@ describe('during the search', () => {
     expect(button('תצפית בנעדר')).toBeInTheDocument();
   });
 
-  it.each(['ready', 'searching', 'paused'] as const)('keeps every action outside what scrolls while %s', (task) => {
+  it.each([
+    ['ready', 'התחל חיפוש'],
+    ['searching', 'תצפית בנעדר'],
+    ['paused', 'המשך חיפוש'],
+  ] as const)('puts the main action first while %s, and what does not fit can be scrolled to', (task, action) => {
     show(task);
-    expect(within(screen.getByTestId('map-sheet-body')).queryAllByRole('button')).toHaveLength(0);
+    const [first] = within(screen.getByTestId('map-sheet-scroll')).getAllByRole('button');
+    expect(first).toHaveAccessibleName(action);
   });
 });
 
@@ -238,6 +251,20 @@ describe('when the search is over or stopped', () => {
     },
   );
 
+  it('says the pause also to a searcher who finished, and sends them back (UC-C15)', () => {
+    show('finished', { paused: true });
+    expect(screen.getByRole('heading', { name: 'המסע מושהה' })).toBeInTheDocument();
+    expect(screen.getByText(/החיפוש שלך הסתיים\. חזור לנקודת הכינוס/)).toBeInTheDocument();
+    expect(button('סיימתי פעילות…')).toBeInTheDocument();
+    noButton('דיווח שטח');
+  });
+
+  it('shows the Rally Point on the map', () => {
+    show('ready', { paused: true });
+    fireEvent.click(button('הצג את נקודת הכינוס'));
+    expect(useMapFocus.getState().target?.point).toEqual([35.2, 31.8]);
+  });
+
   it.each([
     [{ kind: 'located' }, 'הנעדר אותר', /המסע הסתיים\. הפסק לחפש/],
     [{ kind: 'stopped', reason: 'מזג אוויר' }, 'החיפוש הופסק', /מזג אוויר.*הפסק לחפש/],
@@ -248,6 +275,7 @@ describe('when the search is over or stopped', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(button('סיימתי פעילות…')).toBeInTheDocument();
     noButton('תצפית בנעדר');
+    noButton('הקטן את החלונית');
   });
 });
 
