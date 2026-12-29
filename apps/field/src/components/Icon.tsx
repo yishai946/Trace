@@ -83,6 +83,7 @@ const icons = {
   turnLeft: <Path d="M18 20v-8a4 4 0 0 0-4-4H6M11 3 6 8l5 5" />,
   turnRight: <Path d="M6 20v-8a4 4 0 0 1 4-4h8M13 3l5 5-5 5" />,
   turnBack: <Path d="M12 20V10M7 15l5 5 5-5M12 10a5 5 0 0 0-5-5" />,
+  battery: <Path d="M3 8h15v8H3zM21 11v2M6 11v2" />,
   phone: <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
 } as const;
 
