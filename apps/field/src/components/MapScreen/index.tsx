@@ -45,7 +45,6 @@ export function MapScreen() {
         participation={participation}
         notUpToDate={mission.notUpToDate}
         unassigned={notice?.kind === 'unassigned'}
-        onOpenDetails={() => openScreen(router, routes.missingPerson)}
       />
     );
   }
