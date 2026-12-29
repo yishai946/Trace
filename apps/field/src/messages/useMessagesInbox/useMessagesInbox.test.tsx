@@ -3,9 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMessagesInbox } from '.';
+import { useCriticalAcks } from '../criticalAck';
 import { missionKeys } from '../../mission/queries';
 import { useNotificationCenter } from '../../notifications/center';
-import { MISSION_ID } from '../../reports/fixtures';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
 import { makeCritical, makeMessage } from '../fixtures';
 
@@ -24,7 +25,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  useSession.setState({ token: null, missionId: null });
+  useSession.setState({ token: null, missionId: null, participation: null });
+  useCriticalAcks.setState(useCriticalAcks.getInitialState());
 });
 
 function serve(list: unknown[], receiptStatus = 200) {
@@ -65,6 +67,20 @@ describe('useMessagesInbox', () => {
       }
     });
     await waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`message-${read.id}`]));
+  });
+
+  it('does not count a critical message confirmed here and still waiting to be sent, nor its notification', async () => {
+    const message = makeCritical({ deliveredAt: DELIVERED });
+    serve([message]);
+    useSession.setState({ participation: assigned });
+    useCriticalAcks.setState({
+      entries: { [message.id]: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },
+    });
+    useNotificationCenter.getState().add(notification(message.id));
+    const { result } = renderHook(() => useMessagesInbox(), { wrapper });
+    await waitFor(() => expect(client.getQueryData(missionKeys.messages(MISSION_ID))).toBeTruthy());
+    await waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`message-${message.id}`]));
+    expect(result.current.unread).toBe(0);
   });
 
   it('reports delivered once for each undelivered message and counts what needs the searcher', async () => {

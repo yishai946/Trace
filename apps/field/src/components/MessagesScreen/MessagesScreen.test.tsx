@@ -4,10 +4,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessagesScreen } from '.';
 import { useAlerts } from '../../alerts';
+import { useCriticalAcks } from '../../messages/criticalAck';
 import { useNotificationCenter } from '../../notifications/center';
 import { missionKeys } from '../../mission/queries';
 import { makeCritical, makeMessage, makeMissionOf } from '../../messages/fixtures';
-import { MISSION_ID } from '../../reports/fixtures';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -54,7 +55,10 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true, missionId: MISSION_ID });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useCriticalAcks.setState(useCriticalAcks.getInitialState());
+});
 
 describe('MessagesScreen', () => {
   it('closes the pop-ups of new messages, and leaves the other alerts', () => {
@@ -72,6 +76,18 @@ describe('MessagesScreen', () => {
     expect(useAlerts.getState().alerts).toEqual([]);
     view.unmount();
     expect(useAlerts.getState().messagesOpen).toBe(false);
+  });
+
+  it('does not count a message confirmed here and still waiting to be sent', () => {
+    const message = makeCritical();
+    client.setQueryData(missionKeys.messages(MISSION_ID), [message]);
+    useSession.setState({ participation: assigned });
+    useCriticalAcks.setState({
+      entries: { [message.id]: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },
+    });
+    show(() => new Promise(() => undefined));
+    expect(screen.queryByText(/מהמנהל \(/)).toBeNull();
+    expect(screen.getByText('מהמנהל')).toBeInTheDocument();
   });
 
   it('says it is loading', () => {

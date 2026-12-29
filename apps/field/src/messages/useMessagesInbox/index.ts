@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useNotificationCenter } from '../../notifications/center';
+import { useOwnCriticalAcks } from '../criticalAck';
 import { countNeedingAttention, needsAttention } from '../messageList';
 import { useMissionMessages } from '../useMissionMessages';
 import { sendReceipt } from '../useMessageReceipt';
@@ -14,6 +15,7 @@ import { sendReceipt } from '../useMessageReceipt';
 export function useMessagesInbox() {
   const queryClient = useQueryClient();
   const { data, dataUpdatedAt } = useMissionMessages();
+  const confirmed = useOwnCriticalAcks();
   const reported = useRef(new Set<string>());
   const notifications = useNotificationCenter((s) => s.items);
 
@@ -33,14 +35,14 @@ export function useMessagesInbox() {
   useEffect(() => {
     const { handle } = useNotificationCenter.getState();
     for (const message of data ?? []) {
-      if (!needsAttention(message)) handle(`message-${message.id}`);
+      if (!needsAttention(message, confirmed)) handle(`message-${message.id}`);
     }
-  }, [data, notifications]);
+  }, [data, notifications, confirmed]);
 
   // The tab counts both its sides; the notification of a listed message is that message, not one more.
   const read = useNotificationCenter((s) => s.read);
   const listed = new Set((data ?? []).map((message) => `message-${message.id}`));
   const alerts = notifications.filter((n) => !read.includes(n.id) && !listed.has(n.id)).length;
 
-  return { unread: countNeedingAttention(data ?? []) + alerts };
+  return { unread: countNeedingAttention(data ?? [], confirmed) + alerts };
 }
