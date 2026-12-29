@@ -96,13 +96,15 @@ const status = (error: unknown) => (error instanceof ApiRequestError ? error.sta
 export const INVALID_PHONE = `מספר הטלפון לא תקין. יש להזין מספר נייד, למשל ${ltr('050-1234567')}.`;
 
 /** Better Auth errors do not use the API's error shape, so the message goes by status. */
-export function sendCodeErrorMessage(error: unknown): string {
+export function sendCodeErrorMessage(error: unknown, counting = false): string {
   const code = status(error);
   if (code === 0) return NETWORK;
   if (code === 400) return INVALID_PHONE;
   if (code === 429) {
     const wait = error instanceof ApiRequestError ? error.retryAfter : undefined;
     const base = 'התבקשו יותר מדי קודים למספר הזה.';
+    // While the button counts down, a second, frozen time here would contradict it.
+    if (counting) return base;
     return wait === undefined
       ? `${base} אפשר לנסות שוב מאוחר יותר.`
       : `${base} אפשר לנסות שוב בעוד ${ltr(formatCountdown(wait))}.`;

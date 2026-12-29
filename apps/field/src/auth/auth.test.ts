@@ -164,6 +164,7 @@ describe('error messages', () => {
     expect(sendCodeErrorMessage(failure(400))).toContain('מספר הטלפון לא תקין');
     expect(sendCodeErrorMessage(failure(429, 42))).toContain('התבקשו יותר מדי קודים למספר הזה. אפשר לנסות שוב בעוד');
     expect(sendCodeErrorMessage(failure(429, 42))).toContain('00:42');
+    expect(sendCodeErrorMessage(failure(429, 42), true)).toBe('התבקשו יותר מדי קודים למספר הזה.');
     expect(sendCodeErrorMessage(failure(429))).toBe('התבקשו יותר מדי קודים למספר הזה. אפשר לנסות שוב מאוחר יותר.');
     expect(sendCodeErrorMessage(failure(0))).toBe(network);
     expect(sendCodeErrorMessage(failure(500))).toBe('שליחת הקוד נכשלה. אפשר לנסות שוב.');
