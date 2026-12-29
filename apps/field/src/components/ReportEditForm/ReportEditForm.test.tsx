@@ -1,5 +1,5 @@
 import { themes } from '@trace/design';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReportEditForm } from '.';
 import { makeReport, MISSION_ID } from '../../reports/fixtures';
@@ -137,6 +137,54 @@ describe('ReportEditForm', () => {
     const { onCancel } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends one request when save is pressed twice before the screen repaints', async () => {
+    const fetch = vi.fn(async () => json({ ...report, text: 'חדש' }));
+    vi.stubGlobal('fetch', fetch);
+    const { onDone } = setup();
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    const button = save();
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('can save again after a failure', async () => {
+    const fetch = vi.fn(async () => failure(500, 'INTERNAL_ERROR'));
+    vi.stubGlobal('fetch', fetch);
+    setup();
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    fireEvent.click(save());
+    await screen.findByRole('alert');
+    fireEvent.click(save());
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  });
+
+  it('asks before throwing changes away, and says the sent report stays', () => {
+    const { onCancel } = setup();
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByText('לבטל את השינויים?')).toBeInTheDocument();
+    expect(screen.getByText('הדיווח יישאר כפי שנשלח.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'בטל שינויים' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be left while the change is being saved', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    setup();
+    fireEvent.change(screen.getByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'חדש' } });
+    fireEvent.click(save());
+    await screen.findByRole('button', { name: 'שומר…' });
+    expect(screen.getByRole('button', { name: 'ביטול' })).toBeDisabled();
   });
 
   it.each(['night', 'day'] as const)('paints the text field with the %s theme tokens', (id) => {

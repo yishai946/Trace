@@ -1,8 +1,9 @@
 import { REPORT_TEXT_MAX, UpdateReportBody, type Report } from '@trace/schemas';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useUpdateReport } from '../../reports/useUpdateReport';
 import { Button } from '../Button';
+import { CancelDraft } from '../CancelDraft';
 import { Notice } from '../Notice';
 import { ReportTypePicker } from '../ReportTypePicker';
 import { Screen } from '../Screen';
@@ -24,6 +25,8 @@ export const EDIT_MESSAGES = {
   gone: 'הדיווח כבר לא קיים.',
   other: 'לא ניתן לשמור את השינויים. אפשר לנסות שוב.',
 } as const;
+
+const DISCARD_TEXTS = { title: 'לבטל את השינויים?', body: 'הדיווח יישאר כפי שנשלח.', confirm: 'בטל שינויים' };
 
 function failureMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError)) return EDIT_MESSAGES.other;
@@ -47,9 +50,11 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
   const trimmed = text.trim();
   const changed = type !== report.type || trimmed !== report.text;
   const saving = update.isPending;
+  // State updates are not instant, so a second press in the same moment is stopped here.
+  const sent = useRef(false);
 
   function save() {
-    if (saving || !changed) return;
+    if (sent.current || !changed) return;
     if (!trimmed) {
       setTextError('יש לתאר מה נצפה.');
       return;
@@ -63,14 +68,16 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
       setTextError('הדיווח לא תקין.');
       return;
     }
-    update.mutate({ reportId: report.id, body }, { onSuccess: onDone });
+    sent.current = true;
+    // After a success the form closes, so only a failure lets it send again.
+    update.mutate({ reportId: report.id, body }, { onSuccess: onDone, onError: () => (sent.current = false) });
   }
 
   return (
     <Screen
       title="עריכת דיווח"
       action={<SosButton />}
-      leading={<Button label="ביטול" icon="close" variant="ghost" onPress={onCancel} />}
+      leading={<CancelDraft dirty={changed} disabled={saving} texts={DISCARD_TEXTS} onCancel={onCancel} />}
       footer={
         <Button
           label={saving ? 'שומר…' : 'שמור שינויים'}

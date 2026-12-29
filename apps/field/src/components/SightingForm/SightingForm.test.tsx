@@ -129,7 +129,7 @@ describe('SightingForm', () => {
     expect(screen.getByRole('radio', { name: 'אני ראיתי' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'איפה שאני' })).toBeChecked();
     expect(screen.getByRole('img', { name: 'מפת מיקום התצפית' })).toBeInTheDocument();
-    expect(screen.getByText(/^עכשיו, /)).toBeInTheDocument();
+    expect(screen.getByText('עכשיו')).toBeInTheDocument();
     expect(screen.getByText('נועם אברהם, 74, מעיל חום')).toBeInTheDocument();
     expect(screen.getByLabelText('מה ראית?')).toHaveValue('');
   });
@@ -323,6 +323,40 @@ describe('SightingForm', () => {
     fireEvent.click(sending);
     expect(submit.fn).toHaveBeenCalledTimes(1);
     await act(async () => finish('sent'));
+  });
+
+  it('sends one sighting when send is pressed twice before the screen repaints', async () => {
+    renderForm();
+    const button = screen.getByRole('button', { name: 'שלח תצפית למנהל' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await screen.findByText('התצפית נשלחה למנהל ומופיעה במפה.');
+    expect(submit.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes "now" as the time of sending, not the time the form opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 12, 0));
+    send();
+    expect(await screen.findByText('17:12')).toBeInTheDocument();
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 12).toISOString());
+  });
+
+  it('keeps a typed time, and "עכשיו" goes back to the time of sending', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 0, 0));
+    renderForm();
+    openTime();
+    fireEvent.change(screen.getByLabelText('זמן התצפית'), { target: { value: '16:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'עכשיו' }));
+    vi.setSystemTime(new Date(2026, 9, 3, 17, 30, 0));
+    send();
+    await waitFor(() => expect(submit.fn).toHaveBeenCalled());
+    expect(submit.fn.mock.calls[0]![0].sighting.observedAt).toBe(new Date(2026, 9, 3, 17, 30).toISOString());
   });
 
   it('closes without sending', () => {
