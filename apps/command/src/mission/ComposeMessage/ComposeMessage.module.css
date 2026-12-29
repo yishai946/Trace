@@ -257,6 +257,17 @@
   border-radius: calc(var(--touch-target) / 2);
 }
 
+/* Where the panels stack (MessagesPage), the page itself scrolls: the form keeps its full height. */
+@media (width <= 1100px) {
+  .compose {
+    max-height: none;
+  }
+
+  .compose .formBody {
+    overflow-y: visible;
+  }
+}
+
 /* A short window (a laptop with text scaled up): the form takes the page's height, the text field what is left of it. */
 @media (height <= 700px) and (width > 1100px) {
   .compose {

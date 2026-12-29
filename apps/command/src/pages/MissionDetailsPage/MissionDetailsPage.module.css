@@ -623,8 +623,13 @@
     gap: var(--space-4);
   }
 
+  /* A notice takes a line of its own, under the row. */
+  .top > .notices {
+    order: 1;
+    flex-basis: 100%;
+  }
+
   .top > .facts {
-    order: -1;
     flex: 1;
     gap: var(--space-4) var(--space-6);
     padding: var(--space-3) var(--space-6);
@@ -638,9 +643,18 @@
     padding-inline-end: var(--space-6);
   }
 
-  /* The navigation says which page this is; the title and the badge stay for screen readers. */
-  .title,
+  /* The unsaved changes badge shrinks to a dot; its words stay for screen readers. */
   .unsaved {
+    width: var(--dot);
+    height: var(--dot);
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--accent);
+    color: transparent;
+  }
+
+  /* The navigation says which page this is; the title stays for screen readers. */
+  .title {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -676,10 +690,8 @@
     gap: var(--space-3);
   }
 
-  .descriptionTile,
-  .descs,
-  .descs > * {
-    min-height: 0;
+  .photoColumn {
+    width: calc(var(--control-h) * 3);
   }
 
   .descs textarea {

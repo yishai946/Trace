@@ -338,9 +338,10 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
+  /* The little padding leaves room for a focus ring inside the cells that clip their text. */
   .table td {
     min-width: 0;
-    padding: 0;
+    padding: var(--space-2);
     border: 0;
   }
 
@@ -385,7 +386,7 @@
   }
 
   .detailTable tr {
-    grid-template-columns: minmax(0, 1fr) auto auto var(--control-h-sm);
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       'who who who action'
       'polygon state when action';

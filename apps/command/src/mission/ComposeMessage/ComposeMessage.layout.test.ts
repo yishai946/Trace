@@ -13,7 +13,7 @@ function rule(selector: string): string {
 
 // The page is not allowed to grow past the window. The new-message form is its tallest part, so it is capped at the
 // page's height and scrolls inside. jsdom has no layout, so the rules themselves are what is checked.
-describe('MessagesPage layout', () => {
+describe('ComposeMessage layout', () => {
   it('caps the new-message panel at the height of the page', () => {
     expect(rule('.compose')).toMatch(/max-height:\s*100%/);
     expect(rule('.compose .formBody')).toMatch(/min-height:\s*0/);

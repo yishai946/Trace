@@ -70,17 +70,17 @@ export function MissionDetailsPage({
             notify={notify}
             onNotify={setNotify}
           />
+          <DetailsNotices
+            readOnly={readOnly}
+            online={online}
+            saveError={save.error}
+            photoFailed={details.photoFailed}
+            saved={details.saved}
+          />
           <MissionFacts mission={mission} commanderName={commanderName} searcherCount={searcherCount}>
             {control}
           </MissionFacts>
         </div>
-        <DetailsNotices
-          readOnly={readOnly}
-          online={online}
-          saveError={save.error}
-          photoFailed={details.photoFailed}
-          saved={details.saved}
-        />
         <div className={styles.scroll}>
           <div className={styles.bento}>
             <div className={styles.col}>
