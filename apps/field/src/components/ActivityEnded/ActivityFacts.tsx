@@ -22,7 +22,7 @@ export function ActivityFacts({ missionId }: { missionId: string }) {
   }
   if (summary.isError) {
     return (
-      <View accessibilityRole="alert" style={styles.error}>
+      <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
         <Text style={[typography.fieldMeta, { color: color.ink }]}>לא ניתן לטעון את סיכום הפעילות</Text>
         <Button label="נסה שוב" onPress={() => void summary.refetch()} />
       </View>

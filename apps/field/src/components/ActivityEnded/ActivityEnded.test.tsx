@@ -139,7 +139,7 @@ describe('ActivityEnded', () => {
 
   it.each(['night', 'day'] as const)('works in %s', (id) => {
     usePreferences.setState({ themePreference: id });
-    render(<ActivityEnded mission={undefined} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
+    render(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
       wrapper: TestProviders,
     });
     expect(screen.getByRole('heading', { name: 'הפעילות הסתיימה' })).toBeInTheDocument();

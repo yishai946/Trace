@@ -137,6 +137,21 @@ describe('GET /missions/:id/my-activity', () => {
     expect(body.activeSeconds).toBe(Math.floor((Number(ended?.occurredAt) - joinedAt.getTime()) / 1000));
   });
 
+  it('leaves out the time away of a searcher who joined again', async () => {
+    const hourAgo = new Date(Date.now() - 60 * 60_000);
+    await ctx.db.update(participations).set({ joinedAt: hourAgo }).where(eq(participations.searcherId, me.searcherId));
+    await finish();
+    const first = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
+    const [mission] = await ctx.db.select({ joinCode: missions.joinCode }).from(missions);
+    await injectAs(ctx, me)({ method: 'POST', url: `/api/join/${mission?.joinCode}` });
+    expect((await summary(me)).statusCode).toBe(404);
+    await finish();
+
+    const second = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
+    expect(second).toBeGreaterThanOrEqual(first);
+    expect(second).toBeLessThan(first + 60);
+  });
+
   it('has no summary while I am still taking part', async () => {
     const res = await summary(me);
     expect(res.statusCode).toBe(404);
