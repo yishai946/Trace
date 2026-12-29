@@ -131,7 +131,8 @@ export function PhoneMission({
       onRetrySos={() => void data.sos.refetch()}
       onOpenSos={nav.openSos}
       outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
-      onOpenSearcher={nav.openSearcher}
+      // From the sheet's searchers tab the panel opens without leaving the tab.
+      onOpenSearcher={nav.view === 'searchers' ? nav.setSelectedSearcherId : nav.openSearcher}
       warnings={safetyWarnings({
         events: data.timeline.data ?? [],
         participants: data.participants.data ?? [],

@@ -8,6 +8,11 @@ import { useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 /** The query each screen had last, so returning to it through the navigation shows it as it was left. */
 const lastQuery = new Map<string, string>();
+/** A step back the browser has not answered yet: a second close of the same screen must not step back twice. */
+let leaving = false;
+window.addEventListener('popstate', () => {
+  leaving = false;
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -51,12 +56,16 @@ export function openScreen(pathname: string): void {
 
 /** Closes a screen that was opened over another: back to it, or to `fallback` when this tab started on the screen. */
 export function goBack(fallback: string): void {
-  if (depth() > 0) window.history.back();
-  else openScreen(fallback);
+  if (depth() > 0) {
+    if (!leaving) window.history.back();
+    leaving = true;
+  } else navigate(`${fallback}${lastQuery.get(fallback) ?? ''}`, { replace: true });
 }
 
-/** Forgets every screen's query and returns to the start, for tests. */
+/** Forgets every screen's query and returns to the start, on sign-out and between tests. */
 export function resetLocation(): void {
   lastQuery.clear();
+  leaving = false;
   window.history.replaceState(null, '', '/');
+  listeners.forEach((listener) => listener());
 }

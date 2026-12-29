@@ -24,6 +24,7 @@ export * from './offlinePackage';
 export * from './participation';
 export * from './phone';
 export * from './photo';
+export * from './areaName';
 export * from './polygon';
 export * from './report';
 export * from './role';

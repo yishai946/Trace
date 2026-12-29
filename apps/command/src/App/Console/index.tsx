@@ -21,6 +21,7 @@ import { PhoneMission } from './PhoneMission';
 import { SosDialogs } from './SosDialogs';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
+import { useDesktopWithoutMore } from './useDesktopWithoutMore';
 import { useConsoleNotifications } from './useConsoleNotifications';
 import { useMessageSending, useReportActions, useSightingActions, useSosActions } from './useMissionActions';
 import { useSearcherActions } from '../../mission/useSearcherActions';
@@ -38,6 +39,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const nav = useConsoleNav();
   const mission = missions.data?.find((m) => m.id === nav.openId);
   useForgetMissingMission(nav, missions.data);
+  useDesktopWithoutMore(nav, phone);
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);

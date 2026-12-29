@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import type { TerrainFeature } from './terrain.tables';
+import type { OsmLayer } from './terrain.tables';
 
 /** One OpenStreetMap feature sorted into a terrain table, in the same way as `scripts/terrain/terrain.lua` does for a whole file. */
 export interface OsmFeature {
-  feature: TerrainFeature;
-  /** The way id; the negated relation id for a multipolygon relation (as osm2pgsql numbers areas). */
+  feature: OsmLayer;
+  /** The node or way id; the negated relation id for a multipolygon relation (as osm2pgsql numbers areas). */
   osmId: number;
   kind: string | null;
   name: string | null;
@@ -25,6 +25,9 @@ export const OsmElementSchema = z.object({
   type: z.string(),
   id: z.number(),
   tags: z.record(z.string(), z.string()).optional(),
+  /** A node's position. */
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   geometry: z.array(OsmPointSchema).optional(),
   members: z.array(OsmMemberSchema).optional(),
 });
@@ -50,6 +53,28 @@ const ROAD = new Set([
 const TRAIL = new Set(['track', 'path', 'footway', 'bridleway', 'cycleway', 'steps']);
 const WATERWAY = new Set(['stream', 'river', 'drain', 'canal', 'ditch', 'wadi']);
 
+export const PLACE_KINDS = ['city', 'town', 'village', 'hamlet', 'suburb', 'neighbourhood'];
+const PLACE = new Set(PLACE_KINDS);
+/** The road classes whose number is how people know them ("כביש 65"). */
+const NUMBERED_ROAD = new Set(['motorway', 'trunk', 'primary', 'secondary']);
+
+/** The Hebrew name when the map has one. */
+const nameOf = (tags: Record<string, string>): string | null => tags['name:he'] ?? tags['name'] ?? null;
+
+function roadName(tags: Record<string, string>): string | null {
+  const ref = tags['ref'];
+  return ref && /^\d+$/.test(ref) && NUMBERED_ROAD.has(tags['highway'] ?? '') ? `כביש ${ref}` : nameOf(tags);
+}
+
+/** A settlement or neighbourhood with a name, from its node. */
+function placeFeatures(element: OsmElement, tags: Record<string, string>): OsmFeature[] {
+  const kind = tags['place'] ?? '';
+  const name = nameOf(tags);
+  if (!PLACE.has(kind) || !name || element.lat === undefined || element.lon === undefined) return [];
+  const wkt = `POINT(${element.lon} ${element.lat})`;
+  return [{ feature: 'place', osmId: element.id, kind, name, wkt, area: false }];
+}
+
 function waterKind(tags: Record<string, string>): string | null {
   if (tags['natural'] === 'water' || tags['natural'] === 'bay') return tags['natural'];
   return tags['landuse'] === 'reservoir' ? 'reservoir' : null;
@@ -70,8 +95,8 @@ const isClosed = (points: readonly OsmPoint[]) => {
 /** The features of a way: a line layer by its tags, and an area layer when it is closed. */
 function wayFeatures(element: OsmElement, tags: Record<string, string>, points: readonly OsmPoint[]): OsmFeature[] {
   if (points.length < 2) return [];
-  const base = { osmId: element.id, name: tags['name'] ?? null };
-  const line = (feature: TerrainFeature, kind: string | null): OsmFeature => ({
+  const base = { osmId: element.id, name: nameOf(tags) };
+  const line = (feature: OsmLayer, kind: string | null): OsmFeature => ({
     ...base,
     feature,
     kind,
@@ -82,7 +107,7 @@ function wayFeatures(element: OsmElement, tags: Record<string, string>, points: 
   const highway = tags['highway'] ?? '';
   const waterway = tags['waterway'] ?? '';
   if (tags['natural'] === 'coastline') found.push(line('coastline', null));
-  else if (ROAD.has(highway)) found.push(line('road', highway));
+  else if (ROAD.has(highway)) found.push({ ...line('road', highway), name: roadName(tags) });
   else if (TRAIL.has(highway)) found.push(line('trail', highway));
   else if (WATERWAY.has(waterway)) found.push(line('waterway', waterway));
   if (isClosed(points)) {
@@ -102,7 +127,7 @@ function relationFeatures(element: OsmElement, tags: Record<string, string>): Os
     .map((member) => ring(member.geometry ?? []));
   if (rings.length === 0) return [];
   const wkt = `MULTILINESTRING(${rings.join(', ')})`;
-  const base = { osmId: -element.id, name: tags['name'] ?? null, wkt, area: true };
+  const base = { osmId: -element.id, name: nameOf(tags), wkt, area: true };
   const found: OsmFeature[] = [];
   const water = waterKind(tags);
   const building = buildingKind(tags);
@@ -117,6 +142,7 @@ export function osmFeaturesOf(elements: readonly OsmElement[]): OsmFeature[] {
   for (const element of elements) {
     const tags = element.tags ?? {};
     if (element.type === 'way') found.push(...wayFeatures(element, tags, element.geometry ?? []));
+    else if (element.type === 'node') found.push(...placeFeatures(element, tags));
     else if (element.type === 'relation') found.push(...relationFeatures(element, tags));
   }
   return found;

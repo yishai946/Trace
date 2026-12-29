@@ -21,14 +21,14 @@ describe('useConsoleNav panels', () => {
     expect(result.current.panel).toBeNull();
   });
 
-  it('toggles and closes a panel back to the map', () => {
+  it('toggles and closes a panel back to the map', async () => {
     const { result } = renderNav();
     act(() => result.current.setPanelOpen('join', true));
     expect(result.current.view).toBe('join');
     act(() => result.current.setPanelOpen('details', false));
     expect(result.current.view).toBe('join');
     act(() => result.current.setPanelOpen('join', false));
-    expect(result.current.view).toBe('map');
+    await waitFor(() => expect(result.current.view).toBe('map'));
     expect(result.current.panel).toBeNull();
   });
 

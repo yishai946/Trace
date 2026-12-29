@@ -1,6 +1,6 @@
 import type { GeoBbox } from '@trace/geo';
 import { z } from 'zod';
-import { OsmElementSchema, osmFeaturesOf, type OsmFeature } from './terrain.osm';
+import { OsmElementSchema, PLACE_KINDS, osmFeaturesOf, type OsmFeature } from './terrain.osm';
 
 const Answer = z.object({ elements: z.array(OsmElementSchema).default([]), remark: z.string().optional() });
 
@@ -29,6 +29,7 @@ export function overpassQuery(box: GeoBbox, timeoutSeconds = 120): string {
     relation(WATER),
     relation(RESERVOIR),
     relation('"building"'),
+    `node["place"~"^(${PLACE_KINDS.join('|')})$"]${area};`,
     ');out geom;',
   ].join('');
 }

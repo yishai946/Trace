@@ -27,11 +27,12 @@ export interface ConsoleRoute {
 export function parseConsolePath(pathname: string): ConsoleRoute {
   const [root, missionId, view] = pathname.split('/').filter(Boolean);
   if (root !== 'missions' || !missionId) return { missionId: null, view: 'map' };
-  return { missionId: decodeURIComponent(missionId), view: VIEWS.find((v) => v === view) ?? 'map' };
+  // Ids are plain text: a mangled link stays as it is and names no mission.
+  return { missionId, view: VIEWS.find((v) => v === view) ?? 'map' };
 }
 
 export function consolePath({ missionId, view }: ConsoleRoute): string {
   if (!missionId) return '/';
-  const mission = `/missions/${encodeURIComponent(missionId)}`;
+  const mission = `/missions/${missionId}`;
   return view === 'map' ? mission : `${mission}/${view}`;
 }

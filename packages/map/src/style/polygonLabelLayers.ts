@@ -19,6 +19,9 @@ const SIDES: { suffix: string; shift: string; offset: number; anchors: Anchors }
   { suffix: '-up', shift: 'up', offset: SHIFT_OFFSET, anchors: ['bottom', 'top', 'left', 'right'] },
 ];
 
+/** The zoom from which an area's whole name is written, and not its number alone. */
+const FULL_NAME_ZOOM = 14;
+
 /** Whether the polygon is big enough on screen to hold a moved name; always, for one that hides no name. */
 const HAS_ROOM: ExpressionSpecification = ['>=', ['zoom'], ['coalesce', ['get', 'nameRoomZoom'], 0]];
 
@@ -30,6 +33,15 @@ const HAS_ROOM: ExpressionSpecification = ['>=', ['zoom'], ['coalesce', ['get', 
  * a name holds it. A shifted name has its middle taken, so it is hidden there outright.
  */
 export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
+  const text = (name: string): ExpressionSpecification => [
+    'format',
+    ['get', 'area'],
+    { 'text-color': c.inkMuted },
+    '\n',
+    {},
+    ['get', name],
+    {},
+  ];
   const layer = (
     suffix: string,
     filter: ExpressionSpecification,
@@ -42,7 +54,7 @@ export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpe
     filter,
     layout: {
       // The area in square kilometers sits above the name and the coverage, in the muted ink.
-      'text-field': ['format', ['get', 'area'], { 'text-color': c.inkMuted }, '\n', {}, ['get', 'label'], {}],
+      'text-field': ['step', ['zoom'], text('shortLabel'), FULL_NAME_ZOOM, text('label')],
       'text-font': boldFont,
       'text-size': typography.mapLabel.fontSize,
       'text-padding': 4,

@@ -95,8 +95,8 @@ export function useConsoleNav() {
     /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
     setPanelOpen: (target: ConsolePanel, open: boolean) => {
       if (open) setView(target);
-      // Replaced, so the browser's back does not open again what was just closed.
-      else if (parseConsolePath(currentUrl().pathname).view === target) navigate(viewPath('map'), { replace: true });
+      // Back, not a new entry, so the browser's back does not open again what was just closed.
+      else if (parseConsolePath(currentUrl().pathname).view === target) goBack(viewPath('map'));
     },
     /** The alert opens the SOS page, or the SOS screen on the phone. */
     openSos: () => setView('sos'),
@@ -128,8 +128,12 @@ export function useConsoleNav() {
     closeNotifications: () => {
       if (parseConsolePath(currentUrl().pathname).view === 'notifications') goBack(viewPath('map'));
     },
+    /** Goes back from a screen that was opened over another, to `fallback` when there is none under it. */
+    back: (fallback: MissionView) => goBack(viewPath(fallback)),
     openReport: (id: string) => {
       setView('reports');
+      // A filter left from before must not hide the report that was asked for.
+      for (const filter of ['status', 'type', 'chip', 'show']) setQueryParam(filter, null);
       setSelectedReportId(id);
     },
   };

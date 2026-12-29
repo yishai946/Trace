@@ -132,7 +132,7 @@ export function phoneScreens({
         data={data}
         nav={nav}
         actions={sightingActions}
-        phone={{ connection, onBack: () => nav.setView('reports') }}
+        phone={{ connection, onBack: () => nav.back('reports') }}
       />
     ),
   };
