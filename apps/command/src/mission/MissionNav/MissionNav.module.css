@@ -66,13 +66,6 @@
   height: 16px;
 }
 
-/* Between the pages and the mission's own views. */
-.divider {
-  height: 1px;
-  margin-block: var(--space-2);
-  background-color: var(--border-subtle);
-}
-
 /* Collapsed: icons only; the count becomes a dot at the icon's corner. */
 .nav[data-collapsed] {
   inline-size: max-content;
@@ -174,7 +167,7 @@
 
 /* The screens of a group, beside the navigation. */
 .flyout {
-  min-inline-size: 180px;
+  min-inline-size: calc(var(--touch-target) * 4);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);

@@ -3,7 +3,7 @@ import styles from './MissionNav.module.css';
 import { NavItem } from './NavItem';
 import { NavGroup } from './NavGroup';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { FULL_NAV, GROUPED_NAV, groupCount, isCurrent, type NavEntry, type NavLinkEntry } from './entries';
+import { FULL_NAV, GROUPED_NAV, groupCount, type NavEntry, type NavLinkEntry } from './entries';
 import { useFlyout } from './useFlyout';
 
 /**
@@ -46,16 +46,15 @@ interface MissionNavProps {
 }
 
 /**
- * Under this window height the menu of the map's "+" button, which opens upward, would reach the nine rows of the
+ * Under this window height the menu of the map's "+" button, which opens upward, would reach the eight rows of the
  * navigation: the rows are grouped into five.
  */
-export const SHORT_NAV_QUERY = '(height < 700px)';
+export const SHORT_NAV_QUERY = '(height < 660px)';
 
-const GROUP_IDS = ['search', 'updates', 'journey'] as const;
+const GROUP_IDS = ['search', 'updates'] as const;
 
 /**
- * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages, then the mission's own views
- * (details), which open as pages and not as dialogs. It collapses to icons.
+ * Mission navigation (Trace Wireframes Cd14, Cd10 `tcx-nav`): the live map and its pages. It collapses to icons.
  */
 export function MissionNav({
   missionName,
@@ -65,14 +64,15 @@ export function MissionNav({
   collapsed = false,
   onToggleCollapsed,
 }: MissionNavProps) {
-  const nav = useMediaQuery(SHORT_NAV_QUERY) ? GROUPED_NAV : FULL_NAV;
-  const { open, close, hover, press } = useFlyout(GROUP_IDS);
+  const grouped = useMediaQuery(SHORT_NAV_QUERY);
+  const nav = grouped ? GROUPED_NAV : FULL_NAV;
+  const { open, close, enter, hover, press } = useFlyout(GROUP_IDS, grouped);
   const link = (item: NavLinkEntry, inGroup = false) => (
     <NavItem
       key={item.view}
       view={item.view}
       label={item.label}
-      current={isCurrent(item, view)}
+      current={item.view === view}
       count={counts?.[item.view]}
       collapsed={collapsed && !inGroup}
       onOpen={() => {
@@ -88,12 +88,13 @@ export function MissionNav({
       <NavGroup
         key={entry.id}
         group={entry}
-        current={entry.items.some((item) => isCurrent(item, view))}
+        current={entry.items.some((item) => item.view === view)}
         count={groupCount(entry.items, counts)}
         collapsed={collapsed}
         open={open?.id === entry.id ? open : null}
         onHover={() => hover(entry.id)}
         onPress={(fromKeyboard) => press(entry.id, fromKeyboard)}
+        onEnter={() => enter(entry.id)}
         onClose={close}
       >
         {entry.items.map((item) => link(item, true))}
@@ -128,9 +129,7 @@ export function MissionNav({
           </Button>
         )}
       </div>
-      {nav.pages.map(row)}
-      <div className={styles.divider} role="separator" />
-      {nav.mission.map(row)}
+      {nav.map(row)}
     </nav>
   );
 }

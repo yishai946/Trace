@@ -17,6 +17,8 @@ interface NavGroupProps {
   open: Flyout | null;
   onHover: () => void;
   onPress: (fromKeyboard: boolean) => void;
+  /** The arrow toward the submenu: open it and move into it. */
+  onEnter: () => void;
   onClose: () => void;
   /** The links of the group. */
   children: ReactNode;
@@ -24,8 +26,8 @@ interface NavGroupProps {
 
 /** What a screen reader hears for the row; the label alone when there is nothing to say. */
 function groupName(label: string, { total, unknown }: NavGroupProps['count'], collapsed: boolean) {
-  if (total > 0) return `${label}, ${countOf(total, 'אחד חדש', 'חדשים')}`;
   if (unknown) return `${label}, המצב לא ידוע`;
+  if (total > 0) return `${label}, ${countOf(total, 'אחד חדש', 'חדשים')}`;
   return collapsed ? label : undefined;
 }
 
@@ -34,7 +36,7 @@ function groupName(label: string, { total, unknown }: NavGroupProps['count'], co
  * left, the navigation being on the right).
  */
 export function NavGroup(props: NavGroupProps) {
-  const { group, current, count, collapsed, open, onHover, onPress, onClose, children } = props;
+  const { group, current, count, collapsed, open, onHover, onPress, onEnter, onClose, children } = props;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -46,11 +48,16 @@ export function NavGroup(props: NavGroupProps) {
     onClose();
     triggerRef.current?.focus();
   };
-  // Tab past either end is not prevented: focus is back on the row, so the browser carries on from there.
+  // Tab past the last link is not prevented: focus is back on the row, so the browser carries on to the next one.
+  // Shift+Tab past the first stops on the row.
   const onPanelKey = (event: KeyboardEvent) => {
     const links = [...(panelRef.current?.querySelectorAll('[role="link"]') ?? [])];
     const edge = event.shiftKey ? links[0] : links.at(-1);
-    if ((event.key === 'Tab' && event.target === edge) || event.key === 'Escape' || event.key === 'ArrowRight') leave();
+    const leaving =
+      (event.key === 'Tab' && event.target === edge) || event.key === 'Escape' || event.key === 'ArrowRight';
+    if (!leaving) return;
+    if (event.key === 'Tab' && event.shiftKey) event.preventDefault();
+    leave();
   };
 
   return (
@@ -64,11 +71,13 @@ export function NavGroup(props: NavGroupProps) {
         aria-label={groupName(group.label, count, collapsed)}
         onHoverStart={(event) => event.pointerType === 'mouse' && onHover()}
         onPress={(event) => onPress(event.pointerType === 'keyboard' || event.pointerType === 'virtual')}
-        onKeyDown={(event) => event.key === 'ArrowLeft' && onPress(true)}
+        onKeyDown={(event) => event.key === 'ArrowLeft' && onEnter()}
       >
         <NavIcon>{groupIcons[group.id]}</NavIcon>
         <span className={styles.text}>{group.label}</span>
-        {(count.total > 0 || count.unknown) && <span className={styles.count}>{count.total || '?'}</span>}
+        {(count.total > 0 || count.unknown) && (
+          <span className={styles.count}>{count.unknown ? '?' : count.total}</span>
+        )}
         <span className={styles.chevron} aria-hidden="true">
           <NavIcon>
             <path d="M15 6l-6 6 6 6" />

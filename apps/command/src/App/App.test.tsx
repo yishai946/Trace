@@ -62,7 +62,7 @@ function renderApp(sos: unknown[] | 'fail' = [], openMission = mission) {
 
 async function openDetails() {
   fireEvent.click(await screen.findByText(mission.name));
-  const link = await screen.findByRole('link', { name: 'פרטי מסע' });
+  const link = await screen.findByRole('button', { name: 'פרטי מסע' });
   fireEvent.click(link);
   return link;
 }
@@ -90,7 +90,7 @@ describe('App ended mission', () => {
   it('shows no summary on a live mission', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.queryByRole('complementary', { name: 'סיכום מסע' })).not.toBeInTheDocument();
   });
 });
@@ -134,7 +134,7 @@ describe('App mission details', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
-  it('opens the details as a page of the navigation and returns to the map from it', async () => {
+  it('opens the details from the top bar and returns to the map from it', async () => {
     renderApp();
     const link = await openDetails();
     expect(link).toHaveAttribute('aria-current', 'page');
@@ -149,14 +149,14 @@ describe('App mission details', () => {
   it('has no rally point item in the navigation: the rally point, the control and the join code live in the details', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.queryByRole('link', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'נקודת כינוס' })).not.toBeInTheDocument();
 
     expect(screen.queryByRole('link', { name: 'בקרת מסע' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'קוד הצטרפות' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'פרטי מסע' }));
+    fireEvent.click(screen.getByRole('button', { name: 'פרטי מסע' }));
     expect(await screen.findByRole('region', { name: 'בקרת מסע' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'קוד הצטרפות' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'נקודת כינוס' })).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('App mission details', () => {
   it('puts one color-scheme button in the app bar', async () => {
     renderApp();
     fireEvent.click(await screen.findByText(mission.name));
-    await screen.findByRole('link', { name: 'פרטי מסע' });
+    await screen.findByRole('button', { name: 'פרטי מסע' });
     expect(screen.getByRole('button', { name: /^ערכת צבעים: / })).toBeInTheDocument();
   });
 

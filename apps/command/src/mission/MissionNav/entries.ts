@@ -6,7 +6,7 @@ export interface NavLinkEntry {
 }
 
 export interface NavGroupEntry {
-  id: 'search' | 'updates' | 'journey';
+  id: 'search' | 'updates';
   label: string;
   items: NavLinkEntry[];
 }
@@ -23,32 +23,21 @@ const sightings = link('sightings', 'תצפיות');
 const messages = link('messages', 'הודעות');
 const sos = link('sos', 'SOS');
 const timeline = link('timeline', 'ציר זמן');
-const details = link('details', 'פרטי מסע');
 
-/** Every screen as a row of its own; the mission's own views come after the divider. */
-export const FULL_NAV: { pages: NavEntry[]; mission: NavEntry[] } = {
-  pages: [map, polygons, searchers, reports, sightings, messages, sos, timeline],
-  mission: [details],
-};
+/** Every screen as a row of its own. The mission details are not here: the top bar opens them. */
+export const FULL_NAV: NavEntry[] = [map, polygons, searchers, reports, sightings, messages, sos, timeline];
 
-/** For a short window: five rows. The map and SOS stay one press away; an SOS must never hide inside a group. */
-export const GROUPED_NAV: { pages: NavEntry[]; mission: NavEntry[] } = {
-  pages: [
-    map,
-    { id: 'search', label: 'חיפוש', items: [polygons, searchers] },
-    { id: 'updates', label: 'עדכונים', items: [reports, sightings, messages] },
-    sos,
-  ],
-  mission: [{ id: 'journey', label: 'מסע', items: [timeline, details] }],
-};
-
-/** The mission control and the join code live in the mission details: those views show the details page. */
-const DETAILS_VIEWS: readonly MissionView[] = ['details', 'control', 'join'];
-
-/** Whether the open view is the one this link leads to. */
-export function isCurrent(entry: NavLinkEntry, view: MissionView): boolean {
-  return entry.view === 'details' ? DETAILS_VIEWS.includes(view) : entry.view === view;
-}
+/**
+ * For a short window: five rows. The map, SOS and the Timeline stay one press away; an SOS must never hide inside a
+ * group.
+ */
+export const GROUPED_NAV: NavEntry[] = [
+  map,
+  { id: 'search', label: 'חיפוש', items: [polygons, searchers] },
+  { id: 'updates', label: 'עדכונים', items: [reports, sightings, messages] },
+  sos,
+  timeline,
+];
 
 /** What needs attention inside a group: the sum of the known counts, and whether any of them is not known. */
 export function groupCount(items: NavLinkEntry[], counts: Partial<Record<MissionView, number | null>> = {}) {

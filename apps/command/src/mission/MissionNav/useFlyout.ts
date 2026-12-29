@@ -42,8 +42,10 @@ function groupAt(target: Element, groups: readonly GroupId[]): GroupId | undefin
  * Which group of the navigation is open beside it. Hover opens at once; while another group is open the pointer may
  * cross its row on the way to that submenu (the safe triangle) without closing or switching it.
  */
-export function useFlyout(groups: readonly GroupId[]) {
+export function useFlyout(groups: readonly GroupId[], grouped: boolean) {
   const [open, setOpen] = useState<Flyout | null>(null);
+  // A window that grew has no groups; what was open must not come back when it shrinks again.
+  if (open && !grouped) setOpen(null);
   const pointer = useRef<Pointer>({ apex: null });
 
   useEffect(() => {
@@ -81,9 +83,15 @@ export function useFlyout(groups: readonly GroupId[]) {
       if (!(target instanceof Element) || panelOf(open.id)?.contains(target) || groupAt(target, groups)) return;
       show(null);
     };
+    // What hover opened has no focus to catch the key, and must still be dismissible.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') show(null);
+    };
+    document.addEventListener('keydown', onKey);
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerdown', onDown, true);
     return () => {
+      document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerdown', onDown, true);
       stopTimers(state);
@@ -93,6 +101,8 @@ export function useFlyout(groups: readonly GroupId[]) {
   return {
     open,
     close: () => setOpen(null),
+    /** From the keyboard: opens, or moves into what is open. */
+    enter: (id: GroupId) => setOpen({ id, pinned: true, focus: true }),
     /** The pointer came onto a row; with a group already open the move listener decides instead. */
     hover: (id: GroupId) => setOpen((current) => current ?? { id, pinned: false, focus: false }),
     /** A press opens and pins; a second press of a pinned group closes it. */
