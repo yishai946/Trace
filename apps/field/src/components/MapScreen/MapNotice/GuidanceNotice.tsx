@@ -49,7 +49,7 @@ export function GuidanceNotice({ lines }: { lines: LngLat[][] }) {
         }
       }
     >
-      {guidance ? (
+      {guidance && !off ? (
         <View style={styles.progress}>
           <View style={styles.meter}>
             <Meter percent={guidance.doneShare * 100} label="התקדמות במסלול" />

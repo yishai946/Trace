@@ -26,7 +26,9 @@ export function roundDistance(value: number): number {
   return Math.round(value / 10) * 10;
 }
 
-const meters = (value: number) => `${ltr(roundDistance(value))} מ׳`;
+/** A distance as it is said on the card: "40 מ׳", or "1.9 ק״מ" from a kilometer on. */
+const distanceText = (value: number) =>
+  value >= 1000 ? `${ltr((value / 1000).toFixed(1))} ק״מ` : `${ltr(roundDistance(value))} מ׳`;
 const turnPhrase = (turn: Turn) => (turn === 'straight' ? '' : `, ואז פנו ${TURN_WORD[turn]}`);
 
 /**
@@ -39,7 +41,7 @@ export function guidanceText(guidance: RouteGuidance): GuidanceText {
   if (state === 'done') return { title: 'סיימתם את המסלול', subtitle: 'עברתם את כל הפסים שלכם.', icon: 'done' };
   if (state === 'off') {
     return {
-      title: `אתם ${meters(distance)} מהמסלול`,
+      title: `אתם ${distanceText(distance)} מהמסלול`,
       subtitle: `הנקודה הקרובה במסלול: ${way}. בדקו שהדרך אליה פנויה.`,
       icon: 'warning',
     };
@@ -47,15 +49,15 @@ export function guidanceText(guidance: RouteGuidance): GuidanceText {
   if (state === 'break') {
     return {
       title: 'סוף הקטע',
-      subtitle: `החלק הבא במסלול ${meters(distance)} ${way}. עקפו מכשול בעצמכם, בין הקטעים אין מסלול.`,
+      subtitle: `החלק הבא במסלול ${distanceText(distance)} ${way}. עקפו מכשול בעצמכם, בין הקטעים אין מסלול.`,
       icon: 'break',
     };
   }
   if (state === 'turn' && turn !== 'straight') {
-    return { title: `בעוד ${meters(distance)} פנו ${TURN_WORD[turn]}`, subtitle: 'לפס הבא.', icon: turn };
+    return { title: `בעוד ${distanceText(distance)} פנו ${TURN_WORD[turn]}`, subtitle: 'לפס הבא.', icon: turn };
   }
   return {
-    title: `המשיכו ישר ${meters(distance)}`,
+    title: `המשיכו ישר ${distanceText(distance)}`,
     subtitle: `לסוף הפס${turnPhrase(turn)}`,
     icon: 'straight',
   };
@@ -64,13 +66,13 @@ export function guidanceText(guidance: RouteGuidance): GuidanceText {
 /** What is left of the route, beside its meter: "נשארו 1.9 ק״מ". */
 export function remainingText(remainingMeters: number): string {
   if (remainingMeters <= 0) return 'הושלם';
-  return `נשארו ${remainingMeters >= 1000 ? `${ltr((remainingMeters / 1000).toFixed(1))} ק״מ` : meters(remainingMeters)}`;
+  return `נשארו ${distanceText(remainingMeters)}`;
 }
 
 /** How far and which way the polygon is, for a searcher who left it: a straight line, so never "walk straight to it". */
 export function wayBackText(way: { distanceMeters: number; bearingDegrees: number } | null): string {
   if (!way) return 'חזור לתוך האזור או פנה למנהל.';
-  return `הגבול ${meters(way.distanceMeters)} ${compassWord(way.bearingDegrees)}. חזור אליו או פנה למנהל.`;
+  return `הגבול ${distanceText(way.distanceMeters)} ${compassWord(way.bearingDegrees)}. חזור אליו או פנה למנהל.`;
 }
 
 /** Said while there is no precise position: nothing is guided until the phone has one. */

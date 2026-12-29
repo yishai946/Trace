@@ -59,6 +59,7 @@ describe('guidanceText (#1032)', () => {
 
   it('says how far and which way the polygon is, or only to go back without a position (UC-S04)', () => {
     expect(wayBackText({ distanceMeters: 25, bearingDegrees: 90 })).toMatch(/25.*מזרחה.*פנה למנהל/);
+    expect(wayBackText({ distanceMeters: 3030, bearingDegrees: 90 })).toContain('3.0');
     expect(wayBackText(null)).toBe('חזור לתוך האזור או פנה למנהל.');
   });
 
