@@ -65,19 +65,20 @@ describe('polygons', () => {
   const errorCode = (res: { json: () => unknown }) => ApiError.parse(res.json()).error.code;
 
   describe('create', () => {
-    it('starts unassigned with no coverage, named "פוליגון N" unless given a name', async () => {
+    it('starts unassigned with no coverage, named by its number and place unless given a name', async () => {
       const a = await create(AREA, 'ואדי צפוני');
       const b = await create(AREA);
       expect(a).toMatchObject({ name: 'ואדי צפוני', status: 'unassigned', coverage: null, activeSearchers: 0 });
       expect(a.geometry).toEqual(AREA);
       // Overlapping polygons are allowed (decision 38).
-      expect(b.name).toBe('פוליגון 1');
+      // The number is past the one polygon there already is; the place is where it lies from the last known point.
+      expect(b.name).toMatch(/^2 · .+ לנקודה האחרונה$/);
     });
 
     it('never reuses the default name of a deleted polygon', async () => {
       const a = await create();
       await inject({ method: 'DELETE', url: url(a.id) });
-      expect((await create()).name).toBe('פוליגון 2');
+      expect((await create()).name).toMatch(/^2 · /);
     });
 
     it('rejects a boundary that crosses itself', async () => {
@@ -149,8 +150,8 @@ describe('polygons', () => {
 
       const list = MissionPolygonList.parse((await inject({ method: 'GET', url: url() })).json());
       expect(list.map((p) => [p.name, p.activeSearchers])).toEqual([
-        ['פוליגון 1', 1],
-        ['פוליגון 2', 0],
+        [a.name, 1],
+        [b.name, 0],
       ]);
       expect(list[1]?.id).toBe(b.id);
     });

@@ -393,6 +393,13 @@
       "when": 1798479264602,
       "tag": "0055_participant_unassigned_event",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798527331590,
+      "tag": "0056_terrain_places",
+      "breakpoints": true
     }
   ]
 }
