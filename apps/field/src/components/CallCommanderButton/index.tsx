@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { dial } from '../../phone';
 import { useMission } from '../../mission/queries';
-import { Button } from '../Button';
+import { Button, type ButtonProps } from '../Button';
 import { Notice } from '../Notice';
 
 /** "התקשר למנהל" (UC-F14): the regular dialer with the commander's phone. Nothing shows while there is no phone. */
-export function CallCommanderButton() {
+export function CallCommanderButton({ size = 'lg', variant }: Pick<ButtonProps, 'size' | 'variant'>) {
   const phone = useMission().data?.commander.phoneNumber ?? null;
   const [failed, setFailed] = useState(false);
   if (!phone) return null;
@@ -19,7 +19,8 @@ export function CallCommanderButton() {
       ) : null}
       <Button
         label="התקשר למנהל"
-        size="lg"
+        size={size}
+        variant={variant}
         block
         icon="phone"
         onPress={() => {

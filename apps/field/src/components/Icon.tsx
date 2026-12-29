@@ -30,6 +30,8 @@ const icons = {
       <Circle cx={19} cy={12} r={1.2} />
     </>
   ),
+  /** Back in a right-to-left screen: the chevron points to the start. */
+  back: <Path d="M9 5l7 7-7 7" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   check: <Path d="m5 12 5 5 9-10" />,
   alert: (
