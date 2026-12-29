@@ -70,6 +70,7 @@
 
 /* A finger needs the full touch target (phone screens). */
 @media (pointer: coarse) {
+  .total,
   .delete {
     min-height: var(--touch-target);
   }
