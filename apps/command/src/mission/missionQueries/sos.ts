@@ -1,6 +1,6 @@
 import { Sos, SosList } from '@trace/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '../../api';
+import { apiRequest, ApiRequestError } from '../../api';
 import { replaceById } from '@trace/mission-cache';
 import { missionKeys } from './keys';
 
@@ -19,6 +19,14 @@ export function useSosList(missionId: string | undefined) {
     // Whether an SOS is active must not stay unknown: after a failure keep asking until it is known.
     refetchInterval: (query) => (query.state.status === 'error' ? SOS_RETRY_MS : false),
   });
+}
+
+/**
+ * Whether the failed load calls for the "SOS state unknown" alert. With no answer from the server at all there is
+ * nothing to say beyond the "לא Live" indicator; an error the server answered with is alerted (decision 24).
+ */
+export function alertsUnknownSos({ isError, error }: { isError: boolean; error: Error | null }): boolean {
+  return isError && !(error instanceof ApiRequestError && error.code === 'NETWORK_ERROR');
 }
 
 /** UC-C14: the commander closes an SOS. The cached list takes the closed SOS at once. */
