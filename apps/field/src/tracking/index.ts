@@ -20,6 +20,7 @@ import { noteRouteDeviation } from './routeDeviation';
 import { noteLocalPresence } from './polygonPresence';
 import { LOCATION_TASK, recordFixes, trackPointSender } from './locationTask';
 import type { Fix } from './trackPoints';
+import { forgetLocationSent } from './locationSent';
 
 const SAMPLE_INTERVAL_MS = 5_000;
 
@@ -147,6 +148,7 @@ export const expoLocationTracker: LocationTracker = {
 export function useLocationTracking(tracker: LocationTracker = expoLocationTracker): void {
   const tracking = useSession((s) => s.tracking);
   useEffect(() => {
+    forgetLocationSent();
     if (Platform.OS === 'web') return;
     void (tracking ? tracker.start() : tracker.stop()).catch(() => undefined);
   }, [tracking, tracker]);

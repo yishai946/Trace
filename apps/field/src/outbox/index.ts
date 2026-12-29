@@ -90,6 +90,15 @@ export async function pendingCount(): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** How many reports and sightings wait: what the searcher wrote, without the points and photos that go with them. */
+export async function pendingReportCount(): Promise<number> {
+  const db = await database();
+  const row = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM outbox WHERE kind IN ('report', 'sighting')",
+  );
+  return row?.n ?? 0;
+}
+
 /** Forgets everything that waits, e.g. at sign-out. */
 export async function clearOutbox(): Promise<void> {
   const db = await database();

@@ -30,12 +30,6 @@ export const icons: Record<NavView, ReactNode> = {
     </>
   ),
   messages: <path d="M4 5h16v11H9l-5 4z" />,
-  sos: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6M12 16h.01" />
-    </>
-  ),
   timeline: (
     <>
       <path d="M12 3v18" />
