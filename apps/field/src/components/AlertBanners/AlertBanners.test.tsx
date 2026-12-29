@@ -133,6 +133,10 @@ describe('AlertBanners', () => {
     show();
     expect(screen.getByRole('alert').textContent).toContain('הודעה קריטית מהמנהל: חוזרים לחניון');
     expect(screen.queryByRole('button', { name: 'סגור' })).toBeNull();
+    const clamped = screen.getByText('הודעה קריטית מהמנהל: חוזרים לחניון');
+    expect(getComputedStyle(clamped).getPropertyValue('-webkit-line-clamp')).toBe('3');
+    fireEvent.click(screen.getByRole('button', { name: 'פתח' }));
+    expect(push).toHaveBeenCalledWith('/messages', { dangerouslySingular: true });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
     expect(screen.getByRole('alert').textContent).toContain('עוד לא נשלח');
   });

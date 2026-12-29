@@ -80,6 +80,14 @@ describe('useCriticalAckRetry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('does not send the confirmation of another searcher in their name', async () => {
+    await confirmCritical(client, message.id);
+    useSession.setState({ participation: { ...assigned, id: 'someone-else' } });
+    mount();
+    await act(async () => useConnectivity.setState({ online: true }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('does not send the confirmation of another mission', async () => {
     await confirmCritical(client, message.id);
     useSession.setState({ missionId: 'other' });

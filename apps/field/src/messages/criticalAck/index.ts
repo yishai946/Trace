@@ -51,11 +51,12 @@ export async function confirmCritical(queryClient: QueryClient, messageId: strin
   }
 }
 
-/** Sends again what did not get through for this mission. */
+/** Sends again what did not get through: only the signed-in searcher's own, for the mission they are in. */
 export function retryCritical(queryClient: QueryClient): void {
-  const { missionId } = useSession.getState();
+  const { missionId, participation } = useSession.getState();
   for (const [messageId, entry] of Object.entries(useCriticalAcks.getState().entries)) {
-    if (entry.failed && entry.missionId === missionId) void confirmCritical(queryClient, messageId);
+    const own = entry.missionId === missionId && entry.participantId === participation?.id;
+    if (entry.failed && own) void confirmCritical(queryClient, messageId);
   }
 }
 

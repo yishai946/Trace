@@ -4,6 +4,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isolate, ltr } from '../../i18n/rtl';
 import { confirmCritical, useCriticalAckRetry } from '../../messages/criticalAck';
+import { useReadReceipt } from '../../messages/useReadReceipt';
 import { useCriticalMessage } from '../../messages/useCriticalMessage';
 import { formatTime } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
@@ -19,7 +20,9 @@ import { SosButton } from '../SosButton';
 export function CriticalMessage() {
   const { color } = useTheme().theme;
   const queryClient = useQueryClient();
-  const { message, more, placement } = useCriticalMessage();
+  const { message, waitingIds, placement } = useCriticalMessage();
+  const more = waitingIds.length - 1;
+  useReadReceipt(queryClient, placement === 'screen' ? message : null);
   // Here, since it is mounted over every mission screen whether or not a message is shown.
   useCriticalAckRetry(queryClient);
   if (!message || placement !== 'screen') return null;

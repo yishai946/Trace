@@ -50,13 +50,20 @@ export function useAlertCards(): Card[] {
   if (onSos) return sos;
 
   const own: Card[] = [];
-  const { message, placement, unsent } = critical;
+  const { message, waitingIds, placement, unsent } = critical;
   if (message && placement === 'card') {
     own.push({
       key: 'critical',
       icon: 'alert',
       text: `הודעה קריטית מהמנהל: ${message.body}`,
-      actions: <Button label="קראתי ומאשר" size="md" onPress={() => void confirmCritical(queryClient, message.id)} />,
+      // A long message must not push "קראתי ומאשר" off the screen; "פתח" shows it in full.
+      lines: 3,
+      actions: (
+        <>
+          <Button label="קראתי ומאשר" size="md" onPress={() => void confirmCritical(queryClient, message.id)} />
+          <Button label="פתח" variant="ghost" onPress={() => openScreen(router, routes.messages)} />
+        </>
+      ),
     });
   }
   if (unsent && !hidUnsent) {
@@ -72,7 +79,7 @@ export function useAlertCards(): Card[] {
       ),
     });
   }
-  // The critical message is not said twice: it has its own screen or card until it is confirmed.
-  const others = alerts.filter((a) => a.kind !== 'sos' && (!message || a.id !== `message-${message.id}`));
+  // A critical message is not said twice: it has its own screen or card until it is confirmed.
+  const others = alerts.filter((a) => a.kind !== 'sos' && !waitingIds.some((id) => a.id === `message-${id}`));
   return [...sos, ...own, ...others.map(fromAlert)];
 }

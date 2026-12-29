@@ -10,8 +10,8 @@ import { useMissionMessages } from '../useMissionMessages';
 export interface CriticalMessageState {
   /** The newest critical message the searcher has not confirmed, or null. */
   message: OwnMessage | null;
-  /** How many more wait behind it. */
-  more: number;
+  /** Every critical message still waiting, that one included. */
+  waitingIds: string[];
   /**
    * Where to show it: over the whole app, as a floating card while the searcher's own SOS is active, or nowhere on the
    * SOS screen itself, where nothing may be in the way of the hold, and after the searcher's activity ended.
@@ -34,7 +34,7 @@ export function useCriticalMessage(): CriticalMessageState {
   const placement = hidden ? null : ownActiveSos(sos.data ?? [], participation?.id) ? 'card' : 'screen';
   return {
     message,
-    more: Math.max(0, waiting.length - 1),
+    waitingIds: waiting.map((m) => m.id),
     placement,
     unsent: Object.keys(entries).some((id) => own(id)?.failed),
   };

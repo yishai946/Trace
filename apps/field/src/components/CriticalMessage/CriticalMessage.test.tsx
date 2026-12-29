@@ -63,6 +63,11 @@ describe('CriticalMessage', () => {
     expect(screen.queryByRole('button', { name: 'סגור' })).toBeNull();
   });
 
+  it('reports the message read once it is on the screen', async () => {
+    await act(async () => show());
+    expect(vi.mocked(fetch).mock.calls.map(([, init]) => init?.body)).toEqual([JSON.stringify({ receipt: 'read' })]);
+  });
+
   it('lets the searcher go on after confirming without reception', async () => {
     show();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
