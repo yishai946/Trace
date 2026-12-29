@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadinessPermissions } from '.';
 import { useOfflineState } from '../../offline/state';
@@ -62,13 +62,22 @@ describe('ReadinessPermissions', () => {
   });
 
   it.each([
-    ['אשר מיקום', { location: 'ask', backgroundLocation: 'ask' }, 'backgroundLocation'],
+    ['אשר מיקום', { location: 'ask', backgroundLocation: 'blocked' }, 'location'],
+    ['אשר מיקום', { backgroundLocation: 'ask' }, 'backgroundLocation'],
     ['אשר התראות', { push: 'ask' }, 'push'],
     ['אשר מצלמה', {}, 'camera'],
   ] as const)('asks the phone when "%s" is pressed', async (name, given, permission) => {
     showing(FULL, given);
     fireEvent.click(await screen.findByRole('button', { name }));
     await waitFor(() => expect(device.request).toHaveBeenCalledWith(permission));
+  });
+
+  it('says in words which items are done and which are missing', async () => {
+    showing(FULL, { push: 'ask' });
+    await screen.findByRole('button', { name: 'אשר התראות' });
+    const rows = screen.getAllByRole('listitem');
+    expect(within(rows[0]!).getByRole('img', { name: 'בוצע' })).toBeInTheDocument();
+    expect(within(rows[2]!).getByRole('img', { name: 'חסר' })).toBeInTheDocument();
   });
 
   it('sends a searcher who refused for good to the phone settings', async () => {

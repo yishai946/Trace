@@ -24,7 +24,10 @@ export function ChecklistRow({ label, done, openIcon = 'alert', note, action, ch
   return (
     <View role="listitem" style={[styles.item, { borderTopColor: color.borderSubtle }]}>
       <View style={styles.row}>
-        <Icon name={done ? 'check' : openIcon} color={ink} size={size.iconLg} />
+        {/* The icon alone says done or open: a screen reader needs it in words. */}
+        <View accessible role="img" accessibilityLabel={done ? 'בוצע' : 'חסר'}>
+          <Icon name={done ? 'check' : openIcon} color={ink} size={size.iconLg} />
+        </View>
         <Text style={[typography.body, styles.label, { color: done ? color.inkSecondary : color.ink }]}>
           {label}
           {note ? <Text style={[typography.caption, { color: color.inkMuted }]}>{`  ${note}`}</Text> : null}

@@ -13,8 +13,8 @@ export function PermissionRows({
 }) {
   const { location, backgroundLocation, push, camera } = permissions;
   const located = location === 'granted' && backgroundLocation === 'granted';
-  // Background location asks for the foreground one first; a refused foreground is opened in the settings itself.
-  const missing = location === 'blocked' ? 'location' : 'backgroundLocation';
+  // The foreground one comes first: the phone asks about the background only once it is granted.
+  const missing = location === 'granted' ? 'backgroundLocation' : 'location';
   return (
     <>
       <ChecklistRow
