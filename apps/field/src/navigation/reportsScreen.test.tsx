@@ -111,6 +111,14 @@ describe('the reports screen (Fm10)', () => {
     expect(screen.queryByRole('button', { name: 'דיווח חדש' })).toBeNull();
   });
 
+  it('offers no edit once the activity has ended: the edit screen is closed to it', async () => {
+    useSession.setState({ participation: { ...assigned, status: 'ended' } });
+    server.reports = [own({ text: 'שלי' })];
+    show();
+    await screen.findByRole('button', { name: /שלי,|שלי/, expanded: false });
+    expect(screen.queryByRole('button', { name: /^עריכה/ })).toBeNull();
+  });
+
   it('says it is loading, then that the polygon has no reports', async () => {
     show();
     expect(screen.getByText('טוען דיווחים…')).toBeInTheDocument();

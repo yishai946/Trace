@@ -11,7 +11,7 @@ interface ReportsMapViewProps {
   screen: ReturnType<typeof useReportsScreen>;
   /** The list, shown in place of the map while the reports load or failed to. */
   list: ReactNode;
-  onEdit: (id: string) => void;
+  onEdit?: (id: string) => void;
 }
 
 /** The reports on the map, with the opened report's card under it. */
@@ -37,7 +37,7 @@ export function ReportsMapView({ screen, list, onEdit }: ReportsMapViewProps) {
             item={selected}
             selected
             onPress={() => screen.setSelectedId(null)}
-            onEdit={() => onEdit(selected.id)}
+            onEdit={onEdit && (() => onEdit(selected.id))}
           />
         </View>
       ) : null}

@@ -1,13 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import * as reactNative from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemedStack } from '.';
+import { useSession } from '../../state/session';
 import { pendingTokens } from '../../theme/pending';
 import { TestProviders } from '../../test/providers';
 
 vi.mock('expo-router', () => {
-  const Stack = () => <div role="main">screens</div>;
-  Stack.Screen = () => null;
+  const Stack = ({ children }: { children: ReactNode }) => <div role="main">{children}</div>;
+  Stack.Screen = ({ name }: { name: string }) => <span>{name}</span>;
+  Stack.Protected = ({ guard, children }: { guard: boolean; children: ReactNode }) => (guard ? children : null);
   return { Stack };
 });
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
@@ -34,5 +37,15 @@ describe('ThemedStack', () => {
     const column = screen.getByTestId('app-column');
     expect(getComputedStyle(column).maxWidth).toBe(`${pendingTokens.phoneColumnMaxW}px`);
     expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+
+  it('takes the report forms out of the history once the activity is over', () => {
+    render(<ThemedStack />, { wrapper: TestProviders });
+    expect(screen.getByText('sighting')).toBeInTheDocument();
+    act(() => useSession.setState({ assignmentNotice: { kind: 'ended', polygonId: null } }));
+    for (const name of ['report', 'report-edit', 'sighting']) expect(screen.queryByText(name)).toBeNull();
+    // Joining again brings them back.
+    act(() => useSession.setState(useSession.getInitialState()));
+    expect(screen.getByText('sighting')).toBeInTheDocument();
   });
 });
