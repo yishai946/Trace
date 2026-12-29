@@ -4,5 +4,5 @@ import type { ArrivalFeed } from '../SecondaryAlerts';
 export const tabCounts = (arrivals: ArrivalFeed | undefined, sosFailed: boolean, activeSos: number) => ({
   board: arrivals?.unseenSightings,
   reports: arrivals?.unseenReports ?? 0,
-  sos: sosFailed ? null : activeSos,
+  timeline: sosFailed ? null : activeSos,
 });

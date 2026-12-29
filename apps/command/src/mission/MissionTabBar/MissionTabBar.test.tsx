@@ -34,13 +34,13 @@ describe('MissionTabBar', () => {
     expect(screen.getByRole('link', { name: 'דיווחים' }).querySelector('span')).toBeNull();
   });
 
-  it('TB3: opens SOS and counts the active ones on its item', () => {
+  it('TB3: opens the Timeline and counts the active SOS on its item', () => {
     const onNavigate = vi.fn();
-    render(<MissionTabBar current="board" onNavigate={onNavigate} counts={{ sos: 1 }} />);
-    const link = screen.getByRole('link', { name: 'SOS, אחת פעילה' });
+    render(<MissionTabBar current="board" onNavigate={onNavigate} counts={{ timeline: 1 }} />);
+    const link = screen.getByRole('link', { name: 'ציר זמן, קריאת SOS פעילה אחת' });
     expect(link).toHaveTextContent('1');
     fireEvent.click(link);
-    expect(onNavigate).toHaveBeenCalledWith('sos');
+    expect(onNavigate).toHaveBeenCalledWith('timeline');
   });
 
   it('TB4: lists six items, opens Messages and shows no count on it', () => {
@@ -52,7 +52,7 @@ describe('MissionTabBar', () => {
       'אזורים',
       'דיווחים',
       'הודעות',
-      'SOS',
+      'ציר זמן',
     ]);
     fireEvent.click(screen.getByRole('link', { name: 'הודעות' }));
     expect(onNavigate).toHaveBeenCalledWith('messages');
@@ -73,8 +73,8 @@ describe('MissionTabBar', () => {
     expect(screen.getByRole('link', { name: 'לוח' })).not.toHaveAttribute('aria-current');
   });
 
-  it('shows "?" on SOS when its state is not known', () => {
-    render(<MissionTabBar current="board" onNavigate={vi.fn()} counts={{ sos: null }} />);
-    expect(screen.getByRole('link', { name: 'SOS, המצב לא ידוע' }).textContent).toContain('?');
+  it('shows "?" on the Timeline item when the SOS state is not known', () => {
+    render(<MissionTabBar current="board" onNavigate={vi.fn()} counts={{ timeline: null }} />);
+    expect(screen.getByRole('link', { name: 'ציר זמן, המצב לא ידוע' }).textContent).toContain('?');
   });
 });
