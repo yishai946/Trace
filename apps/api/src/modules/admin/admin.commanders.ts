@@ -3,6 +3,7 @@ import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { createCommander, resetPassword, type Auth } from '../../auth';
 import type { Db } from '../../db';
 import { missions, users } from '../../db/schema';
+import { isUniqueViolation } from '../../db/uniqueViolation';
 import { emailInUse, notFound } from '../../errors';
 
 /** The commanders an admin may give a mission to, with how many missions each runs now. Never a password or an admin. */
@@ -29,7 +30,10 @@ export async function createCommanderAccount(auth: Auth, db: Db, input: CreateCo
     .from(users)
     .where(and(eq(users.email, email)));
   if (taken) throw emailInUse();
-  const id = await createCommander(auth, { ...input, email });
+  // Two requests can both pass the check above; the unique email settles which one made the account.
+  const id = await createCommander(auth, { ...input, email }).catch((error: unknown) => {
+    throw isUniqueViolation(error, 'users_email_unique') ? emailInUse() : error;
+  });
   return { id, name: input.name, email, activeMissions: 0 };
 }
 

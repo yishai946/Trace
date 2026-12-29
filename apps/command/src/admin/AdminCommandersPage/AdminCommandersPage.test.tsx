@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminCommandersPage } from '.';
 
@@ -94,6 +94,19 @@ describe('AdminCommandersPage (UC-C31)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^אימייל/ }), { target: { value: 'other@x.il' } });
     answer(reply(201, { ...ronit, id: 'c2' }));
     expect(await screen.findByRole('status')).toHaveTextContent('a-long-first-password');
+  });
+
+  it('sends one request for a double click on create', async () => {
+    const fetch = show(() => reply(201, ronit));
+    await screen.findByRole('rowheader', { name: 'רונית לוי' });
+    fill();
+    const button = screen.getByRole('button', { name: 'צור חשבון' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await screen.findByRole('status');
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 
   it('creates the account and shows the first password once', async () => {

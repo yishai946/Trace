@@ -15,6 +15,7 @@ import { randomInt } from 'node:crypto';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Db } from '../../db';
 import { lkpPoints, missionPhotos, missions } from '../../db/schema';
+import { isUniqueViolation } from '../../db/uniqueViolation';
 import { missionEnded, unsupportedPhoto } from '../../errors';
 import { discardPhoto, missionPhotoKey, nextPhotoVersion } from '../../storage';
 import { lockMission } from '../lockMission';
@@ -29,20 +30,6 @@ import { getMission } from './missions.read';
 export type CreateMissionInput = z.output<typeof CreateMissionBody> & { commanderId: string; createdBy?: string };
 
 const JOIN_CODE_ATTEMPTS = 5;
-const UNIQUE_VIOLATION = '23505';
-
-function isJoinCodeConflict(error: unknown): boolean {
-  const cause = error instanceof Error && 'cause' in error ? error.cause : error;
-  return (
-    typeof cause === 'object' &&
-    cause !== null &&
-    'code' in cause &&
-    cause.code === UNIQUE_VIOLATION &&
-    'constraint_name' in cause &&
-    cause.constraint_name === 'missions_join_code_unique'
-  );
-}
-
 /** `createMission`, then the terrain of its area is requested (#855); the mission opens without waiting for it. */
 export async function openMission(deps: ServiceDeps, input: CreateMissionInput): Promise<Mission> {
   const mission = await createMission(deps.db, input);
@@ -118,7 +105,7 @@ export async function createMission(
       });
       return await getMission(db, id);
     } catch (error) {
-      if (attempt < JOIN_CODE_ATTEMPTS && isJoinCodeConflict(error)) continue;
+      if (attempt < JOIN_CODE_ATTEMPTS && isUniqueViolation(error, 'missions_join_code_unique')) continue;
       throw error;
     }
   }
