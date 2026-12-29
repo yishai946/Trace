@@ -1,6 +1,6 @@
 import { radius, size, spacing, stroke as strokes, typography } from '@trace/design';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
@@ -39,7 +39,9 @@ export interface QrScannerProps {
 export function QrScanner({ onScan, autoAsk = true }: QrScannerProps) {
   const { color } = useTheme().theme;
   const [permission, requestPermission] = useCameraPermissions();
-  useAskOnOpen(autoAsk, permission?.status, requestPermission);
+  // Decided as the screen opens: emptying a filled code later must not raise a dialog mid-typing.
+  const [askOnOpen] = useState(autoAsk);
+  useAskOnOpen(askOnOpen, permission?.status, requestPermission);
 
   return (
     <View style={[styles.frame, { backgroundColor: color.surfaceSunken }]}>

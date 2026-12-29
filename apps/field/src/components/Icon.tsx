@@ -86,6 +86,7 @@ const icons = {
   battery: <Path d="M3 8h15v8H3zM21 11v2M6 11v2" />,
   phone: <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
   qr: <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 20h-3M20 14v3" />,
+  back: <Path d="M9 5l7 7-7 7" />,
   history: <Path d="M4 12a8 8 0 1 0 2.5-5.8L4 8M4 4v4h4M12 8v4l3 2" />,
   person: (
     <>

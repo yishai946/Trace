@@ -1,18 +1,12 @@
 import { spacing, typography } from '@trace/design';
-import { isMissionEnded } from '@trace/domain';
 import type { JoinPreview } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
 import { ltr } from '../../i18n/rtl';
+import { statusBadge } from '../../mission/statusBadge';
 import { useTheme } from '../../theme';
-import { Badge, type BadgeTone } from '../Badge';
+import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Card } from '../Card';
-
-function statusBadge(status: JoinPreview['status']): { label: string; tone: BadgeTone } {
-  if (status === 'active') return { label: 'פעיל', tone: 'ok' };
-  if (isMissionEnded(status)) return { label: 'הסתיים', tone: 'neutral' };
-  return { label: 'מושהה', tone: 'warn' };
-}
 
 /** The mission behind the code, with the one action that joins it (UC-F02). */
 export function MissionCard({ mission, busy, onJoin }: { mission: JoinPreview; busy: boolean; onJoin: () => void }) {

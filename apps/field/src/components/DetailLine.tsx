@@ -1,6 +1,6 @@
 import { size, spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../theme';
+import { useTheme } from '../theme';
 
 /** One key and value of a read-only list (wireframe `.tcx-ln`), at least 44px high. */
 export function DetailLine({ label, value, first = false }: { label: string; value: string; first?: boolean }) {

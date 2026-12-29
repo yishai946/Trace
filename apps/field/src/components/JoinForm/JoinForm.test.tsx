@@ -1,6 +1,6 @@
 import { EMPTY_MISSION_PROFILE } from '@trace/domain';
 import { themes } from '@trace/design';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JoinForm, toJoinCode, toTypedCode } from '.';
 import { usePreferences } from '../../state/preferences';
@@ -8,11 +8,11 @@ import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
 // The camera is a button here: pressing it "scans" the QR whose text the test put in `qr.text`.
-const qr = vi.hoisted(() => ({ text: '', granted: true }));
+const qr = vi.hoisted(() => ({ text: '', granted: true, status: 'denied', ask: vi.fn() }));
 vi.mock('expo-camera', () => ({
   useCameraPermissions: () => [
-    { granted: qr.granted, canAskAgain: true, status: qr.granted ? 'granted' : 'denied' },
-    vi.fn(),
+    { granted: qr.granted, canAskAgain: true, status: qr.granted ? 'granted' : qr.status },
+    qr.ask,
   ],
   CameraView: ({ onBarcodeScanned }: { onBarcodeScanned: (result: { data: string }) => void }) => (
     <button onClick={() => onBarcodeScanned({ data: qr.text })}>scan</button>
@@ -81,6 +81,8 @@ const confirm = () => screen.getByRole('button', { name: 'הצטרף למסע' }
 beforeEach(() => {
   qr.text = '';
   qr.granted = true;
+  qr.status = 'denied';
+  qr.ask.mockReset();
   useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true });
 });
 afterEach(() => {
@@ -200,6 +202,21 @@ describe('JoinForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'הפרופיל שלי' }));
     expect(missions).toHaveBeenCalledOnce();
     expect(profile).toHaveBeenCalledOnce();
+  });
+
+  it('asks for the camera on opening, but not when a link already filled the code', () => {
+    qr.granted = false;
+    qr.status = 'undetermined';
+    stubApi();
+    useSession.setState({ pendingJoinCode: 'K7-4Q2' });
+    renderForm();
+    typeCode('');
+    expect(qr.ask).not.toHaveBeenCalled();
+    cleanup();
+
+    useSession.setState({ pendingJoinCode: null });
+    renderForm();
+    expect(qr.ask).toHaveBeenCalledOnce();
   });
 
   it('says to wait after too many wrong codes', async () => {
