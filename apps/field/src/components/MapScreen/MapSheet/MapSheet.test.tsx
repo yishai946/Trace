@@ -1,6 +1,7 @@
 import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
 import { themes } from '@trace/design';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { BackHandler } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapSheet } from '.';
 import { useMapFocus } from '../../MissionMap/mapFocus';
@@ -19,7 +20,7 @@ vi.mock('../../../permissions/devicePermissions', () => ({
   requestPermission: device.request,
 }));
 const push = vi.hoisted(() => vi.fn());
-vi.mock('expo-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }), useIsFocused: () => true }));
 const actions = vi.hoisted(() => ({
   start: { start: vi.fn(), starting: false, error: null as string | null },
   pause: { pause: vi.fn(), resume: vi.fn(), pending: false, error: null as string | null },
@@ -211,6 +212,17 @@ describe('"סיימתי חיפוש…" (UC-F08)', () => {
     fireEvent.click(button('חזרה לחיפוש'));
     expect(button('המשך חיפוש')).toBeInTheDocument();
     expect(actions.finish.finish).not.toHaveBeenCalled();
+  });
+
+  it('takes Android\'s "back" as a no', () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove: () => {} });
+    show('searching');
+    fireEvent.click(button('סיימתי חיפוש…'));
+    const back = add.mock.calls.at(-1)?.[1];
+    act(() => void back?.());
+    expect(button('תצפית בנעדר')).toBeInTheDocument();
+    expect(actions.finish.finish).not.toHaveBeenCalled();
+    add.mockRestore();
   });
 
   it('blocks a second tap while it is on its way and shows why it failed', () => {

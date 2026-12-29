@@ -1,5 +1,7 @@
 import { spacing, typography } from '@trace/design';
+import { useIsFocused } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { useBackTo } from '../../../navigation/useBackTo';
 import { useTheme } from '../../../theme';
 import { Button } from '../../Button';
 import { SheetError } from './SheetError';
@@ -18,6 +20,8 @@ interface FinishQuestionProps {
  * it, so it says what finishing means: still assigned, not the end of the activity, the polygon not completed.
  */
 export function FinishQuestion({ onFinish, onCancel, pending, error }: FinishQuestionProps) {
+  // Android's "back" answers no, instead of leaving the app from the map.
+  useBackTo(onCancel, useIsFocused());
   const { color } = useTheme().theme;
   return (
     <View accessibilityRole="alert" style={styles.question}>

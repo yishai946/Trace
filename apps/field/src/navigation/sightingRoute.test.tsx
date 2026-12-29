@@ -1,11 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SightingScreen from '../app/sighting';
 import { useSession } from '../state/session';
 import { TestProviders } from '../test/providers';
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push, back: vi.fn(), replace: vi.fn(), canGoBack: () => true }),
   Redirect: ({ href }: { href: string }) => <p>{`redirect ${href}`}</p>,
 }));
 vi.mock('../location/useCurrentFix', () => ({ useCurrentFix: () => ({ state: 'locating', fix: null }) }));
@@ -37,5 +38,11 @@ describe('the sighting route', () => {
   it('opens the form in a mission', () => {
     render(<SightingScreen />, { wrapper: TestProviders });
     expect(screen.getByRole('heading', { name: 'תצפית בנעדר' })).toBeInTheDocument();
+  });
+
+  it('leads a searcher who found the missing person to the field report', () => {
+    render(<SightingScreen />, { wrapper: TestProviders });
+    fireEvent.click(screen.getByRole('button', { name: 'מצאת את הנעדר? לדיווח שטח' }));
+    expect(push).toHaveBeenCalledWith('/report', expect.anything());
   });
 });
