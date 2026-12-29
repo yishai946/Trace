@@ -23,6 +23,12 @@ describe('needsAttention', () => {
     expect(needsAttention(makeCritical({ status: 'acknowledged' }))).toBe(false);
   });
 
+  it('is false for a message confirmed on this phone that the server does not know about yet', () => {
+    const message = makeCritical();
+    expect(needsAttention(message, { [message.id]: true })).toBe(false);
+    expect(countNeedingAttention([message, makeMessage()], { [message.id]: true })).toBe(1);
+  });
+
   it('counts the messages that need it', () => {
     expect(countNeedingAttention([makeMessage(), makeMessage({ status: 'read' }), makeCritical()])).toBe(2);
   });

@@ -1,3 +1,4 @@
+import { useOwnCriticalAcks } from '../../messages/criticalAck';
 import { countNeedingAttention } from '../../messages/messageList';
 import { useMissionMessages } from '../../messages/useMissionMessages';
 import { unreadCount, useNotificationCenter } from '../../notifications/center';
@@ -14,7 +15,8 @@ const counted = (label: string, count: number) => (count > 0 ? `${label} (${coun
 /** Fm11: the messages tab, with the commander's messages (UC-F12) and the mission's notifications. */
 export function MessagesScreen() {
   const { view, showView } = useMessagesView();
-  const unreadMessages = countNeedingAttention(useMissionMessages().data ?? []);
+  const confirmed = useOwnCriticalAcks();
+  const unreadMessages = countNeedingAttention(useMissionMessages().data ?? [], confirmed);
   const unreadAlerts = useNotificationCenter(unreadCount);
   const fromCommander = view === 'messages';
   // The button shows nothing without a phone, and then there is no footer to draw around it.
