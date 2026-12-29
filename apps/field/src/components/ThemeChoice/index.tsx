@@ -17,7 +17,7 @@ export function ThemeChoice() {
 
   return (
     <View style={styles.field}>
-      <Text style={[typography.meta, { color: color.inkMuted }]}>ערכת צבעים</Text>
+      <Text style={[typography.fieldMeta, { color: color.inkMuted }]}>ערכת צבעים</Text>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="ערכת צבעים"
@@ -37,7 +37,7 @@ export function ThemeChoice() {
             >
               <Text
                 style={[
-                  checked ? typography.bodyStrong : typography.body,
+                  checked ? typography.fieldBodyStrong : typography.fieldBody,
                   { color: checked ? color.ink : color.inkSecondary },
                 ]}
               >
