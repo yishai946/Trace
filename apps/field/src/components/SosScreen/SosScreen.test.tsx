@@ -323,6 +323,12 @@ describe('SosScreen close errors', () => {
 });
 
 describe('SosScreen active state', () => {
+  it('keeps the active title right to left although it starts with a Latin word', async () => {
+    existing = [makeSos()];
+    view();
+    expect(await screen.findByRole('heading')).toHaveTextContent(/^\u200FSOS פעיל$/);
+  });
+
   it('orders the calls before closing, and keeps them while asking to confirm', async () => {
     existing = [makeSos()];
     client.setQueryData(missionKeys.mission(MISSION_ID), makeMissionOf('+972501234567'));
