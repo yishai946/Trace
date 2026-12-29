@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { readOpenMission, writeOpenMission } from '../openMissionMemory';
 import type { SightingRequest } from '../../MissionWorkspace/useSightingRequest';
 import type { MissionView } from '../../../mission/MissionNav';
+import { consolePath, parseConsolePath } from '../../../navigation/consoleRoute';
+import { currentUrl, goBack, navigate, openScreen, usePathname } from '../../../navigation/location';
+import { setQueryParam, useQueryParam } from '../../../navigation/queryParams';
 
 /**
  * The views opened from the mission navigation beside the pages: the join code (UC-C02), the
@@ -12,40 +14,47 @@ export type ConsolePanel = Extract<MissionView, 'join' | 'details' | 'control'>;
 const asPanel = (view: MissionView): ConsolePanel | null =>
   view === 'join' || view === 'details' || view === 'control' ? view : null;
 
-/** Where the commander is in the console: which mission, which of its views, and which panel is open over it. */
-export function useConsoleNav(userId = '') {
-  // A refresh keeps the mission open; the console clears it if the mission can no longer be opened.
-  const [openId, setOpenIdState] = useState<string | null>(() => readOpenMission(userId));
-  const setOpenId = (id: string | null) => {
-    setOpenIdState(id);
-    writeOpenMission(userId, id);
-  };
-  /** The live map or one of the pages. The Timeline is also open for an ended mission, read-only (UC-C19). */
-  const [view, setViewState] = useState<MissionView>('map');
-  /** The view the notifications were opened over: closing them goes back to it. */
-  const [underNotifications, setUnderNotifications] = useState<MissionView>('map');
+/** The path of a view of the mission the address names now: a mission may have been opened a moment ago. */
+const viewPath = (view: MissionView) =>
+  consolePath({ missionId: parseConsolePath(currentUrl().pathname).missionId, view });
+
+const setView = (view: MissionView) => openScreen(viewPath(view));
+
+const setSelectedReportId = (id: string | null) => setQueryParam('report', id);
+const setSelectedPolygonId = (id: string | null) => setQueryParam('polygon', id);
+const setSelectedSearcherId = (id: string | null) => setQueryParam('searcher', id);
+
+/** Opens the map with this selected, in place of whatever held the panel's slot. */
+function selectOnMap(polygonId: string | null, searcherId: string | null) {
+  setView('map');
+  setSelectedPolygonId(polygonId);
+  setSelectedSearcherId(searcherId);
+}
+
+/**
+ * Where the commander is in the console: which mission, which of its views, and which panel is open over it. All of it
+ * is in the address, apart from the one-off requests a page hands to the map.
+ */
+export function useConsoleNav() {
+  const { missionId: openId, view } = parseConsolePath(usePathname());
   /** The report open in the Reports page; the alert and the map symbols open it. */
-  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const [selectedReportId] = useQueryParam('report');
   /** The polygon selected on the map (its Inspector is open); the search areas page opens it. */
-  const [selectedPolygonId, setSelectedPolygonId] = useState<string | null>(null);
+  const [selectedPolygonId] = useQueryParam('polygon');
+  /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
+  const [selectedSearcherId] = useQueryParam('searcher');
   /** The search areas page asked to edit this polygon's boundary: the map starts the edit once, and clears it. */
   const [boundaryEditRequestId, setBoundaryEditRequestId] = useState<string | null>(null);
-  /** The searcher whose panel is open over the map (UC-C10); the table and the map symbols open it. */
-  const [selectedSearcherId, setSelectedSearcherId] = useState<string | null>(null);
-
   /** The Sightings page asked to start adding a sighting: the map opens and its panel takes the request. */
   const [addSightingRequested, setAddSightingRequested] = useState(false);
   /** A sighting to open on the map: a notification or an arrival asked for it, and the map's panel takes the request. */
   const [sightingRequest, setSightingRequest] = useState<SightingRequest | null>(null);
 
-  const setView = setViewState;
   const panel = asPanel(view);
   const requestSighting = (request: SightingRequest) => {
     setSightingRequest(request);
     // A selected polygon or searcher would hold the panel's place: the sighting takes it.
-    setSelectedPolygonId(null);
-    setSelectedSearcherId(null);
-    setViewState('map');
+    selectOnMap(null, null);
   };
 
   return {
@@ -64,44 +73,33 @@ export function useConsoleNav(userId = '') {
     setSelectedReportId,
     /** Opens a mission on its map, or the mission list with `null`. */
     openMission: (id: string | null) => {
-      setOpenId(id);
-      setViewState('map');
-      setSelectedReportId(null);
-      setSelectedSearcherId(null);
-      setSelectedPolygonId(null);
+      navigate(consolePath({ missionId: id, view: 'map' }));
       setBoundaryEditRequestId(null);
       setAddSightingRequested(false);
       setSightingRequest(null);
     },
     /** Opens the panel in place of any other view, or closes it back to the map if it is the open one. */
-    setPanelOpen: (target: ConsolePanel, open: boolean) =>
-      setViewState((current) => (open ? target : current === target ? 'map' : current)),
+    setPanelOpen: (target: ConsolePanel, open: boolean) => {
+      if (open) setView(target);
+      // Replaced, so the browser's back does not open again what was just closed.
+      else if (parseConsolePath(currentUrl().pathname).view === target) navigate(viewPath('map'), { replace: true });
+    },
     /** The alert opens the SOS page, or the SOS screen on the phone. */
     openSos: () => setView('sos'),
     /** Shows a searcher's panel on the map, in place of an open polygon panel, which would hold its slot. */
-    openSearcher: (id: string) => {
-      setSelectedSearcherId(id);
-      setSelectedPolygonId(null);
-      setView('map');
-    },
+    openSearcher: (id: string) => selectOnMap(null, id),
     /** Selects a polygon on the map, in place of an open searcher panel. */
-    openPolygon: (id: string) => {
-      setSelectedPolygonId(id);
-      setSelectedSearcherId(null);
-      setView('map');
-    },
+    openPolygon: (id: string) => selectOnMap(id, null),
     /** Selects a polygon on the map and asks the map to start editing its boundary, from the search areas page. */
     openPolygonBoundary: (id: string) => {
-      setSelectedPolygonId(id);
-      setSelectedSearcherId(null);
       setBoundaryEditRequestId(id);
-      setView('map');
+      selectOnMap(id, null);
     },
     clearBoundaryEditRequest: () => setBoundaryEditRequestId(null),
     /** Opens the map with the add-sighting form, from the Sightings page. */
     openAddSighting: () => {
       setAddSightingRequested(true);
-      setViewState('map');
+      setView('map');
     },
     clearAddSightingRequest: () => setAddSightingRequested(false),
     /** Opens the map with the sighting open in the sightings panel. */
@@ -112,14 +110,13 @@ export function useConsoleNav(userId = '') {
     /** Opens the mission control, where the commander verifies and ends the mission (UC-C16). */
     openControl: () => setView('control'),
     /** The bell opens the notifications page, or the notifications screen on the phone. */
-    openNotifications: () => {
-      if (view !== 'notifications') setUnderNotifications(view);
-      setViewState('notifications');
+    openNotifications: () => setView('notifications'),
+    closeNotifications: () => {
+      if (parseConsolePath(currentUrl().pathname).view === 'notifications') goBack(viewPath('map'));
     },
-    closeNotifications: () => setViewState((current) => (current === 'notifications' ? underNotifications : current)),
     openReport: (id: string) => {
-      setSelectedReportId(id);
       setView('reports');
+      setSelectedReportId(id);
     },
   };
 }

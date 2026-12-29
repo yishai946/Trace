@@ -35,9 +35,9 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const signOut = useSignOut();
   const network = useNetwork();
   const missions = useMissions();
-  const nav = useConsoleNav(user.id);
+  const nav = useConsoleNav();
   const mission = missions.data?.find((m) => m.id === nav.openId);
-  useForgetMissingMission(user.id, nav, missions.data);
+  useForgetMissingMission(nav, missions.data);
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
