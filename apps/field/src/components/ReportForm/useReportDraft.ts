@@ -2,6 +2,7 @@ import type { ReportType } from '@trace/domain';
 import { CreateReportBody } from '@trace/schemas';
 import { useRef, useState } from 'react';
 import { useCurrentFix } from '../../location/useCurrentFix';
+import { formatTime } from '../../mission/missionArea';
 import { type Delivery, newReportId, submitReport } from '../../reports/submit';
 import type { ReportPhotoValue } from '../ReportPhoto';
 
@@ -31,6 +32,7 @@ export function useReportDraft(missionId: string) {
   const [errors, setErrors] = useState<{ type?: string; text?: string }>({});
   const [phase, setPhase] = useState<ReportPhase>('editing');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [sentAt, setSentAt] = useState('');
   // An error goes away as soon as its field is fixed.
   const setType = (next: ReportType) => {
     setTypeState(next);
@@ -67,6 +69,7 @@ export function useReportDraft(missionId: string) {
 
     sending.current = true;
     setSaveError(null);
+    setSentAt(formatTime(report.reportedAt));
     setPhase('sending');
     try {
       const delivery = await submitReport({ missionId, report, photo: photo && { base64: photo.base64 } });
@@ -80,5 +83,5 @@ export function useReportDraft(missionId: string) {
     }
   }
 
-  return { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, submit };
+  return { fix, type, setType, text, setText, photo, setPhoto, errors, phase, saveError, sentAt, submit };
 }
