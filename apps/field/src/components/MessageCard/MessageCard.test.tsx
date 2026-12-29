@@ -184,8 +184,15 @@ describe('MessageCard confirmed and waiting to be sent', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
 
     expect(confirm()).toBeNull();
-    expect(screen.getByText('האישור נשלח למנהל...')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('שולח את האישור למנהל...');
+  });
+
+  it('keeps a confirmation the server refused, to be sent again', async () => {
+    show(makeCritical(), () => json({ error: { code: 'INTERNAL', message: 'x' } }, 500));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
+
+    expect(confirm()).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('האישור ממתין לשליחה');
   });
 
   it('asks a searcher who signed in after another one to confirm for themselves', () => {

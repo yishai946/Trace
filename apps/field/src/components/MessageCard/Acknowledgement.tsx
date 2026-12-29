@@ -18,7 +18,13 @@ export function Acknowledgement({ messageId, pending }: { messageId: string; pen
       />
     );
   }
-  if (!pending.failed) return <Notice icon="check">האישור נשלח למנהל...</Notice>;
+  if (!pending.failed) {
+    return (
+      <Notice icon="check" live>
+        שולח את האישור למנהל...
+      </Notice>
+    );
+  }
   return (
     <Notice icon="alert" tone="warn" live>
       אישרתם. האישור ממתין לשליחה ויישלח כשתהיה קליטה.
