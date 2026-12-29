@@ -2,11 +2,12 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageCard } from '.';
+import { confirmCritical, useCriticalAcks } from '../../messages/criticalAck';
 import { missionKeys } from '../../mission/queries';
 import { makeCritical, makeMessage } from '../../messages/fixtures';
-import { MISSION_ID } from '../../reports/fixtures';
 import { usePreferences } from '../../state/preferences';
 import { useSession } from '../../state/session';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { TestProviders } from '../../test/providers';
 
 const json = (body: unknown, status = 200) =>
@@ -29,7 +30,14 @@ function show(message: ReturnType<typeof makeMessage>, answer: () => Response = 
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  useSession.setState({ ...useSession.getInitialState(), token: 't1', restored: true, missionId: MISSION_ID });
+  useCriticalAcks.setState(useCriticalAcks.getInitialState());
+  useSession.setState({
+    ...useSession.getInitialState(),
+    token: 't1',
+    restored: true,
+    missionId: MISSION_ID,
+    participation: assigned,
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -131,13 +139,6 @@ describe('MessageCard', () => {
     expect(screen.getByRole('button', { name: 'קראתי ומאשר' })).toBeInTheDocument();
   });
 
-  it('says the acknowledgement did not reach the commander and lets the searcher try again', async () => {
-    show(makeCritical(), () => json({ error: { code: 'INTERNAL', message: 'x' } }, 500));
-    fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('האישור לא נשלח');
-    expect(screen.getByRole('button', { name: 'קראתי ומאשר' })).not.toHaveAttribute('aria-disabled', 'true');
-  });
-
   it('does not tell the searcher when reading a message failed, and tries again on the next open', async () => {
     show(makeMessage(), () => json({ error: { code: 'INTERNAL', message: 'x' } }, 500));
     fireEvent.click(screen.getByRole('button', { name: 'פתח הודעה רגילה' }));
@@ -145,6 +146,57 @@ describe('MessageCard', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'פתח הודעה רגילה' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('MessageCard confirmed and waiting to be sent', () => {
+  const offline = () => {
+    throw new TypeError('offline');
+  };
+  const confirm = () => screen.queryByRole('button', { name: 'קראתי ומאשר' });
+
+  it('says the confirmation waits, with no second button, after one given on the full screen', async () => {
+    const message = makeCritical();
+    show(message, offline);
+    await act(async () => confirmCritical(client, message.id));
+
+    expect(confirm()).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('אישרתם. האישור ממתין לשליחה ויישלח כשתהיה קליטה.');
+    expect(screen.queryByText(/דחופה לאישור/)).toBeNull();
+    // Confirmed, so it is no longer new and has nothing to open.
+    expect(screen.queryByText('חדשה')).toBeNull();
+    expect(screen.queryByRole('button', { name: /פתח הודעה/ })).toBeNull();
+  });
+
+  it('keeps a confirmation given on the card when there is no reception', async () => {
+    const message = makeCritical();
+    show(message, offline);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
+
+    expect(confirm()).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('האישור ממתין לשליחה');
+    expect(useCriticalAcks.getState().entries[message.id]?.failed).toBe(true);
+  });
+
+  it('says it is being sent while the first attempt is on its way', async () => {
+    show(makeCritical());
+    fetchMock.mockImplementation(() => new Promise(() => undefined));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'קראתי ומאשר' })));
+
+    expect(confirm()).toBeNull();
+    expect(screen.getByText('האישור נשלח למנהל...')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('asks a searcher who signed in after another one to confirm for themselves', () => {
+    const message = makeCritical();
+    useCriticalAcks.setState({
+      entries: { [message.id]: { missionId: MISSION_ID, participantId: 'other', sending: false, failed: true } },
+    });
+    show(message);
+
+    expect(confirm()).toBeInTheDocument();
+    expect(screen.queryByText(/ממתין לשליחה/)).toBeNull();
   });
 });
 

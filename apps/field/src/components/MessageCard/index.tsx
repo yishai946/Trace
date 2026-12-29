@@ -2,14 +2,14 @@ import { isolate, ltr } from '../../i18n/rtl';
 import { radius, spacing, stroke, typography } from '@trace/design';
 import type { OwnMessage } from '@trace/schemas';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useOwnCriticalAcks } from '../../messages/criticalAck';
 import { awaitsAcknowledgement } from '../../messages/messageList';
 import { useMessageReceipt } from '../../messages/useMessageReceipt';
 import { targetLabel } from '../../messages/messageTarget';
 import { formatTime } from '../../mission/missionArea';
 import { useTheme } from '../../theme';
 import { Badge } from '../Badge';
-import { Button } from '../Button';
-import { Notice } from '../Notice';
+import { Acknowledgement } from './Acknowledgement';
 import { UrgencyBadge, urgencyLabel } from './UrgencyBadge';
 
 function statusLine(message: OwnMessage): string | null {
@@ -20,14 +20,18 @@ function statusLine(message: OwnMessage): string | null {
 
 /**
  * One message from the commander (Fm11). Opening an unread one reports it read; a critical one shows "קראתי ומאשר" until
- * it is acknowledged (UC-F12, decision 27). The urgency shows in the border and the badge, never in color alone.
+ * it is acknowledged (UC-F12, decision 27). Once confirmed it has no button, also while the confirmation still waits to
+ * be sent. The urgency shows in the border and the badge, never in color alone.
  */
 export function MessageCard({ message }: { message: OwnMessage }) {
   const { color } = useTheme().theme;
   const receipt = useMessageReceipt();
-  const unread = message.status === 'sent';
-  const status = statusLine(message);
+  const own = useOwnCriticalAcks()[message.id];
   const awaitingAck = awaitsAcknowledgement(message);
+  // Confirmed on the phone while the server still asks.
+  const pending = awaitingAck ? own : undefined;
+  const unread = message.status === 'sent' && !pending;
+  const status = statusLine(message);
   const border = {
     normal: { borderColor: color.borderStrong, borderWidth: 1 },
     important: { borderColor: color.warning, borderWidth: stroke.strokeStrong },
@@ -42,7 +46,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
       <View style={styles.head}>
         {message.urgency === 'normal' ? null : <UrgencyBadge urgency={message.urgency} />}
         <Text style={[typography.fieldMeta, styles.fill, { color: color.inkSecondary }]}>
-          {awaitingAck ? `${sentAt}, דחופה לאישור` : sentAt}
+          {awaitingAck && !pending ? `${sentAt}, דחופה לאישור` : sentAt}
         </Text>
         {unread ? <Badge label="חדשה" tone="accent" dot /> : null}
       </View>
@@ -74,24 +78,7 @@ export function MessageCard({ message }: { message: OwnMessage }) {
       ) : (
         <View style={styles.content}>{content}</View>
       )}
-      {awaitingAck ? (
-        <>
-          {receipt.isError && receipt.variables?.receipt === 'acknowledged' ? (
-            <Notice icon="alert" tone="warn" live>
-              האישור לא נשלח. נסו שוב.
-            </Notice>
-          ) : null}
-          <Button
-            label="קראתי ומאשר"
-            variant="primary"
-            size="xl"
-            block
-            icon="check"
-            disabled={receipt.isPending}
-            onPress={() => receipt.send({ messageId: message.id, receipt: 'acknowledged' })}
-          />
-        </>
-      ) : null}
+      {awaitingAck ? <Acknowledgement messageId={message.id} pending={pending} /> : null}
     </View>
   );
 }
