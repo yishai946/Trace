@@ -1,4 +1,5 @@
 import type { MissionPolygon } from '@trace/schemas';
+import type { ComponentProps } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { isRowClick } from '../../components/rowClick';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../../mission/PolygonMark';
@@ -15,6 +16,7 @@ import type { Selection } from './useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonRowProps {
+  trProps?: ComponentProps<'tr'>;
   row: PolygonRosterRow;
   onOpen: (polygon: MissionPolygon) => void;
   /** Missing once the polygons can no longer change: the row has no actions. */
@@ -30,10 +32,20 @@ interface PolygonRowProps {
 }
 
 /** One search area in the table: its coverage, who searches it now, who is assigned and its actions. The row opens it on the map. */
-export function PolygonRow({ row, onOpen, actions, assignment, priority, showPriority, selection }: PolygonRowProps) {
+export function PolygonRow({
+  row,
+  trProps,
+  onOpen,
+  actions,
+  assignment,
+  priority,
+  showPriority,
+  selection,
+}: PolygonRowProps) {
   const { polygon, status } = row;
   return (
     <tr
+      {...trProps}
       className={styles.openable}
       onClick={(event) => {
         if (isRowClick(event)) onOpen(polygon);
