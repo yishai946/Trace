@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWideWindow } from '../../orientation/useWideWindow';
+import { useActivityOver } from '../../state/useActivityOver';
 import { statusBarStyle, useTheme } from '../../theme';
 import { pendingTokens } from '../../theme/pending';
 import { Splash } from '../Splash';
@@ -14,6 +15,7 @@ export function ThemedStack() {
   // In a wide window each screen keeps its own column (PhoneColumn), so the mission map can use the whole width and
   // does not jump when another screen opens over it.
   const wide = useWideWindow();
+  const over = useActivityOver();
   return (
     <>
       <StatusBar style={statusBarStyle(themeId)} />
@@ -26,9 +28,12 @@ export function ThemedStack() {
           importantForAccessibility={splashDone ? 'auto' : 'no-hide-descendants'}
         >
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.color.surface } }}>
-            <Stack.Screen name="report" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />
+            {/* Once the activity is over the forms leave the history, wherever they are in it (UC-C18, UC-F15). */}
+            <Stack.Protected guard={!over}>
+              <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />
+            </Stack.Protected>
           </Stack>
         </View>
       </View>

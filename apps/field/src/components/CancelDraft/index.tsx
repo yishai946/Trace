@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { useLeaveGuard } from '../../navigation/useLeaveGuard';
-import { useSession } from '../../state/session';
+import { useActivityOver } from '../../state/useActivityOver';
 import { FullScreenDialog } from '../FullScreenDialog';
 import { Button } from '../Button';
 
@@ -30,7 +30,7 @@ const DRAFT_TEXTS = {
  */
 export function CancelDraft({ dirty, disabled = false, texts = DRAFT_TEXTS, onCancel }: CancelDraftProps) {
   const { color } = useTheme().theme;
-  const over = useSession((s) => s.assignmentNotice?.kind === 'ended' || s.participation?.status === 'ended');
+  const over = useActivityOver();
   // The way out that waits for the answer: "ביטול" itself, or the "back" that was held.
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const release = useLeaveGuard((dirty || disabled) && !over, (goOn) => {
