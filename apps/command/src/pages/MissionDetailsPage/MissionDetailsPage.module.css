@@ -297,29 +297,6 @@
   padding-inline: 0;
 }
 
-.destinationSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.destinationSummary > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.destinationLabel {
-  color: var(--ink-muted);
-  font: var(--text-caption);
-}
-
-.destinationText {
-  font: var(--text-body-strong);
-  text-align: start;
-}
-
 /* "פרופיל התנהגותי": the saved profile in a line, then its fields. */
 .profile {
   gap: var(--space-5);
@@ -704,7 +681,7 @@
   }
 
   .locationsMap {
-    min-height: var(--control-h);
+    min-height: calc(var(--control-h) * 2);
   }
 
   .locationRow {
