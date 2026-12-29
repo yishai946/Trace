@@ -208,4 +208,12 @@ describe('ProfileScreen (UC-F18)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'חזרה' }));
     expect(back).toHaveBeenCalled();
   });
+
+  it('clears a rating with "לא צוין"', async () => {
+    server.profile = { ...empty, fitness: 'high', updatedAt: '2026-10-03T13:00:00.000Z' };
+    show();
+    const fitness = within(await screen.findByRole('radiogroup', { name: 'כושר גופני' }));
+    fireEvent.click(fitness.getByRole('radio', { name: 'לא צוין' }));
+    await waitFor(() => expect(server.requests.at(-1)?.body).toMatchObject({ fitness: null }));
+  });
 });
