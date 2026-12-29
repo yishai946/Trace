@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { loadSavedSos, saveSos, type SavedSos } from '../state/savedSos';
-import type { SosSendFailure } from './sendFailure';
+import { loadSavedSos, saveSos, type SavedSos } from '../../state/savedSos';
+import type { SosSendFailure } from '../sendFailure';
 
 interface UndeliveredSos extends Omit<SavedSos, 'key'> {
   key: string | null;

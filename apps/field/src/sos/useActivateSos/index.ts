@@ -75,8 +75,11 @@ export function useActivateSos() {
  * that one fails too.
  */
 export function useSosSend() {
-  const { mutate, isPending } = useActivateSos();
-  const failure = useUndeliveredFailure();
+  const { mutate, isPending, error } = useActivateSos();
+  const participantId = useSession((s) => s.participation?.id);
+  const noted = useUndeliveredFailure();
+  // With no participation yet there is nothing to note it under; the screen still says this send failed.
+  const failure = participantId ? noted : sosSendFailure(error);
   const dismissFailure = useUndeliveredSos((s) => s.dismiss);
   return { sending: isPending, failure: isPending ? null : failure, send: mutate, dismissFailure };
 }

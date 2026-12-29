@@ -149,6 +149,11 @@ export const useSession = create<SessionState>()((set, get) => ({
     });
   },
   enterMission: (missionId, participation) => {
+    // Joining again keeps the participation id: an SOS that was not delivered before the searcher left is not said now.
+    const current = get().participation;
+    if (current?.id !== participation.id || current.status === 'ended') {
+      useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
+    }
     void saveMission(missionId, participation);
     resetTaskIntervals();
     recordTaskStatus(participation.taskStatus);

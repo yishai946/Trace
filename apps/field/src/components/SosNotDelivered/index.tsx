@@ -15,7 +15,7 @@ const NOT_DELIVERED_PATTERN = Platform.select({ ios: [0, 200], default: [0, 400,
  * UC-F13's Offline flow on Fm12: the SOS did not reach anyone, so the searcher is told so at once and can call
  * emergency services through the regular dialer (decision 24). It sits at the top of the SOS screen so it is never cut off or pushed below the fold; the calls come right under it, and the hold button stays for the next try.
  */
-export function SosNotDelivered({ failure }: { failure: SosSendFailure }) {
+export function SosNotDelivered({ failure, messageKept }: { failure: SosSendFailure; messageKept: boolean }) {
   const { color } = useTheme().theme;
   // The searcher may not be looking at the screen: a short double pulse says the SOS did not go out.
   useEffect(() => {
@@ -30,7 +30,7 @@ export function SosNotDelivered({ failure }: { failure: SosSendFailure }) {
       </Text>
       {canRetry(failure) ? (
         <Text style={[typography.fieldMeta, { color: color.dangerInkSoft }]}>
-          ההודעה נשמרה; לחיצה ארוכה נוספת תנסה לשלוח שוב.
+          {`${messageKept ? 'ההודעה נשמרה; ' : ''}לחיצה ארוכה נוספת תנסה לשלוח שוב.`}
         </Text>
       ) : null}
     </Card>

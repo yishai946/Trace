@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadSavedSos, saveSos } from '../state/savedSos';
-import { useSession } from '../state/session';
-import { useUndeliveredSos } from './useUndeliveredSos';
+import { loadSavedSos, saveSos } from '../../state/savedSos';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
+import { useSession } from '../../state/session';
+import { useUndeliveredSos } from '.';
 
 const store = () => useUndeliveredSos.getState();
 /** What a restart does: the memory is empty, the device keeps what was written. */
@@ -66,5 +67,28 @@ describe('useUndeliveredSos', () => {
     await useSession.getState().signOut();
     expect(store().failure).toBeNull();
     expect(await loadSavedSos()).toBeNull();
+  });
+
+  it('is read back when the session is restored at launch', async () => {
+    store().start('p1', []);
+    store().fail('p1', 'offline');
+    const saved = await loadSavedSos();
+    useUndeliveredSos.setState(useUndeliveredSos.getInitialState());
+    await saveSos(saved);
+    await useSession.getState().restore();
+    expect(store().failure).toBe('offline');
+  });
+
+  // The server gives a searcher who rejoins the same participation id.
+  it.each([
+    ['after the activity ended', { ...assigned, status: 'ended' as const }, null],
+    ['after leaving the mission', null, null],
+    ['while still in it', assigned, 'offline'],
+  ])('entering the mission %s', (_name, before, left) => {
+    useSession.setState({ missionId: MISSION_ID, participation: before });
+    store().start(assigned.id, []);
+    store().fail(assigned.id, 'offline');
+    useSession.getState().enterMission(MISSION_ID, assigned);
+    expect(store().failure).toBe(left);
   });
 });
