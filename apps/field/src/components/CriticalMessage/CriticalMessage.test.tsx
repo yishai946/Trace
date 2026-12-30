@@ -95,6 +95,19 @@ describe('CriticalMessage', () => {
     expect(screen.getByRole('heading', { name: 'חוזרים לחניון' })).toBeInTheDocument();
   });
 
+  it('opens SOS over a report form it covers, so "back" returns to it (#1239)', () => {
+    route.path = '/report';
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'SOS, פתח את מסך החירום' }));
+    expect(push).toHaveBeenCalledWith('/sos-over-form', { dangerouslySingular: true });
+  });
+
+  it('stays out of the way of the SOS screen over a form too', () => {
+    route.path = '/sos-over-form';
+    show();
+    expect(confirm()).toBeNull();
+  });
+
   it('stays out of the way of the SOS screen', () => {
     route.path = '/sos';
     show();
