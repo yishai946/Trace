@@ -75,7 +75,8 @@ export function PhoneSection({ phoneNumber }: PhoneSectionProps) {
           </Tip>
         }
       />
-      {save.isSuccess && (
+      {/* Only for the number in the field: it can be changed while the save is on its way. */}
+      {save.isSuccess && (save.variables ?? '') === value.trim() && (
         <p className={styles.note} role="status">
           המספר נשמר.
         </p>

@@ -52,6 +52,20 @@ describe('PhoneSection', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not call a number saved when it was typed while another was on its way', async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderSection();
+    const field = screen.getByLabelText('מספר טלפון');
+    fireEvent.change(field, { target: { value: '0523401187' } });
+    fireEvent.submit(field);
+    fireEvent.change(field, { target: { value: '0523401188' } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    answer(Response.json({ phoneNumber: '+972523401187' }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('המספר נשמר.')).not.toBeInTheDocument();
+  });
+
   it('does not send a number that is not a phone number', () => {
     vi.spyOn(globalThis, 'fetch');
     renderSection();
