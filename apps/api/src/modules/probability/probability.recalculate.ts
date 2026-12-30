@@ -11,8 +11,11 @@ import { latestMap } from './probability.read';
 import { refreshProbability, type RefreshOutcome } from './probability.service';
 import type { CurrentProbabilities } from './probability.update';
 
-/** Differences below this are rounding, not a change of the map. */
-const SAME = 1e-9;
+/**
+ * The most probability that may sit elsewhere on a map called the same. The time limit widens by the second, so two
+ * calculations a while apart never match to the last digit; half a percent of the whole does not show on the map.
+ */
+const SAME = 0.005;
 
 /** Whether the latest map already holds this result, for inputs that still stand. */
 async function isStored(db: Db, missionId: string, computed: ComputedProbability, current: CurrentProbabilities) {
@@ -22,16 +25,16 @@ async function isStored(db: Db, missionId: string, computed: ComputedProbability
   if (!map || !inputs || (failed && failed.version > map.version)) return false;
   if (map.inputsKey !== inputsKeyOf(inputs) && !(await onlyTimePassed(db, missionId, map))) return false;
   if ((map.terrain === 'ready') !== !!computed.terrain) return false;
-  if (Math.abs(map.rowCurrent - current.rowCurrent) > SAME) return false;
   const rows = await db.select().from(probabilityCells).where(eq(probabilityCells.mapId, map.id));
   const stored = new Map(rows.map((row) => [cellKey(row), row.pCurrent]));
-  return (
-    rows.length === computed.cells.length &&
-    computed.cells.every(({ cell }, index) => {
-      const p = stored.get(cellKey(cell));
-      return p !== undefined && Math.abs(p - (current.probabilities[index] ?? 0)) <= SAME;
-    })
-  );
+  if (rows.length !== computed.cells.length) return false;
+  let moved = Math.abs(map.rowCurrent - current.rowCurrent);
+  for (const [index, { cell }] of computed.cells.entries()) {
+    const p = stored.get(cellKey(cell));
+    if (p === undefined) return false;
+    moved += Math.abs(p - (current.probabilities[index] ?? 0));
+  }
+  return moved <= SAME;
 }
 
 const OUTCOMES: Record<RefreshOutcome, ProbabilityRecalculation['outcome']> = {

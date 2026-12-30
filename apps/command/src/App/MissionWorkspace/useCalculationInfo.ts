@@ -23,7 +23,7 @@ export function useCalculationInfo(
       // The split's calculation is not the map's: it never counts toward "the map is not up to date".
       splitting: splitCalculating,
       updating: info.updating || running,
-      recalculating: running,
+      recalculating: running || info.updating,
       onRecalculate: available ? run : undefined,
       notices: said ? [...info.notices, { kind: 'info', text: said }] : info.notices,
     }),

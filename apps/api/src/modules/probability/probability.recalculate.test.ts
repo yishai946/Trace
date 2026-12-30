@@ -5,6 +5,7 @@ import { probabilityCells, probabilityMaps } from '../../db/schema';
 import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
 import { recalculateProbability } from './probability.recalculate';
+import { refreshProbability } from './probability.service';
 
 describe('a calculation asked for by hand', { timeout: 30_000 }, () => {
   let ctx: TestContext;
@@ -39,6 +40,15 @@ describe('a calculation asked for by hand', { timeout: 30_000 }, () => {
   const outcomeOf = async () => ProbabilityRecalculation.parse((await press()).json()).outcome;
 
   it('says the result is the same, and makes no new version', async () => {
+    expect(await outcomeOf()).toBe('unchanged');
+    expect(await maps()).toHaveLength(1);
+  });
+
+  it('calls the map of a recent last known point the same moments later, with the time limit on it', async () => {
+    await ctx.db.execute(sql`update lkp_points set observed_at = now() - interval '2 hours'`);
+    await ctx.db.delete(probabilityMaps);
+    await refreshProbability(ctx.deps, missionId);
+    await ctx.db.execute(sql`update lkp_points set observed_at = observed_at - interval '5 seconds'`);
     expect(await outcomeOf()).toBe('unchanged');
     expect(await maps()).toHaveLength(1);
   });

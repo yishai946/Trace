@@ -7,8 +7,11 @@ import { missionKeys } from './keys';
 /** How long the answer to a calculation that changed nothing stays on the map. */
 const SAID_FOR_MS = 5000;
 
+/** A calculation reads the ground and may take long on a wide area; past this the button stops waiting for it. */
+const TIMEOUT_MS = 120_000;
+
 const SAID = {
-  updated: null,
+  updated: 'חושב מחדש, המפה עודכנה.',
   unchanged: 'חושב מחדש, ללא שינוי.',
   failed: 'החישוב נכשל. אפשר לנסות שוב.',
 } as const;
@@ -24,6 +27,7 @@ export function useRecalculation(missionId: string) {
       apiRequest(`/missions/${missionId}/probability/recalculate`, {
         method: 'POST',
         schema: ProbabilityRecalculation,
+        timeoutMs: TIMEOUT_MS,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: missionKeys.probability(missionId) }),
   });
