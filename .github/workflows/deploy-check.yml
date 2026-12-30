@@ -67,6 +67,7 @@ jobs:
               execute format('create table terrain_load.%I (like terrain.%I including defaults)', t, t);
             end loop;
           end $$;
+          create table terrain_load.coverage as select ST_MakeEnvelope(34, 29, 36, 34, 4326) as geom;
           insert into terrain_load.roads (osm_id, kind, geom) values (1, 'path', ST_GeomFromText('LINESTRING(180000 620000, 180100 620100)', 2039));
           SQL
           docker exec "$db" pg_dump -U trace -Fc --schema=terrain_load trace >terrain.dump

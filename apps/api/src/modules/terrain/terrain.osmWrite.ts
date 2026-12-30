@@ -46,6 +46,8 @@ async function writeBatch(db: Tx, feature: OsmLayer, batch: readonly OsmFeature[
       from jsonb_to_recordset(${rows}::jsonb) as x(osm_id bigint, kind text, name text, wkt text, area boolean)
       cross join lateral (select ${geometry} as geom) g
       where g.geom is not null and not ST_IsEmpty(g.geom)
+        -- Already there with the load of the whole country.
+        and not exists (select 1 from ${table} t where t.osm_id = x.osm_id and not t.on_demand)
       returning osm_id`);
   return inserted.length;
 }

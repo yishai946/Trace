@@ -16,6 +16,8 @@ const STAGING = 'terrain_promote_test';
 /** Two blocks of the OpenStreetMap grid. */
 const BOX = { west: 34.51, south: 31.61, east: 34.69, north: 31.69 };
 
+const BOX_INSIDE = { west: 34.52, south: 31.62, east: 34.68, north: 31.68 };
+
 const clear = async () => {
   await clearTerrain(db);
   await db.execute(sql`truncate terrain_osm_chunks`);
@@ -28,6 +30,15 @@ async function stage() {
     await db.execute(sql.raw(`create table ${STAGING}.${name} (like terrain.${name} including defaults)`));
   }
   await insertTerrainFixture(db, ASHKELON_DUNES, STAGING);
+  await stageCoverage(BOX);
+}
+
+async function stageCoverage(box: typeof BOX) {
+  await db.execute(sql.raw(`drop table if exists ${STAGING}.coverage`));
+  await db.execute(
+    sql.raw(`create table ${STAGING}.coverage as
+    select ST_MakeEnvelope(${box.west}, ${box.south}, ${box.east}, ${box.north}, 4326) as geom`),
+  );
 }
 
 const chunks = () =>
@@ -69,6 +80,13 @@ describe('promoteTerrain', () => {
     expect(tile?.on_demand).toBe(false);
   });
 
+  it('leaves the blocks the extract does not cover to the public servers', async () => {
+    await stage();
+    await stageCoverage({ ...BOX, east: 34.59 });
+    await promoteTerrain(db, STAGING, BOX);
+    expect(await chunks()).toEqual([{ key: '345_316', preloaded: true }]);
+  });
+
   it('can run again, for a refresh', async () => {
     await stage();
     await promoteTerrain(db, STAGING, BOX);
@@ -91,11 +109,19 @@ describe('promoteTerrain and the missions', () => {
       ).id;
     const [ready, waiting] = [await open(), await open()];
     await ctx.db.update(terrainLeases).set({ status: 'ready' }).where(eq(terrainLeases.missionId, ready));
+    // Inside the loaded blocks; the other lease keeps the box of its mission, which reaches far beyond them.
+    await ctx.db.update(terrainLeases).set(BOX_INSIDE).where(eq(terrainLeases.missionId, ready));
     await clear();
     await stage();
     await promoteTerrain(db, STAGING, BOX);
     expect((await findLease(ctx.db, ready))?.status).toBe('ready');
     expect(await findLease(ctx.db, waiting)).toMatchObject({ status: 'failed', updatedAt: new Date(0) });
+
+    await ctx.db.update(terrainLeases).set({ status: 'ready' }).where(eq(terrainLeases.missionId, waiting));
+    await db.execute(sql.raw(`drop schema ${STAGING} cascade`));
+    await stage();
+    await promoteTerrain(db, STAGING, BOX);
+    expect((await findLease(ctx.db, waiting))?.status).toBe('failed');
     await ctx.close();
   });
 });

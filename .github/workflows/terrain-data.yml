@@ -55,6 +55,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y osm2pgsql
       - run: pnpm --filter @trace/api db:migrate
 
+      - run: echo "STARTED=$(date +%s)" >>"$GITHUB_ENV"
+
       - name: OpenStreetMap
         run: pnpm --filter @trace/api terrain:import --refresh
 
@@ -75,6 +77,7 @@ jobs:
             end loop;
           end $$;
           SQL
+          pnpm --filter @trace/api exec tsx src/scripts/terrain/coverage.ts terrain_load
           if [ "$RASTER" = true ]; then
             run_sql -c 'create table terrain_load.terrain_tiles as select layer, tile_key, rast from terrain_tiles'
           fi
@@ -87,6 +90,7 @@ jobs:
               where c.relkind = 'r' and (n.nspname = 'terrain' or c.relname = 'terrain_tiles') and n.nspname <> 'terrain_load'
               order by pg_total_relation_size(c.oid) desc"
             echo "dump: $(du -h "$RUNNER_TEMP/terrain.dump" | cut -f1)"
+            echo "build: $(( ($(date +%s) - STARTED) / 60 )) minutes"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
