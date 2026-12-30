@@ -1,0 +1,1 @@
+ALTER TABLE "polygons" ADD COLUMN "poa_at_creation" double precision;

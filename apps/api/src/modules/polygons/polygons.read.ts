@@ -18,6 +18,7 @@ const polygonColumns = {
   geometry: asGeoJson(polygons.geometry),
   activeSearchers,
   coverage: polygons.coverage,
+  poaAtCreation: polygons.poaAtCreation,
   createdAt: polygons.createdAt,
   updatedAt: polygons.updatedAt,
 };

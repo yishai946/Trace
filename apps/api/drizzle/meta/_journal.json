@@ -425,8 +425,15 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1798668771292,
-      "tag": "0060_terrain_preloaded",
+      "when": 1798667989280,
+      "tag": "0060_polygon_poa",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798670241325,
+      "tag": "0061_terrain_preloaded",
       "breakpoints": true
     }
   ]

@@ -3,7 +3,7 @@ import { TrashIcon } from '../../components/icons';
 import { countOf } from '../../plural';
 import type { PolygonRowActions } from './RowActions';
 import { ConfirmPopover } from './RowActions/ConfirmPopover';
-import type { Selection } from './useSelection';
+import type { Selection } from '../../hooks/useSelection';
 import styles from './RowActions/RowActions.module.css';
 import pageStyles from './PolygonsPage.module.css';
 

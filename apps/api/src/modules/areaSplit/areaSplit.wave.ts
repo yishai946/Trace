@@ -18,10 +18,12 @@ export interface WaveInputs {
   searchers: number;
   /** Saved areas nobody searches yet: they count against the new wave, so it does not pile up on a full reserve. */
   freeAreas: number;
+  /** Free areas being replaced: at least as many are proposed. */
+  replacing?: number;
 }
 
 /** The areas the mission has and the searchers it has, which size a wave. */
-export async function waveInputsOf(db: Db, missionId: string): Promise<WaveInputs> {
+export async function waveInputsOf(db: Db, missionId: string, replacing: string[] = []): Promise<WaveInputs> {
   const [people, areas] = await Promise.all([
     db
       .select({ id: participations.id })
@@ -32,11 +34,17 @@ export async function waveInputsOf(db: Db, missionId: string): Promise<WaveInput
       .from(polygons)
       .where(and(eq(polygons.missionId, missionId), eq(polygons.status, 'unassigned'), isNull(polygons.deletedAt))),
   ]);
-  return { searchers: people.length, freeAreas: areas.length };
+  // Only the ids that are free areas of this mission count as replaced.
+  const replaced = areas.filter((area) => replacing.includes(area.id)).length;
+  return {
+    searchers: people.length,
+    freeAreas: areas.length - replaced,
+    ...(replaced > 0 ? { replacing: replaced } : {}),
+  };
 }
 
 /** How many areas to propose now: what the searchers call for, less the free areas already saved, plus what was asked. */
-export function waveSizeOf({ searchers, freeAreas }: WaveInputs, more: number): number {
+export function waveSizeOf({ searchers, freeAreas, replacing = 0 }: WaveInputs, more: number): number {
   const wanted = searchers > 0 ? Math.ceil(searchers * (1 + WAVE.reserve)) : WAVE.withoutSearchers;
-  return Math.max(0, wanted - freeAreas) + more;
+  return Math.max(replacing, wanted - freeAreas) + more;
 }

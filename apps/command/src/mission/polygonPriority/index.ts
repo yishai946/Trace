@@ -1,4 +1,4 @@
-import { areaSquareMeters, boundsOf, hexCenter, isInsidePolygon, type LngLat } from '@trace/geo';
+import { areaSquareMeters, cellsInside, hexCenter } from '@trace/geo';
 import type { MissionPolygon, ProbabilityMap } from '@trace/schemas';
 import { useMemo } from 'react';
 import { useProbability } from '../missionQueries';
@@ -31,12 +31,9 @@ export function polygonPriorities(
     pInitial: cell.pInitial,
   }));
   for (const polygon of polygons) {
-    const [west, south, east, north] = boundsOf(polygon.geometry);
-    const inBox = (point: LngLat) => point[0] >= west && point[0] <= east && point[1] >= south && point[1] <= north;
     let initial = 0;
     let current = 0;
-    for (const center of centers) {
-      if (!inBox(center.point) || !isInsidePolygon(center.point, polygon.geometry)) continue;
+    for (const center of cellsInside(polygon.geometry, centers)) {
       initial += center.pInitial;
       current += center.p;
     }

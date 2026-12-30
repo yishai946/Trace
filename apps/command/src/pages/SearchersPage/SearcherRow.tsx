@@ -6,6 +6,8 @@ import styles from './SearchersPage.module.css';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
 import { isRowClick } from '../../components/rowClick';
+import { SelectBox } from '../../components/SelectBox';
+import type { Selection } from '../../hooks/useSelection';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
 import { ProfileBrief } from '../../mission/ProfileBrief';
 import { statusLabel } from '../../mission/participantStatus';
@@ -34,6 +36,8 @@ interface SearcherRowProps extends SearcherRowActions {
   outside?: boolean;
   /** The searcher has an active SOS. */
   sos?: boolean;
+  /** Present while searchers can be marked for a smart assignment. */
+  selection?: Selection;
 }
 
 /** One searcher in the pool table (wireframe Cd08). The row opens the searcher; its other actions are the polygon cell, call and "⋯". */
@@ -45,6 +49,7 @@ export function SearcherRow({
   advice,
   outside,
   sos,
+  selection,
   onOpen,
   onShowOnMap,
   onAssign,
@@ -67,6 +72,11 @@ export function SearcherRow({
         if (onOpen && isRowClick(event)) onOpen(p.id);
       }}
     >
+      {selection && (
+        <td>
+          <SelectBox id={p.id} name={p.name} selection={selection} />
+        </td>
+      )}
       <td>
         <span className={styles.who}>
           <CallsignChip callsign={p.callsign} state={sos ? 'sos' : p.status === 'available' ? 'waiting' : 'normal'} />

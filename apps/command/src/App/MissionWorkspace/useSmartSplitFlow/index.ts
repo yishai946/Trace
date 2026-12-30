@@ -115,11 +115,11 @@ export function useSmartSplitFlow(
     saving,
     error,
     save,
-    start: () => {
+    start: (replaced: string[] = []) => {
       closeOthers();
       setError(null);
       setSaved([]);
-      split.start();
+      split.start(replaced);
     },
   };
 }

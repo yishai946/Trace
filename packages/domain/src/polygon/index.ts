@@ -26,3 +26,34 @@ export function polygonDisplayStatus(status: PolygonStatus, assignedCount: numbe
   if (status === 'completed') return 'completed';
   return assignedCount > 0 ? 'active' : 'unassigned';
 }
+
+/**
+ * When a saved area is called "less relevant" after the probability map changed (decision 134, follow-up). These
+ * numbers are our estimate; they live only here.
+ */
+export const STALE_AREA = {
+  /** The area holds at most this share of the probability it held when it was drawn. */
+  keptShare: 0.5,
+  /** And free ground of the same size holds at least this many times what the area holds now. */
+  betterGround: 2,
+  /** An area that held less than this when drawn was never chosen for its probability: it is left alone. */
+  minAtCreation: 0.01,
+} as const;
+
+/** Each value is a probability between 0 and 1. */
+export function isStaleArea({
+  atCreation,
+  now,
+  bestFree,
+}: {
+  atCreation: number;
+  now: number;
+  bestFree: number;
+}): boolean {
+  return (
+    atCreation >= STALE_AREA.minAtCreation &&
+    now <= atCreation * STALE_AREA.keptShare &&
+    bestFree > 0 &&
+    bestFree >= now * STALE_AREA.betterGround
+  );
+}

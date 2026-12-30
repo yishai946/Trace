@@ -13,6 +13,8 @@ export interface PlanSearcher {
   ended: boolean;
   offline: boolean;
   activeSos: boolean;
+  /** A move already waits for their confirmation (decision 140); `areaId` is then where it sends them. */
+  movePending?: boolean;
   /** The straight line from their last position to each area, in meters; null when there is no position. */
   distances: ReadonlyMap<string, number> | null;
   positionAt: Date | null;
@@ -32,7 +34,7 @@ export interface PlanArea {
 }
 
 /** Why a selected searcher is not planned for at all. */
-export type ExcludedReason = 'sos' | 'ended' | 'paused' | 'offline';
+export type ExcludedReason = 'sos' | 'ended' | 'paused' | 'offline' | 'pending';
 /** Why a searcher without an area gets none. */
 export type UnassignedReason = 'no_areas' | 'all_manned' | 'steep_alone' | 'keeps_area';
 export type PlanWarning = 'no_location' | 'stale_location' | 'low_battery' | 'searching' | 'alone_on_steep';

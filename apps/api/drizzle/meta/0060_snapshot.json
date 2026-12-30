@@ -1,5 +1,5 @@
 {
-  "id": "a08a0a26-2867-45c8-88b8-9292d7712714",
+  "id": "5853d7fd-3c5f-4d49-b3d7-2e0cace31d67",
   "prevId": "b76d48e7-b7ef-42ba-b048-1960529d3dc1",
   "version": "7",
   "dialect": "postgresql",
@@ -833,6 +833,12 @@
         "coverage": {
           "name": "coverage",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "poa_at_creation": {
+          "name": "poa_at_creation",
+          "type": "double precision",
           "primaryKey": false,
           "notNull": false
         },
@@ -2696,13 +2702,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "preloaded": {
-          "name": "preloaded",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {},
