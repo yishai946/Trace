@@ -142,3 +142,40 @@
   border-bottom: 1px solid var(--border);
   background-color: var(--surface);
 }
+
+/* A short phone: stacked alerts keep to two touch targets and scroll, so the map's controls keep their room (#1235). */
+@media (width <= 768px) and (height <= 700px) {
+  .below .alerts {
+    max-height: calc(var(--touch-target) * 2);
+  }
+}
+
+/*
+ * A phone held in landscape (#1235) is too low for alerts, controls and a bottom sheet on top of each other: the sheet
+ * stands beside the map (MissionSheet), and what drops from the bar starts past the map's navigation column.
+ */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .stage,
+  .stage[data-sheet] {
+    --sheet-max: 0px;
+    --sheet-cover: 0px;
+    --sheet-side: 35%;
+
+    overflow: visible;
+    margin-inline-end: var(--sheet-side);
+  }
+
+  .stage[data-sheet='collapsed'] {
+    --sheet-side: var(--touch-target);
+  }
+
+  .stage[data-sheet] :global(.maplibregl-ctrl-bottom-left),
+  .stage[data-sheet] :global(.maplibregl-ctrl-bottom-right) {
+    bottom: 0;
+  }
+
+  /* Only alerts stand beside the column: the place search and the join code need the whole width. */
+  .below:has(> .alerts:only-child) {
+    inset-inline-start: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-4) * 3);
+  }
+}

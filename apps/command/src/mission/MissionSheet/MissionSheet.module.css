@@ -176,3 +176,30 @@
   color: var(--warning);
   font-weight: 600;
 }
+
+/* A phone held in landscape (#1235): the sheet is a side panel at the inline end, outside the map (PhoneMissionScreen). */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .sheet {
+    top: 0;
+    inset-inline: 100% auto;
+    width: var(--touch-target);
+    max-height: none;
+    border-block: 0;
+    border-radius: 0;
+  }
+
+  .sheet[data-expanded] {
+    /* The sheet takes 35% of the screen (--sheet-side) and the map 65%; a percentage here is of the map. */
+    width: calc(100% * 35 / 65);
+    height: auto;
+  }
+
+  .sheet:not([data-expanded]) .grab {
+    height: 100%;
+  }
+
+  .sheet:not([data-expanded]) .handle {
+    width: var(--space-2);
+    height: calc(var(--touch-target) - var(--space-4));
+  }
+}

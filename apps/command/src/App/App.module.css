@@ -184,3 +184,15 @@
   background-color: var(--surface);
   box-shadow: var(--shadow-panel);
 }
+
+/*
+ * A phone held in landscape (#1235): the controls stand on the bottom edge of the map, so the boundary edit bar goes
+ * under the app bar, past the navigation column.
+ */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .editBar {
+    top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
+    bottom: auto;
+    inset-inline-start: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-4) * 3);
+  }
+}
