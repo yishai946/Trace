@@ -20,6 +20,7 @@
     "terrain:import-raster": "tsx src/scripts/terrain/raster.ts",
     "evaluate": "tsx src/scripts/evaluate/index.ts",
     "simulate": "tsx src/scripts/simulate/index.ts",
+    "replay": "tsx src/scripts/replay/index.ts",
     "commander": "tsx src/scripts/commander/index.ts",
     "sensitivity": "tsx src/scripts/sensitivity/index.ts"
   },

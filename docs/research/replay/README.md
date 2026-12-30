@@ -6,17 +6,17 @@ Issue #1251. One published case (child 4-6 lost in coastal dunes, found alive ab
 
 None of these was changed after seeing a result. They are ours, not from the reports, unless a source is named.
 
-| What | Value |
-| --- | --- |
-| Last known point | The dataset's IL-001 point (31.70, 34.57), about 1 km accurate |
-| Last seen | Thursday 12:50 (published reports say 12:30 to 12:50) |
-| Known to the commander | Age group, coastal ground, last known point, time. No direction, no destination, no sighting: none was published as known during the search |
-| Searchers working assigned ground | 10 from 14:00, 30 from 16:00, 60 from 18:00 through the night, 100 from 06:00 Friday. Reports only say "hundreds" |
-| Searcher pace | 30 m a minute, sweep width by land cover (product defaults) |
-| Night (19:45 to 05:50) | Sweep width times 22/64 (product default) |
-| Order of search | The highest current probability first; a cell gets one pass of coverage 1, then competes again with what is left of its probability |
-| Child | Walks in a straight line at a steady pace and stops at the find point at 17:00; also run with 14:30 and 21:00 |
-| Sensitivity | Half and double the searchers |
+| What                              | Value                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last known point                  | The dataset's IL-001 point (31.70, 34.57), about 1 km accurate                                                                              |
+| Last seen                         | Thursday 12:50 (published reports say 12:30 to 12:50)                                                                                       |
+| Known to the commander            | Age group, coastal ground, last known point, time. No direction, no destination, no sighting: none was published as known during the search |
+| Searchers working assigned ground | 10 from 14:00, 30 from 16:00, 60 from 18:00 through the night, 100 from 06:00 Friday. Reports only say "hundreds"                           |
+| Searcher pace                     | 30 m a minute, sweep width by land cover (product defaults)                                                                                 |
+| Night (19:45 to 05:50)            | Sweep width times 22/64 (product default)                                                                                                   |
+| Order of search                   | The highest current probability first; a cell gets one pass of coverage 1, then competes again with what is left of its probability         |
+| Child                             | Walks in a straight line at a steady pace and stops at the find point at 17:00; also run with 14:30 and 21:00                               |
+| Sensitivity                       | Half and double the searchers                                                                                                               |
 
 ## The find point
 
@@ -27,3 +27,174 @@ The reports disagree: about 3.8 km (ynet), 4 km (ice), 10 km (Walla), all "near 
 1. **TRACE map**: distance rings, terrain weights and the time limit (decision 132), updated with what was searched.
 2. **Rings only**: the same without terrain.
 3. **No map**: the nearest ground first, an expanding circle.
+
+## Changed after the first run
+
+Only scoring changed; the engine, the searchers and the order of search did not.
+
+- The written "3.8 km" point fell on the waterline, where the map is 0 by design. It is scored 250 m inland.
+- A steadier score was added: the share of the walkable cells 3.5 to 6 km from the last known point, bearing -10 to 70 degrees (the stretch towards Nitzanim), that were walked by each hour.
+
+## Result
+
+**In this case the TRACE map would not have helped to find the child sooner than a plain expanding circle, and in most scores it was slower.**
+
+- With the searchers assumed, the TRACE map reached the dataset point on Friday at 10:30, after 32 km² of different ground. Nearest first reached it at 06:15, and rings only at 10:15. The child was in fact found around midday.
+- By Friday 12:00 the TRACE order had walked 29% of the stretch towards Nitzanim, rings only 57%, nearest first 100%. With twice the searchers: 75%, 100%, 100%.
+- The one exception is the Nitzanim beach point with the written force, where TRACE (11:00) is ahead of rings only (never) but behind nearest first (08:45). With twice the searchers it is ahead of rings only (06:00 against 09:30) and still behind nearest first (03:00).
+- With half the searchers the TRACE order reaches none of the three points by the end of the run.
+
+### Why
+
+About 60% of the TRACE map's probability lies on built-up ground, almost all of it in the city south of the last known point. The terrain weights follow where the book says children of this age are usually found; here the child was on the dunes and walked north, away from the city. So the searchers of the replay spent the night between the city and the near dunes, walking the most probable cells again and again, and reached the north late.
+
+### What this does and does not show
+
+- One case. On the 10 Israeli cases (#602) the map was as good as or better than rings on area; this replay agrees there (31 km² of the map lies above the dataset point, against 61 for rings) and shows that a smaller rank does not by itself mean an earlier find once searching is repeated and limited.
+- The number of searchers, their arrival and the child's movement are our assumptions. Real searchers would not follow one order strictly, and a commander can add a sighting, a footprint or a direction, none of which was published here.
+- The smart area split (waves) is not in this replay: it was being rebuilt while this was written.
+- Nothing was tuned to this case, and nothing should be from one case. Worth checking on more cases: how much weight built-up ground should get when the person was last seen in open ground next to a town.
+
+![The map at three hours](map-over-time.png)
+
+Picture: orange is where the map still expects the child, teal outlines were walked, A, B and C are the three scored points (never an input).
+
+## Reproduce
+
+`pnpm --filter @trace/api replay`, with the terrain of 34.47,31.61,34.67,31.79 loaded (OpenStreetMap, and `terrain:import-raster --bbox`). Map data © OpenStreetMap contributors (ODbL); Copernicus DEM and ESA WorldCover 2021 (CC BY 4.0).
+
+## All tables
+
+### dataset point
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 10:30        | 31.9        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
+| Rings only             | Fri 10:15        | 31.6        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map (nearest first) | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
+
+#### dataset point, searchers x0.5
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | Fri 10:30        | 31.1        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
+
+#### dataset point, searchers x2
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 03:30        | 31.3        | 0%             | 0%             | 29%            | 90%            | Fri 07:15    |
+| Rings only             | Fri 02:00        | 30.8        | 0%             | 0%             | 29%            | 90%            | Fri 06:15    |
+| No map (nearest first) | Thu 21:00        | 31.1        | 0%             | 64%            | 64%            | 64%            | Thu 21:00    |
+
+#### dataset point, child there by Thu 14:30
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 10:30        | 31.9        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
+| Rings only             | Fri 10:15        | 31.6        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map (nearest first) | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
+
+#### dataset point, child there by Thu 21:00
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 10:30        | 31.9        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
+| Rings only             | Fri 10:15        | 31.6        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map (nearest first) | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
+
+### 3.8 km towards Nitzanim beach
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | Fri 09:15        | 25.4        | 0%             | 0%             | 0%             | 63%            | Fri 09:15    |
+| No map (nearest first) | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
+
+#### 3.8 km towards Nitzanim beach, searchers x0.5
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | Fri 09:00        | 25.4        | 0%             | 0%             | 0%             | 63%            | Fri 09:00    |
+
+#### 3.8 km towards Nitzanim beach, searchers x2
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 09:30        | 52.5        | 0%             | 0%             | 0%             | 63%            | Fri 09:30    |
+| Rings only             | Thu 23:00        | 25.2        | 0%             | 29%            | 50%            | 93%            | Fri 06:30    |
+| No map (nearest first) | Thu 19:30        | 25.1        | 0%             | 63%            | 63%            | 63%            | Thu 19:30    |
+
+#### 3.8 km towards Nitzanim beach, child there by Thu 14:30
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | Fri 09:15        | 25.4        | 0%             | 0%             | 0%             | 63%            | Fri 09:15    |
+| No map (nearest first) | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
+
+#### 3.8 km towards Nitzanim beach, child there by Thu 21:00
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | Fri 09:15        | 25.4        | 0%             | 0%             | 0%             | 63%            | Fri 09:15    |
+| No map (nearest first) | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
+
+### Nitzanim beach
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 11:00        | 35.4        | 0%             | 0%             | 0%             | 63%            | Fri 11:00    |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
+
+#### Nitzanim beach, searchers x0.5
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+
+#### Nitzanim beach, searchers x2
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 06:00        | 35.4        | 0%             | 0%             | 29%            | 74%            | Fri 09:00    |
+| Rings only             | Fri 09:30        | 54.8        | 0%             | 0%             | 0%             | 63%            | Fri 09:30    |
+| No map (nearest first) | Fri 03:00        | 51.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:00    |
+
+#### Nitzanim beach, child there by Thu 14:30
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 11:00        | 35.4        | 0%             | 0%             | 0%             | 63%            | Fri 11:00    |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
+
+#### Nitzanim beach, child there by Thu 21:00
+
+| Model                  | Find cell walked | km² by then | P by Thu 18:00 | P by Fri 00:00 | P by Fri 06:00 | P by Fri 12:00 | P passes 50% |
+| ---------------------- | ---------------- | ----------- | -------------- | -------------- | -------------- | -------------- | ------------ |
+| TRACE map              | Fri 11:00        | 35.4        | 0%             | 0%             | 0%             | 63%            | Fri 11:00    |
+| Rings only             | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map (nearest first) | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
+
+### The stretch towards Nitzanim
+
+| Model                  | Searchers | by Thu 18:00 | by Fri 00:00 | by Fri 06:00 | by Fri 12:00 |
+| ---------------------- | --------- | ------------ | ------------ | ------------ | ------------ |
+| TRACE map              | x1        | 0%           | 4%           | 7%           | 29%          |
+| Rings only             | x1        | 0%           | 0%           | 3%           | 57%          |
+| No map (nearest first) | x1        | 0%           | 3%           | 26%          | 100%         |
+| TRACE map              | x0.5      | 0%           | 0%           | 2%           | 7%           |
+| Rings only             | x0.5      | 0%           | 0%           | 0%           | 8%           |
+| No map (nearest first) | x0.5      | 0%           | 0%           | 0%           | 48%          |
+| TRACE map              | x2        | 0%           | 12%          | 25%          | 75%          |
+| Rings only             | x2        | 0%           | 20%          | 48%          | 100%         |
+| No map (nearest first) | x2        | 0%           | 58%          | 100%         | 100%         |
