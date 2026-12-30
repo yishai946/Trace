@@ -17,6 +17,6 @@ describe('multiPolygonOfPoly', () => {
   });
 
   it('refuses a file that was cut off', () => {
-    expect(() => multiPolygonOfPoly(POLY.slice(0, 60))).toThrow('incomplete');
+    expect(() => multiPolygonOfPoly(POLY.replace('END\nEND\n', ''))).toThrow('incomplete');
   });
 });
