@@ -43,8 +43,44 @@ describe('fetchOsmFeatures', () => {
   it('throws, naming every server, when all fail, so the job is tried again', async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('connect ETIMEDOUT'));
     await expect(
-      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i', 'https://b.test/i'] }),
+      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i', 'https://b.test/i'], retryDelaysMs: [] }),
     ).rejects.toThrow(/a\.test: connect ETIMEDOUT; b\.test/);
+  });
+
+  it('asks every server again when all turned it away', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(answer({}, 504))
+      .mockResolvedValueOnce(answer({}, 429))
+      .mockResolvedValueOnce(answer({ elements: [line] }));
+    const found = await fetchOsmFeatures(box, {
+      fetch: fetcher,
+      endpoints: ['https://a.test/i', 'https://b.test/i'],
+      retryDelaysMs: [1],
+    });
+    expect(found).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not ask again after a round that hung', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 90_000);
+      throw new Error('The operation was aborted');
+    });
+    await expect(
+      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i'], retryDelaysMs: [1] }),
+    ).rejects.toThrow('Overpass failed');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('says why the connection failed, not only that it did', async () => {
+    const cause = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed', { cause }));
+    await expect(
+      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i'], retryDelaysMs: [] }),
+    ).rejects.toThrow('a.test: fetch failed (ECONNRESET)');
   });
 });
 
