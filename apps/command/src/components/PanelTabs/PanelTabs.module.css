@@ -5,15 +5,31 @@
   min-height: var(--control-h-tile);
 }
 
-.list {
+.bar {
   display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
-  gap: var(--space-6);
-  padding-inline: var(--space-6);
+  align-items: center;
+  column-gap: var(--space-2);
+  padding-inline: var(--space-6) var(--space-3);
+}
+
+/* The divider under the tabs, drawn inside the row so that what takes a row of its own comes under it. */
+.bar::after {
+  content: '';
+  flex-basis: calc(100% + var(--space-6) + var(--space-3));
+  margin-inline: calc(-1 * var(--space-6)) calc(-1 * var(--space-3));
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.list {
+  display: flex;
+  flex: 1;
+  gap: var(--space-5);
+}
+
 .tab {
+  white-space: nowrap;
   padding-block: var(--space-2);
   border-bottom: var(--stroke-strong) solid transparent;
   color: var(--ink-muted);

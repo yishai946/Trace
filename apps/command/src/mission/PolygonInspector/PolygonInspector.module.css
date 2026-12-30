@@ -1,4 +1,4 @@
-/* Trace Console Inspector (.tc-panel, .tc-dl, .tc-actions), compact: the actions in the head, the rest in tabs. */
+/* Trace Console Inspector (.tc-panel, .tc-dl, .tc-actions), compact: the name in the head, actions beside the tabs. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -10,23 +10,48 @@
   box-shadow: var(--shadow-panel);
 }
 
-.rename {
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: text;
+  outline: none;
+}
+
+.name svg {
   flex-shrink: 0;
-  padding: 0 var(--space-6) var(--space-3);
+  width: 14px;
+  height: 14px;
+  color: var(--ink-muted);
+}
+
+.name[data-hovered] svg {
+  color: var(--ink);
+}
+
+.name[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.saved {
+  color: var(--ink-muted);
+  font: var(--text-caption);
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.label {
-  color: var(--ink-muted);
-  font: var(--text-meta);
+  flex: 1;
+  min-width: 0;
 }
 
 .input {
+  width: 100%;
   height: var(--control-h);
   padding-inline: var(--space-5);
   border: 1px solid var(--border-strong);
@@ -36,16 +61,8 @@
   outline: none;
 }
 
-.input::placeholder {
-  color: var(--ink-muted);
-}
-
 .input[data-focused] {
   border-color: var(--focus);
-}
-
-.input[data-disabled] {
-  opacity: 0.6;
 }
 
 .facts {
@@ -84,11 +101,12 @@
   min-width: 0;
 }
 
-/* In the head's row of actions, what takes a row of its own, under the title and the close button. */
+/* In the tabs' row of actions, what takes a row of its own, under the tabs. */
 .below,
 .confirm {
   flex-basis: 100%;
   order: 1;
+  padding-block: var(--space-2);
 }
 
 .confirm {
@@ -117,6 +135,10 @@
 
 /* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
 @media (width <= 768px) {
+  .name {
+    min-height: var(--touch-target);
+  }
+
   .input {
     height: var(--touch-target);
   }
@@ -125,7 +147,7 @@
 /* Trace Console icon actions: a row of icon buttons, tinted by what they do. */
 .iconRow {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
 .complete {
@@ -137,5 +159,6 @@
 }
 
 .delete {
+  margin-inline-start: var(--space-3);
   color: var(--danger);
 }

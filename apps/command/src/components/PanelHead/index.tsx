@@ -16,11 +16,9 @@ interface PanelHeadProps {
   closeLabel?: string;
   /** Closing waits, for example while a save runs. */
   closeDisabled?: boolean;
-  /** A small action on the title itself, such as renaming; it stays out of the heading. */
-  titleAction?: ReactNode;
 }
 
-/** A map panel's head: the title and its actions in one row. */
+/** A map panel's head: the title and its actions, with the close button in the far top corner. */
 export function PanelHead({
   title,
   subtitle,
@@ -43,9 +41,14 @@ export function PanelHead({
         <h2 className={styles.title}>{title}</h2>
         {subtitle && <div className={styles.sub}>{subtitle}</div>}
       </div>
-      {rest.titleAction}
       {actions}
-      <Button variant="icon" aria-label={closeLabel} isDisabled={rest.closeDisabled} onPress={onClose}>
+      <Button
+        variant="icon"
+        className={styles.close}
+        aria-label={closeLabel}
+        isDisabled={rest.closeDisabled}
+        onPress={onClose}
+      >
         <CloseIcon />
       </Button>
     </div>

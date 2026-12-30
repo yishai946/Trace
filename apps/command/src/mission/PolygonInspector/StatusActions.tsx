@@ -41,6 +41,7 @@ export function StatusActions({
           <Tip label="החזר לפעיל">
             <Button
               variant="icon"
+              size="sm"
               aria-label="החזר לפעיל"
               onPress={() => onSetStatus('active', false)}
               isDisabled={busy}
@@ -109,6 +110,7 @@ export function StatusActions({
           <Button
             ref={triggerRef}
             variant="icon"
+            size="sm"
             className={styles.complete}
             aria-label="סמן כהושלם"
             onPress={() => (activeSearchers > 0 || uncovered ? open() : onSetStatus('completed', false))}
