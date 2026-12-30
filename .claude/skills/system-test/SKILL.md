@@ -13,7 +13,7 @@ Argument: a round, `main` | `usecases` | `edges` | `visual` | `all` (default `ma
 
 ## Hard rules
 
-- Local only. Never run against Railway or any non-localhost `DATABASE_URL` or API URL; check `.env` files first.
+- Local only. Never run against the deployment or any non-localhost `DATABASE_URL` or API URL; check `.env` files first.
 - `pnpm db:reset` deletes the local data: ask before the first reset of a run on the user's machine.
 - No change to tracked files. Scripts, screenshots and notes go in `qa-runs/<date>-<round>/` (gitignored).
 - No GitHub write before the user approves the grouped draft.
