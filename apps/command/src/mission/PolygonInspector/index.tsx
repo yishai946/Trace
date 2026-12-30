@@ -1,19 +1,16 @@
 import { polygonDisplayStatus } from '@trace/domain';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { MissionPolygon, Participant } from '@trace/schemas';
-import { Button } from '../../components/Button';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import { hasOpenTask } from '../polygonRoster';
 import { countOf } from '../../plural';
 import { PanelHead } from '../../components/PanelHead';
 import { PanelTabs } from '../../components/PanelTabs';
-import { RenameIcon } from '../../components/icons';
-import { Tip } from '../../components/Tip';
 import { Facts } from './Facts';
 import type { PolygonPriority } from '../polygonPriority';
 import styles from './PolygonInspector.module.css';
 import { AssignedList } from './AssignedList';
-import { NameField } from './NameField';
+import { PolygonName } from './PolygonName';
 import { PolygonActions } from './PolygonActions';
 
 /** The panel scrolls, so an error under the actions can fall below its edge. */
@@ -65,7 +62,6 @@ export function PolygonInspector({
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
   const panelRef = useRef<HTMLElement>(null);
-  const [renaming, setRenaming] = useState(false);
 
   // Opening a polygon (from the map or "הצג במפה") moves focus into its panel, so the keyboard continues there.
   useEffect(() => {
@@ -76,22 +72,14 @@ export function PolygonInspector({
     <section ref={panelRef} tabIndex={-1} className={styles.panel} aria-label={polygon.name}>
       <PanelHead
         lead={<PolygonMark status={status} geometry={polygon.geometry} />}
-        title={polygon.name}
-        titleAction={
-          canEdit && (
-            <Tip label="שנה את השם">
-              <Button
-                variant="icon"
-                aria-label="שנה את השם"
-                aria-expanded={renaming}
-                onPress={() => setRenaming(!renaming)}
-              >
-                <RenameIcon />
-              </Button>
-            </Tip>
-          )
+        title={
+          <PolygonName name={polygon.name} canEdit={canEdit} busy={busy} failed={error !== null} onRename={onRename} />
         }
         subtitle={`${POLYGON_STATUS_LABEL[status]}, ${countOf(assigned.length, 'מחפש אחד', 'מחפשים')}`}
+        onClose={onClose}
+      />
+      <PanelTabs
+        label="פרטי האזור"
         actions={
           canEdit && (
             <>
@@ -115,21 +103,6 @@ export function PolygonInspector({
             </>
           )
         }
-        onClose={onClose}
-      />
-      {renaming && (
-        <div className={styles.rename}>
-          <NameField
-            name={polygon.name}
-            disabled={!canEdit || busy}
-            onRename={onRename}
-            onDismiss={() => setRenaming(false)}
-            autoFocus
-          />
-        </div>
-      )}
-      <PanelTabs
-        label="פרטי האזור"
         tabs={[
           { id: 'facts', label: 'פרטים', content: <Facts polygon={polygon} priority={priority} /> },
           {

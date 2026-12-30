@@ -1,66 +1,51 @@
 import { useState } from 'react';
-import { Input, Label, TextField } from 'react-aria-components';
+import { Input, TextField } from 'react-aria-components';
 import styles from './PolygonInspector.module.css';
 
 interface NameFieldProps {
   /** The polygon's saved name. */
   name: string;
-  disabled: boolean;
   onRename: (name: string) => void;
-  autoFocus?: boolean;
-  /** Escape: the typed name is dropped and the field closes. */
-  onDismiss?: () => void;
+  /** The field is finished with; `byKeyboard` after Enter or Escape, not after leaving it. */
+  onDone: (byKeyboard: boolean) => void;
 }
 
-/** The polygon's name field: saves on Enter or leaving the field, and confirms once the saved name arrives. */
-export function NameField({ name: savedValue, disabled, onRename, autoFocus, onDismiss }: NameFieldProps) {
+/** The polygon's name field: saves on Enter or leaving the field, and drops what was typed on Escape. */
+export function NameField({ name: savedValue, onRename, onDone }: NameFieldProps) {
   const [name, setName] = useState(savedValue);
   const [shownName, setShownName] = useState(savedValue);
-  const [savedName, setSavedName] = useState<string | null>(null);
 
-  // A name that changed elsewhere (another commander, or the saved answer) replaces what is typed.
+  // A name that changed elsewhere (another commander) replaces what is typed.
   if (savedValue !== shownName) {
     setShownName(savedValue);
     setName(savedValue);
   }
 
-  // A polygon always has a name: a blank field goes back to the current one.
-  const saveName = () => {
+  // A polygon always has a name: a blank field keeps the current one.
+  const finish = (byKeyboard: boolean) => {
     const trimmed = name.trim();
-    if (!trimmed) setName(savedValue);
-    else if (trimmed !== savedValue) {
-      setSavedName(trimmed);
-      onRename(trimmed);
-    }
+    if (trimmed && trimmed !== savedValue) onRename(trimmed);
+    onDone(byKeyboard);
   };
 
   return (
-    <>
-      <TextField
-        className={styles.field}
-        value={name}
-        onChange={setName}
-        onBlur={saveName}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') saveName();
-          if (e.key !== 'Escape' || !onDismiss) return;
-          e.preventDefault();
-          e.stopPropagation();
-          setName(savedValue);
-          onDismiss();
-        }}
-        isDisabled={disabled}
-        maxLength={60}
-        autoFocus={autoFocus}
-      >
-        <Label className={styles.label}>שם הפוליגון</Label>
-        <Input className={styles.input} placeholder="ללא שם" />
-      </TextField>
-      {savedName === savedValue && name === savedValue && (
-        <p role="status" className={styles.hint}>
-          נשמר
-        </p>
-      )}
-    </>
+    <TextField
+      className={styles.field}
+      aria-label="שם הפוליגון"
+      value={name}
+      onChange={setName}
+      onBlur={() => finish(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDone(true);
+      }}
+      maxLength={60}
+      autoFocus
+    >
+      <Input className={styles.input} onFocus={(e) => e.target.select()} />
+    </TextField>
   );
 }

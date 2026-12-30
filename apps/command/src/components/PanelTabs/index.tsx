@@ -17,23 +17,28 @@ interface PanelTabsProps {
   /** Set together with `onSelect` by a panel that changes tabs itself; otherwise the first tab starts open. */
   selected?: string;
   onSelect?: (id: string) => void;
+  /** Actions on the whole panel, at the far end of the tabs' row. Something that takes a whole row wraps under it. */
+  actions?: ReactNode;
 }
 
 /** The tabs of a map panel: one part of its details at a time, so the panel stays short. */
-export function PanelTabs({ label, tabs, selected, onSelect }: PanelTabsProps) {
+export function PanelTabs({ label, tabs, selected, onSelect, actions }: PanelTabsProps) {
   return (
     <Tabs
       className={styles.tabs}
       selectedKey={selected}
       onSelectionChange={onSelect && ((key) => onSelect(String(key)))}
     >
-      <TabList className={styles.list} aria-label={label}>
-        {tabs.map((tab) => (
-          <Tab key={tab.id} id={tab.id} className={styles.tab}>
-            {tab.label}
-          </Tab>
-        ))}
-      </TabList>
+      <div className={styles.bar}>
+        <TabList className={styles.list} aria-label={label}>
+          {tabs.map((tab) => (
+            <Tab key={tab.id} id={tab.id} className={styles.tab}>
+              {tab.label}
+            </Tab>
+          ))}
+        </TabList>
+        {actions}
+      </div>
       {tabs.map((tab) => (
         <TabPanel key={tab.id} id={tab.id} className={styles.body} shouldForceMount={tab.keepMounted}>
           {tab.content}
