@@ -19,6 +19,9 @@ vi.mock('expo-battery', () => ({
   addBatteryLevelListener: () => ({ remove: () => undefined }),
 }));
 
+// expo-notifications is not loadable in jsdom. Signing out only unregisters; a test that needs more mocks it itself.
+vi.mock('expo-notifications', () => ({ unregisterForNotificationsAsync: async () => {} }));
+
 // expo-network is native only; by default the phone is online. A test that needs another state mocks it itself.
 vi.mock('expo-network', () => ({
   getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true }),

@@ -23,3 +23,13 @@ export async function readPushToken({ ask }: { ask: boolean }): Promise<string |
   if (permission.status !== 'granted') return null;
   return (await Notifications.getExpoPushTokenAsync()).data;
 }
+
+/**
+ * Stops this phone's pushes at sign-out (UC-F01), also without a connection: iOS unregisters on the device, and the
+ * next sign-in registers again. Android would have to delete the token on Google's server, so there only ending the
+ * session on our server stops them (`auth/pendingSignOut`).
+ */
+export async function forgetPushOnDevice(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  await Notifications.unregisterForNotificationsAsync().catch(() => undefined);
+}
