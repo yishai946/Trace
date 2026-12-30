@@ -47,7 +47,7 @@ export function MoreScreen() {
       />
       <OfflineRow />
       <ThemeChoice />
-      <SignOut as="row" />
+      <SignOut variant="ghost" />
     </Screen>
   );
 }

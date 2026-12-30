@@ -39,7 +39,7 @@ export function MyMissions({ onBack, onOpenMission, onOpenHistory, onJoin, onOpe
               <Button label="הפרופיל שלי" icon="person" block onPress={onOpenProfile} />
             </View>
             <View style={styles.half}>
-              <SignOut as="button" />
+              <SignOut />
             </View>
           </View>
         </>

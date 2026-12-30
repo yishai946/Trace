@@ -17,7 +17,7 @@ vi.mock('../../outbox', async (original) => ({
 const signOut = vi.fn(async () => {});
 const fetch = vi.fn(async () => new Response('{}'));
 const open = () => {
-  render(<SignOut as="button" />, { wrapper: TestProviders });
+  render(<SignOut />, { wrapper: TestProviders });
   fireEvent.click(screen.getByRole('button', { name: 'התנתקות' }));
 };
 
