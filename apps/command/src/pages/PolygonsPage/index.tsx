@@ -3,7 +3,7 @@ import { Button } from '../../components/Button';
 import { ListState } from '../../components/ListState';
 import { polygonRoster } from '../../mission/polygonRoster';
 import { PolygonList } from './PolygonList';
-import { useSelection } from './useSelection';
+import { useSelection } from '../../hooks/useSelection';
 import { useVirtualRows } from '../../hooks/useVirtualRows';
 import type { PolygonRowActions } from './RowActions';
 import type { PolygonPriority } from '../../mission/polygonPriority';

@@ -5,7 +5,7 @@ import { DeleteSelected } from './DeleteSelected';
 import { NewAreaMenu, type NewAreaActions } from './NewAreaMenu';
 import type { PolygonRowActions } from './RowActions';
 import type { AreaList } from './useAreaList';
-import type { Selection } from './useSelection';
+import type { Selection } from '../../hooks/useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PageHeaderProps {
