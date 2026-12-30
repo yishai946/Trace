@@ -12,6 +12,7 @@ const MARKER_LAYERS = new Set([
   'mission-sightings-suggest',
   'mission-rally',
   'mission-lkp',
+  'mission-lkp-history',
 ]);
 
 /**

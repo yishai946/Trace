@@ -1,10 +1,7 @@
-import { typography } from '@trace/design';
 import type { ExpressionSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import { polygonLabelLayers } from './polygonLabelLayers';
 import type { ThemeColors } from './types';
-
-const labelSize = typography.mapLabel.fontSize;
 
 /** The covered cells are drawn one by one from this zoom (a 6 m cell is about 6 px); merged into coarse cells below. */
 const DETAIL_MIN_ZOOM = 16;
@@ -41,7 +38,7 @@ function polygonFillLayer(c: ThemeColors): LayerSpecification {
 }
 
 /** Polygons, their covered cells and grid, and the LKP history. */
-export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: string[]): LayerSpecification[] {
+export function areaLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
   const emphasis: ExpressionSpecification = ['get', 'emphasis'];
   // One searcher: the polygon's color; the more different searchers passed through a cell, the redder it is.
@@ -104,33 +101,6 @@ export function areaLayers(c: ThemeColors, boldFont: string[], regularFont: stri
           ['case', ['get', 'selected'], 2.8, ['match', status, 'completed', 1.6, 2.2]],
         ],
       },
-    },
-    {
-      id: 'mission-lkp-history',
-      type: 'circle',
-      source: SOURCE.lkpHistory,
-      paint: {
-        'circle-radius': 3.5,
-        'circle-color': c.mapGround,
-        'circle-opacity': 0,
-        'circle-stroke-color': c.inkFaint,
-        'circle-stroke-width': 1.2,
-      },
-    },
-    {
-      id: 'mission-lkp-history-label',
-      type: 'symbol',
-      source: SOURCE.lkpHistory,
-      layout: {
-        'text-field': ['get', 'label'],
-        'text-font': regularFont,
-        'text-size': labelSize,
-        'text-anchor': 'left',
-        'text-offset': [0.8, 0],
-        // In ems: a time with its date stays on one line instead of breaking inside the date.
-        'text-max-width': 30,
-      },
-      paint: { 'text-color': c.inkMuted, 'text-halo-color': c.mapHalo, 'text-halo-width': 1.5 },
     },
     ...polygonLabelLayers(c, boldFont),
   ];

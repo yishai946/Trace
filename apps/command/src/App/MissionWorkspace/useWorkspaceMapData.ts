@@ -134,8 +134,8 @@ export function useWorkspaceMapData({
     ],
   );
   const highlight = useMemo(
-    () => shownPoint(shownPointId, sightings, mission.lkp),
-    [shownPointId, sightings, mission.lkp],
+    () => shownPoint(shownPointId, sightings, mission.lkp, lkps),
+    [shownPointId, sightings, mission.lkp, lkps],
   );
   // The place where the missing person was found stays on the map of the ended mission, over its last probability map.
   const foundAt = mission.located?.position.coordinates;

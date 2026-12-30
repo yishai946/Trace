@@ -2,7 +2,7 @@ import { themes, typography, type ThemeId } from '@trace/design';
 import type { ExpressionSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { SOURCE } from '../data';
 import { iconId } from '../icons';
-import { lkpLayer } from './lkpLayer';
+import { lkpHistoryLayer, lkpLayer } from './lkpLayer';
 import { pointObstacleLayers } from './pointObstacleLayers';
 import { areaLayers } from './areaLayers';
 import { defaultProbabilityView, draftAreaLayers, probabilityLayers, type ProbabilityView } from './probabilityLayers';
@@ -150,15 +150,17 @@ export function missionLayers(
   fonts: { bold: string[]; regular: string[] },
   { lkpLabel = true, probability = defaultProbabilityView }: { lkpLabel?: boolean; probability?: ProbabilityView } = {},
 ): LayerSpecification[] {
-  const { bold: boldFont, regular: regularFont } = fonts;
+  const { bold: boldFont } = fonts;
   const c = themes[themeId].color;
   const { heat, lines } = probabilityLayers(c, boldFont, probability);
   return [
     // The heat is the lowest of the mission's layers, under the search areas; its lines are over them.
     heat,
-    ...areaLayers(c, boldFont, regularFont),
+    ...areaLayers(c, boldFont),
     ...lines,
     ...draftAreaLayers(c, boldFont),
+    // Over the areas and their labels, under everything that is happening now.
+    lkpHistoryLayer(themeId),
     ...scanRouteLayers(c, boldFont),
     ...sosTrackLayers(c),
     ...unitLayers(c, boldFont),

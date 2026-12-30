@@ -1,6 +1,6 @@
 import type { Bounds, LngLat, Polygon } from '@trace/geo';
 import type { ThemeId } from '@trace/design';
-import { buildMapStyle, type MapProvider, type MissionMapData, type TerrainOptions } from '@trace/map';
+import { type MapProvider, type MissionMapData, type TerrainOptions } from '@trace/map';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import '../maplibre-worker';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -18,7 +18,7 @@ import {
 import { useLatestRef } from './useLatestRef';
 import { useMapCallbackRefs } from './useMapCallbackRefs';
 import { useCreateMap } from './useCreateMap';
-import { useLkpLabel } from './useLkpLabel';
+import { useLkpPick } from './useLkpPick';
 import { useMapSync } from './useMapSync';
 import { useVisibleArea, type VisibleArea } from './useVisibleArea';
 import { useMeasureLabels } from './useMeasureLabels';
@@ -27,7 +27,8 @@ import { useMapView } from './useMapView';
 import { useNavControls } from './useNavControls';
 import { useDrawMode } from './useDrawMode';
 import styles from './MissionMap.module.css';
-import { getWebTerrainSources, satelliteSampleTile } from '../provider';
+import { satelliteSampleTile } from '../provider';
+import { missionStyle } from './missionStyle';
 
 export type { AddActions };
 export type { VisibleArea };
@@ -116,12 +117,21 @@ export function MissionMap({
   const mapRef = useRef<MapLibreMap | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
   const editFeatureRef = useRef<string | null>(null);
-  const refs = useMapCallbackRefs({ data, onPolygonSelect, onDraftSelect, onEditChange, onMapClick, onPointSelect });
+  const [ready, setReady] = useState(false);
+  const onLkpPick = useLkpPick(mapRef, ready, data);
+  const refs = useMapCallbackRefs({
+    data,
+    onLkpPick,
+    onPolygonSelect,
+    onDraftSelect,
+    onEditChange,
+    onMapClick,
+    onPointSelect,
+  });
   const mapView = useMapView();
   const { view, satelliteFailed } = mapView;
   const onSatelliteErrorRef = useLatestRef(mapView.onSatelliteError);
 
-  const [ready, setReady] = useState(false);
   const { tool, toolRef, changeTool, measurePoints, measureKept, measureRun, clearMeasure, crossing, drawCallbacks } =
     useMapTool(onPolygonDrawn, measureKey);
   const [terrain, setTerrain] = useState<TerrainOptions>({ hillshade: true, contours: true, terrain3d: false });
@@ -130,16 +140,7 @@ export function MissionMap({
   const probabilityTools = useProbabilityTools(mapRef, ready, probability, probabilityView.view);
   useVisibleArea(mapRef, ready, onVisibleAreaChange);
   const style = () =>
-    buildMapStyle({
-      themeId,
-      provider,
-      terrain,
-      view,
-      lkpLabel: false,
-      probability: probabilityView.view,
-      data: dataRef.current,
-      ...getWebTerrainSources(provider),
-    });
+    missionStyle({ themeId, provider, terrain, view, probability: probabilityView.view, data: dataRef.current });
 
   useCreateMap({
     containerRef,
@@ -177,7 +178,6 @@ export function MissionMap({
     onExitDrawing: () => changeTool('select'),
   });
 
-  useLkpLabel(mapRef, ready, data.lkp);
   useMeasureLabels({ mapRef, ready, points: measurePoints, kept: measureKept, onDelete: clearMeasure });
 
   return (

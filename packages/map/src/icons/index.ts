@@ -1,7 +1,16 @@
 import { themes, type ThemeId } from '@trace/design';
 
 /** Map symbols drawn as SVG from the theme's tokens (Trace Console MapSymbols). Rendered at 2x for sharp edges. */
-export const MAP_ICON_NAMES = ['lkp', 'sighting', 'suggest', 'rally', 'report', 'hazard', 'located'] as const;
+export const MAP_ICON_NAMES = [
+  'lkp',
+  'lkp-past',
+  'sighting',
+  'suggest',
+  'rally',
+  'report',
+  'hazard',
+  'located',
+] as const;
 export type MapIconName = (typeof MAP_ICON_NAMES)[number];
 
 export const ICON_PIXEL_RATIO = 2;
@@ -30,6 +39,17 @@ export function mapIcons(themeId: ThemeId): Record<string, MapIcon> {
           `<path d="M15 2v8M15 20v8M2 15h8M20 15h8"/></g>` +
           `<g fill="none" stroke="${c.ink}" stroke-width="1.5" stroke-linecap="round"><circle cx="15" cy="15" r="8"/>` +
           `<path d="M15 2v8M15 20v8M2 15h8M20 15h8"/></g>`,
+      ),
+    },
+    // An earlier last-seen point: a dashed clock face, so it reads as "back then" by its shape and not only its muted
+    // color. The image is wider than the drawing, which makes it an easier target to click.
+    'lkp-past': {
+      size: 32,
+      svg: svg(
+        32,
+        `<circle cx="16" cy="16" r="9" fill="${c.surface}" stroke="${c.mapHalo}" stroke-width="5"/>` +
+          `<circle cx="16" cy="16" r="9" fill="none" stroke="${c.inkMuted}" stroke-width="2" stroke-dasharray="4 1.65"/>` +
+          `<path d="M16 11v5h4" fill="none" stroke="${c.inkMuted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
       ),
     },
     sighting: {

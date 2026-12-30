@@ -13,6 +13,10 @@ describe('shownPoint', () => {
     expect(shownPoint('lkp', [sightingA], lkp)).toEqual(lkp.position.coordinates);
   });
 
+  it('is an earlier LKP by its own id', () => {
+    expect(shownPoint(lkps[1]!.id, [], lkp, lkps)).toEqual(lkps[1]!.position.coordinates);
+  });
+
   it('is nothing without a choice, a current LKP or a sighting that loaded', () => {
     expect(shownPoint(null, [sightingA], lkp)).toBeNull();
     expect(shownPoint('lkp', [sightingA], null)).toBeNull();

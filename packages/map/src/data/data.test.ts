@@ -69,7 +69,7 @@ describe('mission sources', () => {
       { id: 's1', label: '1 15:40', suggested: true },
       { id: 's2', label: '2 14:22', suggested: false },
     ]);
-    expect(sources[SOURCE.lkpHistory].features[0]?.properties).toEqual({ id: 'old', label: 'נראה לאחרונה 12:10' });
+    expect(sources[SOURCE.lkpHistory].features[0]?.properties).toEqual({ id: 'old' });
   });
 
   it('marks only the selected polygon', () => {

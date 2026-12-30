@@ -30,7 +30,6 @@ describe('withoutMarkerLayers', () => {
       expect.arrayContaining([
         'mission-polygon-fill',
         'mission-polygon-label',
-        'mission-lkp-history-label',
         // The searcher's own scan route and its callsign (#688).
         'mission-scan-route-casing',
         'mission-scan-route',

@@ -150,6 +150,12 @@
   padding-block: var(--space-4);
 }
 
+.history li[aria-current='true'] {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+}
+
 .historyText {
   flex: 1;
   color: var(--ink-secondary);

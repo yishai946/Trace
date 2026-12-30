@@ -24,6 +24,8 @@ interface MapEventRefs {
   onMapClickRef: RefObject<((point: LngLat) => void) | undefined>;
   onPointSelectRef: RefObject<((target: PointTarget) => void) | undefined>;
   onSelectRef: RefObject<((polygonId: string | null) => void) | undefined>;
+  /** The last-seen point a click picked, or null for a click on anything else. */
+  onLkpPickRef?: RefObject<((id: string | null) => void) | undefined>;
   /** A click on an area of a proposed split, by its priority. */
   onDraftSelectRef?: RefObject<((priority: number) => void) | undefined>;
 }
@@ -42,6 +44,7 @@ function selectPoint(map: MapLibreMap, refs: MapEventRefs, at: PointLike): boole
   if (!point) return false;
   const target = pointTarget(point.layer.id, point.properties?.id);
   refs.onPointSelectRef.current?.(target);
+  if (target.kind === 'lkp') refs.onLkpPickRef?.current?.(target.id);
   const focus = pointFocus(refs.dataRef.current, target);
   if (focus) moveMapTo(map, focus);
   return true;
@@ -91,6 +94,8 @@ export function bindMapEvents(map: MapLibreMap, refs: MapEventRefs, onCursor: (c
     const toolOfClick = pressed.tool ?? toolRef.current;
     pressed.tool = null;
     if (toolOfClick !== 'select') return;
+    // Any click puts the last-seen label away; one on a last-seen point writes it again.
+    refs.onLkpPickRef?.current?.(null);
     if (onMapClickRef.current) {
       onMapClickRef.current([e.lngLat.lng, e.lngLat.lat]);
       return;

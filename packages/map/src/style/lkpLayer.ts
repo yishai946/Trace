@@ -4,6 +4,16 @@ import { SOURCE } from '../data';
 import { iconId } from '../icons';
 import type { ThemeColors } from './types';
 
+/** Earlier last-seen points: a symbol only. The web map writes the time of the one clicked (`useLkpPick` in Command). */
+export function lkpHistoryLayer(themeId: ThemeId): LayerSpecification {
+  return {
+    id: 'mission-lkp-history',
+    type: 'symbol',
+    source: SOURCE.lkpHistory,
+    layout: { 'icon-image': iconId(themeId, 'lkp-past'), 'icon-allow-overlap': true },
+  };
+}
+
 /**
  * The last-seen point. Its text (the time) reads to the left of the symbol, always shown; the web map leaves it out
  * (`lkpLabel` false) and draws it as an HTML label that moves to the other side at the screen edge.

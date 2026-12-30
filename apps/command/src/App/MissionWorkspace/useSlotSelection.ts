@@ -53,7 +53,7 @@ export function useSlotSelection(input: SlotSelectionInput) {
       sighting.hide();
       return onSelectSearcher(target.id);
     }
-    openLkpPanel(target.kind === 'sighting' ? target.id : target.id === 'lkp' ? 'lkp' : null);
+    openLkpPanel(target.id);
   };
   /** A point asked for before its sighting loaded: the map moves once it does. */
   const awaited = useRef<string | null>(null);

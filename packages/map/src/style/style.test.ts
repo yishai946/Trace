@@ -50,11 +50,14 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     const c = themes[themeId].color;
     const layer = (id: string) => style.layers.find((l) => l.id === id);
     const ids = style.layers.map((l) => l.id);
-    expect(layer('mission-lkp-history')?.paint).toMatchObject({
-      'circle-stroke-color': c.inkFaint,
-      'circle-opacity': 0,
+    expect(layer('mission-lkp-history')).toMatchObject({
+      layout: { 'icon-image': iconId(themeId, 'lkp-past') },
     });
-    expect(layer('mission-lkp-history-label')?.paint).toMatchObject({ 'text-color': c.inkMuted });
+    // Its time is written only for the one clicked, never on the map by itself.
+    expect(ids).not.toContain('mission-lkp-history-label');
+    const icon = mapIcons(themeId)[iconId(themeId, 'lkp-past')]?.svg;
+    expect(icon).toContain('stroke-dasharray');
+    expect(icon).toContain(c.inkMuted);
     expect(layer('mission-lkp')?.paint).toMatchObject({ 'text-color': c.mapHalo, 'text-halo-color': c.ink });
     expect(layer('mission-sightings-suggest')).toBeDefined();
     const order = ['mission-lkp-history', 'mission-sightings-suggest', 'mission-sightings', 'mission-lkp'];
@@ -82,12 +85,6 @@ describe.each(themeIds)('map style (%s)', (themeId) => {
     // From farther away only an automatic name's number is written.
     expect(label?.layout?.['text-field']).toEqual(['step', ['zoom'], text('shortLabel'), 14, text('label')]);
     expect(style.layers.some((l) => l.id === 'mission-polygon-area')).toBe(false);
-  });
-
-  it('keeps a past last-seen label on one line, so its date is not split', () => {
-    const label = style.layers.find((l) => l.id === 'mission-lkp-history-label') as
-      SymbolLayerSpecification | undefined;
-    expect(label?.layout?.['text-max-width']).toBeGreaterThanOrEqual(30);
   });
 
   it('colors polygons by status: active accent, completed success, unassigned warning, all solid and filled', () => {
