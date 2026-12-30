@@ -5,6 +5,8 @@ import { useSession } from '../state/session';
 import { TestProviders } from '../test/providers';
 
 const push = vi.hoisted(() => vi.fn());
+// The bar about the searcher's SOS has its own tests; here it would only add its requests.
+vi.mock('../components/ActiveSosBar', () => ({ ActiveSosBar: () => null }));
 vi.mock('expo-router', () => ({
   useRouter: () => ({ push, back: vi.fn(), replace: vi.fn(), canGoBack: () => true }),
   Redirect: ({ href }: { href: string }) => <p>{`redirect ${href}`}</p>,

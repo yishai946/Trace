@@ -19,6 +19,8 @@ const camera = vi.hoisted(() => ({
   request: vi.fn(),
   take: vi.fn(),
 }));
+// The bar about the searcher's SOS has its own tests; here it would only add its requests.
+vi.mock('../ActiveSosBar', () => ({ ActiveSosBar: () => null }));
 vi.mock('react-native', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   Platform: {

@@ -10,6 +10,8 @@ import { TestProviders } from '../test/providers';
 
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn(), canGoBack: () => true }));
 const params = vi.hoisted(() => ({ id: undefined as string | undefined }));
+// The bar about the searcher's SOS has its own tests; here it would only add its requests.
+vi.mock('../components/ActiveSosBar', () => ({ ActiveSosBar: () => null }));
 vi.mock('expo-router', () => ({
   useRouter: () => router,
   useLocalSearchParams: () => params,

@@ -35,6 +35,8 @@ afterEach(() => {
   useSession.setState({ token: null, missionId: null });
 });
 
+// The bar about the searcher's SOS has its own tests; here it would only add its requests.
+vi.mock('../ActiveSosBar', () => ({ ActiveSosBar: () => null }));
 vi.mock('../SosButton', () => ({ SosButton: () => <button type="button">SOS</button> }));
 describe('ReportEditForm', () => {
   it('shows the report’s category and text, and says the place and photo cannot change', () => {

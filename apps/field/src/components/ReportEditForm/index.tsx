@@ -87,6 +87,7 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
 
   return (
     <Screen
+      form
       title="עריכת דיווח"
       action={<SosButton overForm />}
       leading={

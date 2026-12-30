@@ -51,6 +51,19 @@ describe('ActiveSosBar', () => {
     expect(push).toHaveBeenCalledWith('/sos', { dangerouslySingular: true });
   });
 
+  it('says on a full screen, such as a report form, that the SOS is active (#1242)', () => {
+    route.path = '/report';
+    client.setQueryData(missionKeys.sos(MISSION_ID), [makeSos({ status: 'active' })]);
+    render(
+      <TestProviders client={client}>
+        <Screen title="דיווח חדש" form>
+          {null}
+        </Screen>
+      </TestProviders>,
+    );
+    expect(screen.getByRole('link', { name: /SOS פעיל/ })).toBeInTheDocument();
+  });
+
   it('shows nothing without an active SOS of the searcher', () => {
     show([makeSos({ status: 'closed', closedAt: '2026-10-03T17:10:00.000Z' })]);
     expect(screen.queryByText(/SOS פעיל/)).toBeNull();

@@ -27,8 +27,10 @@ export interface ScreenProps {
   scroll?: boolean;
   /** False on the SOS screen itself, where the circle that opens it has nothing to open. */
   sos?: boolean;
-  /** Closes the dialog this screen is in, before the bar about an SOS that was not delivered opens the SOS screen. */
+  /** Closes the dialog this screen is in, before the bar about the searcher's SOS opens the SOS screen. */
   onOpenSos?: () => void;
+  /** A report form over the tabs: it says that the searcher's own SOS is active, too. */
+  form?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function Screen({
   scroll = true,
   sos = true,
   onOpenSos,
+  form = false,
 }: ScreenProps) {
   const { color } = useTheme().theme;
   const insets = useSafeAreaInsets();
@@ -63,8 +66,8 @@ export function Screen({
           {action ? <View>{action}</View> : null}
           {tabbed && sos ? <SosButton /> : null}
         </View>
-        {/* A screen over the tabs hides the bar above them, so it says itself that an SOS was not delivered (#1209). */}
-        {!tabbed && undeliveredSos ? <ActiveSosBar onOpen={onOpenSos} /> : null}
+        {/* A screen over the tabs hides the bar above them, so it says the SOS state itself (#1209, #1242). */}
+        {!tabbed && (form || undeliveredSos) ? <ActiveSosBar onOpen={onOpenSos} /> : null}
         {/* The keyboard lifts the content and the pinned footer, so neither is hidden behind it (Android included). */}
         {/* A direct child of the screen: it measures its own place in its parent to know how far to lift. */}
         <KeyboardAvoidingView behavior="padding" style={styles.fill}>
