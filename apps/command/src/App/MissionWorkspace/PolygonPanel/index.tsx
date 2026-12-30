@@ -6,6 +6,7 @@ import { useMovePlan } from './useMovePlan';
 import { PolygonInspector } from '../../../mission/PolygonInspector';
 import { usePolygonPriorities } from '../../../mission/polygonPriority';
 import { ScanRoutesPanel, type ScanRoutesPlan } from '../../../mission/ScanRoutesPanel';
+import { useStaleAreas } from '../../../mission/staleAreas';
 import { suitedSection } from '../../../mission/SuitedSearchers/suitedSection';
 import { useSearcherActions } from '../../../mission/useSearcherActions';
 import type { usePolygonEdit } from '../usePolygonEdit';
@@ -33,6 +34,7 @@ export function PolygonPanel({
   onClose,
 }: PolygonPanelProps) {
   const priorities = usePolygonPriorities(mission.id, [selected]);
+  const stale = useStaleAreas(mission.id, polygon.polygons).get(selected.id);
   const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
   const searchers = useSearcherActions(mission, !offline);
   const assigned = participants.filter((p) => isActiveInPolygon(p, selected.id));
@@ -60,6 +62,7 @@ export function PolygonPanel({
         onSetStatus={polygon.setStatus}
         moves={moves}
         priority={priorities.get(selected.id)}
+        stale={stale}
         suited={suitedSection(advice, participants, selected, canEditPolygons)}
       >
         {(canEditPolygons || scanRoutes.saved?.approvedAt) && (

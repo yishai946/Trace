@@ -21,6 +21,7 @@ import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { refreshCoverage } from './polygons.coverage';
 import { alertSearchersOutside, searchersOutside } from './polygons.outside';
+import { poaReader } from './polygons.poa';
 import { selectPolygons, toPolygon, type PolygonRow } from './polygons.read';
 import { markScanRoutesStale } from '../scanRoutes/scanRoutes.stale';
 
@@ -78,6 +79,7 @@ export async function createPolygon(
     : input.place
       ? [input.place]
       : await placesOfAreas(deps, missionId, [input.geometry]);
+  const poaAtCreation = (await poaReader(db, missionId))(input.geometry);
   const { polygon, event } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
     // Deleted polygons count, so a number is never reused within the mission.
@@ -88,6 +90,7 @@ export async function createPolygon(
         missionId,
         name: input.name ?? areaName(nextAreaNumber(used.map((p) => p.name)), place),
         geometry: input.geometry,
+        poaAtCreation,
       })
       .returning({ id: polygons.id, name: polygons.name });
     if (!created) throw new Error('Polygon insert returned no row');
@@ -123,6 +126,10 @@ export async function updatePolygon(
   const { db, realtime } = deps;
   if (input.geometry) await assertValid(db, input.geometry);
   const connected = input.geometry ? await realtime.connectedSearcherIds(missionId) : new Set<string>();
+  // A redrawn boundary is a new choice of ground: what it held is measured again.
+  const redrawn = input.geometry
+    ? { geometry: input.geometry, poaAtCreation: (await poaReader(db, missionId))(input.geometry) }
+    : {};
   const { polygon, events, outside, alerts } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
     const existing = await findPolygon(tx, missionId, polygonId);
@@ -160,7 +167,7 @@ export async function updatePolygon(
     await tx
       .update(polygons)
       .set({
-        ...(input.geometry ? { geometry: input.geometry } : {}),
+        ...redrawn,
         ...(input.name !== undefined ? { name: input.name } : {}),
       })
       .where(eq(polygons.id, polygonId));

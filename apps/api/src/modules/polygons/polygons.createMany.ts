@@ -8,6 +8,7 @@ import { placesOfAreas } from '../areaNames';
 import type { ServiceDeps } from '../serviceDeps';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import { recordEvent } from '../timeline/timeline.service';
+import { poaReader } from './polygons.poa';
 import { selectPolygons, toPolygon } from './polygons.read';
 import { assertValid, lockActiveMission } from './polygons.service';
 
@@ -33,6 +34,7 @@ export async function createPolygons(
     unnamed.map((polygon) => polygon.geometry),
   );
   const places = new Map(unnamed.map((polygon, i) => [polygon, found[i]]));
+  const poaOf = await poaReader(db, missionId);
   const { created, events } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
     // Deleted polygons count, so a number is never reused within the mission.
@@ -46,7 +48,7 @@ export async function createPolygons(
       used.push(name);
       const [row] = await tx
         .insert(polygons)
-        .values({ missionId, name, geometry: polygon.geometry })
+        .values({ missionId, name, geometry: polygon.geometry, poaAtCreation: poaOf(polygon.geometry) })
         .returning({ id: polygons.id });
       if (!row) throw new Error('Polygon insert returned no row');
       events.push(

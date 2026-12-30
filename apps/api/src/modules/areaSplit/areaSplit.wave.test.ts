@@ -15,4 +15,9 @@ describe('waveSizeOf', () => {
     expect(waveSizeOf({ searchers: 2, freeAreas: 10 }, 0)).toBe(0);
     expect(waveSizeOf({ searchers: 2, freeAreas: 10 }, 4)).toBe(4);
   });
+
+  it('proposes at least as many areas as are being replaced', () => {
+    expect(waveSizeOf({ searchers: 2, freeAreas: 10, replacing: 3 }, 0)).toBe(3);
+    expect(waveSizeOf({ searchers: 6, freeAreas: 0, replacing: 3 }, 0)).toBe(9);
+  });
 });

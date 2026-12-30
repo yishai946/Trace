@@ -7,6 +7,7 @@ import { probabilityInfoOf, useStuckUpdate } from '../../map/probability';
 import { useCoverageCells, useProbability, useProbabilityBasis } from '../../mission/missionQueries';
 import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { probabilityOverlay } from '../../mission/probabilityOverlay';
+import { useStaleAreas } from '../../mission/staleAreas';
 import { toMapData } from '../../mission/toMapData';
 import { shownPoint } from './shownPoint';
 import { useCalculationInfo } from './useCalculationInfo';
@@ -102,6 +103,7 @@ export function useWorkspaceMapData({
   const probabilityInfo = useCalculationInfo(stuckChecked, mission, online, splitCalculating);
 
   const priorities = usePolygonPriorities(mission.id, polygons);
+  const stale = useStaleAreas(mission.id, polygons);
 
   const saved = useMemo(
     () =>
@@ -116,6 +118,7 @@ export function useWorkspaceMapData({
         selectedPolygonId,
         editingPolygonId,
         priorities,
+        stale,
         ...overlay,
       }),
     [
@@ -129,6 +132,7 @@ export function useWorkspaceMapData({
       selectedPolygonId,
       editingPolygonId,
       priorities,
+      stale,
       overlay,
     ],
   );

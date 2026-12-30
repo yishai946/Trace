@@ -31,6 +31,7 @@ const labelOf = (p: MapPolygon, name: string) =>
     p.mine ? `${name} · שלי` : name,
     p.status === 'completed' ? 'הושלם' : p.status === 'unassigned' ? 'לא משובץ' : `${Math.round(p.coverage ?? 0)}%`,
     ...(p.chance ? [`סיכוי ${p.chance}`] : []),
+    ...(p.lessRelevant ? ['פחות רלוונטי'] : []),
   ].join('\n');
 
 /**

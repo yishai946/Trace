@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { doublePrecision, boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { pointColumn, polygonColumn } from '../geometry';
 import { timestamps } from './columns';
 import { lkpDecision, missionStatus, polygonStatus, sightingSource } from './enums';
@@ -126,6 +126,8 @@ export const polygons = pgTable(
     gridOrigin: pointColumn('grid_origin'),
     /** Coverage Estimate in whole percent (UC-S02); null until the first Searching point is counted. */
     coverage: integer(),
+    /** The probability the area held when its boundary was drawn; null when there was no probability map. */
+    poaAtCreation: doublePrecision('poa_at_creation'),
     ...timestamps,
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },

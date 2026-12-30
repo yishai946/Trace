@@ -421,6 +421,13 @@
       "when": 1798660344237,
       "tag": "0059_message_withdrawn",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798667989280,
+      "tag": "0060_polygon_poa",
+      "breakpoints": true
     }
   ]
 }

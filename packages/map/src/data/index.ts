@@ -32,6 +32,8 @@ export interface MapPolygon {
   coverage: number | null;
   /** The part of the probability map the polygon holds, as text for its label (Command); absent without a map. */
   chance?: string;
+  /** The latest probability map left this area behind (decision 134, follow-up). */
+  lessRelevant?: boolean;
   geometry: Polygon;
   /** The polygon open in the Inspector. */
   selected?: boolean;
