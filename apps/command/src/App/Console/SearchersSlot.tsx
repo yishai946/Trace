@@ -1,7 +1,7 @@
 import { isMissionEnded } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { useSmartAssignment } from '../../mission/smartAssignment/useSmartAssignment';
-import { SmartAssignmentDialog } from '../../mission/SmartAssignmentDialog';
+import { SmartAssignmentApproval } from '../../mission/SmartAssignmentDialog/SmartAssignmentApproval';
 import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
 import { SearchersPage } from '../../pages/SearchersPage';
 import { activeSosIds, outsideIds } from './missionWarnings';
@@ -46,11 +46,11 @@ export function SearchersSlot({
         {...actions}
       />
       {smart.plan && (
-        <SmartAssignmentDialog
+        <SmartAssignmentApproval
+          missionId={mission.id}
           plan={smart.plan}
           participants={data.participants.data ?? []}
           polygons={data.polygons.data ?? []}
-          onApprove={() => {}}
           onClose={smart.close}
         />
       )}
