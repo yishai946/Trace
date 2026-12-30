@@ -151,7 +151,7 @@ export async function buildingPoints(
   const rows = await db.execute<PointRow>(sql`
     select ST_X(point) as lng, ST_Y(point) as lat
       from (select ST_Transform(ST_PointOnSurface(geom), 4326) as point from terrain.buildings
-        where geom && ${box} limit ${MAX_BUILDINGS}) as found
+        where geom && ${box} order by osm_id limit ${MAX_BUILDINGS}) as found
   `);
   return [...rows].map((row): LngLat => [Number(row.lng), Number(row.lat)]);
 }

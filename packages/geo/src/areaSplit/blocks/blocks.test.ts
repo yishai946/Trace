@@ -166,4 +166,12 @@ describe('splitByBlocks', () => {
     const areas = splitByBlocks(input(disc(5), { teams: 3, cap: 200 }));
     expect(areas.length).toBeLessThanOrEqual(3);
   });
+
+  it('gives nothing when an existing area holds the whole zone', () => {
+    const held = {
+      type: 'Polygon' as const,
+      coordinates: [[at(-3000, -3000), at(3000, -3000), at(3000, 3000), at(-3000, 3000), at(-3000, -3000)]],
+    };
+    expect(splitByBlocks(input(disc(3), { held: [held], cap: 600 }))).toEqual([]);
+  });
 });

@@ -111,10 +111,10 @@ export function proposeAreas(input: ProposalInput): AreaSplitResponse {
         minutes: Math.round(area.cost),
         bearingDegrees: bearingDegrees(input.origin, labelPoint(polygon)),
         distanceMeters: Math.round(distanceMeters(input.origin, labelPoint(polygon))),
-        steepShare: round(steep.length / area.cells.length, 2),
+        steepShare: round(steep.length / Math.max(1, area.cells.length), 2),
         // Rounded up, so a few cells without data still show.
-        unmappedShare: Math.ceil((unmapped.length / area.cells.length) * 100) / 100,
-        oversized: area.cost > cap * 1.001,
+        unmappedShare: Math.ceil((unmapped.length / Math.max(1, area.cells.length)) * 100) / 100,
+        oversized: area.cost > cap * 1.25,
       },
     ];
   });
