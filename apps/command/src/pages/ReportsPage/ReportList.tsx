@@ -80,6 +80,7 @@ export function ReportList({
         <span className={styles.meta}>{countOf(byStatus.all, 'דיווח אחד', 'דיווחים')}</span>
       </div>
       <Tabs
+        className={styles.tabs}
         selectedKey={status}
         onSelectionChange={(key) =>
           onStatusChange(

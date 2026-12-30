@@ -18,4 +18,13 @@ describe('MissionDetailsPage layout', () => {
   it.each(['.details', '.scroll'])('%s contains the visually hidden inputs of the page', (selector) => {
     expect(rule(selector)).toMatch(/position:\s*relative/);
   });
+
+  // A long list of recent changes stretched the whole page: the three columns must take only the height the window leaves.
+  it('keeps the columns within the window, so a long list scrolls in its own card', () => {
+    expect(rule('.bento')).toMatch(/flex:\s*1 1 0/);
+    expect(rule('.bento')).toMatch(/grid-template-rows:\s*minmax\(0, 1fr\)/);
+    expect(rule('.bento')).toMatch(/min-height:\s*0/);
+    expect(rule('.col')).toMatch(/min-height:\s*0/);
+    expect(rule('.changesList')).toMatch(/overflow-y:\s*auto/);
+  });
 });

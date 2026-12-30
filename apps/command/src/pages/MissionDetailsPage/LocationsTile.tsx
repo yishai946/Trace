@@ -40,45 +40,47 @@ export function LocationsTile({ mission, form, readOnly, update, map, rally }: L
       {map && (
         <LocationsMap provider={map.provider} themeId={map.themeId} rally={rallyPoint} destination={destination} />
       )}
-      {rally && (
-        <div className={styles.locationRow} onKeyDown={blockEnterSubmit}>
-          {rally}
-        </div>
-      )}
-      {map && (
-        <div className={styles.locationRow} onKeyDown={blockEnterSubmit}>
-          {editing && !readOnly ? (
-            <>
-              <DestinationPoint
-                {...map}
-                name={named}
-                point={destination}
-                onChange={update}
-                readOnly={readOnly}
-                near={(mission.lkp?.position ?? mission.rallyPoint).coordinates}
-              />
-              <Button size="sm" onPress={() => setEditing(false)}>
-                סיום עריכה
-              </Button>
-            </>
-          ) : (
-            <div role="group" aria-label="יעד">
-              <PointRow
-                label="מיקום היעד"
-                detail={named && <span>· {named}</span>}
-                point={destination}
-                action={
-                  !readOnly && (
-                    <Button size="sm" onPress={() => setEditing(true)}>
-                      {destination || named ? 'שינוי' : 'הגדרה'}
-                    </Button>
-                  )
-                }
-              />
-            </div>
-          )}
-        </div>
-      )}
+      <div className={styles.points}>
+        {rally && (
+          <div className={styles.locationRow} onKeyDown={blockEnterSubmit}>
+            {rally}
+          </div>
+        )}
+        {map && (
+          <div className={styles.locationRow} onKeyDown={blockEnterSubmit}>
+            {editing && !readOnly ? (
+              <>
+                <DestinationPoint
+                  {...map}
+                  name={named}
+                  point={destination}
+                  onChange={update}
+                  readOnly={readOnly}
+                  near={(mission.lkp?.position ?? mission.rallyPoint).coordinates}
+                />
+                <Button size="sm" onPress={() => setEditing(false)}>
+                  סיום עריכה
+                </Button>
+              </>
+            ) : (
+              <div role="group" aria-label="יעד">
+                <PointRow
+                  label="מיקום היעד"
+                  detail={named && <span>· {named}</span>}
+                  point={destination}
+                  action={
+                    !readOnly && (
+                      <Button size="sm" onPress={() => setEditing(true)}>
+                        {destination || named ? 'שינוי' : 'הגדרה'}
+                      </Button>
+                    )
+                  }
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

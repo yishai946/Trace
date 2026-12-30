@@ -32,4 +32,36 @@
   font: var(--text-body-strong);
   font-variant-numeric: tabular-nums;
   text-align: start;
+  white-space: nowrap;
+}
+
+/*
+ * In a narrow box (two points side by side on a laptop) the button stays beside the label and the coordinates take a
+ * line of their own, so neither runs into the other. The box that holds the row is the query container.
+ */
+@container (width < 220px) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+  }
+
+  .text {
+    display: contents;
+  }
+
+  .caption {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .coords {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .row > :not(.text) {
+    grid-row: 1;
+    grid-column: 2;
+  }
 }
