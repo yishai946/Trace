@@ -9,6 +9,7 @@ import { recordEvent } from '../timeline/timeline.service';
 import { scheduleGpsLossEscalation } from '../gpsLoss';
 import { lowBatteryPush } from './participants.lowBattery';
 import { removedPush } from './participants.removalPush';
+import { cancelPendingMoves } from '../moves/moves.cancel';
 import { assertNoActiveSos } from './participants.activeSos';
 import { announcePolygons, polygonsNamed } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
@@ -140,6 +141,8 @@ export async function endParticipation(
       .update(participations)
       .set({ status: 'ended', polygonId: null, taskStatus: null })
       .where(eq(participations.id, participation.id));
+    // A move they were asked for ends with them.
+    await cancelPendingMoves(tx, { missionId: input.missionId, participationId: participation.id, notifiedBy: null });
     // The other searchers' routes were cut with this searcher in the polygon (#688).
     const staleRoutes = await markScanRoutesStale(tx, [participation.polygonId]);
     const recorded = await recordParticipantEvent(tx, {

@@ -53,6 +53,7 @@ const REFUSED_ELSEWHERE = [
   'POST /api/missions/:missionId/participation/search/resume (participants.pause.test)',
   'POST /api/missions/:missionId/participation/search/finish (participants.finish.test)',
   'PUT /api/missions/:missionId/photo (missions.details.test)',
+  'DELETE /api/missions/:missionId/moves/:moveId (moves.test)',
   'PATCH /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'DELETE /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/status (polygons.status.test)',
@@ -82,6 +83,7 @@ const REFUSED: Array<[string, string, object]> = [
   ['POST', '/resume', {}],
   ['POST', '/polygons', { name: 'A', geometry: { type: 'Polygon', coordinates: [ring] } }],
   ['POST', '/polygons/batch', { polygons: [{ geometry: { type: 'Polygon', coordinates: [ring] } }] }],
+  ['POST', '/moves', { moves: [{ participantId: '00000000-0000-4000-8000-000000000000', polygonId: null }] }],
   ['POST', '/messages', { target: { kind: 'mission' }, urgency: 'normal', body: 'חזרו לכינוס' }],
   [
     'POST',

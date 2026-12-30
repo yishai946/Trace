@@ -4,6 +4,7 @@ export * from './health';
 export * from './keys';
 export * from './messages';
 export * from './missions';
+export * from './moves';
 export * from './participants';
 export * from './polygons';
 export * from './probability';

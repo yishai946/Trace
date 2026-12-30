@@ -52,9 +52,13 @@ function applyFeedEvent(queryClient: QueryClient, event: MissionEvent) {
       return;
     case 'message.sent':
       updateOpened(queryClient, missionKeys.messages(missionId), addOnce(event.message, prepend));
+      // A move is asked for and taken back by a message (decision 140).
+      void queryClient.invalidateQueries({ queryKey: missionKeys.moves(missionId) });
       return;
     case 'message.receipt': {
       const { recipient } = event;
+      // A confirmation carries out a move, and a delivery or a reading is shown beside a pending one.
+      void queryClient.invalidateQueries({ queryKey: missionKeys.moves(missionId) });
       queryClient.setQueryData<Message[]>(
         missionKeys.messages(missionId),
         patchById(event.messageId, (message) => ({

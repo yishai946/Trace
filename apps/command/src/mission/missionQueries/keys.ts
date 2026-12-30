@@ -22,6 +22,7 @@ export const missionKeys = {
   probabilityBasis: (missionId: string) => ['missions', missionId, 'probability', 'basis'] as const,
   assignments: (missionId: string) => ['missions', missionId, 'assignments'] as const,
   timeline: (missionId: string) => ['missions', missionId, 'timeline'] as const,
+  moves: (missionId: string) => ['missions', missionId, 'moves'] as const,
   scanRoutes: (missionId: string, polygonId: string) => ['missions', missionId, 'scan-routes', polygonId] as const,
 };
 
