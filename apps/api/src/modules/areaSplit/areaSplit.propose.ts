@@ -2,16 +2,16 @@ import {
   areaSquareMeters,
   bearingDegrees,
   distanceMeters,
-  hexRegionPolygons,
   labelPoint,
   probabilityCellArea,
   scanMinutesOf,
-  snapAreas,
-  splitIntoAreas,
+  splitByBlocks,
+  type BlockCell,
+  type BlockLine,
+  type HexCell,
   type LandCover,
   type LngLat,
   type LngLatPolygon,
-  type SplitCell,
 } from '@trace/geo';
 import type { AreaSplitArea, AreaSplitResponse } from '@trace/schemas';
 
@@ -31,13 +31,11 @@ export interface ProposalInput {
   origin: LngLat;
   cellSizeMeters: number;
   cells: readonly ProposalCell[];
-  /** Edges no area may cross (`barrierKey`). */
-  barriers: ReadonlySet<string>;
-  /** Edges an area does not grow over but may be joined across (`barrierKey`): main roads and streams. */
-  borders?: ReadonlySet<string>;
-  /** Roads and streams the borders of the areas are moved onto, in longitude and latitude. */
-  snapLines?: readonly LngLat[][];
-  /** Areas the mission already has: a snapped border does not reach into them. */
+  /** Roads, tracks and streams: the borders of the areas lie on them, in longitude and latitude. */
+  lines?: readonly BlockLine[];
+  /** The middle of each building: where many stand close, the ground is built-up and an area keeps to one side of it. */
+  buildings?: readonly LngLat[];
+  /** Areas the mission already has: a new area does not reach into them. */
   held?: readonly LngLatPolygon[];
   /** Propose only this many areas, the most worth searching first (a wave); all of them when not given. */
   waveSize?: number;
@@ -55,13 +53,6 @@ const MIN_CELLS_PER_AREA = 6;
 /** From this mean slope a cell counts as steep, for the warning on an area. */
 const STEEP_DEGREES = 20;
 
-/** The polygon of the most ground among the pieces an area's cells outline, or null when they outline none. */
-function mainPolygon(polygons: readonly LngLatPolygon[]): LngLatPolygon | null {
-  let best: LngLatPolygon | null = null;
-  for (const polygon of polygons) if (!best || areaSquareMeters(polygon) > areaSquareMeters(best)) best = polygon;
-  return best;
-}
-
 /** The most minutes an area may take: what was asked, or room for `MIN_CELLS_PER_AREA` typical cells if that is more. */
 function capOf(maxMinutes: number, costs: readonly number[]): number {
   const sorted = [...costs].sort((a, b) => a - b);
@@ -69,57 +60,46 @@ function capOf(maxMinutes: number, costs: readonly number[]): number {
   return Math.max(maxMinutes, typical * MIN_CELLS_PER_AREA);
 }
 
-/** The kind of ground an area keeps to: built-up land, wooded land, or open ground (fields, grass, bare ground). */
-function groundOf(landCover: LandCover | null): string {
-  if (landCover === 'built') return 'built';
-  return landCover === 'tree' || landCover === 'shrub' || landCover === 'mangrove' ? 'wooded' : 'open';
-}
-
-/** How far a border may move onto a road or stream, and how finely it is cut to do so: in step with the grid. */
-const snapOptions = (cellSizeMeters: number) => {
-  const tolerance = Math.min(120, Math.max(15, cellSizeMeters * 0.5));
-  return { tolerance, step: Math.min(40, Math.max(10, tolerance / 2)) };
-};
-
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /**
  * The proposal for a level: the cells that can be searched on foot, split into areas of about `maxMinutes` of one
- * team (`splitIntoAreas`), each with its outline, how much it holds, how long it takes and where it lies. Pure: the
+ * team (`splitByBlocks`), each with its outline, how much it holds, how long it takes and where it lies. Pure: the
  * caller loads the cells and the barriers, and saves nothing.
  */
 export function proposeAreas(input: ProposalInput): AreaSplitResponse {
   const cellArea = probabilityCellArea(input.cellSizeMeters);
   const byKey = new Map(input.cells.map((cell) => [`${cell.q},${cell.r}`, cell]));
-  const searchable: SplitCell[] = [];
-  let unsearchable = 0;
+  const searchable: BlockCell[] = [];
+  const closed: HexCell[] = [];
   for (const cell of input.cells) {
     const cost = scanMinutesOf({
       areaSquareMeters: cellArea,
       landCover: cell.landCover,
       slopeMeanDeg: cell.slopeMeanDeg,
     });
-    if (cost === null) unsearchable += 1;
-    else
-      searchable.push({ cell: { q: cell.q, r: cell.r }, probability: cell.p, cost, group: groundOf(cell.landCover) });
+    const own = { q: cell.q, r: cell.r };
+    if (cost === null) closed.push(own);
+    else searchable.push({ cell: own, probability: cell.p, cost, built: cell.landCover === 'built' });
   }
+  const unsearchable = closed.length;
   const cap = capOf(
     input.maxMinutes,
     searchable.map((cell) => cell.cost),
   );
-  const split = splitIntoAreas(searchable, {
-    maxCost: cap,
+  const split = splitByBlocks({
+    origin: input.origin,
+    size: input.cellSizeMeters,
+    cells: searchable,
+    closed,
+    lines: input.lines ?? [],
+    buildings: input.buildings,
+    held: input.held,
+    cap,
     teams: input.teams,
-    barriers: input.barriers,
-    softBarriers: input.borders,
   });
-  const outlines = split.map((area) => mainPolygon(hexRegionPolygons(input.origin, area.cells, input.cellSizeMeters)));
-  const whole = outlines.flatMap((outline) => (outline ? [outline] : []));
-  const snapped = snapAreas(whole, input.snapLines ?? [], input.held ?? [], snapOptions(input.cellSizeMeters));
-  let next = 0;
-  const areas = split.flatMap((area, index): AreaSplitArea[] => {
-    const polygon = outlines[index] ? snapped[next++] : null;
-    if (!polygon) return [];
+  const areas = split.flatMap((area): AreaSplitArea[] => {
+    const { polygon } = area;
     const steep = area.cells.filter((cell) => (byKey.get(`${cell.q},${cell.r}`)?.slopeMeanDeg ?? 0) >= STEEP_DEGREES);
     const unmapped = area.cells.filter((cell) => byKey.get(`${cell.q},${cell.r}`)?.unmapped);
     return [

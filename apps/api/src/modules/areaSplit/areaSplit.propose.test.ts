@@ -1,4 +1,4 @@
-import { barrierKey, hexCenter, type LngLat } from '@trace/geo';
+import { hexCenter, type LngLat } from '@trace/geo';
 import { describe, expect, it } from 'vitest';
 import { proposeAreas, type ProposalCell, type ProposalInput } from './areaSplit.propose';
 
@@ -19,7 +19,6 @@ const input = (cells: ProposalCell[], extra: Partial<ProposalInput> = {}): Propo
   origin: ORIGIN,
   cellSizeMeters: SIZE,
   cells,
-  barriers: new Set(),
   maxMinutes: 60,
   inAreasCells: 0,
   ...extra,
@@ -59,7 +58,7 @@ describe('proposeAreas', () => {
     expect(response.leftOut.inAreasSquareKm).toBeGreaterThan(0);
   });
 
-  it('does not join the two sides of a barrier', () => {
+  it('does not join the two sides of a motorway', () => {
     const cells = [...Array(8).keys()].map((q): ProposalCell => ({
       q,
       r: 0,
@@ -68,9 +67,21 @@ describe('proposeAreas', () => {
       slopeMeanDeg: 5,
       unmapped: false,
     }));
-    const barriers = new Set([barrierKey({ q: 3, r: 0 }, { q: 4, r: 0 })]);
-    const response = proposeAreas(input(cells, { barriers, maxMinutes: 1000 }));
-    expect(response.areas).toHaveLength(2);
+    const lon = ORIGIN[0] + 145.5 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
+    const road = {
+      points: [
+        [lon, ORIGIN[1] - 0.01],
+        [lon, ORIGIN[1] + 0.01],
+      ] satisfies LngLat[],
+      rank: 3,
+    };
+    const response = proposeAreas(input(cells, { lines: [road], maxMinutes: 5 }));
+    expect(response.areas.length).toBeGreaterThanOrEqual(2);
+    const slack = 12 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
+    for (const area of response.areas) {
+      const xs = (area.polygon.coordinates[0] ?? []).map((p) => p[0] ?? 0);
+      expect(xs.every((x) => x <= lon + slack) || xs.every((x) => x >= lon - slack)).toBe(true);
+    }
   });
 
   it('tells which way and how far each area lies from the last known point', () => {
@@ -104,19 +115,22 @@ describe('proposeAreas', () => {
     expect(proposeAreas(input([])).areas).toEqual([]);
   });
 
-  it('moves the borders of an area onto a road that runs beside them', () => {
+  it('draws the border of an area along a road that runs through the zone', () => {
     const lon = ORIGIN[0] + 100 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
-    const road: LngLat[] = [
-      [lon, ORIGIN[1] - 0.01],
-      [lon, ORIGIN[1] + 0.01],
-    ];
+    const road = {
+      points: [
+        [lon, ORIGIN[1] - 0.01],
+        [lon, ORIGIN[1] + 0.01],
+      ] satisfies LngLat[],
+      rank: 1,
+    };
     const cells = disc(14, () => ({ p: 0.01 }));
-    const onRoad = (response: ReturnType<typeof proposeAreas>) =>
+    const slack = 12 / (111_195 * Math.cos((ORIGIN[1] * Math.PI) / 180));
+    const near = (response: ReturnType<typeof proposeAreas>) =>
       response.areas
         .flatMap((area) => area.polygon.coordinates.flat())
-        .filter((p) => Math.abs((p[0] ?? 0) - lon) < 1e-7);
-    expect(onRoad(proposeAreas(input(cells)))).toHaveLength(0);
-    expect(onRoad(proposeAreas(input(cells, { snapLines: [road] }))).length).toBeGreaterThan(3);
+        .filter((p) => Math.abs((p[0] ?? 0) - lon) < slack);
+    expect(near(proposeAreas(input(cells, { lines: [road] }))).length).toBeGreaterThan(3);
   });
 
   it('proposes only the wave: the areas worth most for their time, and says what the rest holds', () => {
