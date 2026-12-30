@@ -3,6 +3,7 @@ import {
   MESSAGE_TARGET_KINDS,
   MESSAGE_URGENCIES,
   MISSION_STATUSES,
+  MOVE_STATUSES,
   PARTICIPATION_STATUSES,
   POLYGON_STATUSES,
   REPORT_STATUSES,
@@ -34,3 +35,5 @@ export const messageUrgency = pgEnum('message_urgency', MESSAGE_URGENCIES);
 export const messageTargetKind = pgEnum('message_target_kind', MESSAGE_TARGET_KINDS);
 
 export const seenKind = pgEnum('seen_kind', SEEN_KINDS);
+
+export const moveStatus = pgEnum('move_status', MOVE_STATUSES);

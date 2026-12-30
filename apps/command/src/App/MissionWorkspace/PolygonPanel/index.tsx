@@ -2,6 +2,7 @@ import { isActiveInPolygon } from '@trace/domain';
 import type { Mission, MissionPolygon, Participant } from '@trace/schemas';
 import styles from '../../App.module.css';
 import { useAssignmentAdvice } from '../../../mission/assignmentAdvice/useAssignmentAdvice';
+import { useMovePlan } from './useMovePlan';
 import { PolygonInspector } from '../../../mission/PolygonInspector';
 import { usePolygonPriorities } from '../../../mission/polygonPriority';
 import { ScanRoutesPanel, type ScanRoutesPlan } from '../../../mission/ScanRoutesPanel';
@@ -35,6 +36,12 @@ export function PolygonPanel({
   const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
   const searchers = useSearcherActions(mission, !offline);
   const assigned = participants.filter((p) => isActiveInPolygon(p, selected.id));
+  const moves = useMovePlan({
+    polygon: selected,
+    polygons: polygon.polygons,
+    assigned,
+    canEdit: searchers.onAssign !== undefined,
+  });
   return (
     <div className={`${styles.inspector} ${styles.scrolling}`}>
       <PolygonInspector
@@ -51,6 +58,7 @@ export function PolygonPanel({
         onUnassign={searchers.onUnassign}
         unassigning={searchers.assigning}
         onSetStatus={polygon.setStatus}
+        moves={moves}
         priority={priorities.get(selected.id)}
         suited={suitedSection(advice, participants, selected, canEditPolygons)}
       >

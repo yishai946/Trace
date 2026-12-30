@@ -68,6 +68,8 @@ export const Message = z
     sender: MessageSender,
     sentAt: IsoDateTime,
     /** Fixed when sent, ordered by callsign. */
+    /** What it asked for was taken back, so it no longer waits for a confirmation. */
+    withdrawn: z.boolean().optional(),
     recipients: z.array(MessageRecipient),
   })
   .meta({ id: 'Message' });

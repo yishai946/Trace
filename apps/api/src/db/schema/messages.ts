@@ -27,6 +27,8 @@ export const messages = pgTable(
     /** The participant of a `searcher` target; null otherwise. */
     targetParticipantId: uuid('target_participant_id').references(() => participations.id, { onDelete: 'cascade' }),
     createdAt: timestamps.createdAt,
+    /** When what it asked for was taken back (a move, decision 140): it no longer waits for a confirmation. */
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
   },
   (t) => [index('messages_mission_idx').on(t.missionId, t.createdAt)],
 );

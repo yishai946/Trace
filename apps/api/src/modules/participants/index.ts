@@ -8,6 +8,7 @@ import { getOwnParticipation, listParticipants } from './participants.read';
 import { joinRoutes } from './participants.joinRoutes';
 import { searchRoutes } from './participants.searchRoutes';
 import { commanderRoutes } from './participants.commanderRoutes';
+import { moveRoutes } from '../moves';
 import { setBattery, setGpsStatus } from './participants.service';
 
 export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
@@ -97,5 +98,6 @@ export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app,
   await app.register(searchRoutes, deps);
 
   await app.register(commanderRoutes, deps);
+  await app.register(moveRoutes, deps);
   await app.register(joinRoutes, deps);
 };

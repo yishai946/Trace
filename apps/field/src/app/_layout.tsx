@@ -6,6 +6,7 @@ import { ThemedStack } from '../components/ThemedStack';
 // Importing the tracking module defines the background GPS task at load time, before any screen
 // (expo-task-manager); `useOutboxSync` is the hook that sends what is queued.
 import { useOutboxSync } from '../tracking';
+import { useSignOutRetry } from '../auth/pendingSignOut';
 import { applyDocumentDirection } from '../i18n/rtl';
 import { useLeaveWhenRemoved } from '../navigation/useLeaveWhenRemoved';
 import { useNotifications } from '../notifications';
@@ -25,6 +26,8 @@ function RootLayout() {
   usePhonePortrait();
   // Sends the track points, sightings and reports kept on the device when the connection or the session allows (UC-S01).
   useOutboxSync();
+  // Ends on the server a sign-out made without a connection, so this phone stops getting the searcher's pushes (#1269).
+  useSignOutRetry();
   // Registers the push token after sign-in and opens the screen a tapped notification names (UC-C14).
   useNotifications();
   // Removed from the mission while a report or sighting form is open: back to the map, which says so (UC-C18).

@@ -66,6 +66,7 @@ export async function loadMessages(db: Db | Tx, missionId: string, ids?: string[
       sender: { name: senderName, role: 'commander' },
       sentAt: row.createdAt.toISOString(),
       recipients,
+      ...(row.withdrawnAt ? { withdrawn: true } : {}),
     };
   });
 }
@@ -101,7 +102,7 @@ function ownTarget(target: MessageTarget): OwnMessageTarget {
 }
 
 export function toOwnMessage(
-  message: Pick<Message, 'id' | 'missionId' | 'urgency' | 'body' | 'sentAt' | 'target' | 'sender'>,
+  message: Pick<Message, 'id' | 'missionId' | 'urgency' | 'body' | 'sentAt' | 'target' | 'sender' | 'withdrawn'>,
   recipient: Pick<MessageRecipient, 'status' | 'deliveredAt' | 'readAt' | 'acknowledgedAt'>,
 ): OwnMessage {
   return {
@@ -112,7 +113,7 @@ export function toOwnMessage(
     target: ownTarget(message.target),
     sender: message.sender,
     sentAt: message.sentAt,
-    requiresAcknowledgement: requiresAcknowledgement(message.urgency),
+    requiresAcknowledgement: !message.withdrawn && requiresAcknowledgement(message.urgency),
     status: recipient.status,
     deliveredAt: recipient.deliveredAt,
     readAt: recipient.readAt,

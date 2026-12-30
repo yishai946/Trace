@@ -4,7 +4,12 @@ import { MapLayersControl } from '.';
 
 const view = { heat: true, containment: true, opacity: 0.7 };
 
-const renderControl = (onChange = vi.fn(), probability = view, onDetails?: () => void) => {
+const renderControl = (
+  onChange = vi.fn(),
+  probability = view,
+  onDetails?: () => void,
+  calculation: { onRecalculate?: () => void; recalculating?: boolean } = {},
+) => {
   render(
     <MapLayersControl
       view={{ base: 'map', color: 'bw' }}
@@ -13,7 +18,7 @@ const renderControl = (onChange = vi.fn(), probability = view, onDetails?: () =>
       satelliteTile={undefined}
       terrain={{ hillshade: true, contours: true, terrain3d: false }}
       onTerrainChange={vi.fn()}
-      probability={{ view: probability, onChange, onDetails }}
+      probability={{ view: probability, onChange, onDetails, ...calculation }}
     />,
   );
   fireEvent.mouseEnter(screen.getByRole('button', { name: /שכבות/ }).parentElement as Element);
@@ -53,6 +58,19 @@ describe('the probability layers in MapLayersControl', () => {
     fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
     expect(onDetails).toHaveBeenCalledOnce();
     expect(screen.queryByRole('group', { name: 'שכבות מפה' })).toBeNull();
+  });
+
+  it('calculates again beside the heat, and closes so the map is seen', () => {
+    const onRecalculate = vi.fn();
+    renderControl(vi.fn(), view, undefined, { onRecalculate });
+    fireEvent.click(screen.getByRole('button', { name: 'חשב מחדש' }));
+    expect(onRecalculate).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('group', { name: 'שכבות מפה' })).toBeNull();
+  });
+
+  it('does not ask again while a calculation runs', () => {
+    renderControl(vi.fn(), view, undefined, { onRecalculate: vi.fn(), recalculating: true });
+    expect(screen.getByRole('button', { name: 'חשב מחדש' })).toBeDisabled();
   });
 
   it('offers no details while there is no map to explain', () => {

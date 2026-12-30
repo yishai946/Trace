@@ -1,0 +1,14 @@
+.pending,
+.failed {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font: var(--text-caption);
+}
+
+.failed {
+  color: var(--danger-ink);
+}

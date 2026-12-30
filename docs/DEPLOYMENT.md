@@ -116,12 +116,9 @@ dc exec -T db pg_restore -U trace -d trace --no-owner --no-privileges < data/bac
 dc up -d
 ```
 
-## מעבר מ-Railway
+## Field אחרי שינוי כתובת השרת
 
-1. מבצעים את ההקמה שלמעלה ופורסים פעם אחת.
-2. אם צריך את הנתונים: `pg_dump -Fc` מה-TCP proxy של `postgis` ב-Railway, ושחזור כמו למעלה. תמונות מעתיקים בין ה-buckets (למשל `rclone copy`), ו-`AUTH_SECRET` נשאר זהה כדי שהתחברויות יישמרו.
-3. מעדכנים את משתני הריפו `EXPO_PUBLIC_API_URL` ו-`JOIN_LINK_BASE` לכתובת החדשה ובונים APK ו-IPA חדשים.
-4. מכבים את השירותים ב-Railway. עד אז Railway ממשיך לפרוס מ-`dev`.
+כתובת השרת נצרבת ב-Field. כשהיא משתנה מעדכנים את משתני הריפו `EXPO_PUBLIC_API_URL` ו-`JOIN_LINK_BASE` ובונים APK ו-IPA חדשים; ראו גם "קישורי הצטרפות".
 
 ## תעבורה מוצפנת בלבד (HTTPS ו-WSS)
 

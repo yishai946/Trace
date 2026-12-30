@@ -38,6 +38,8 @@ interface PolygonInspectorProps {
   priority?: PolygonPriority;
   /** A section under the facts: the waiting searchers who suit the polygon (UC-C26). */
   suited?: ReactNode;
+  /** Moving several searchers with their confirmation (decision 140): the way to ask, and each one's waiting line. */
+  moves?: { action: ReactNode; note: (participant: Participant) => ReactNode };
   /** A section under the facts: the polygon's scan routes. */
   children?: ReactNode;
 }
@@ -58,6 +60,7 @@ export function PolygonInspector({
   onSetStatus,
   priority,
   suited,
+  moves,
   children,
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
@@ -111,7 +114,10 @@ export function PolygonInspector({
             content: (
               <>
                 {assigned.length > 0 ? (
-                  <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} />
+                  <>
+                    <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} note={moves?.note} />
+                    {moves?.action}
+                  </>
                 ) : (
                   <p className={styles.hint}>אין מחפשים באזור.</p>
                 )}

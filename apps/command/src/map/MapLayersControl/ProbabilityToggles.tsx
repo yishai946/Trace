@@ -1,5 +1,5 @@
 import type { ProbabilityView } from '@trace/map';
-import { InfoIcon } from '../../components/icons';
+import { InfoIcon, RefreshIcon } from '../../components/icons';
 import { Button } from '../../components/Button';
 import { Checkbox, CheckboxGroup, Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
 import styles from './MapLayersControl.module.css';
@@ -9,6 +9,10 @@ export interface ProbabilityControl {
   onChange: (view: ProbabilityView) => void;
   /** Opens the details of the calculation (UC-C24); absent while there is no map to explain. */
   onDetails?: () => void;
+  /** Calculates the map again now; absent where that cannot be asked for. */
+  onRecalculate?: () => void;
+  /** Such a calculation is running. */
+  recalculating?: boolean;
 }
 
 const LAYERS = [
@@ -17,7 +21,8 @@ const LAYERS = [
 ] as const;
 
 /** The probability map's own layers: the heat and the lines around its areas, and how opaque the heat is (UC-C23). */
-export function ProbabilityToggles({ view, onChange, onDetails }: ProbabilityControl) {
+export function ProbabilityToggles(props: ProbabilityControl) {
+  const { view, onChange, onDetails, onRecalculate, recalculating } = props;
   const on = LAYERS.filter(({ key }) => view[key]).map(({ key }) => key);
   return (
     <div className={styles.group}>
@@ -35,10 +40,19 @@ export function ProbabilityToggles({ view, onChange, onDetails }: ProbabilityCon
               <span className={styles.box} aria-hidden="true" />
               {name}
             </Checkbox>
-            {key === 'heat' && onDetails && (
-              <Button variant="icon" aria-label="פרטי החישוב" onPress={onDetails}>
-                <InfoIcon />
-              </Button>
+            {key === 'heat' && (
+              <div className={styles.actions}>
+                {onRecalculate && (
+                  <Button variant="icon" aria-label="חשב מחדש" isDisabled={recalculating} onPress={onRecalculate}>
+                    <RefreshIcon />
+                  </Button>
+                )}
+                {onDetails && (
+                  <Button variant="icon" aria-label="פרטי החישוב" onPress={onDetails}>
+                    <InfoIcon />
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         ))}

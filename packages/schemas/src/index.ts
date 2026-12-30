@@ -7,6 +7,7 @@ export * from './health';
 export * from './history';
 export * from './messages';
 export * from './missions';
+export * from './moves';
 export * from './notifications';
 export * from './participants';
 export * from './polygons';
