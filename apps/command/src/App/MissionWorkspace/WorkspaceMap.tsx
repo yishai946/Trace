@@ -1,11 +1,13 @@
 import type { ThemeId } from '@trace/design';
 import type { MapProvider } from '@trace/map';
 import { MissionMap, type MapFocus } from '../../map/MissionMap';
+import { usePendingPolygons } from '../../mission/missionQueries';
 import type { addActions } from './addActions';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSlotSelection } from './useSlotSelection';
 import type { AreaProposals } from './useAreaProposals';
 import type { useWorkspaceMapData } from './useWorkspaceMapData';
+import { withPendingAreas } from './withPendingAreas';
 
 type MissionMapProps = Parameters<typeof MissionMap>[0];
 
@@ -28,12 +30,13 @@ interface WorkspaceMapProps {
 
 /** The mission's map, wired to its data, its drawing and boundary editing. */
 export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, split, ...props }: WorkspaceMapProps) {
+  const pending = usePendingPolygons(missionId);
   return (
     <MissionMap
       {...props}
       onPolygonSelect={slot.selectPolygon}
       onPointSelect={slot.selectPoint}
-      data={map.data}
+      data={withPendingAreas(map.data, pending)}
       initialView={map.initialView}
       onVisibleAreaChange={map.onVisibleAreaChange}
       coverageFailed={map.coverageFailed}
