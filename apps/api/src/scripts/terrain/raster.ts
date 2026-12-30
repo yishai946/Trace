@@ -1,14 +1,17 @@
+import path from 'node:path';
 import { createDb } from '../../db';
 import { LOCAL_DATABASE_URL } from '../../env';
+import { fileSource, withForestLoss } from '../../modules/terrain/terrain.forestLoss';
 import { ISRAEL_BBOX, type Bbox } from '../../modules/terrain/terrain.grid';
 import { importTerrain } from '../../modules/terrain/terrain.import';
 import { TERRAIN_ATTRIBUTION, copernicusDem, worldCover } from '../../modules/terrain/terrain.sources';
 
 const USAGE = `Loads elevation, slope and land cover into terrain_tiles (DATABASE_URL, or the local database).
 
-  pnpm --filter @trace/api terrain:import-raster [--bbox west,south,east,north] [--step 3]
+  pnpm --filter @trace/api terrain:import-raster [--bbox west,south,east,north] [--step 3] [--forest-loss mask.tif]
 
 Defaults: Israel (${Object.values(ISRAEL_BBOX).join(',')}), land cover at 30 m (--step 3: 3 source pixels per side become one).
+--forest-loss turns the trees lost since 2021 into shrub, from the mask forest-loss.sh writes.
 Safe to run again: tiles are replaced by key. Reads the public Copernicus and ESA buckets, so it needs internet.`;
 
 function parseBbox(text: string | undefined): Bbox {
@@ -27,12 +30,15 @@ if (args.includes('--help')) {
 } else {
   const bbox = parseBbox(flag('--bbox'));
   const step = Number(flag('--step') ?? 3);
+  const mask = flag('--forest-loss');
+  const cover = worldCover({ keepBlocks: true });
+  const landCover = mask ? withForestLoss(cover, await fileSource(path.resolve(mask))) : cover;
   const { db, close } = createDb(process.env.DATABASE_URL ?? LOCAL_DATABASE_URL);
   try {
     const started = Date.now();
     const total = await importTerrain(
       db,
-      { dem: copernicusDem({ keepBlocks: true }), landCover: worldCover({ keepBlocks: true }) },
+      { dem: copernicusDem({ keepBlocks: true }), landCover },
       {
         bbox,
         step,

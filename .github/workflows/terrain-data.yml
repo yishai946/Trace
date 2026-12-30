@@ -12,12 +12,18 @@ on:
         description: Also elevation, slope and land cover (they rarely change)
         type: boolean
         default: true
+      forest_loss:
+        description: Count forest burnt or felled since 2021 as shrubs (off restores WorldCover as it is)
+        type: boolean
+        default: true
   schedule:
     - cron: '0 0 2 * *'
   pull_request:
     branches: [dev]
     paths:
       - .github/workflows/terrain-data.yml
+      - apps/api/src/scripts/terrain/forest-loss.sh
+      - apps/api/src/modules/terrain/terrain.forestLoss.ts
       - deploy/load-terrain.sh
 
 permissions:
@@ -48,6 +54,7 @@ jobs:
     env:
       DATABASE_URL: postgres://trace:trace@localhost:5433/trace
       RASTER: ${{ github.event_name == 'pull_request' || inputs.raster }}
+      FOREST_LOSS: ${{ github.event_name == 'pull_request' || inputs.forest_loss }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -71,9 +78,20 @@ jobs:
       - name: OpenStreetMap
         run: pnpm --filter @trace/api terrain:import --refresh
 
+      - name: Where trees were lost since 2021
+        if: env.RASTER == 'true' && env.FOREST_LOSS == 'true'
+        run: |
+          sudo apt-get install -y gdal-bin python3-gdal
+          bash apps/api/src/scripts/terrain/forest-loss.sh "$RUNNER_TEMP/forest-loss.tif"
+
       - name: Elevation, slope and land cover
         if: env.RASTER == 'true'
-        run: pnpm --filter @trace/api terrain:import-raster
+        run: |
+          mask="$RUNNER_TEMP/forest-loss.tif"
+          # The mask is there only when the step above made it.
+          flags=()
+          [ -f "$mask" ] && flags=(--forest-loss "$mask")
+          pnpm --filter @trace/api terrain:import-raster "${flags[@]}"
 
       - name: Pack
         env:
