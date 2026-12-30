@@ -28,6 +28,25 @@ export const verifyCode = (phoneNumber: string, code: string) =>
     schema: PhoneSignIn,
   });
 
+/**
+ * Signs out (UC-F01): the server ends the session, which also forgets this phone's push token, and the phone forgets
+ * the searcher and everything read for them. Without a connection the phone is signed out all the same.
+ */
+export function useSignOut() {
+  const queryClient = useQueryClient();
+  return async () => {
+    const { token, signOut } = useSession.getState();
+    if (token) {
+      // Not awaited: a slow network must not hold the searcher signed in.
+      void apiRequest('/auth/sign-out', { baseUrl: apiBaseUrl, token, method: 'POST', body: {} }).catch(
+        () => undefined,
+      );
+    }
+    await signOut();
+    queryClient.clear();
+  };
+}
+
 /** The signed-in searcher's profile. It is a 404 until the searcher enters a name. */
 export function useSearcherProfile() {
   const { token, restored } = useSession();

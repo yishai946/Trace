@@ -1,21 +1,44 @@
 import { spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
-import { useEndedMissions } from '../../history/queries';
+import { useHistoryMissions } from '../../history/queries';
+import { useSession } from '../../state/session';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { Screen } from '../Screen';
 import { HistoryDetails } from './HistoryDetails';
 
-/** An ended mission on a screen of its own, read-only (UC-F17, decision 95): no action but going back. */
-export function HistoryScreen({ missionId, onBack }: { missionId: string; onBack: () => void }) {
+export interface HistoryScreenProps {
+  missionId: string;
+  onBack: () => void;
+  /** Joins again a mission the searcher left while it is still active (decision 70). */
+  onRejoin: (joinCode: string) => void;
+}
+
+/**
+ * A mission of the history on a screen of its own, read-only (UC-F17, decision 95). The only action besides going back
+ * is joining again, while the mission is active.
+ */
+export function HistoryScreen({ missionId, onBack, onRejoin }: HistoryScreenProps) {
   const { color } = useTheme().theme;
-  const missions = useEndedMissions();
+  const missions = useHistoryMissions();
   const mission = missions.data?.find((m) => m.id === missionId);
+  // Not while they take part in a mission: joining would leave that one without finishing it.
+  const free = useSession((s) => !s.missionId || s.participation?.status === 'ended');
+  const rejoin = mission?.status === 'active' && free ? mission : null;
   const leading = <Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />;
   const message = [typography.fieldBody, { color: color.inkSecondary }];
 
   return (
-    <Screen title={mission?.name ?? 'מסע שהסתיים'} subtitle="קריאה בלבד" leading={leading}>
+    <Screen
+      title={mission?.name ?? 'היסטוריה'}
+      subtitle="קריאה בלבד"
+      leading={leading}
+      footer={
+        rejoin ? (
+          <Button label="הצטרף שוב" variant="primary" size="xl" block onPress={() => onRejoin(rejoin.joinCode)} />
+        ) : undefined
+      }
+    >
       {mission ? (
         <HistoryDetails mission={mission} />
       ) : missions.isError ? (

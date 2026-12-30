@@ -34,10 +34,18 @@ describe('MissionHistory', () => {
     expect(screen.queryByText(/מסע 0412/)).toBeNull();
   });
 
+  it('lists a mission I left while it goes on, but not one I still take part in', async () => {
+    const left = { ...active, myParticipationStatus: 'ended' };
+    serve({ '/api/missions': () => json([left, { ...endedLocated, myParticipationStatus: 'assigned' }]) });
+    show();
+    expect(await screen.findByRole('button', { name: /מסע 0412/ })).toHaveTextContent('יצאתי, המסע עדיין פעיל');
+    expect(screen.getByRole('button', { name: /מסע 0371/ })).toHaveTextContent('הנעדר אותר');
+  });
+
   it('says there is no history yet', async () => {
     serve({ '/api/missions': () => json([active]) });
     show();
-    expect(await screen.findByText('עוד אין מסעות שהסתיימו')).toBeTruthy();
+    expect(await screen.findByText('עוד אין מסעות בהיסטוריה')).toBeTruthy();
   });
 
   it('says it is loading and offers a retry when it failed', async () => {

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
+import { useRejoin } from '../../navigation/useRejoin';
 import { useSession } from '../../state/session';
 import { useWideWindow } from '../../orientation/useWideWindow';
 import { useTheme } from '../../theme';
@@ -21,6 +22,7 @@ export function MapScreen() {
   const wide = useWideWindow();
   const participation = useSession((s) => s.participation);
   const notice = useSession((s) => s.assignmentNotice);
+  const rejoin = useRejoin();
   const { mission, missionEnd, polygons, assigned, area, locatedWaiting } = useMapArea();
 
   // Fm13: the participation ended (UC-C18); tracking already stopped with it.
@@ -29,7 +31,7 @@ export function MapScreen() {
       <ActivityEnded
         mission={mission.data}
         removed={notice?.kind === 'ended'}
-        onJoinAgain={() => openScreen(router, routes.join)}
+        onJoinAgain={() => rejoin(mission.data?.joinCode)}
         onOpenMyMissions={() => openScreen(router, routes.myMissions)}
       />
     );

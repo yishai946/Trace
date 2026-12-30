@@ -6,7 +6,10 @@ import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { Fact } from './Fact';
 
-/** How long the searcher searched and how many reports and sightings they made, their own only. */
+/**
+ * How long the searcher searched, over every time they joined, and how many reports and sightings they made, their own
+ * only.
+ */
 export function ActivityFacts({ missionId }: { missionId: string }) {
   const { color } = useTheme().theme;
   const summary = useActivitySummary(missionId);
@@ -14,7 +17,10 @@ export function ActivityFacts({ missionId }: { missionId: string }) {
   if (summary.data) {
     return (
       <>
-        <Fact label="משך החיפוש" value={formatSearchDuration(summary.data.activeSeconds)} />
+        {/* Not counted for an older participation: no number is better than a wrong one. */}
+        {summary.data.searchSeconds === null ? null : (
+          <Fact label="סה״כ זמן חיפוש" value={formatSearchDuration(summary.data.searchSeconds)} />
+        )}
         <Fact label="דיווחים" value={String(summary.data.reportCount)} />
         <Fact label="תצפיות" value={String(summary.data.sightingCount)} />
       </>

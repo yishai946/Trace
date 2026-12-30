@@ -3,6 +3,7 @@ import {
   MISSION_STATUSES,
   MISSION_STOP_REASONS,
   MOBILITY_LEVELS,
+  PARTICIPATION_STATUSES,
   TERRAIN_TYPES,
   TRAVEL_DIRECTIONS,
   hasLpbCategory,
@@ -174,6 +175,11 @@ export const Mission = z
     name: z.string(),
     status: MissionStatus,
     joinCode: z.string(),
+    /**
+     * Where the signed-in searcher stands in the mission, in their list of missions only: `ended` is a mission they
+     * left, or were removed from, which belongs in their history while it goes on (UC-F15).
+     */
+    myParticipationStatus: z.enum(PARTICIPATION_STATUSES).optional(),
     commander: MissionCommander,
     missingPerson: MissingPerson,
     rallyPoint: PointGeometry,

@@ -1,15 +1,15 @@
 import { spacing, typography } from '@trace/design';
 import { StyleSheet, Text, View } from 'react-native';
-import { useEndedMissions } from '../../history/queries';
+import { useHistoryMissions } from '../../history/queries';
 import { endedDetail } from '../../history/summary';
 import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { MenuRow } from '../MenuRow';
 
-/** "היסטוריה" (UC-F17): the missions the searcher took part in that ended. Pressing one opens it read-only. */
+/** "היסטוריה" (UC-F17): the missions that ended and those the searcher left. Pressing one opens it read-only. */
 export function MissionHistory({ onOpen }: { onOpen: (missionId: string) => void }) {
   const { color } = useTheme().theme;
-  const missions = useEndedMissions();
+  const missions = useHistoryMissions();
 
   return (
     <View style={styles.stack}>
@@ -30,7 +30,7 @@ export function MissionHistory({ onOpen }: { onOpen: (missionId: string) => void
           <Button label="נסה שוב" onPress={() => void missions.refetch()} />
         </View>
       ) : missions.data.length === 0 ? (
-        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>עוד אין מסעות שהסתיימו</Text>
+        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>עוד אין מסעות בהיסטוריה</Text>
       ) : (
         missions.data.map((mission) => (
           <MenuRow

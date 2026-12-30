@@ -8,9 +8,9 @@ import { listOwnReports } from '../reports/reports.read';
 import { listOwnSightings } from '../sightings/sightings.service';
 
 /**
- * What a searcher did in an ended mission: their participation, reports and sightings, and nothing of other
- * searchers (UC-F17, decision 95). A mission that has not ended, or that the searcher is not part of, is 404: the
- * history holds ended missions only.
+ * What a searcher did in a mission that ended, or that they left while it goes on: their participation, reports and
+ * sightings, and nothing of other searchers (UC-F17, UC-F15, decision 95). A mission the searcher still takes part in,
+ * or was never part of, is 404.
  */
 export async function getOwnActivity(
   db: Db,
@@ -30,7 +30,7 @@ export async function getOwnActivity(
     .innerJoin(missions, eq(missions.id, participations.missionId))
     .leftJoin(polygons, eq(polygons.id, participations.polygonId))
     .where(and(eq(participations.missionId, missionId), eq(participations.searcherId, searcherId)));
-  if (!row || !isMissionEnded(row.missionStatus)) throw notFound('Ended mission');
+  if (!row || (row.status !== 'ended' && !isMissionEnded(row.missionStatus))) throw notFound('Ended activity');
 
   const [reports, sightings] = await Promise.all([
     listOwnReports(db, { missionId, userId }),

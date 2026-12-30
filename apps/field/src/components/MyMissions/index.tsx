@@ -1,7 +1,10 @@
+import { spacing } from '@trace/design';
+import { StyleSheet, View } from 'react-native';
 import { useSession } from '../../state/session';
 import { Button } from '../Button';
 import { MissionHistory } from '../MissionHistory';
 import { Screen } from '../Screen';
+import { SignOut } from '../SignOut';
 import { CurrentMission } from './CurrentMission';
 
 export interface MyMissionsProps {
@@ -12,7 +15,7 @@ export interface MyMissionsProps {
   onOpenProfile: () => void;
 }
 
-/** "המסעות שלי": the current mission, the ended ones, and joining another. */
+/** "המסעות שלי": the current mission, the history, joining another, the profile and sign-out. */
 export function MyMissions({ onBack, onOpenMission, onOpenHistory, onJoin, onOpenProfile }: MyMissionsProps) {
   // Once the activity has ended there is no mission to return to: the history is what is left.
   const ended = useSession((s) => s.participation?.status === 'ended' || !s.missionId);
@@ -31,7 +34,14 @@ export function MyMissions({ onBack, onOpenMission, onOpenHistory, onJoin, onOpe
             onPress={onJoin}
           />
           {/* The profile is kept between missions (UC-F18): it opens from here too, also with no mission. */}
-          <Button label="הפרופיל שלי" icon="person" block onPress={onOpenProfile} />
+          <View style={styles.row}>
+            <View style={styles.half}>
+              <Button label="הפרופיל שלי" icon="person" block onPress={onOpenProfile} />
+            </View>
+            <View style={styles.half}>
+              <SignOut as="button" />
+            </View>
+          </View>
         </>
       }
     >
@@ -40,3 +50,8 @@ export function MyMissions({ onBack, onOpenMission, onOpenHistory, onJoin, onOpe
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: spacing.space4 },
+  half: { flex: 1 },
+});
