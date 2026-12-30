@@ -36,6 +36,7 @@ export function SearcherSlot({ panel, taken, onClose, onShow, actingOn }: Search
       }}
     >
       <SearcherPanel
+        key={searcher.id}
         searcher={searcher}
         polygonName={panel.polygonName}
         historical={panel.historical}

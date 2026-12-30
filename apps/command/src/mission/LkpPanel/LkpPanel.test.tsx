@@ -69,7 +69,7 @@ describe('LkpPanel', () => {
   it('shows the current LKP with its time, who set it and its coordinates', () => {
     renderPanel();
     const panel = screen.getByRole('complementary', { name: 'נראה לאחרונה ותצפיות' });
-    expect(within(panel).getByRole('tab', { name: 'תצפיות (2)' })).toBeTruthy();
+    expect(within(panel).getByRole('tab', { name: /^תצפיות \(2\)/ })).toBeTruthy();
     expect(within(panel).getByText('13:05')).toBeTruthy();
     expect(within(panel).getByText('הוגדר על ידי ישי')).toBeTruthy();
     const coordinates = within(panel).getByText('31.7690, 35.1370');
@@ -227,7 +227,7 @@ describe('LkpPanel', () => {
 
   it('counts the sightings on their tab', () => {
     renderPanel({ sightings: [sightingA] });
-    expect(screen.getByRole('tab', { name: 'תצפיות (1)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'תצפיות (1) · 1 לאישור' })).toBeTruthy();
   });
 
   it('starts on the current point, and opens the sightings for a sighting chosen later', () => {

@@ -153,6 +153,17 @@ describe('PolygonInspector', () => {
     expect(input).toHaveValue('פוליגון 2');
   });
 
+  it('drops the typed name and closes the field on Escape, without reaching the panel', () => {
+    const h = handlers();
+    render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
+    expect(screen.getByRole('heading', { name: polygonB.name })).toBeTruthy();
+    const input = openRename();
+    fireEvent.change(input, { target: { value: 'חורשה' } });
+    expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+    expect(h.onRename).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('שם הפוליגון')).toBeNull();
+  });
+
   it('is read-only when the mission is not active', () => {
     render(
       <PolygonInspector polygon={polygonB} assigned={[]} canEdit={false} busy={false} error={null} {...handlers()} />,

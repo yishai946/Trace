@@ -7,7 +7,8 @@ import { hasOpenTask } from '../polygonRoster';
 import { countOf } from '../../plural';
 import { PanelHead } from '../../components/PanelHead';
 import { PanelTabs } from '../../components/PanelTabs';
-import { PencilIcon } from '../../components/icons';
+import { RenameIcon } from '../../components/icons';
+import { Tip } from '../../components/Tip';
 import { Facts } from './Facts';
 import type { PolygonPriority } from '../polygonPriority';
 import styles from './PolygonInspector.module.css';
@@ -75,20 +76,20 @@ export function PolygonInspector({
     <section ref={panelRef} tabIndex={-1} className={styles.panel} aria-label={polygon.name}>
       <PanelHead
         lead={<PolygonMark status={status} geometry={polygon.geometry} />}
-        title={
-          <>
-            {polygon.name}
-            {canEdit && (
+        title={polygon.name}
+        titleAction={
+          canEdit && (
+            <Tip label="שנה את השם">
               <Button
                 variant="icon"
                 aria-label="שנה את השם"
                 aria-expanded={renaming}
                 onPress={() => setRenaming(!renaming)}
               >
-                <PencilIcon />
+                <RenameIcon />
               </Button>
-            )}
-          </>
+            </Tip>
+          )
         }
         subtitle={`${POLYGON_STATUS_LABEL[status]}, ${countOf(assigned.length, 'מחפש אחד', 'מחפשים')}`}
         actions={
@@ -118,7 +119,13 @@ export function PolygonInspector({
       />
       {renaming && (
         <div className={styles.rename}>
-          <NameField name={polygon.name} disabled={!canEdit || busy} onRename={onRename} autoFocus />
+          <NameField
+            name={polygon.name}
+            disabled={!canEdit || busy}
+            onRename={onRename}
+            onDismiss={() => setRenaming(false)}
+            autoFocus
+          />
         </div>
       )}
       <PanelTabs

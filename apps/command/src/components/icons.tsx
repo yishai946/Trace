@@ -117,7 +117,7 @@ export const InfoIcon = () => (
   </svg>
 );
 
-/** Inspect the map under the pointer: a crosshair. */
+/** A place on the map. */
 export const PinIcon = () => (
   <svg {...base}>
     <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
@@ -125,6 +125,7 @@ export const PinIcon = () => (
   </svg>
 );
 
+/** Inspect the map under the pointer: a crosshair. */
 export const InspectIcon = () => (
   <svg {...base}>
     <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
@@ -160,13 +161,14 @@ const REPORT_TYPE_PATHS: Record<ReportType, React.ReactNode> = {
   located: <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />,
 };
 
-/** Back, as the wireframes draw it: in RTL the arrow points right. */
+/** Forward: in RTL the arrow points left. */
 export const ForwardIcon = () => (
   <svg {...base}>
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
 
+/** Back, as the wireframes draw it: in RTL the arrow points right. */
 export const BackIcon = () => (
   <svg {...base}>
     <path d="M5 12h14M13 6l6 6-6 6" />
@@ -194,5 +196,12 @@ export const ArrowUpIcon = () => (
 export const ArrowDownIcon = () => (
   <svg {...base} width="18" height="18">
     <path d="M12 5v14M6 13l6 6 6-6" />
+  </svg>
+);
+
+/** A text cursor: rename. */
+export const RenameIcon = () => (
+  <svg {...base}>
+    <path d="M8 4h2a2 2 0 012 2v12a2 2 0 01-2 2H8M16 4h-2a2 2 0 00-2 2M16 20h-2a2 2 0 01-2-2M9.5 12h5" />
   </svg>
 );

@@ -88,6 +88,8 @@ export function useSmartSplit(
     },
     remove: (priority: number) => {
       setPicked((now) => now.filter((p) => p !== priority));
+      const at = kept.findIndex((area) => area.priority === priority);
+      if (priority === shown) show((kept[at + 1] ?? kept[at - 1])?.priority ?? null);
       change((areas) => areas.filter((area) => area.priority !== priority));
     },
     picked,

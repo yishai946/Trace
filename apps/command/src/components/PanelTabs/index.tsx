@@ -6,6 +6,8 @@ export interface PanelTab {
   id: string;
   label: ReactNode;
   content: ReactNode;
+  /** Stays mounted while another tab is open, so work on its way is not forgotten. */
+  keepMounted?: boolean;
 }
 
 interface PanelTabsProps {
@@ -33,7 +35,7 @@ export function PanelTabs({ label, tabs, selected, onSelect }: PanelTabsProps) {
         ))}
       </TabList>
       {tabs.map((tab) => (
-        <TabPanel key={tab.id} id={tab.id} className={styles.body}>
+        <TabPanel key={tab.id} id={tab.id} className={styles.body} shouldForceMount={tab.keepMounted}>
           {tab.content}
         </TabPanel>
       ))}

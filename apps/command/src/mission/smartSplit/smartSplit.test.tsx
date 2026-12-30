@@ -91,4 +91,35 @@ describe('useSmartSplit', () => {
     expect(result.current.kept[0]?.squareKm).toBe(2);
     expect(result.current.kept[0]?.unmappedShare).toBe(0.25);
   });
+
+  it('shows the first area, and the next one once the shown one is removed', async () => {
+    const square = (west: number) => ({
+      type: 'Polygon' as const,
+      coordinates: [
+        [
+          [west, 31],
+          [west + 0.01, 31],
+          [west + 0.01, 31.01],
+          [west, 31.01],
+          [west, 31],
+        ],
+      ],
+    });
+    request.mockResolvedValue({
+      status: 'ready',
+      areas: [
+        { ...area(1), polygon: square(35) },
+        { ...area(2), polygon: square(35.01), unmappedShare: 0.5 },
+        { ...area(3), polygon: square(35.5) },
+      ],
+      leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 },
+    });
+    const { result } = renderHook(() => useSmartSplit('m1'), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.kept).toHaveLength(3));
+    expect(result.current.shown).toBe(1);
+    act(() => result.current.show(2));
+    act(() => result.current.remove(2));
+    expect(result.current.shown).toBe(3);
+  });
 });

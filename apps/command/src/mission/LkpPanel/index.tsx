@@ -39,6 +39,13 @@ interface LkpPanelProps {
   onClose: () => void;
 }
 
+/** The sightings tab says how many there are, and how many wait for a decision; no count before they load. */
+function sightingsLabel(sightings: Sighting[] | undefined) {
+  if (!sightings) return 'תצפיות';
+  const waiting = sightings.filter((s) => s.lkpCandidate).length;
+  return `תצפיות (${sightings.length})${waiting > 0 ? ` · ${waiting} לאישור` : ''}`;
+}
+
 /** The Cd06 panel: the current LKP and the sightings on a timeline, a tab each, and the two-step add flow (UC-C04). */
 export function LkpPanel({
   mission,
@@ -115,7 +122,7 @@ export function LkpPanel({
           },
           {
             id: 'sightings',
-            label: `תצפיות (${sightings?.length ?? 0})`,
+            label: sightingsLabel(sightings),
             content: (
               <SightingList
                 sightings={sightings}

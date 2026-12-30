@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button';
 import { PanelHead } from '../../components/PanelHead';
 import type { useSmartSplit, ZoneLevel } from '../smartSplit';
 import { Proposal } from './Proposal';
@@ -44,6 +45,7 @@ export function SmartSplitPanel({
         title="חלוקה חכמה"
         actions={!done && <ZoneChoice level={level} onLevel={onLevel} />}
         onClose={split.close}
+        closeDisabled={busy}
       />
       {offline && <p className={styles.status}>אין חיבור לאינטרנט. אפשר לשמור כשהחיבור יחזור.</p>}
       {error && (
@@ -54,6 +56,9 @@ export function SmartSplitPanel({
       {done ? (
         <div className={styles.done}>
           <Saved count={saved} busy={busy} onUndo={onUndo} onClose={split.close} />
+          <Button variant="secondary" size="sm" isDisabled={busy} onPress={onRecommended}>
+            לפי הסתברות
+          </Button>
         </div>
       ) : (
         <Proposal

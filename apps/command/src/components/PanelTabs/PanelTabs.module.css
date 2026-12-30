@@ -57,3 +57,7 @@
     align-content: center;
   }
 }
+
+.body[data-inert] {
+  display: none;
+}

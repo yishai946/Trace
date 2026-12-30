@@ -84,7 +84,9 @@ export function SearcherPanel({
             ),
           },
           { id: 'profile', label: 'פרופיל', content: <SearcherFieldProfile profile={searcher.fieldProfile} /> },
-          ...(removal && searcher.status !== 'ended' ? [{ id: 'removal', label: 'הסרה', content: removal }] : []),
+          ...(removal && searcher.status !== 'ended'
+            ? [{ id: 'removal', keepMounted: true, label: 'הסרה', content: removal }]
+            : []),
         ]}
       />
     </section>
