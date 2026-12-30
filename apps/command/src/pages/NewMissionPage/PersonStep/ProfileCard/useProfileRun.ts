@@ -55,3 +55,5 @@ export function useProfileRun(age: number | null) {
     },
   };
 }
+
+export type ProfileRun = ReturnType<typeof useProfileRun>;

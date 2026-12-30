@@ -11,7 +11,7 @@ export interface StepsProps {
   current: number;
 }
 
-/** The stepper of Fm01 (`.tcx-steps`): done steps carry a check, the current one the accent. Read as one line. */
+/** A stepper (wireframe Fm01, `.tcx-steps`): done steps carry a check, the current one the accent. Read as one line. */
 export function Steps({ steps, current }: StepsProps) {
   const { color } = useTheme().theme;
   return (

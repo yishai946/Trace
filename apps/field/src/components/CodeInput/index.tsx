@@ -15,6 +15,12 @@ export interface CodeInputProps {
   autoFocus?: boolean;
 }
 
+// The web takes the direction from the DOM attribute: react-native-web drops the `direction` style below.
+const webLtr = { dir: 'ltr' };
+
+// Too faint to see, but not 0: Android and iOS leave a fully transparent view out of what a screen reader finds.
+const UNSEEN = 0.02;
+
 const label = `קוד אימות, ${OTP_LENGTH} ספרות`;
 
 /**
@@ -48,60 +54,54 @@ export function CodeInput({
   };
 
   return (
-    <View style={styles.field}>
-      <Text importantForAccessibility="no" aria-hidden style={[typography.body, { color: color.inkMuted }]}>
-        {label}
-      </Text>
-      <View>
-        <View style={styles.cells} importantForAccessibility="no-hide-descendants" aria-hidden>
-          {Array.from({ length: OTP_LENGTH }, (_, i) => {
-            const next = focused && i === value.length;
-            return (
-              <View
-                key={i}
-                style={[
-                  styles.cell,
-                  {
-                    backgroundColor: color.surfaceSunken,
-                    borderColor: invalid ? color.warning : next ? color.accent : color.borderField,
-                  },
-                  next && {
-                    outlineStyle: 'solid',
-                    outlineWidth: stroke.strokeStrong,
-                    outlineOffset: stroke.strokeStrong,
-                    outlineColor: color.focus,
-                  },
-                ]}
-              >
-                <Text style={[styles.digit, { color: color.ink }]}>{value[i] ?? ''}</Text>
-              </View>
-            );
-          })}
-        </View>
-        <TextInput
-          ref={input}
-          accessibilityLabel={label}
-          aria-invalid={invalid}
-          value={value}
-          onChangeText={change}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          editable={editable}
-          autoFocus={autoFocus}
-          keyboardType="number-pad"
-          textContentType="oneTimeCode"
-          autoComplete="one-time-code"
-          maxLength={OTP_LENGTH}
-          caretHidden
-          style={styles.input}
-        />
+    <View>
+      <View {...webLtr} style={styles.cells} importantForAccessibility="no-hide-descendants" aria-hidden>
+        {Array.from({ length: OTP_LENGTH }, (_, i) => {
+          const next = focused && i === value.length;
+          return (
+            <View
+              key={i}
+              style={[
+                styles.cell,
+                {
+                  backgroundColor: color.surfaceSunken,
+                  borderColor: invalid ? color.warning : next ? color.accent : color.borderField,
+                },
+                next && {
+                  outlineStyle: 'solid',
+                  outlineWidth: stroke.strokeStrong,
+                  outlineOffset: stroke.strokeStrong,
+                  outlineColor: color.focus,
+                },
+              ]}
+            >
+              <Text style={[styles.digit, { color: color.ink }]}>{value[i] ?? ''}</Text>
+            </View>
+          );
+        })}
       </View>
+      <TextInput
+        ref={input}
+        accessibilityLabel={label}
+        aria-invalid={invalid}
+        value={value}
+        onChangeText={change}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        editable={editable}
+        autoFocus={autoFocus}
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        maxLength={OTP_LENGTH}
+        caretHidden
+        style={styles.input}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: spacing.space3 },
   cells: { direction: 'ltr', flexDirection: 'row', gap: spacing.space4 },
   cell: {
     flex: 1,
@@ -116,5 +116,5 @@ const styles = StyleSheet.create({
     fontWeight: typography.callsign.fontWeight,
     fontSize: typography.otp.fontSize,
   },
-  input: { ...StyleSheet.absoluteFill, opacity: 0 },
+  input: { ...StyleSheet.absoluteFill, opacity: UNSEEN },
 });

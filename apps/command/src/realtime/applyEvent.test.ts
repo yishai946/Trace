@@ -127,4 +127,12 @@ describe('applyEvent: probability map', () => {
     applyEvent(queryClient, event);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.probability(missionId) });
   });
+
+  it.each(['lkp.changed', 'mission.updated', 'sighting.saved'] as const)('reads it again on %s, an input', (type) => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const lkp = { position: [34.78, 32.08], observedAt: '2026-12-25T10:00:00.000Z' };
+    applyEvent(queryClient, { type, missionId, lkp, mission: {}, sighting: { id: 's' } } as never);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionKeys.probability(missionId) });
+  });
 });

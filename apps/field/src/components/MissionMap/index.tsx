@@ -55,14 +55,18 @@ export function MissionMap({
   const { themeId } = useTheme();
   // The searcher's own polygon fills the first view; the rest of the mission is a pan away (#571).
   const framed = area.ownBounds ?? area.bounds;
-  const { camera, showArea } = useCameraControls(framed, controls, ownPolygonId(area), area.ownBounds);
+  const view = useCameraControls(framed, controls, ownPolygonId(area), area.ownBounds);
+  const { camera, showArea, lookElsewhere } = view;
   const { locateError, locating, showsUser, centerOnMe } = useCenterOnMe(camera, controls);
   const map = useRef<MapRef>(null);
   const focus = useMapFocus((s) => s.target);
-  // A card over the map asked to see a point, e.g. the nearest point of the route (#1032).
+  // A card over the map asked to see a point, e.g. the nearest point of the route (#1032). Only the mission
+  // map moves: a map opened later to place a sighting must not start at a point asked for before it (#1139).
   useEffect(() => {
-    if (focus) camera.current?.easeTo({ center: focus.point, zoom: FOCUS_ZOOM, duration: 400 });
-  }, [focus, camera]);
+    if (!focus || !controls) return;
+    lookElsewhere();
+    camera.current?.easeTo({ center: focus.point, zoom: FOCUS_ZOOM, duration: 400 });
+  }, [focus, camera, controls, lookElsewhere]);
   const markers = missionMarkers(area.data, marker);
   const mapStyle = useMemo(
     () => (provider ? withoutMarkerLayers(buildMapStyle({ themeId, provider, terrain, data: area.data })) : null),
@@ -75,19 +79,22 @@ export function MissionMap({
 
   const { Camera, Map } = mapLibre;
   return (
-    <View style={styles.fill}>
+    <View style={styles.fill} onLayout={view.onLayout}>
       <Map
         // MapLibre Native can draw the labels as black blocks after its style is swapped, so a theme change makes a
         // new map.
         key={themeId}
         ref={map}
-        // On the mission map the sources open from the controls, which the bell does not cover.
+        // On the mission map the sources open from the controls, so they are not covered.
         attribution={!controls}
         style={styles.fill}
         mapStyle={mapStyle}
         accessibilityLabel={accessibilityLabel}
         logo={false}
         compass={false}
+        onRegionWillChange={(event) => {
+          if (event.nativeEvent.userInteraction) lookElsewhere();
+        }}
         onPress={onPressMap ? (event) => onPressMap(event.nativeEvent.lngLat) : undefined}
       >
         <Camera ref={camera} bounds={framed ?? ISRAEL_BOUNDS} padding={framePadding(controls)} duration={0} />
@@ -110,7 +117,10 @@ export function MissionMap({
       </Map>
       {controls ? (
         <MapControls
-          onCenterOnMe={() => void centerOnMe()}
+          onCenterOnMe={() => {
+            lookElsewhere();
+            void centerOnMe();
+          }}
           onShowArea={showArea}
           locating={locating}
           locateError={locateError}

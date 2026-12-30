@@ -5,6 +5,9 @@
   /* MapLibre's controls (z-index 2) stay inside the map and never cover panels above it. */
   isolation: isolate;
   background-color: var(--map-ground);
+
+  /* The navigation column: one button wide plus its padding and border. The layers picker stands beside it. */
+  --map-column-w: calc(var(--touch-target) + var(--space-2) * 2 + var(--stroke-hairline) * 2);
 }
 
 .map {
@@ -30,14 +33,9 @@
 .layers {
   position: absolute;
   bottom: var(--space-6);
-  inset-inline-end: var(--space-6);
+  inset-inline-end: calc(var(--space-6) * 2 + var(--map-column-w));
 }
 
-/*
- * Beside the zoom buttons, not over them. `direction: ltr` (for the numbers) flips logical insets on this element, so
- * it is placed with a physical `left`: the zoom buttons sit at the inline end, which is the left in Command's RTL.
- * The offset is the zoom box: one button wide plus its padding and border.
- */
 /*
  * The commander's own position (useCommanderMarker): a green dot with a ring and a pulsing LIVE halo. Searchers are
  * drawn in the accent color, so the commander's dot is not.
@@ -148,7 +146,8 @@
 .coords {
   position: absolute;
   bottom: var(--space-6);
-  left: calc(var(--space-6) * 2 + var(--map-thumb));
+  /* Past the column and the layers picker. A physical `left`: `direction: ltr` (for the numbers) flips logical insets. */
+  left: calc(var(--space-6) * 3 + var(--map-column-w) + var(--map-thumb));
   display: flex;
   gap: var(--space-5);
   padding-block: var(--space-2);
@@ -202,10 +201,10 @@
     inset-inline-end: var(--space-6);
     transform: none;
 
-    /* Never reach under the expanded bottom sheet (min(sheet height, 45%)) or the "+" button above it; scroll instead. */
+    /* Never reach under the expanded bottom sheet (the sheet's height) or the "+" button above it; scroll instead. */
     max-height: calc(
-      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-        var(--space-6) * 3 - var(--control-h) - var(--touch-target)
+      100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) -
+        min(var(--sheet-h), var(--sheet-max, 45%)) - var(--space-6) * 3 - var(--control-h) - var(--touch-target)
     );
     overflow-y: auto;
   }
@@ -218,14 +217,14 @@
   .add {
     inset-inline-start: auto;
     inset-inline-end: var(--space-6);
-    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2 + var(--control-h));
+    bottom: calc(min(var(--sheet-h), var(--sheet-max, 45%)) + var(--space-6) * 2 + var(--control-h));
   }
 
   /* Above the collapsed bottom sheet at the inline start. */
   .layers {
     inset-inline-end: auto;
     inset-inline-start: var(--space-6);
-    bottom: calc(min(var(--sheet-h), 45%) + var(--space-6) * 2);
+    bottom: calc(min(var(--sheet-h), var(--sheet-max, 45%)) + var(--space-6) * 2);
   }
 
   /* Beside the toolbar column: one tool button plus its padding and border. */
@@ -237,6 +236,38 @@
     inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2 + 2px);
     transform: none;
     white-space: normal;
+  }
+}
+
+/*
+ * A short phone (#1096): the layers tile stands beside the "+" button, so the navigation column reaches down to the
+ * sheet. While drawing, the instructions go under the toolbar's row, clear of that column, and the "+" button and the
+ * layers tile step aside for them.
+ */
+@media (width <= 768px) and (height <= 800px) {
+  .layers {
+    inset-inline: auto var(--space-6);
+  }
+
+  .add {
+    inset-inline-end: calc(var(--space-6) * 2 + var(--map-thumb));
+  }
+
+  .hint {
+    inset-inline: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-2) * 2 + var(--stroke-hairline) * 2)
+      var(--space-6);
+  }
+
+  .root:has(.toolbar > *) .hint {
+    top: calc(
+      var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px) + var(--touch-target) + var(--space-2) * 2 +
+        var(--stroke-hairline) * 2 + var(--space-4)
+    );
+  }
+
+  .root:has(.toolbar > *) .add,
+  .root:has(.toolbar > *) .layers {
+    display: none;
   }
 }
 

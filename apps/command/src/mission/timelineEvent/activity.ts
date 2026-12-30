@@ -11,6 +11,7 @@ type ActivityEvent = Extract<
       | 'participant.assigned'
       | 'participant.joined'
       | 'participant.ended'
+      | 'participant.unassigned'
       | 'message.sent';
   }
 >;
@@ -22,6 +23,7 @@ export const isActivityEvent = (event: TimelineEvent): event is ActivityEvent =>
     'participant.assigned',
     'participant.joined',
     'participant.ended',
+    'participant.unassigned',
     'message.sent',
   ].includes(event.type);
 
@@ -52,6 +54,8 @@ function participantView(event: Extract<ActivityEvent, { type: `participant.${st
         previousPolygonName === null ? `שובץ ל${polygonName}` : `הועבר מ${previousPolygonName} ל${polygonName}`;
       return view('שיבוץ', [...who(event), ` ${move}`]);
     }
+    case 'participant.unassigned':
+      return view('שיבוץ', [...who(event), ` הוסר מ${event.details.polygonName}`]);
     case 'participant.joined':
       return view('מחפש', [...who(event), event.details.rejoined ? ' חזר למסע' : ' הצטרף למסע']);
     case 'participant.ended':

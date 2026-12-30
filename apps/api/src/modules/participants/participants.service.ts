@@ -7,6 +7,8 @@ import { getMission } from '../missions/missions.read';
 import { recordEvent } from '../timeline/timeline.service';
 import { scheduleGpsLossEscalation } from '../gpsLoss';
 import { lowBatteryPush } from './participants.lowBattery';
+import { removedPush } from './participants.removalPush';
+import { assertNoActiveSos } from './participants.activeSos';
 import { publishPolygons } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { CLOCK_SKEW_MS } from '../tracking/tracking.service';
@@ -111,10 +113,11 @@ export async function joinMission(
 /**
  * Ends a searcher's participation (UC-C18): Activity Ended. An active task and the open assignment end with it; the
  * route, reports and Coverage already collected stay (decision 70). Ending twice changes nothing. The searcher may
- * join the active mission again later and return as Available with the same participation.
+ * join the active mission again later and return as Available with the same participation. The commander cannot end it
+ * while the searcher's SOS is active (409 SOS_ACTIVE).
  */
 export async function endParticipation(
-  { db, realtime }: ServiceDeps,
+  { db, realtime, push }: ServiceDeps,
   input: { missionId: string; participantId: string; actor: EventActor },
 ): Promise<Participant> {
   const ended = await db.transaction(async (tx) => {
@@ -125,6 +128,8 @@ export async function endParticipation(
       .for('update');
     if (!participation) throw notFound('Searcher');
     if (participation.status === 'ended') return null;
+    // Removing them stops their safety tracking: the commander closes the SOS first. Leaving by themselves stays open.
+    if (input.actor.role === 'commander') await assertNoActiveSos(tx, participation.id);
     await tx
       .update(assignments)
       .set({ endedAt: new Date() })
@@ -156,6 +161,14 @@ export async function endParticipation(
       staleRoutes: ended.staleRoutes,
       causedBy: participant.searcherId,
     });
+    if (input.actor.role === 'commander') {
+      void push.notifySearchers({
+        missionId: input.missionId,
+        searcherIds: [participant.searcherId],
+        includeEnded: true,
+        message: removedPush(),
+      });
+    }
   }
   return participant;
 }

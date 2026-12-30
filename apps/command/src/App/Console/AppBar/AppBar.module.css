@@ -71,3 +71,14 @@
   flex-shrink: 1;
   min-width: 0;
 }
+
+/* The details button while its page is open, like the selected row of the navigation. */
+.details[aria-current='page'] {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+}
+
+.details svg {
+  width: 16px;
+  height: 16px;
+}

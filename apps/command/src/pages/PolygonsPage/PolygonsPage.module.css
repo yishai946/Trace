@@ -20,6 +20,10 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.end {
+  margin-inline-start: auto;
+}
+
 .title {
   margin: 0;
   font: var(--text-title);
@@ -40,8 +44,17 @@
   text-decoration: none;
 }
 
+/* On the phone the filters sidebar lies over the list. */
+.content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding-inline: var(--space-4);
@@ -53,11 +66,17 @@
 }
 
 .table th {
+  white-space: nowrap;
   padding-block: var(--space-4);
   padding-inline: var(--space-5);
   color: var(--ink-muted);
   font: var(--text-meta);
   text-align: start;
+}
+
+/* Only the rows near the view are drawn: the widest column does not take its width from whichever names those are. */
+.table .nameColumn {
+  width: 28%;
 }
 
 .table td {
@@ -152,9 +171,9 @@
 }
 
 .panel[data-phone] .section {
-  flex-wrap: nowrap;
-  height: var(--header-h);
-  padding-block: 0;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  gap: var(--space-4);
   border-bottom-color: var(--border);
   background-color: var(--surface);
 }
@@ -167,10 +186,13 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.cardItem:not(:last-child) {
+  padding-block-end: var(--space-5);
 }
 
 .card {

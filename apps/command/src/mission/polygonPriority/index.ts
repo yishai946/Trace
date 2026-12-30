@@ -57,18 +57,3 @@ export function usePolygonPriorities(
   const map = data?.map;
   return useMemo(() => (polygons && map ? polygonPriorities(polygons, map) : NONE), [polygons, map]);
 }
-
-export type PolygonSort = 'status' | 'poa' | 'density';
-
-/** The polygons in the order chosen: by status and name as the page lists them, or by POA or density, highest first. */
-export function sortByPriority<Row extends { polygon: MissionPolygon }>(
-  rows: readonly Row[],
-  sort: PolygonSort,
-  priorities: ReadonlyMap<string, PolygonPriority>,
-): Row[] {
-  if (sort === 'status') return [...rows];
-  const key = sort === 'poa' ? 'current' : 'density';
-  return [...rows].sort(
-    (a, b) => (priorities.get(b.polygon.id)?.[key] ?? -1) - (priorities.get(a.polygon.id)?.[key] ?? -1),
-  );
-}

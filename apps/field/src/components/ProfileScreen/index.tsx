@@ -19,13 +19,18 @@ import { ChoiceList } from '../ChoiceList';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
 import { DeleteProfile } from './DeleteProfile';
+import { ProfileChoice } from './ProfileChoice';
 import { ProfileTexts } from './ProfileTexts';
 
 const optionsOf = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
   values.map((value) => ({ value, label: labels[value] }));
 
 const fitnessOptions = optionsOf(FITNESS_LEVELS, FITNESS_LABELS);
-const experienceOptions = optionsOf(SAR_EXPERIENCE_LEVELS, SAR_EXPERIENCE_LABELS);
+// Shorter than the shared label, so the four segments fit the width of a phone.
+const experienceOptions = optionsOf(SAR_EXPERIENCE_LEVELS, {
+  ...SAR_EXPERIENCE_LABELS,
+  rescue_unit: 'ביחידת חילוץ',
+});
 const skillOptions = optionsOf(SEARCHER_SKILLS, SEARCHER_SKILL_LABELS);
 const equipmentOptions = optionsOf(SEARCHER_EQUIPMENT, SEARCHER_EQUIPMENT_LABELS);
 
@@ -33,7 +38,7 @@ const equipmentOptions = optionsOf(SEARCHER_EQUIPMENT, SEARCHER_EQUIPMENT_LABELS
  * "הפרופיל שלי" (UC-F18): what the searcher tells about themselves so the commander can assign them well. Nothing is
  * required, and each change is kept on the phone at once and reaches the commander when there is a connection.
  */
-export function ProfileScreen() {
+export function ProfileScreen({ onBack }: { onBack: () => void }) {
   const { color } = useTheme().theme;
   const { profile, failed, retry, save, remove } = useFieldProfile();
   // A new form after a deletion, so the text fields start empty.
@@ -44,10 +49,16 @@ export function ProfileScreen() {
     deleting.current = false;
   }, [generation]);
 
+  const bar = {
+    title: 'הפרופיל שלי',
+    subtitle: 'כל השדות רשות, נשמר מיד',
+    leading: <Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />,
+  };
+
   if (!profile && failed) {
     // Nothing on the phone and no connection: an empty form would replace the profile on the server.
     return (
-      <Screen title="הפרופיל שלי">
+      <Screen {...bar}>
         <Notice icon="wifiOff" tone="warn" live>
           אין חיבור, ולכן הפרופיל לא נטען. אפשר לנסות שוב כשתהיה קליטה.
         </Notice>
@@ -58,7 +69,7 @@ export function ProfileScreen() {
 
   if (!profile) {
     return (
-      <Screen title="הפרופיל שלי">
+      <Screen {...bar}>
         <ActivityIndicator accessibilityLabel="טוען את הפרופיל" color={color.inkMuted} />
       </Screen>
     );
@@ -69,23 +80,18 @@ export function ProfileScreen() {
   };
 
   return (
-    <Screen title="הפרופיל שלי">
-      <Notice>
-        ספר על עצמך כדי שישבצו אותך נכון. כל השדות רשות, וכל שינוי נשמר בטלפון מיד ומגיע למנהל כשיש קליטה.
-      </Notice>
-      <ChoiceList
-        single
+    <Screen {...bar}>
+      <ProfileChoice
         label="כושר גופני"
         options={fitnessOptions}
-        selected={profile.fitness ? [profile.fitness] : []}
-        onChange={([fitness]) => change({ fitness: fitness ?? null })}
+        value={profile.fitness}
+        onChange={(fitness) => change({ fitness })}
       />
-      <ChoiceList
-        single
+      <ProfileChoice
         label="ניסיון בחיפוש והצלה"
         options={experienceOptions}
-        selected={profile.experience ? [profile.experience] : []}
-        onChange={([experience]) => change({ experience: experience ?? null })}
+        value={profile.experience}
+        onChange={(experience) => change({ experience })}
       />
       <ChoiceList
         label="מיומנויות"

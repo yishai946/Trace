@@ -47,6 +47,7 @@ const REFUSED_ELSEWHERE = [
   'PUT /api/missions/:missionId/sightings/:sightingId/lkp-decision (sightings.test)',
   'PUT /api/missions/:missionId/sightings/:sightingId/heatmap (sightings.heatmap.test)',
   'PUT /api/missions/:missionId/participants/:participantId/assignment (participants.test)',
+  'DELETE /api/missions/:missionId/participants/:participantId/assignment (participants.unassign.test)',
   'POST /api/missions/:missionId/participation/search/start (participants.startSearch.test)',
   'POST /api/missions/:missionId/participation/search/pause (participants.pause.test)',
   'POST /api/missions/:missionId/participation/search/resume (participants.pause.test)',
@@ -55,6 +56,7 @@ const REFUSED_ELSEWHERE = [
   'PATCH /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'DELETE /api/missions/:missionId/polygons/:polygonId (polygons.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/status (polygons.status.test)',
+  'POST /api/missions/:missionId/polygons/delete (polygons.delete.test)',
   'POST /api/missions/:missionId/polygons/:polygonId/scan-routes/proposal (scanRoutes.test)',
   'PUT /api/missions/:missionId/polygons/:polygonId/scan-routes (scanRoutes.test)',
 ].map((entry) => entry.replace(/ \(.*\)$/, ''));
@@ -79,6 +81,7 @@ const REFUSED: Array<[string, string, object]> = [
   ['POST', '/profile-questionnaire', {}],
   ['POST', '/resume', {}],
   ['POST', '/polygons', { name: 'A', geometry: { type: 'Polygon', coordinates: [ring] } }],
+  ['POST', '/polygons/batch', { polygons: [{ geometry: { type: 'Polygon', coordinates: [ring] } }] }],
   ['POST', '/messages', { target: { kind: 'mission' }, urgency: 'normal', body: 'חזרו לכינוס' }],
   [
     'POST',

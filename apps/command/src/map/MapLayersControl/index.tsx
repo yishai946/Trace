@@ -57,7 +57,7 @@ export function MapLayersControl({
 }: MapLayersControlProps) {
   const current = styleOf(view);
   const next = alternativeOf(view, !!satelliteTile);
-  const { isOpen, tileRef, wrapper } = useHoverOpen();
+  const { isOpen, tileRef, close, wrapper } = useHoverOpen();
   const panelRef = usePanelPlace(isOpen, tileRef);
 
   return (
@@ -101,7 +101,18 @@ export function MapLayersControl({
             </div>
           </RadioGroup>
           <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
-          {probability && <ProbabilityToggles {...probability} />}
+          {probability && (
+            <ProbabilityToggles
+              {...probability}
+              onDetails={
+                probability.onDetails &&
+                (() => {
+                  close();
+                  probability.onDetails?.();
+                })
+              }
+            />
+          )}
         </div>
       )}
     </div>

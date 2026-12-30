@@ -74,8 +74,8 @@ describe('splitIntoAreas', () => {
     const [top] = areas;
     expect(top?.priority).toBe(1);
     expect(areas.map((a) => a.priority)).toEqual(areas.map((_, i) => i + 1));
-    const density = areas.map((a) => a.probability / a.cells.length);
-    expect(density).toEqual([...density].sort((a, b) => b - a));
+    const value = areas.map((a) => a.probability / a.cost);
+    expect(value).toEqual([...value].sort((a, b) => b - a));
   });
 
   it('uses the team count to size the areas', () => {

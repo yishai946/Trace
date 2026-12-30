@@ -1,16 +1,14 @@
-import { isActiveInPolygon } from '@trace/domain';
 import type { ReactNode } from 'react';
 import type { LkpPoint, Mission, Participant, Sighting } from '@trace/schemas';
 import styles from '../App.module.css';
 import { BoundaryEditSlot } from './BoundaryEditSlot';
 import { LkpPanel } from '../../mission/LkpPanel';
-import { PolygonInspector } from '../../mission/PolygonInspector';
-import { ScanRoutesPanel, type ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
-import { usePolygonPriorities } from '../../mission/polygonPriority';
-import { suitedSection } from '../../mission/SuitedSearchers/suitedSection';
-import { useAssignmentAdvice } from '../../mission/assignmentAdvice/useAssignmentAdvice';
+import type { ScanRoutesPlan } from '../../mission/ScanRoutesPanel';
+import { NextWaveNotice } from './NextWaveNotice';
+import { PolygonPanel } from './PolygonPanel';
 import { ProposalPanel, isProposalOpen } from './ProposalPanel';
 import type { AreaProposals } from './useAreaProposals';
+import type { useSlotSelection } from './useSlotSelection';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSightingPanel } from './useSightingPanel';
 
@@ -35,11 +33,12 @@ interface WorkspacePanelsProps {
   offline: boolean;
   /** The summary of an ended mission: it shows while nothing else holds the slot. */
   summary?: ReactNode;
+  /** The details of the calculation, while they are asked for: they hold the slot over the other panels. */
+  basisCard: ReactNode;
   /** A searcher's panel is open and holds the slot. */
   searcherOpen: boolean;
-  onClosePolygon: () => void;
-  onShowPoint: (id: string) => void;
-  onToggleAddSighting: () => void;
+  /** Where the panels take the map: closing the polygon, showing a point and starting to add a sighting. */
+  slot: Pick<ReturnType<typeof useSlotSelection>, 'selectPolygon' | 'showPoint' | 'toggleAddSighting'>;
 }
 
 /**
@@ -63,50 +62,44 @@ export function WorkspacePanels({
   offline,
   summary,
   searcherOpen,
-  onClosePolygon,
-  onShowPoint,
-  onToggleAddSighting,
+  slot,
+  basisCard,
 }: WorkspacePanelsProps) {
   const { selected, edit } = polygon;
-  const priorities = usePolygonPriorities(mission.id, selected ? [selected] : undefined);
-  const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
   if (edit && selected) {
     return <BoundaryEditSlot polygon={polygon} selected={selected} draft={edit.draft} offline={offline} />;
   }
+
+  // A proposal of areas waits behind the card with its draft.
+  if (basisCard) return basisCard;
 
   if (!selected && isProposalOpen(proposals)) {
     return <ProposalPanel {...proposals} polygon={polygon} offline={offline} />;
   }
 
   if (selected) {
-    const assigned = participants.filter((p) => isActiveInPolygon(p, selected.id));
     return (
-      <div className={`${styles.inspector} ${styles.scrolling}`}>
-        <PolygonInspector
-          key={selected.id}
-          polygon={selected}
-          assigned={assigned}
-          canEdit={canEditPolygons}
-          busy={polygon.busy}
-          error={polygon.error}
-          onClose={onClosePolygon}
-          onRename={polygon.rename}
-          onEditBoundary={polygon.startBoundaryEdit}
-          onDelete={polygon.remove}
-          onSetStatus={polygon.setStatus}
-          priority={priorities.get(selected.id)}
-          suited={suitedSection(advice, participants, selected, canEditPolygons)}
-        >
-          {(canEditPolygons || scanRoutes.saved?.approvedAt) && (
-            <ScanRoutesPanel plan={scanRoutes} assigned={assigned} canEdit={canEditPolygons} />
-          )}
-        </PolygonInspector>
-      </div>
+      <PolygonPanel
+        key={selected.id}
+        mission={mission}
+        selected={selected}
+        participants={participants}
+        polygon={polygon}
+        scanRoutes={scanRoutes}
+        canEditPolygons={canEditPolygons}
+        offline={offline}
+        onClose={() => slot.selectPolygon(null)}
+      />
     );
   }
 
   return (
     <>
+      <NextWaveNotice
+        polygons={polygon.polygons}
+        canPropose={canEditPolygons && !offline && mission.status === 'active' && proposals.division.hasMap}
+        onPropose={proposals.division.start}
+      />
       {sighting.open && !edit && (
         <div className={`${styles.inspector} ${styles.scrolling}`}>
           <LkpPanel
@@ -121,13 +114,13 @@ export function WorkspacePanels({
             selectedSightingId={sighting.selectedId}
             adding={sighting.adding}
             onRetry={onRetrySightings}
-            onStartAdd={onToggleAddSighting}
+            onStartAdd={slot.toggleAddSighting}
             onCancelAdd={sighting.cancelAdd}
             onEdit={sighting.clearError}
             onSubmit={sighting.submit}
             onDecide={sighting.decide}
             onIncludeInHeatmap={sighting.includeInHeatmap}
-            onShowPoint={onShowPoint}
+            onShowPoint={slot.showPoint}
             onClose={sighting.close}
           />
         </div>

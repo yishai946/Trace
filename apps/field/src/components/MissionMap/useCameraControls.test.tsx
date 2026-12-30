@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { Bounds } from '@trace/geo';
+import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { useCameraControls } from './useCameraControls';
 
@@ -47,5 +48,41 @@ describe('useCameraControls', () => {
     attach(result);
     act(() => result.current.showArea?.());
     expect(fitBounds).toHaveBeenCalledWith([35.1, 31.1, 35.2, 31.2], expect.anything());
+  });
+
+  const layout = (height: number) =>
+    ({ nativeEvent: { layout: { x: 0, y: 0, width: 375, height } } }) as LayoutChangeEvent;
+
+  it('frames the area again when the height of the map changes, but not on its first layout (#1210)', () => {
+    fitBounds.mockClear();
+    const { result } = renderHook(() => useCameraControls([35, 31, 35.1, 31.1], true));
+    attach(result);
+    act(() => result.current.onLayout(layout(600)));
+    act(() => result.current.onLayout(layout(600)));
+    expect(fitBounds).not.toHaveBeenCalled();
+    act(() => result.current.onLayout(layout(300)));
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays where the searcher moved the map to, until they return to the area', () => {
+    fitBounds.mockClear();
+    const { result } = renderHook(() => useCameraControls([35, 31, 35.1, 31.1], true));
+    attach(result);
+    act(() => result.current.onLayout(layout(600)));
+    act(() => result.current.lookElsewhere());
+    act(() => result.current.onLayout(layout(300)));
+    expect(fitBounds).not.toHaveBeenCalled();
+    act(() => result.current.showArea?.());
+    act(() => result.current.onLayout(layout(400)));
+    expect(fitBounds).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a map without controls alone', () => {
+    fitBounds.mockClear();
+    const { result } = renderHook(() => useCameraControls([35, 31, 35.1, 31.1], false));
+    attach(result);
+    act(() => result.current.onLayout(layout(600)));
+    act(() => result.current.onLayout(layout(300)));
+    expect(fitBounds).not.toHaveBeenCalled();
   });
 });

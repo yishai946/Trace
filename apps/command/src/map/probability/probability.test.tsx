@@ -4,10 +4,14 @@ import type { ProbabilityInfo } from './info';
 import { ProbabilityOverlay } from './index';
 import { ProbabilityNotices } from './ProbabilityNotices';
 import { ProbabilityTools } from './ProbabilityTools';
+import { useProbabilityTools } from './useProbabilityTools';
 import { ProbabilityTooltip } from './ProbabilityTooltip';
 
 const info: ProbabilityInfo = {
   hasMap: true,
+  updating: false,
+  version: 1,
+  origin: [34.78, 32.08],
   notices: [],
   radius95Meters: 1000,
   rangeRadiusMeters: 1200,
@@ -89,23 +93,13 @@ describe('closing a probability notice', () => {
 });
 
 describe('ProbabilityTools', () => {
-  it('turns inspecting and the details on and off by button, which are reachable by keyboard', () => {
+  it('turns inspecting on by a button that is reachable by keyboard', () => {
     const onInspectingChange = vi.fn();
-    const onDetailsChange = vi.fn();
-    render(
-      <ProbabilityTools
-        inspecting={false}
-        onInspectingChange={onInspectingChange}
-        detailsOpen={false}
-        onDetailsChange={onDetailsChange}
-      />,
-    );
+    render(<ProbabilityTools inspecting={false} onInspectingChange={onInspectingChange} />);
     const inspect = screen.getByRole('button', { name: 'בדיקת אזור' });
     expect(inspect).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(inspect);
     expect(onInspectingChange).toHaveBeenCalledWith(true);
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
-    expect(onDetailsChange).toHaveBeenCalledWith(true);
   });
 });
 
@@ -122,26 +116,30 @@ describe('ProbabilityTooltip', () => {
 
 describe('ProbabilityOverlay', () => {
   const view = { heat: true, containment: true, opacity: 0.8 };
-  const overlay = (heat: boolean) => (
-    <ProbabilityOverlay mapRef={{ current: null }} ready={false} info={info} view={{ ...view, heat }} />
-  );
+  function Probe({ shown = info, heat = true }: { shown?: ProbabilityInfo; heat?: boolean }) {
+    const tools = useProbabilityTools({ current: null }, false, shown, { ...view, heat });
+    return (
+      <>
+        <ProbabilityTools {...tools} />
+        <ProbabilityOverlay info={shown} tools={tools} />
+      </>
+    );
+  }
 
   it('keeps inspecting off until asked, ends it with Escape, and disables it while the heat is off', () => {
-    const { rerender } = render(overlay(true));
+    const { rerender } = render(<Probe />);
     const inspect = screen.getByRole('button', { name: 'בדיקת אזור' });
     fireEvent.click(inspect);
     expect(inspect).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(inspect).toHaveAttribute('aria-pressed', 'false');
-    rerender(overlay(false));
+    rerender(<Probe heat={false} />);
     expect(screen.getByRole('button', { name: 'בדיקת אזור' })).toBeDisabled();
   });
 
-  it('opens and closes the details', () => {
-    render(overlay(true));
-    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
-    expect(screen.getByRole('region', { name: 'פרטי החישוב' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'סגור' }));
-    expect(screen.queryByRole('region', { name: 'פרטי החישוב' })).toBeNull();
+  it('shows that a split is being calculated, also with the heat off, and does not say the map is updating', () => {
+    render(<Probe shown={{ ...info, splitting: true }} heat={false} />);
+    expect(screen.getByRole('status')).toHaveTextContent('מחשב חלוקה לאזורי חיפוש');
+    expect(screen.queryByText(/מפה מעודכנת|לא עדכנית/)).toBeNull();
   });
 });

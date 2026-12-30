@@ -221,7 +221,7 @@ const describeSos = (
 ): EventView =>
   event.type === 'sos.activated'
     ? segmented('SOS', sosSegments(event, label), true)
-    : segmented('SOS', sosClosedSegments(event, label, senderOf));
+    : segmented('SOS', sosClosedSegments(event, label, senderOf), true);
 
 const LIFECYCLE_TYPES = [
   'mission.created',

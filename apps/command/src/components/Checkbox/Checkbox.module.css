@@ -1,4 +1,6 @@
 .check {
+  /* React Aria hides the input with `position: absolute`: keep it here, or a long list stretches the whole page. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -48,4 +50,12 @@
 
 .check[data-selected] .box svg {
   visibility: visible;
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .check {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
 }

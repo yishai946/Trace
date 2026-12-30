@@ -43,3 +43,17 @@ export function useEndParticipation(missionId: string) {
     onSuccess: saveParticipant(queryClient, missionId),
   });
 }
+
+/** Takes a searcher off their polygon: waiting for an assignment again (decision 136). */
+export function useUnassign(missionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ participantId }: { missionId: string; participantId: string }) =>
+      apiRequest(`/missions/${missionId}/participants/${participantId}/assignment`, {
+        method: 'DELETE',
+        schema: Participant,
+      }),
+    onSuccess: saveParticipant(queryClient, missionId),
+    onError: () => queryClient.invalidateQueries({ queryKey: missionKeys.participants(missionId) }),
+  });
+}

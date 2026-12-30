@@ -1,16 +1,12 @@
 .panel {
-  position: absolute;
-  inset-block-start: calc(var(--space-6) * 5);
-  inset-inline-end: var(--space-6);
-  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: 320px;
-  max-width: calc(100% - var(--space-6) * 2);
-  max-height: calc(100% - var(--space-6) * 10);
+  gap: var(--space-3);
+  width: 100%;
+  /* In the end-side slot: it scrolls only when the window is too low for it. */
+  max-height: 100%;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-5) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background-color: var(--surface);
@@ -30,14 +26,21 @@
 }
 
 .heading {
-  margin: var(--space-3) 0 0;
+  margin: 0;
+  /* A heading and what it heads read as one. */
+  margin-block-end: calc(var(--space-2) * -1);
   color: var(--ink-muted);
   font: var(--text-meta);
 }
 
+.subject {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 600;
+}
+
 .text,
 .note,
-.limits,
 .warning {
   margin: 0;
   font: var(--text-body);
@@ -52,26 +55,26 @@
   color: var(--warning);
 }
 
-.limits {
-  margin-block-start: var(--space-3);
+/* The three distances side by side, not a list to scroll through. */
+.rings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.footer {
   padding-block-start: var(--space-3);
   border-block-start: 1px solid var(--border);
-  color: var(--ink-muted);
-  font: var(--text-meta);
-}
-
-.list {
-  margin: 0;
-  padding-inline-start: var(--space-5);
-  font: var(--text-body);
-}
-
-/* On a phone the panel spans the width, above the bottom sheet. */
-@media (width <= 768px) {
-  .panel {
-    inset-inline-start: var(--space-6);
-    inset-block-start: calc(var(--space-6) * 4);
-    width: auto;
-    max-height: 36%;
-  }
 }

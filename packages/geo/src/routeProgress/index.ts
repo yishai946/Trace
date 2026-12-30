@@ -98,21 +98,3 @@ export function routeProgress(
   }
   return { done, remaining, doneShare: total ? walkedCount / total : 0 };
 }
-
-/** The distance from a point to the nearest part of a route, meters; Infinity for a route with no lines. */
-export function distanceToRouteMeters(point: LngLat, lines: readonly LngLat[][]): number {
-  const p = local(point);
-  let best = Infinity;
-  for (const line of lines) {
-    const xs = line.map(local);
-    xs.forEach((a, i) => {
-      const b = xs[i + 1] ?? a;
-      const de = b.e - a.e;
-      const dn = b.n - a.n;
-      const length2 = de * de + dn * dn;
-      const t = length2 ? Math.max(0, Math.min(1, ((p.e - a.e) * de + (p.n - a.n) * dn) / length2)) : 0;
-      best = Math.min(best, Math.hypot(p.e - (a.e + de * t), p.n - (a.n + dn * t)));
-    });
-  }
-  return best;
-}

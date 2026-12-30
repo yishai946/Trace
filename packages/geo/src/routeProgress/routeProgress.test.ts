@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromItm, toItm } from '../itm';
 import type { LngLat } from '../types';
-import { distanceToRouteMeters, routeProgress } from '.';
+import { routeProgress } from '.';
 
 const origin = toItm([35.123, 31.771]);
 /** A point this many meters east and north of the origin. */
@@ -53,17 +53,5 @@ describe('routeProgress', () => {
     const progress = routeProgress(route, walk, 15);
     expect(progress.remaining).toEqual([]);
     expect(progress.doneShare).toBe(1);
-  });
-});
-
-describe('distanceToRouteMeters', () => {
-  it('measures to the nearest segment, not only the vertices', () => {
-    expect(distanceToRouteMeters(at(100, -40), route)).toBeCloseTo(40, 0);
-    expect(distanceToRouteMeters(at(100, 15), route)).toBeCloseTo(15, 0);
-    expect(distanceToRouteMeters(at(260, 0), route)).toBeCloseTo(60, 0);
-  });
-
-  it('is Infinity for a route with no lines', () => {
-    expect(distanceToRouteMeters(at(0, 0), [])).toBe(Infinity);
   });
 });

@@ -32,10 +32,11 @@ const ASSIGNMENT_TITLES: Record<AssignmentNotice['kind'], string> = {
   assigned: 'שובצת לפוליגון',
   moved: 'הועברת לפוליגון',
   resumed: 'החיפוש חודש',
+  unassigned: 'השיבוץ שלך בוטל',
   ended: 'הפעילות שלך הסתיימה',
 };
 
-/** The commander assigned, moved, resumed or ended the searcher (UC-C09, UC-C15, UC-C18). */
+/** The commander assigned, moved, resumed, unassigned or ended the searcher (UC-C09, UC-C15, UC-C18). */
 export function participationNotifications(
   before: OwnParticipation | null | undefined,
   after: OwnParticipation,
@@ -54,6 +55,7 @@ export function participationNotifications(
     assigned: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון חדש',
     moved: polygon ? `פוליגון ${isolate(polygon.name)}` : 'פוליגון אחר',
     resumed: 'יש ללחוץ על התחלת חיפוש כדי להמשיך.',
+    unassigned: 'המתן לשיבוץ חדש מהמנהל.',
     ended: 'המנהל סיים את הפעילות שלך במסע.',
   }[notice.kind];
   return [

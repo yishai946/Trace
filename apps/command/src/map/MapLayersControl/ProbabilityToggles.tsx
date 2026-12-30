@@ -1,10 +1,14 @@
 import type { ProbabilityView } from '@trace/map';
+import { InfoIcon } from '../../components/icons';
+import { Button } from '../../components/Button';
 import { Checkbox, CheckboxGroup, Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
 import styles from './MapLayersControl.module.css';
 
 export interface ProbabilityControl {
   view: ProbabilityView;
   onChange: (view: ProbabilityView) => void;
+  /** Opens the details of the calculation (UC-C24); absent while there is no map to explain. */
+  onDetails?: () => void;
 }
 
 const LAYERS = [
@@ -13,7 +17,7 @@ const LAYERS = [
 ] as const;
 
 /** The probability map's own layers: the heat and the lines around its areas, and how opaque the heat is (UC-C23). */
-export function ProbabilityToggles({ view, onChange }: ProbabilityControl) {
+export function ProbabilityToggles({ view, onChange, onDetails }: ProbabilityControl) {
   const on = LAYERS.filter(({ key }) => view[key]).map(({ key }) => key);
   return (
     <div className={styles.group}>
@@ -26,10 +30,17 @@ export function ProbabilityToggles({ view, onChange }: ProbabilityControl) {
       >
         <Label className={styles.label}>עדיפות חיפוש</Label>
         {LAYERS.map(({ key, name }) => (
-          <Checkbox key={key} value={key} className={styles.check}>
-            <span className={styles.box} aria-hidden="true" />
-            {name}
-          </Checkbox>
+          <div key={key} className={styles.row}>
+            <Checkbox value={key} className={styles.check}>
+              <span className={styles.box} aria-hidden="true" />
+              {name}
+            </Checkbox>
+            {key === 'heat' && onDetails && (
+              <Button variant="icon" aria-label="פרטי החישוב" onPress={onDetails}>
+                <InfoIcon />
+              </Button>
+            )}
+          </div>
         ))}
       </CheckboxGroup>
       <Slider

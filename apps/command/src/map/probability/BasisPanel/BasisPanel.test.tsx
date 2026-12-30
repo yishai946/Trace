@@ -42,6 +42,9 @@ const basisResponse: ProbabilityBasisResponse = {
 
 const info: ProbabilityInfo = {
   hasMap: true,
+  updating: false,
+  version: 1,
+  origin: [34.78, 32.08],
   notices: [],
   radius95Meters: 9700,
   rangeRadiusMeters: 11640,
@@ -53,13 +56,29 @@ const info: ProbabilityInfo = {
 };
 
 describe('BasisPanel', () => {
-  it('names the category, the distances and the terrain multipliers, with no pages or case counts', () => {
+  it('names the category, the distances and the ground that raises the chance, with no multipliers', () => {
     const { container } = render(<BasisPanel info={info} onClose={() => undefined} />);
     expect(screen.getByText(/מטייל · אקלים יבש, הררי/)).toBeInTheDocument();
-    expect(screen.getByText(/95% עד 9.7 ק״מ/)).toBeInTheDocument();
-    expect(screen.getByText(/יער: פי 1.60/)).toBeInTheDocument();
+    expect(screen.getByText('עד 9.7 ק״מ')).toBeInTheDocument();
+    expect(screen.getByText('יער')).toBeInTheDocument();
     expect(screen.queryByText(/דרכים/)).toBeNull();
-    expect(container).not.toHaveTextContent(/עמוד|מקרים|הערכה שלנו|התאמה לישראל|בספר/);
+    expect(container).not.toHaveTextContent(/עמוד|מקרים|הערכה שלנו|פי [0-9]|התאמה לישראל|בספר/);
+  });
+
+  it('names up to three grounds that raise the chance, the strongest first, and no catch-all ground', () => {
+    const weight = (multiplier: number) => ({ multiplier, bookShare: 0.1, localShare: 0.1 });
+    const classes = {
+      shrub: weight(2),
+      ground: weight(6),
+      rock: weight(5),
+      road: weight(1.2),
+      water: weight(3),
+      field: weight(0.4),
+    };
+    const terrain = { ...basisResponse.basis.terrain, classes };
+    const response = { ...basisResponse, basis: { ...basisResponse.basis, terrain } };
+    render(<BasisPanel info={{ ...info, basis: response }} onClose={() => undefined} />);
+    expect(screen.getByText('סלעים, מים, שיחים וסבך')).toBeInTheDocument();
   });
 
   it('says how much was searched, with one line of source', () => {
@@ -68,12 +87,12 @@ describe('BasisPanel', () => {
     expect(screen.getByText(/Koester/)).toBeInTheDocument();
   });
 
-  it('warns, with no multipliers, when the map was made without terrain data', () => {
+  it('warns, naming no ground, when the map was made without terrain data', () => {
     const terrain = { ...basisResponse.basis.terrain, status: 'missing' as const };
     const missing = { ...basisResponse, basis: { ...basisResponse.basis, terrain } };
     render(<BasisPanel info={{ ...info, basis: missing }} onClose={() => undefined} />);
     expect(screen.getByText(/המפה לפי מרחק בלבד/)).toBeInTheDocument();
-    expect(screen.queryByText(/יער: פי/)).toBeNull();
+    expect(screen.queryByText('יער')).toBeNull();
   });
 
   it('waits while the details load', () => {

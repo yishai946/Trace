@@ -1,4 +1,4 @@
-import { canChangePolygons, nextPolygonName } from '@trace/domain';
+import { areaName, canChangePolygons, nextAreaNumber } from '@trace/domain';
 import { isValidPolygon } from '@trace/geo';
 import {
   type CreatePolygonBody,
@@ -14,6 +14,7 @@ import type { Db, Tx } from '../../db';
 import { polygons } from '../../db/schema';
 import type { Actor } from '../../auth/auth.plugin';
 import { AppError, notFound } from '../../errors';
+import { placesOfAreas } from '../areaNames';
 import { lockMission } from '../lockMission';
 import { requestTerrainForMission } from '../terrain/terrain.mission';
 import type { ServiceDeps } from '../serviceDeps';
@@ -45,7 +46,7 @@ export async function findPolygon(tx: Tx, missionId: string, polygonId: string):
  * Rejects geometry that is not a valid search area: crossing rings, holes outside the outer ring, nested holes.
  * The shared check gives the client's error; PostGIS has the final word on anything it does not cover.
  */
-async function assertValid(db: Db, geometry: CreatePolygonInput['geometry']) {
+export async function assertValid(db: Db, geometry: CreatePolygonInput['geometry']) {
   const invalid = () => new AppError(400, 'INVALID_GEOMETRY', 'The polygon is not a valid search area');
   if (!isValidPolygon(geometry)) throw invalid();
   const [row] = await db.execute<{ valid: boolean }>(
@@ -62,7 +63,7 @@ export async function listPolygons(db: Db, missionId: string): Promise<MissionPo
   return rows.map(toPolygon);
 }
 
-/** Draws a new polygon (UC-C06). Unnamed, it is called "פוליגון N"; it starts unassigned. Overlap is allowed. */
+/** Draws a new polygon (UC-C06). Unnamed, it is called by its number and place; it starts unassigned. Overlap is allowed. */
 export async function createPolygon(
   deps: ServiceDeps,
   missionId: string,
@@ -71,15 +72,21 @@ export async function createPolygon(
 ): Promise<MissionPolygon> {
   const { db, realtime } = deps;
   await assertValid(db, input.geometry);
+  // Named before the lock: the Decisions API can take seconds and must not hold the mission's other changes.
+  const [place] = input.name
+    ? []
+    : input.place
+      ? [input.place]
+      : await placesOfAreas(deps, missionId, [input.geometry]);
   const { polygon, event } = await db.transaction(async (tx) => {
     await lockActiveMission(tx, missionId);
-    // Deleted polygons count, so a default name is never reused within the mission.
+    // Deleted polygons count, so a number is never reused within the mission.
     const used = await tx.select({ name: polygons.name }).from(polygons).where(eq(polygons.missionId, missionId));
     const [created] = await tx
       .insert(polygons)
       .values({
         missionId,
-        name: input.name ?? nextPolygonName(used.map((p) => p.name)),
+        name: input.name ?? areaName(nextAreaNumber(used.map((p) => p.name)), place),
         geometry: input.geometry,
       })
       .returning({ id: polygons.id, name: polygons.name });
@@ -196,33 +203,4 @@ export async function updatePolygon(
   await alertSearchersOutside(deps, { missionId, polygonName: polygon.name, outside, actor });
   if (input.geometry) await requestTerrainForMission(deps, missionId);
   return polygon;
-}
-
-/** Removes a polygon from the active map (UC-C06). Blocked while a searcher has an open task; history stays. */
-export async function deletePolygon(
-  { db, realtime }: ServiceDeps,
-  missionId: string,
-  polygonId: string,
-  actor: Actor,
-): Promise<void> {
-  const event = await db.transaction(async (tx) => {
-    await lockActiveMission(tx, missionId);
-    const polygon = await findPolygon(tx, missionId, polygonId);
-    if (polygon.activeSearchers > 0) {
-      throw new AppError(409, 'POLYGON_HAS_ACTIVE_SEARCHERS', 'A polygon with active searchers cannot be deleted', {
-        activeSearchers: polygon.activeSearchers,
-      });
-    }
-    await tx.update(polygons).set({ deletedAt: new Date() }).where(eq(polygons.id, polygonId));
-    const event = await recordEvent(tx, {
-      missionId,
-      actor,
-      type: 'polygon.deleted',
-      subject: { kind: 'polygon', id: polygonId, label: polygon.name },
-      details: {},
-    });
-    return event;
-  });
-  realtime.publish({ type: 'polygon.deleted', missionId, polygonId });
-  realtime.publish({ type: 'timeline.recorded', missionId, event });
 }

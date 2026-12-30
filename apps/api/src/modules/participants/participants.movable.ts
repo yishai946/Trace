@@ -5,7 +5,7 @@ import type { Tx } from '../../db';
 import { searchers } from '../../db/schema';
 import { AppError } from '../../errors';
 
-/** Refuses to move a searcher who is offline: they would not learn of their new polygon (UC-C09, decision 86). */
+/** Refuses to move or unassign a searcher who is offline: they would not learn of it (UC-C09, decision 86). */
 export async function assertMovable(
   tx: Tx,
   participation: {
@@ -33,5 +33,10 @@ export async function assertMovable(
   const details: SearcherOfflineDetails = {
     searchers: [{ participantId: participation.id, callsign: participation.callsign, name: searcher?.name ?? '' }],
   };
-  throw new AppError(409, 'SEARCHER_OFFLINE', 'An offline searcher cannot be moved to another polygon', details);
+  throw new AppError(
+    409,
+    'SEARCHER_OFFLINE',
+    'An offline searcher cannot be moved or taken off their polygon',
+    details,
+  );
 }

@@ -3,12 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../api';
 import { missionKeys } from './keys';
 
+const PENDING_POLL_MS = 10_000;
+
 /** The latest probability map of the mission; `probability.updated` reads it again when a new version is ready. */
 export function useProbability(missionId: string | undefined) {
   return useQuery({
     queryKey: missionKeys.probability(missionId ?? ''),
     queryFn: ({ signal }) => apiRequest(`/missions/${missionId}/probability`, { schema: ProbabilityResponse, signal }),
     enabled: !!missionId,
+    // A calculation that fails is not announced, and an announcement can be missed: ask until it is settled.
+    refetchInterval: (query) =>
+      query.state.data?.status === 'pending' && query.state.data.map ? PENDING_POLL_MS : false,
   });
 }
 

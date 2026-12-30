@@ -57,5 +57,6 @@ export default function ReportEditScreen() {
       </Screen>
     );
   }
-  return <ReportEditForm report={report} onCancel={back} onDone={back} />;
+  // Keyed by the report: the screen is reused for another one, which must not inherit this draft.
+  return <ReportEditForm key={report.id} report={report} onCancel={back} onDone={back} />;
 }

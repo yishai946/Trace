@@ -7,12 +7,11 @@ import { useSession } from '../../state/session';
 import { useWideWindow } from '../../orientation/useWideWindow';
 import { useTheme } from '../../theme';
 import { ActivityEnded } from '../ActivityEnded';
+import { MapTopBar } from '../MapTopBar';
 import { MissionMap } from '../MissionMap';
 import { WaitingForAssignment } from '../WaitingForAssignment';
-import { MapBanner } from './MapBanner';
-import { MapButtons } from './MapButtons';
+import { MapNotice } from './MapNotice';
 import { MapSheet } from './MapSheet';
-import { RouteGuidanceCard } from './RouteGuidanceCard';
 import { useMapArea } from './useMapArea';
 
 /** Fm04 to Fm06: the mission on a full-screen map, with the searcher's actions in a sheet at the bottom. */
@@ -22,9 +21,7 @@ export function MapScreen() {
   const wide = useWideWindow();
   const participation = useSession((s) => s.participation);
   const notice = useSession((s) => s.assignmentNotice);
-  const { mission, missionStopped, polygons, assigned, area, polygonReports, locatedWaiting } = useMapArea();
-
-  const missionPaused = mission.data?.status === 'paused';
+  const { mission, missionEnd, polygons, assigned, area, locatedWaiting } = useMapArea();
 
   // Fm13: the participation ended (UC-C18); tracking already stopped with it.
   if (participation?.status === 'ended') {
@@ -45,7 +42,7 @@ export function MapScreen() {
         mission={mission.data}
         participation={participation}
         notUpToDate={mission.notUpToDate}
-        onOpenDetails={() => openScreen(router, routes.missingPerson)}
+        unassigned={notice?.kind === 'unassigned'}
       />
     );
   }
@@ -53,27 +50,24 @@ export function MapScreen() {
   return (
     // The map starts under the status bar, not behind it.
     <SafeAreaView edges={['top']} style={[styles.fill, wide && styles.row, { backgroundColor: theme.color.surface }]}>
-      {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
-      <View style={styles.map} testID="map-area">
-        <MissionMap area={area} controls />
-        <MapBanner
-          polygons={polygons}
-          locatedWaiting={locatedWaiting}
-          missionLocated={mission.data?.status === 'ended_located'}
-          missionStopped={missionStopped}
-          missionPaused={missionPaused}
-        />
-        <RouteGuidanceCard />
-        <MapButtons polygonReports={polygonReports} assigned={!!assigned} />
+      <View style={styles.main}>
+        <MapTopBar />
+        {/* The map and what floats over it end where the sheet begins, so the sheet never covers them. */}
+        <View style={styles.fill} testID="map-area">
+          <MissionMap area={area} controls />
+          <MapNotice polygons={polygons} locatedWaiting={locatedWaiting} />
+        </View>
       </View>
-      <MapSheet
-        assigned={assigned}
-        polygons={polygons.data ?? []}
-        hasMission={!!mission.data}
-        missionPaused={missionPaused}
-        missionEnded={mission.data?.status === 'ended_located' || missionStopped !== null}
-        side={wide}
-      />
+      {/* Without an assignment, until the mission loads, the banner over the map says why. */}
+      {assigned ? (
+        <MapSheet
+          assigned={assigned}
+          polygons={polygons.data ?? []}
+          missionPaused={mission.data?.status === 'paused'}
+          missionEnd={missionEnd}
+          side={wide}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -81,6 +75,6 @@ export function MapScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row' },
-  // Room for the banner, the map controls and the buttons over it also under an alert: the sheet scrolls instead.
-  map: { flex: 1, minHeight: '40%' },
+  // Room for the bar, the banner, the map controls and the buttons over it also under an alert; past it the sheet scrolls.
+  main: { flex: 1, minHeight: '45%' },
 });

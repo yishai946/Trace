@@ -135,13 +135,13 @@ describe('useSession', () => {
       expect(notice()).toBeNull();
     });
 
-    it('stays while the task is still "ready" and goes away when the searcher is no longer assigned', () => {
+    it('stays while the task is still "ready" and gives way when the searcher is no longer assigned', () => {
       useSession.getState().enterMission('m1', { ...ready, status: 'available', polygonId: null, taskStatus: null });
       update({});
       update({ taskStatus: 'ready' });
       expect(notice()).toEqual({ kind: 'assigned', polygonId: 'a' });
       update({ status: 'available', polygonId: null, taskStatus: null });
-      expect(notice()).toBeNull();
+      expect(notice()).toEqual({ kind: 'unassigned', polygonId: null });
     });
 
     it('notes that the search was resumed when the task goes from paused back to ready in the same polygon', () => {
@@ -160,6 +160,16 @@ describe('useSession', () => {
       update({ taskStatus: 'paused' });
       update({ polygonId: 'b', taskStatus: 'ready' });
       expect(notice()).toEqual({ kind: 'moved', polygonId: 'b' });
+    });
+
+    it('notes a polygon taken away, and keeps the note while the searcher waits', () => {
+      update({});
+      update({ status: 'available', polygonId: null, taskStatus: null });
+      expect(notice()).toEqual({ kind: 'unassigned', polygonId: null });
+      update({ status: 'available', polygonId: null, taskStatus: null });
+      expect(notice()).toEqual({ kind: 'unassigned', polygonId: null });
+      update({ polygonId: 'b' });
+      expect(notice()).toEqual({ kind: 'assigned', polygonId: 'b' });
     });
 
     it('notes the end by the commander, but not one the searcher ended themselves', () => {

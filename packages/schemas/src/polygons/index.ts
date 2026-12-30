@@ -12,7 +12,7 @@ export const MissionPolygon = z
   .object({
     id: z.uuid(),
     missionId: z.uuid(),
-    /** Given by the commander, or "פוליגון N" from the server until renamed. */
+    /** Given by the commander, or its number and place from the server until renamed. */
     name: z.string(),
     status: PolygonStatus,
     /** Coverage estimate in percent, computed from search routes; null before any searching. Never set by hand. */
@@ -26,6 +26,16 @@ export const MissionPolygon = z
   .meta({ id: 'MissionPolygon' });
 
 export const MissionPolygonList = z.array(MissionPolygon).meta({ id: 'MissionPolygonList' });
+
+/** The polygons to delete together. */
+export const DeletePolygonsBody = z
+  .object({ polygonIds: z.array(z.uuid()).min(1).max(500) })
+  .meta({ id: 'DeletePolygonsBody' });
+
+/** What a group delete did: a polygon with active searchers is kept. */
+export const DeletePolygonsResponse = z
+  .object({ deletedIds: z.array(z.uuid()), keptIds: z.array(z.uuid()) })
+  .meta({ id: 'DeletePolygonsResponse' });
 
 /** The ground searched so far in one polygon, cut to the polygon's boundary (UC-S02), for the map to draw. */
 /**
@@ -92,7 +102,19 @@ export const CreatePolygonBody = z.object({
     .max(60)
     .transform((value) => value || undefined)
     .optional(),
+  /** Where the area lies, from a proposal: the server puts the area's number before it. Ignored with a name. */
+  place: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((value) => value || undefined)
+    .optional(),
 });
+
+/** The polygons to draw together, all or none: the areas of a proposal. */
+export const CreatePolygonsBody = z
+  .object({ polygons: z.array(CreatePolygonBody).min(1).max(100) })
+  .meta({ id: 'CreatePolygonsBody' });
 
 export const UpdatePolygonBody = z
   .object({
@@ -147,8 +169,11 @@ export const ActiveSearchersDetails = z
 export type PolygonStatus = z.infer<typeof PolygonStatus>;
 export type MissionPolygon = z.infer<typeof MissionPolygon>;
 export type CreatePolygonBody = z.input<typeof CreatePolygonBody>;
+export type CreatePolygonsBody = z.input<typeof CreatePolygonsBody>;
 export type UpdatePolygonBody = z.input<typeof UpdatePolygonBody>;
 export type SearcherOfflineDetails = z.infer<typeof SearcherOfflineDetails>;
 export type SearchersOutsideDetails = z.infer<typeof SearchersOutsideDetails>;
 export type SetPolygonStatusBody = z.input<typeof SetPolygonStatusBody>;
 export type ActiveSearchersDetails = z.infer<typeof ActiveSearchersDetails>;
+export type DeletePolygonsBody = z.infer<typeof DeletePolygonsBody>;
+export type DeletePolygonsResponse = z.infer<typeof DeletePolygonsResponse>;

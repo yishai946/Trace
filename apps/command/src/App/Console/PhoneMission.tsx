@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { ProfileMenuProps } from '../../components/ProfileMenu';
 import type { Connection } from '../../components/ConnectionStatus';
 import type { MapFocus } from '../../map/MissionMap';
+import { alertsUnknownSos } from '../../mission/missionQueries';
 import { PlaceSearch } from '../../map/PlaceSearch';
 import { outsideSearchers } from '../../mission/outsideSearchers';
 import { PhoneMissionScreen } from '../../mission/PhoneMissionScreen';
@@ -65,7 +66,7 @@ const phoneNotifications = (n: ConsoleNotifications) => ({
   popups: { toasts: n.popups, onOpen: n.open, onDismiss: n.dismissPopup, onOpenPage: n.openPage },
 });
 
-/** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the search areas, Reports, Messages or SOS screen in its place. */
+/** The open mission on a phone (wireframe Cm04): the map stage with the mission control over it (Cm13), or the search areas, Reports, Messages or Timeline screen in its place. */
 export function PhoneMission({
   mission,
   user,
@@ -128,10 +129,12 @@ export function PhoneMission({
       onOpenReport={nav.openReport}
       sos={data.sos.data}
       sosFailed={data.sos.isError}
+      sosAlertFailed={alertsUnknownSos(data.sos)}
       onRetrySos={() => void data.sos.refetch()}
       onOpenSos={nav.openSos}
       outside={outsideSearchers(data.timeline.data ?? [], data.participants.data ?? [])}
-      onOpenSearcher={nav.openSearcher}
+      // From the sheet's searchers tab the panel opens without leaving the tab.
+      onOpenSearcher={nav.view === 'searchers' ? nav.setSelectedSearcherId : nav.openSearcher}
       warnings={safetyWarnings({
         events: data.timeline.data ?? [],
         participants: data.participants.data ?? [],

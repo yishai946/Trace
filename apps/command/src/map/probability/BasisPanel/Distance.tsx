@@ -9,13 +9,19 @@ export function Distance({ distance }: { distance: ProbabilityBasis['distance'] 
   const [, p50 = 0, p75 = 0, p95 = 0] = distance.percentilesKm;
   return (
     <>
-      <h3 className={styles.heading}>מרחק מהנקודה</h3>
-      <ul className={styles.list}>
-        <li>50% עד {km(p50)} ק״מ</li>
-        <li>75% עד {km(p75)} ק״מ</li>
-        <li>95% עד {km(p95)} ק״מ</li>
+      <h3 className={styles.heading}>כמה רחוק נמצאו נעדרים כאלה</h3>
+      <ul className={styles.rings}>
+        {[
+          ['50%', p50],
+          ['75%', p75],
+          ['95%', p95],
+        ].map(([share, distanceKm]) => (
+          <li key={share} className={styles.ring}>
+            <span className={styles.subject}>עד {km(Number(distanceKm))} ק״מ</span>
+            <span className={styles.note}>{share} מהם</span>
+          </li>
+        ))}
       </ul>
-      <p className={styles.note}>{groundName(distance)}</p>
       {distance.selection === 'replaced' && (
         <p className={styles.warning}>
           אין נתונים ל{groundName(distance.requested)}: שימשו נתוני {groundName(distance)}.

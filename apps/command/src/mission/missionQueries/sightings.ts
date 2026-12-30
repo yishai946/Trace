@@ -14,8 +14,8 @@ import {
   type MutateOptions,
   type UseMutationResult,
 } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { apiRequest } from '../../api';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { addOnce, patchById } from '@trace/mission-cache';
 import { missionKeys } from './keys';
 
@@ -82,22 +82,20 @@ export function useSightingMutations(missionId: string) {
     },
   });
 
-  // The mutations' own `isPending` lags a render behind a click, so a quick second click would send the request twice
-  // (and the second one would fail). One request at a time runs; a start while another is running is dropped.
-  const inFlight = useRef(false);
+  // One request at a time runs (a quick second click would send it twice, and the second would fail).
+  const { sendOnce } = useSendOnce();
   const once =
     <D, V>(mutation: UseMutationResult<D, Error, V>) =>
-    (variables: V, options?: MutateOptions<D, Error, V>) => {
-      if (inFlight.current) return;
-      inFlight.current = true;
-      mutation.mutate(variables, {
-        ...options,
-        onSettled: (...args) => {
-          inFlight.current = false;
-          options?.onSettled?.(...args);
-        },
-      });
-    };
+    (variables: V, options?: MutateOptions<D, Error, V>) =>
+      sendOnce((settled) =>
+        mutation.mutate(variables, {
+          ...options,
+          onSettled: (...args) => {
+            settled();
+            options?.onSettled?.(...args);
+          },
+        }),
+      );
 
   return {
     create: once(create),

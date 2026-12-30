@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// Tests run from the app's folder. jsdom has no layout, so the rules themselves are what is checked (#1096).
+const css = readFileSync(join(process.cwd(), 'src/map/MissionMap/MissionMap.module.css'), 'utf8');
+const short = css.slice(css.indexOf('(height <= 800px)'));
+
+describe('MissionMap on a short phone', () => {
+  it('puts the layers tile and the "+" button side by side, away from the navigation column', () => {
+    expect(short).toMatch(/\.layers \{\s*inset-inline: auto var\(--space-6\);/);
+    expect(short).toMatch(/\.add \{\s*inset-inline-end: calc\(var\(--space-6\) \* 2 \+ var\(--map-thumb\)\);/);
+  });
+
+  it('keeps the drawing instructions clear of the navigation column and under the toolbar row', () => {
+    expect(short).toMatch(/\.root:has\(\.toolbar > \*\) \.hint \{/);
+  });
+
+  it('steps the "+" button and the layers tile aside for those instructions', () => {
+    expect(short).toMatch(
+      /\.root:has\(\.toolbar > \*\) \.add,\s*\.root:has\(\.toolbar > \*\) \.layers \{\s*display: none;/,
+    );
+  });
+});

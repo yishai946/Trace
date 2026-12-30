@@ -152,7 +152,7 @@ describe('ending a participation (UC-C18)', () => {
 
   it('keeps the action out of the row until the menu is opened', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd: vi.fn() })} />);
-    expect(screen.queryByRole('button', { name: /סיים השתתפות/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /הוצא מהמסע/ })).toBeNull();
     expect(screen.queryByRole('menuitem')).toBeNull();
   });
 
@@ -161,10 +161,10 @@ describe('ending a participation (UC-C18)', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
 
     openMenu('דנה כהן');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     expect(onEnd).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'אישור סיום השתתפות של דנה כהן' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'סיים השתתפות' }));
+    const dialog = screen.getByRole('dialog', { name: 'אישור הוצאה של דנה כהן מהמסע' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'הוצא מהמסע' }));
     expect(onEnd).toHaveBeenCalledWith(dana.id);
   });
 
@@ -173,7 +173,7 @@ describe('ending a participation (UC-C18)', () => {
     render(<SearchersPage {...props({ participants: [dana], onEnd })} />);
 
     openMenu('דנה כהן');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(onEnd).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -182,7 +182,7 @@ describe('ending a participation (UC-C18)', () => {
   it('is disabled when it cannot be done', () => {
     render(<SearchersPage {...props({ participants: [dana] })} />);
     openMenu('דנה כהן');
-    expect(screen.getByRole('menuitem', { name: 'סיים השתתפות…' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -379,7 +379,7 @@ describe('opening a searcher from the row (UC-C10)', () => {
     render(<SearchersPage {...props({ participants: [dana], onOpen, onEnd: vi.fn() })} />);
     fireEvent.click(screen.getByRole('button', { name: 'עוד פעולות לדנה כהן' }));
     fireEvent.click(screen.getByRole('menu'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'סיים השתתפות…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'הוצא מהמסע…' }));
     fireEvent.click(screen.getByRole('dialog'));
     expect(onOpen).not.toHaveBeenCalled();
   });
@@ -397,5 +397,35 @@ describe('opening a searcher from the row (UC-C10)', () => {
     expect(screen.getByText('מחפש אחד במסע, אחד ממתין לשיבוץ')).toBeInTheDocument();
     view.rerender(<SearchersPage {...props} participants={one} missionEnded />);
     expect(screen.getByText('מחפש אחד השתתף')).toBeInTheDocument();
+  });
+});
+
+describe('SearchersPage with a long list', () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({
+    ...dana,
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    callsign: i % 100,
+    name: `מחפש ${i}`,
+  }));
+  const list = () => screen.getByRole('table').parentElement as HTMLElement;
+
+  it('draws only the rows near the view, and counts them all', () => {
+    render(<SearchersPage {...props({ participants: many })} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '301');
+    expect(rows().length).toBeLessThan(200);
+  });
+
+  it('keeps the row in use drawn when it scrolls away, so its dialog stays open', () => {
+    render(<SearchersPage {...props({ participants: many, onEnd: vi.fn() })} />);
+    const trigger = screen.getAllByRole('button', { name: /^עוד פעולות/ })[0] as HTMLElement;
+    fireEvent.focus(trigger);
+    const name = trigger.getAttribute('aria-label')?.replace('עוד פעולות ל', '') ?? '';
+
+    list().scrollTop = 9000;
+    fireEvent.scroll(list());
+
+    expect(screen.getByText(name)).toBeInTheDocument();
+    expect(rows().length).toBeLessThan(200);
   });
 });

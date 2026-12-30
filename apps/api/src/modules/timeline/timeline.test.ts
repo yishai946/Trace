@@ -107,7 +107,7 @@ describe('timeline', () => {
       expect(events[2]).toMatchObject({
         type: 'polygon.created',
         actor: { kind: 'commander', userId: commander.userId },
-        subject: { kind: 'polygon', id: polygon.id, label: 'פוליגון 1' },
+        subject: { kind: 'polygon', id: polygon.id, label: polygon.name },
       });
     });
 
@@ -129,7 +129,7 @@ describe('timeline', () => {
       const changed = (await timelineOf()).filter((e) => e.type === 'polygon.boundary_changed');
       expect(changed).toHaveLength(1);
       expect(changed[0]).toMatchObject({
-        subject: { kind: 'polygon', id: polygon.id, label: 'פוליגון 1' },
+        subject: { kind: 'polygon', id: polygon.id, label: polygon.name },
         details: { searchersOutside: 1 },
       });
     });
@@ -149,7 +149,7 @@ describe('timeline', () => {
       expect(events.at(-1)).toMatchObject({
         type: 'polygon.renamed',
         subject: { id: polygon.id, label: 'ואדי צפוני' },
-        details: { previousName: 'פוליגון 1' },
+        details: { previousName: polygon.name },
       });
     });
 
@@ -440,6 +440,13 @@ describe('timeline', () => {
           type: 'gps.lost_escalated',
           subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
           details: { since: '2026-10-03T13:00:00.000Z' },
+        },
+        'participant.unassigned': {
+          missionId,
+          actor: byCommander,
+          type: 'participant.unassigned',
+          subject: { ...subject('participant', 'מחפש 7'), callsign: 7 },
+          details: { polygonName: 'A' },
         },
         'sos.closed': {
           missionId,

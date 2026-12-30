@@ -9,8 +9,7 @@ import { MessagesPage } from '../../pages/MessagesPage';
 import { NotificationsPage } from '../../pages/NotificationsPage';
 import { ReportsPage } from '../../pages/ReportsPage';
 import { SearchersSlot } from './SearchersSlot';
-import { SosPage } from '../../pages/SosPage';
-import { TimelinePage } from '../../pages/TimelinePage';
+import { TimelineSlot } from './TimelineSlot';
 import { DetailsSlot } from './DetailsSlot';
 import { missionWarnings } from './missionWarnings';
 import { PageAlerts } from './PageAlerts';
@@ -18,7 +17,8 @@ import { PolygonsSlot } from './PolygonsSlot';
 import { SightingsSlot } from './SightingsSlot';
 import type { ConsoleNav } from './useConsoleNav';
 import type { ConsoleNotifications } from './useConsoleNotifications';
-import type { MessageSending, ReportActions, SearcherActions, SightingActions, SosActions } from './useMissionActions';
+import type { MessageSending, ReportActions, SightingActions, SosActions } from './useMissionActions';
+import type { SearcherActions } from '../../mission/useSearcherActions';
 import type { MissionData } from './useMissionData';
 
 interface MissionPagesProps {
@@ -41,7 +41,7 @@ interface MissionPagesProps {
   onShowSearcher: (participantId: string) => void;
 }
 
-/** The number on the SOS item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
+/** The red number on the Timeline item: the active ones, or null (shown as "?") when the SOS could not be loaded. */
 const sosCount = (sos: MissionData['sos']) =>
   sos.isError ? null : (sos.data?.filter((s) => s.status === 'active').length ?? 0);
 
@@ -50,7 +50,7 @@ const navCounts = (data: MissionData, arrivals: ArrivalFeed) => ({
   // The reports and sightings the commander has not seen: the number goes once the Reports view showed them.
   reports: arrivals.unseenReports,
   sightings: arrivals.unseenSightings,
-  sos: sosCount(data.sos),
+  timeline: sosCount(data.sos),
 });
 
 /** The mission's navigation and, beside it, the page of the open view. The map view has no page: the map shows. */
@@ -144,25 +144,8 @@ export function MissionPages({
           {...messageSending}
         />
       )}
-      {view === 'sos' && (
-        <SosPage
-          sos={data.sos.data}
-          loadFailed={data.sos.isError}
-          onRetry={() => void data.sos.refetch()}
-          participants={data.participants.data ?? []}
-          {...sosActions}
-        />
-      )}
       {view === 'notifications' && <NotificationsPage {...notifications.pageProps} />}
-      {view === 'timeline' && (
-        <TimelinePage
-          events={data.timeline.data}
-          loadFailed={data.timeline.isError}
-          onRetry={() => void data.timeline.refetch()}
-          onGo={nav.setView}
-          sos={data.sos.data}
-        />
-      )}
+      {view === 'timeline' && <TimelineSlot {...{ data, nav, sosActions }} />}
     </MissionLayout>
   );
 }

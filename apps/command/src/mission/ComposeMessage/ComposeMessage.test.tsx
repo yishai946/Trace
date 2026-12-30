@@ -72,6 +72,38 @@ describe('ComposeMessage', () => {
     expect(screen.getByRole('status').textContent).toBe('ההודעה נשלחה ל-2 מחפשים.');
   });
 
+  it('sends once while a send is running, and again after it failed', () => {
+    const onSend = vi.fn();
+    const props = composeProps({ onSend });
+    const { rerender } = render(<ComposeMessage {...props} />);
+    fireEvent.change(text(), { target: { value: 'חזרו לכינוס' } });
+    fireEvent.click(send());
+    fireEvent.click(send());
+    expect(onSend).toHaveBeenCalledTimes(1);
+
+    rerender(<ComposeMessage {...props} sending />);
+    rerender(<ComposeMessage {...props} sendError="ההודעה לא נשלחה." />);
+    fireEvent.click(send());
+    expect(onSend).toHaveBeenCalledTimes(2);
+  });
+
+  it('explains the confirmation only for a critical message', () => {
+    render(
+      <ComposeMessage
+        participants={participants}
+        participantsFailed={false}
+        polygons={[]}
+        ended={false}
+        onSend={vi.fn()}
+        sending={false}
+        sendError={null}
+      />,
+    );
+    expect(screen.queryByText(/כל נמען נדרש לאשר קריאה/)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'קריטית' }));
+    expect(screen.getByText(/כל נמען נדרש לאשר קריאה/)).toBeInTheDocument();
+  });
+
   it('sends a critical message only after the commander confirms it', () => {
     const onSend = vi.fn();
     render(<ComposeMessage {...composeProps({ onSend })} />);

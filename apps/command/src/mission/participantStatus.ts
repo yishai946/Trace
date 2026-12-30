@@ -27,3 +27,9 @@ export function lastGpsState(p: Pick<Participant, 'gpsUnavailableSince' | 'posit
   if (p.gpsUnavailableSince) return 'lost';
   return p.positionAt ? 'ok' : null;
 }
+
+/** A search that started and did not finish: taking the searcher off the polygon ends it. */
+export const hasActiveSearch = ({ taskStatus }: Participant) => taskStatus === 'searching' || taskStatus === 'paused';
+
+/** An assigned searcher who is offline cannot be moved: they would not learn of it (decision 86). */
+export const isUnmovable = (p: Pick<Participant, 'status' | 'offline'>) => p.status === 'assigned' && p.offline;

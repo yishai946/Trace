@@ -1,0 +1,153 @@
+/* The active SOS above the Timeline's list. With several it scrolls by itself, so the list stays in view. */
+.pinned {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  max-height: 55%;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-7);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.count {
+  position: sticky;
+  inset-block-start: 0;
+  margin: 0;
+  background-color: var(--surface);
+  color: var(--danger-ink);
+  font: var(--text-title);
+}
+
+.loading {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--danger-tint);
+  color: var(--danger-ink);
+}
+
+/* An active SOS: the danger frame of the AlertBanner (wireframe Cd12), stronger than an SOS row of the list. */
+.card {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 2px solid var(--danger-border);
+  border-radius: var(--radius-xl);
+  background-color: var(--danger-surface);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.time {
+  margin-inline-start: auto;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-h);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--danger);
+  color: var(--on-danger);
+  font: var(--text-caption);
+  font-weight: 700;
+}
+
+.name {
+  font: var(--text-body-lg);
+  font-weight: 700;
+}
+
+.label {
+  color: var(--ink-muted);
+  font: var(--text-meta);
+}
+
+.quote {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-7);
+  margin: 0;
+  font: var(--text-body);
+}
+
+.facts > div {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.num {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The close confirmation, like the one of ending a participation. */
+.popover {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--alert-w);
+  padding: var(--space-6);
+  outline: none;
+}
+
+.confirmTitle {
+  margin: 0;
+  font: var(--text-title);
+}

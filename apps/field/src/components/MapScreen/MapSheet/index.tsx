@@ -1,126 +1,92 @@
-import { radius, spacing } from '@trace/design';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import type { ComponentProps } from 'react';
-import { useSearchFinish } from '../../../mission/useSearchFinish';
+import type { MissionPolygon, OwnParticipation } from '@trace/schemas';
+import type { MissionEnd } from '../../../mission/missionEnd';
 import { useSearchPause } from '../../../mission/useSearchPause';
 import { useStartSearch } from '../../../mission/useStartSearch';
+import { useSosOnMap } from '../../../sos/useSosOnMap';
 import { useSession } from '../../../state/session';
-import { useTheme } from '../../../theme';
-import { pendingTokens } from '../../../theme/pending';
-import { AssignedTask } from '../../AssignedTask';
-import { StartSearchControls } from '../../AssignedTask/StartSearchControls';
-import { FinishActivity } from '../../FinishActivity';
 import { OfflineDownload } from '../../OfflineDownload';
 import { PendingReports } from '../../PendingReports';
-import { CollapsedTask } from './CollapsedTask';
+import { SheetToggle } from '../SheetToggle';
+import { AssignmentNoticeCard } from './AssignmentNoticeCard';
+import { FinishQuestion } from './FinishQuestion';
 import { SheetActions } from './SheetActions';
+import { SheetFrame } from './SheetFrame';
 import { SheetHeader } from './SheetHeader';
+import { SosSheet } from './SosSheet';
+import { sheetPhase, sheetText } from './sheetState';
+import { useStartBlockers } from './StartSearch/useStartBlockers';
+import { useFinishQuestion } from './useFinishQuestion';
 import { useSheetCollapse } from './useSheetCollapse';
-import { useStartPinned } from './useStartPinned';
-
-/** The most of the screen the sheet may take, so the map stays visible above it. */
-const MAX_SHEET_SHARE = 0.45;
-
-type Task = ComponentProps<typeof AssignedTask>;
 
 interface MapSheetProps {
-  /** The searcher's participation while a polygon is assigned to them. */
-  assigned: Task['participation'] | null;
-  polygons: Task['polygons'];
-  /** Without a mission loaded, the missing person's details have nowhere to open. */
-  hasMission: boolean;
-  /** The commander paused the mission: the personal Resume stays hidden (UC-C15). */
+  /** The searcher's participation while a polygon is assigned to them; the sheet is about it. */
+  assigned: OwnParticipation;
+  polygons: MissionPolygon[];
+  /** The commander paused the mission (UC-C15). */
   missionPaused: boolean;
-  /** The commander ended the mission, located or stopped: "סיימתי פעילות" is offered here, not only under "עוד". */
-  missionEnded: boolean;
+  /** The commander ended the mission: there is nothing left to do but finish the activity. */
+  missionEnd: MissionEnd;
   /** Beside the map on a wide screen: the full height, and nothing to shrink. */
   side?: boolean;
 }
 
-const placement = (side: boolean) => (side ? styles.side : styles.bottom);
-
-/** Under the map the sheet's body is capped; beside it, it takes the height there is. */
-function bodyStyle(side: boolean, collapsed: boolean, height: number) {
-  if (side) return styles.sideBody;
-  return [styles.body, collapsed && styles.hidden, { maxHeight: height * MAX_SHEET_SHARE }];
-}
-
-/** The sheet under the map (Fm04 to Fm06): the assigned task, reports waiting to send, and "דווח על ממצא" while there is something to report. */
-export function MapSheet({ assigned, polygons, hasMission, missionPaused, missionEnded, side = false }: MapSheetProps) {
-  const { theme } = useTheme();
-  const { color } = theme;
+/**
+ * The sheet under the map (#1144): the state in one word, and the one thing to do next always first, never behind a
+ * scroll. It is also the only place that says the mission was paused or ended.
+ */
+export function MapSheet({ assigned, polygons, missionPaused, missionEnd, side = false }: MapSheetProps) {
   const missionId = useSession((s) => s.missionId);
-  const startSearch = useStartSearch();
-  const searchPause = useSearchPause();
-  const searchFinish = useSearchFinish();
-  const {
-    collapsed: shrunk,
-    toggle,
-    notice,
-    dismissNotice,
-  } = useSheetCollapse(!!(missionEnded || startSearch.error || searchPause.error || searchFinish.error));
-  const collapsed = shrunk && !side;
-  const { height } = useWindowDimensions();
-  const startPinned = useStartPinned(assigned ? assigned.taskStatus : undefined, missionPaused, collapsed);
+  const { sos, backToSearch } = useSosOnMap();
+  const start = useStartSearch();
+  const pause = useSearchPause();
+  const startBlockers = useStartBlockers();
+  const phase = sheetPhase(assigned.taskStatus, missionPaused, missionEnd);
+  const finish = useFinishQuestion(phase === 'searching' || phase === 'paused');
+  const sheet = useSheetCollapse(!!(missionEnd || start.error || pause.error));
+  const collapsed = sheet.collapsed && !side;
+  const canStart = !!startBlockers.blockers?.ready;
+
+  const text = sheetText({ phase, end: missionEnd, participation: assigned, polygons, canStart });
+  const assignmentNotice = (
+    <AssignmentNoticeCard notice={sheet.notice} polygons={polygons} onDismiss={sheet.dismissNotice} />
+  );
+
+  if (sos) {
+    const note = missionPaused || missionEnd ? `${text.title}. ${text.detail}` : null;
+    return (
+      <SosSheet side={side} missionNote={note} onBackToSearch={backToSearch}>
+        {assignmentNotice}
+      </SosSheet>
+    );
+  }
+  if (finish.asking) {
+    return (
+      <SheetFrame side={side}>
+        <FinishQuestion {...finish.question} />
+      </SheetFrame>
+    );
+  }
   return (
-    <View
-      testID="map-sheet"
-      style={[
-        styles.sheet,
-        placement(side),
-        { backgroundColor: color.surface, borderColor: color.border, boxShadow: theme.shadow.shadowPanel },
-      ]}
+    <SheetFrame
+      side={side}
+      top={<SheetToggle hidden={side || !!missionEnd} collapsed={collapsed} onToggle={sheet.toggle} />}
     >
-      <SheetHeader collapsed={collapsed} onToggle={toggle} side={side} hasMission={hasMission} />
-      {collapsed && assigned ? (
-        <CollapsedTask participation={assigned} polygons={polygons} missionPaused={missionPaused} />
-      ) : null}
-      {/* What does not fit scrolls; a ready "התחל חיפוש" and "דווח על ממצא" stay in reach. */}
-      <ScrollView
-        testID="map-sheet-body"
-        persistentScrollbar
-        style={bodyStyle(side, collapsed, height)}
-        contentContainerStyle={styles.bodyContent}
-      >
-        <OfflineDownload hideWhenReady />
-        {assigned && !collapsed ? (
-          <AssignedTask
-            participation={assigned}
-            polygons={polygons}
-            notice={notice}
-            onDismissNotice={dismissNotice}
-            startPinned={startPinned}
-            missionPaused={missionPaused}
-            onPause={searchPause.pause}
-            onResume={searchPause.resume}
-            pausing={searchPause.pending}
-            pauseError={searchPause.error}
-            onFinish={searchFinish.finish}
-            finishing={searchFinish.pending}
-            finishError={searchFinish.error}
-          />
-        ) : null}
-        <PendingReports missionId={missionId} />
-        {missionEnded ? <FinishActivity /> : null}
-      </ScrollView>
-      {startPinned ? (
-        <StartSearchControls
-          onStartSearch={startSearch.start}
-          starting={startSearch.starting}
-          startError={startSearch.error}
-        />
-      ) : null}
-      <SheetActions taskStatus={assigned?.taskStatus ?? null} missionPaused={missionPaused} />
-    </View>
+      {assignmentNotice}
+      <SheetHeader {...text} callsign={assigned.callsign} />
+      <SheetActions
+        phase={phase}
+        collapsed={collapsed}
+        start={start}
+        startBlockers={startBlockers}
+        pause={pause}
+        onAskFinish={finish.ask}
+      />
+      {collapsed ? null : (
+        <>
+          <OfflineDownload hideWhenReady />
+          <PendingReports missionId={missionId} />
+        </>
+      )}
+    </SheetFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  body: { flexGrow: 0 },
-  sideBody: { flex: 1 },
-  bodyContent: { gap: spacing.space4 },
-  hidden: { display: 'none' },
-  sheet: { gap: spacing.space4, padding: spacing.space6, borderWidth: 1, borderBottomWidth: 0 },
-  bottom: { flexShrink: 1, borderTopStartRadius: radius.radiusXl, borderTopEndRadius: radius.radiusXl },
-  side: { width: pendingTokens.mapSidePanelW, borderTopWidth: 0 },
-});

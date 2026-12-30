@@ -13,6 +13,7 @@ import { createAuth, type OtpSender } from '../auth';
 import { authRoutes, requireSignIn } from '../auth/auth.plugin';
 import { adminRoutes } from '../modules/admin';
 import type { Db } from '../db';
+import type { FastifyBaseLogger } from 'fastify';
 import type { Env } from '../env';
 import { registerErrorHandlers } from '../errors';
 import { serverLogOptions, type LogStream } from '../logging';
@@ -32,6 +33,8 @@ import type { GpsLossScheduler } from '../modules/gpsLoss';
 import type { CoverageScheduler } from '../modules/polygons/polygons.coverage';
 import { participantRoutes } from '../modules/participants';
 import { areaSplitRoutes } from '../modules/areaSplit';
+import { chooserFromEnv, type AreaNameChooser } from '../modules/areaNames/areaNames.choose';
+import { describerFromEnv, type AreaDescriber } from '../modules/areaSplit/areaSplit.describe';
 import { polygonRoutes } from '../modules/polygons';
 import { messageRoutes } from '../modules/messages';
 import { reportRoutes } from '../modules/reports';
@@ -83,6 +86,16 @@ interface AppOptions {
   /** Reads a case description into a suggested profile. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
   /** Decides the category from the questionnaire. Defaults to Gemini Decision 2 when `GEMINI_API_KEY` is set; tests pass a fake. */
   categoryClassifier?: CategoryClassifier;
+  /** Words the areas of the smart split. Defaults to Gemini when `GEMINI_API_KEY` is set; tests pass a fake. */
+  areaDescriber?: AreaDescriber;
+  areaNameChooser?: AreaNameChooser;
+}
+
+/** A log line while test phones are on, so a production run with them is easy to spot. */
+function warnOfTestPhones(log: FastifyBaseLogger, env: Env) {
+  if (env.TEST_PHONES.length > 0) {
+    log.warn({ phones: env.TEST_PHONES.length }, 'Test phones are on: they sign in with a fixed code (TEST_PHONES)');
+  }
 }
 
 /** Builds the app without listening, so tests can call it with `app.inject`. */
@@ -101,6 +114,8 @@ export async function buildApp({
   terrainSources,
   probabilityScheduler,
   categoryClassifier,
+  areaDescriber,
+  areaNameChooser,
 }: AppOptions) {
   const app = Fastify({
     ...serverLogOptions(env, logStream),
@@ -114,12 +129,7 @@ export async function buildApp({
       // Only the last digits, so the log holds no phone number; enough to tell two test phones apart.
       app.log.info({ phoneEnding: phoneNumber.slice(-4), code }, 'Sign-in code (development only, not sent by SMS)');
     });
-  if (env.TEST_PHONES.length > 0) {
-    app.log.warn(
-      { phones: env.TEST_PHONES.length },
-      'Test phones are on: they sign in with a fixed code (TEST_PHONES)',
-    );
-  }
+  warnOfTestPhones(app.log, env);
   const auth = createAuth({
     env,
     db,
@@ -164,6 +174,8 @@ export async function buildApp({
     terrainSources,
     probabilityScheduler,
     categoryClassifier: categoryClassifier ?? classifierFromEnv(env),
+    areaNameChooser: areaNameChooser ?? chooserFromEnv(env, (message) => app.log.warn(message)),
+    areaDescriber: areaDescriber ?? describerFromEnv(env, (message) => app.log.warn(message)),
     lostContact: env.LOST_CONTACT_AFTER_SECONDS ? { afterSeconds: env.LOST_CONTACT_AFTER_SECONDS } : undefined,
   };
   if (connectivityCheckMs) {
@@ -174,6 +186,8 @@ export async function buildApp({
   await app.register(cors, {
     origin: env.WEB_ORIGIN,
     credentials: true,
+    // The web build reads how long to wait after a 429.
+    exposedHeaders: ['Retry-After'],
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   });
   await app.register(swagger, {

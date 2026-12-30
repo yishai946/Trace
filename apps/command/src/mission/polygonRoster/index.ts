@@ -18,7 +18,7 @@ export interface PolygonRosterRow {
 /** A search task that has not finished: marking its polygon Completed ends it. */
 export const hasOpenTask = (p: Participant) => p.taskStatus !== null && p.taskStatus !== 'finished';
 
-const ORDER: Record<PolygonStatus, number> = { active: 0, unassigned: 1, completed: 2 };
+export const STATUS_ORDER: Record<PolygonStatus, number> = { active: 0, unassigned: 1, completed: 2 };
 
 /** One row per polygon for the search areas page: Active first, then unassigned, then Completed, each by name. */
 export function polygonRoster(polygons: MissionPolygon[], participants: Participant[]): PolygonRosterRow[] {
@@ -34,5 +34,9 @@ export function polygonRoster(polygons: MissionPolygon[], participants: Particip
         openTasks: assigned.filter(hasOpenTask).length,
       };
     })
-    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.polygon.name.localeCompare(b.polygon.name, 'he'));
+    .sort(
+      (a, b) =>
+        STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+        a.polygon.name.localeCompare(b.polygon.name, 'he', { numeric: true }),
+    );
 }

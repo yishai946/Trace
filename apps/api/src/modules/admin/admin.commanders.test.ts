@@ -1,7 +1,8 @@
 import { AdminCommander, AdminCommanderList } from '@trace/schemas';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { users } from '../../db/schema';
+import { resetPassword } from '../../auth';
+import { accounts, users } from '../../db/schema';
 import {
   createTestApp,
   injectAs,
@@ -65,6 +66,24 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
     expect(spaces.statusCode).toBe(400);
   });
 
+  it('makes one account when requests for one email arrive together', async () => {
+    const inject = injectAs(ctx, await signInAdmin(ctx));
+    const send = () => inject({ method: 'POST', url: '/api/admin/commanders', payload: body });
+    const answers = await Promise.all(Array.from({ length: 6 }, send));
+    expect(answers.map((res) => res.statusCode).sort()).toEqual([201, 409, 409, 409, 409, 409]);
+    const refused = answers.filter((res) => res.statusCode === 409).map((res) => res.json().error.code);
+    expect(new Set(refused)).toEqual(new Set(['EMAIL_IN_USE']));
+  });
+
+  it('leaves no account behind when the password cannot be saved', async () => {
+    const inject = injectAs(ctx, await signInAdmin(ctx));
+    const send = () => inject({ method: 'POST', url: '/api/admin/commanders', payload: body });
+    const { internalAdapter } = await ctx.auth.$context;
+    vi.spyOn(internalAdapter, 'linkAccount').mockRejectedValueOnce(new Error('the database went away'));
+    expect((await send()).statusCode).toBe(500);
+    expect((await send()).statusCode).toBe(201);
+  });
+
   it('lists only commanders, with no password, and counts their running missions', async () => {
     const admin = await signInAdmin(ctx);
     const commander = await signInCommander(ctx);
@@ -110,6 +129,32 @@ describe('an admin creates commander accounts (UC-C31, decision 123)', () => {
       expect((await signIn(email, 'a-brand-new-passphrase')).statusCode).toBe(200);
       const old = await ctx.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: commander.headers });
       expect(old.json()).toBeNull();
+    });
+
+    it('gives a password to a commander who was left without one, and to no searcher', async () => {
+      const admin = await signInAdmin(ctx);
+      const commander = await signInCommander(ctx);
+      const searcher = await signInSearcher(ctx);
+      await ctx.db.delete(accounts).where(eq(accounts.userId, commander.userId));
+      const res = await injectAs(
+        ctx,
+        admin,
+      )({
+        method: 'PUT',
+        url: `/api/admin/commanders/${commander.userId}/password`,
+        payload: { password: 'a-brand-new-passphrase' },
+      });
+      expect(res.statusCode).toBe(204);
+      const [{ email = '' } = {}] = await ctx.db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, commander.userId));
+      expect((await signIn(email, 'a-brand-new-passphrase')).statusCode).toBe(200);
+      expect(await resetPassword(ctx.auth, searcher.userId, 'a-brand-new-passphrase')).toBe(false);
+      expect(await ctx.db.select().from(accounts).where(eq(accounts.userId, searcher.userId))).toEqual([]);
+      // The same repair for an admin, which only the reset-password command reaches.
+      await ctx.db.delete(accounts).where(eq(accounts.userId, admin.userId));
+      expect(await resetPassword(ctx.auth, admin.userId, 'a-brand-new-passphrase')).toBe(true);
     });
 
     it('refuses a short password, an admin, an unknown id, commanders and searchers', async () => {

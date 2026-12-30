@@ -1,17 +1,15 @@
-import { spacing, typography } from '@trace/design';
 import type { Mission, MissionPolygon } from '@trace/schemas';
-import { StyleSheet, Text, View } from 'react-native';
 import { toMissionArea } from '../../mission/missionArea';
-import { clockOf } from '../../sightings/draft';
-import { useTheme } from '../../theme';
-import { Button } from '../Button';
 import { CancelDraft } from '../CancelDraft';
 import { Screen } from '../Screen';
 import { SegmentedChoice } from '../SegmentedChoice';
+import { SosButton } from '../SosButton';
 import { TextField } from '../TextField';
+import { describePerson } from './describePerson';
 import { SightingFooter } from './SightingFooter';
 import { SightingLocation } from './SightingLocation';
 import { SightingOutcome } from './SightingOutcome';
+import { SightingTime } from './SightingTime';
 import { useSightingDraft } from './useSightingDraft';
 
 const sources = [
@@ -19,7 +17,7 @@ const sources = [
   { value: 'witness', label: 'עד ראייה' },
 ] as const;
 
-const TITLE = 'תצפית על הנעדר';
+const TITLE = 'תצפית בנעדר';
 
 export interface SightingFormProps {
   missionId: string;
@@ -38,22 +36,9 @@ export interface SightingFormProps {
  * commander's map. Whether it becomes the LKP is the commander's decision.
  */
 export function SightingForm({ missionId, mission, polygons, assignedPolygonId, onCancel, onDone }: SightingFormProps) {
-  const { color } = useTheme().theme;
   const draft = useSightingDraft({ missionId, polygons, assignedPolygonId });
-  const {
-    source,
-    setSource,
-    mode,
-    setMode,
-    clock,
-    setClock,
-    description,
-    setDescription,
-    errors,
-    setErrors,
-    position,
-    meta,
-  } = draft;
+  const { source, setSource, mode, setMode, clock, putClock, description, setDescription, errors, position, meta } =
+    draft;
   const area = toMissionArea(polygons, mission, assignedPolygonId);
   const { status, sent } = draft;
 
@@ -66,15 +51,12 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
   return (
     <Screen
       title={TITLE}
-      leading={<CancelDraft dirty={Boolean(description.trim())} onCancel={onCancel} />}
+      subtitle={describePerson(mission)}
+      action={<SosButton />}
+      leading={<CancelDraft dirty={draft.dirty} disabled={status === 'sending'} onCancel={onCancel} />}
       footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >
-      <View style={styles.group}>
-        <Text importantForAccessibility="no" aria-hidden style={[typography.meta, { color: color.inkSecondary }]}>
-          מקור
-        </Text>
-        <SegmentedChoice label="מקור התצפית" options={sources} value={source} onChange={setSource} />
-      </View>
+      <SegmentedChoice label="מקור התצפית" options={sources} value={source} onChange={setSource} />
       <SightingLocation
         mode={mode}
         onModeChange={setMode}
@@ -85,38 +67,20 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
         onPick={draft.pick}
         error={errors.position}
       />
-      <View style={styles.timeRow}>
-        <View style={styles.fill}>
-          <TextField
-            label="זמן התצפית"
-            ltr
-            keyboardType="numbers-and-punctuation"
-            maxLength={5}
-            value={clock}
-            error={errors.clock}
-            onChangeText={(text) => {
-              setClock(text);
-              setErrors((e) => ({ ...e, clock: undefined }));
-            }}
-          />
-        </View>
-        <Button
-          label="עכשיו"
-          size="lg"
-          onPress={() => {
-            setClock(clockOf(new Date()));
-            setErrors((e) => ({ ...e, clock: undefined }));
-          }}
-        />
-      </View>
-      <TextField label="תיאור קצר" multiline maxLength={2000} value={description} onChangeText={setDescription} />
+      <SightingTime
+        clock={clock}
+        error={errors.clock}
+        onType={(text) => putClock(text, true)}
+        onNow={(text) => putClock(text, false)}
+      />
+      <TextField
+        label="מה ראית?"
+        placeholder="לבוש, כיוון הליכה, מצב"
+        multiline
+        maxLength={2000}
+        value={description}
+        onChangeText={setDescription}
+      />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { gap: spacing.space2 },
-  fill: { flex: 1 },
-  // The button sits level with the input, not with its label above.
-  timeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.space4 },
-});

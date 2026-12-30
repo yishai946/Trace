@@ -10,6 +10,7 @@ function ends(event: TimelineEvent, exit: Exit): boolean {
     case 'participant.assigned':
     case 'participant.joined':
     case 'participant.ended':
+    case 'participant.unassigned':
       return event.subject.id === searcher;
     case 'search.finished':
       return event.actor.kind === 'searcher' && event.actor.participantId === searcher;

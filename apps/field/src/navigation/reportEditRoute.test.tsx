@@ -54,7 +54,21 @@ describe('the report edit route', () => {
       vi.fn(async () => json([mine])),
     );
     render(<ReportEditScreen />, { wrapper });
-    expect(await screen.findByRole('textbox', { name: 'פירוט' })).toHaveValue('הדיווח שלי');
+    expect(await screen.findByRole('textbox', { name: 'מה ראית?' })).toHaveValue('הדיווח שלי');
+  });
+
+  it('shows the other report’s own text when the same screen is opened again for it', async () => {
+    const other = makeReport({ text: 'דיווח שני', reportedBy: mine.reportedBy });
+    client.setQueryData(missionKeys.reports(MISSION_ID), [mine, other]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json([mine, other])),
+    );
+    const { rerender } = render(<ReportEditScreen />, { wrapper });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'מה ראית?' }), { target: { value: 'טיוטה' } });
+    params.id = other.id;
+    rerender(<ReportEditScreen />);
+    expect(screen.getByRole('textbox', { name: 'מה ראית?' })).toHaveValue('דיווח שני');
   });
 
   it('says it is loading, then that the report is gone, with a way back', async () => {
@@ -78,7 +92,7 @@ describe('the report edit route', () => {
     );
     render(<ReportEditScreen />, { wrapper });
     expect(await screen.findByText('אפשר לערוך רק דיווח שנשלח מהחשבון שלך.')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'פירוט' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'מה ראית?' })).toBeNull();
   });
 
   it('offers a retry when the reports cannot be loaded', async () => {

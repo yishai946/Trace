@@ -2,8 +2,9 @@ import type { ThemeId } from '@trace/design';
 import type { LngLat } from '@trace/geo';
 import { emptyMissionMapData, type MapProvider } from '@trace/map';
 import { useMemo, useState } from 'react';
-import { Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components';
+import { DialogTrigger } from 'react-aria-components';
 import { Button } from '../../components/Button';
+import { ModalDialog } from '../../components/ModalDialog';
 import { MissionMap } from '../../map/MissionMap';
 import styles from './RallyMapDialog.module.css';
 
@@ -43,39 +44,35 @@ export function RallyMapDialog({
       <Button size="sm" isDisabled={isDisabled}>
         {marker === 'rally' ? 'בחירה על המפה' : `בחירת ${pointName} על המפה`}
       </Button>
-      <ModalOverlay className={styles.overlay} isDismissable>
-        <Modal className={styles.modal}>
-          <Dialog className={styles.dialog} aria-label={`בחירת ${pointName} על המפה`}>
-            {({ close }) => (
-              <>
-                <h2 className={styles.title}>{`לחצו על המפה למיקום ${pointName}`}</h2>
-                <div className={styles.map}>
-                  <MissionMap
-                    provider={provider}
-                    themeId={themeId}
-                    data={data}
-                    initialView={{ center: point, zoom: 14 }}
-                    onMapClick={setChosen}
-                  />
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    variant="primary"
-                    isDisabled={!chosen}
-                    onPress={() => {
-                      if (chosen) onPick(chosen);
-                      close();
-                    }}
-                  >
-                    בחירת הנקודה
-                  </Button>
-                  <Button onPress={close}>ביטול</Button>
-                </div>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <ModalDialog label={`בחירת ${pointName} על המפה`} modalClassName={styles.modal} dialogClassName={styles.dialog}>
+        {(close) => (
+          <>
+            <h2 className={styles.title}>{`לחצו על המפה למיקום ${pointName}`}</h2>
+            <div className={styles.map}>
+              <MissionMap
+                provider={provider}
+                themeId={themeId}
+                data={data}
+                initialView={{ center: point, zoom: 14 }}
+                onMapClick={setChosen}
+              />
+            </div>
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                isDisabled={!chosen}
+                onPress={() => {
+                  if (chosen) onPick(chosen);
+                  close();
+                }}
+              >
+                בחירת הנקודה
+              </Button>
+              <Button onPress={close}>ביטול</Button>
+            </div>
+          </>
+        )}
+      </ModalDialog>
     </DialogTrigger>
   );
 }

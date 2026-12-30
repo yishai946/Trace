@@ -36,6 +36,8 @@ export interface PushRecipients {
   excludeSearcherIds?: string[];
   /** Only these searchers, such as a message's recipients. */
   searcherIds?: string[];
+  /** Also searchers whose activity has ended: to tell them that it did. Needs `searcherIds`. */
+  includeEnded?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ export interface PushRecipients {
  */
 export async function pushTokensOfActiveSearchers(
   db: Db,
-  { missionId, polygonId, excludeSearcherIds, searcherIds }: PushRecipients,
+  { missionId, polygonId, excludeSearcherIds, searcherIds, includeEnded }: PushRecipients,
 ) {
   const rows = await db
     .selectDistinct({ token: pushTokens.token })
@@ -57,7 +59,9 @@ export async function pushTokensOfActiveSearchers(
         eq(participations.missionId, missionId),
         polygonId
           ? and(eq(participations.status, 'assigned'), eq(participations.polygonId, polygonId))
-          : ne(participations.status, 'ended'),
+          : includeEnded && searcherIds
+            ? undefined
+            : ne(participations.status, 'ended'),
         excludeSearcherIds?.length ? notInArray(pushTokens.searcherId, excludeSearcherIds) : undefined,
         searcherIds ? inArray(pushTokens.searcherId, searcherIds) : undefined,
       ),

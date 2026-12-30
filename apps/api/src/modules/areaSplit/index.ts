@@ -1,11 +1,13 @@
 import { ApiError, AreaSplitRequest, AreaSplitResponse, MissionParams } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { missionAccess } from '../../auth/auth.access';
+import { placesOfAreas } from '../areaNames';
 import type { ServiceDeps } from '../serviceDeps';
 import { proposeSplit } from './areaSplit.service';
 
 /** The smart split of the search into areas (decision 134). Only the mission's commander asks for it. */
-export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, { db }) => {
+export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
+  const { db, areaDescriber } = deps;
   app.post(
     '/missions/:missionId/area-split',
     {
@@ -21,6 +23,12 @@ export const areaSplitRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, {
       },
       preHandler: missionAccess(db, 'commander'),
     },
-    (request) => proposeSplit(db, request.params.missionId, request.body),
+    (request) => {
+      const { missionId } = request.params;
+      return proposeSplit(db, missionId, request.body, {
+        describer: areaDescriber,
+        namePlaces: (polygons) => placesOfAreas(deps, missionId, polygons),
+      });
+    },
   );
 };

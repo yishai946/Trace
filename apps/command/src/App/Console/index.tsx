@@ -21,14 +21,10 @@ import { PhoneMission } from './PhoneMission';
 import { SosDialogs } from './SosDialogs';
 import { useArrivalAlerts } from './useArrivalAlerts';
 import { useConsoleNav } from './useConsoleNav';
+import { useDesktopWithoutMore } from './useDesktopWithoutMore';
 import { useConsoleNotifications } from './useConsoleNotifications';
-import {
-  useMessageSending,
-  useReportActions,
-  useSearcherActions,
-  useSightingActions,
-  useSosActions,
-} from './useMissionActions';
+import { useMessageSending, useReportActions, useSightingActions, useSosActions } from './useMissionActions';
+import { useSearcherActions } from '../../mission/useSearcherActions';
 import { useForgetMissingMission } from './useForgetMissingMission';
 import { useMissionData } from './useMissionData';
 
@@ -40,9 +36,10 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
   const signOut = useSignOut();
   const network = useNetwork();
   const missions = useMissions();
-  const nav = useConsoleNav(user.id);
+  const nav = useConsoleNav();
   const mission = missions.data?.find((m) => m.id === nav.openId);
-  useForgetMissingMission(user.id, nav, missions.data);
+  useForgetMissingMission(nav, missions.data);
+  useDesktopWithoutMore(nav, phone);
   const missionId = mission?.id;
   const data = useMissionData(missionId, nav.view);
   const notifications = useConsoleNotifications(missionId, nav);
@@ -80,7 +77,7 @@ export function Console({ provider, user }: { provider: MapProvider; user: Sessi
     setFocus(geometryFocus(polygon.geometry));
   };
 
-  // The phone shows the map under everything but its Reports, Messages and SOS screens; the desktop only in the map view.
+  // The phone shows the map under everything but its Reports, Messages and Timeline screens; the desktop only in the map view.
   const showMap = MAP_VIEWS.includes(nav.view) || (phone && phoneScreenOf(nav.view) === 'map');
   const workspace = mission && showMap && (
     <MapSlot

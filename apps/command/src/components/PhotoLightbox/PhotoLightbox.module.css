@@ -12,35 +12,22 @@
   outline-offset: var(--stroke-strong);
 }
 
-.overlay {
-  /* Above the map's controls and attribution. */
-  z-index: 100;
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* The scrim: the map ground at 60%, as a layer so only it is translucent. */
-.overlay::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--map-ground);
-  opacity: 0.85;
-}
-
+/* The photo alone, without the window's frame. */
 .modal {
-  position: relative;
+  width: auto;
   max-width: calc(100vw - var(--space-6) * 2);
-  max-height: calc(100dvh - var(--space-6) * 2);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .dialog {
   position: relative;
-  display: flex;
-  outline: none;
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
 }
 
 .large {

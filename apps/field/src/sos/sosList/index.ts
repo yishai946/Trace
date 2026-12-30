@@ -19,6 +19,17 @@ export function ownClosedSos(list: Sos[], participantId: string | undefined): So
   return newest?.status === 'closed' ? newest : null;
 }
 
+/**
+ * Whether the searcher's SOS is on the server although the send failed, so its answer was lost (#1178): their newest SOS
+ * is active, or it is one that was not in `before`, the ids listed at send time. Ids decide, not clocks: the phone's
+ * and the server's may differ. With no `before` a closed SOS proves nothing, so "not delivered" stays.
+ */
+export function reachedServer(list: Sos[], participantId: string | undefined, before: string[] | undefined): boolean {
+  const newest = ownNewest(list, participantId);
+  if (!newest) return false;
+  return newest.status === 'active' || (before !== undefined && !before.includes(newest.id));
+}
+
 /** How a closed SOS ended, as a sentence for its sender: closed by the commander, or cancelled by themselves, and when. */
 export function endedSentence(sos: Sos | null): string | null {
   if (!sos?.closedAt) return null;

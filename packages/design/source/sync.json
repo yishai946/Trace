@@ -1,10 +1,10 @@
 {
   "artifact": "https://claude.ai/artifact/GvJHGBe1kjkFFhRtEESJhY",
   "artifactPathPrefix": "project/",
-  "version": "1795864737-473a",
-  "syncedAt": "2026-11-28T11:19:32.683Z",
+  "version": "1798525101-bbc2",
+  "syncedAt": "2026-12-29T06:18:42.864Z",
   "files": {
-    "README.md": "e343c1350f2916c11aec6edad31c68a6009618c3586cdce67c0d57e0be0f1444",
+    "README.md": "4adc971bd57947b17758575f66cb1ba6e7b9e76a6b257224ccf2218b067bba25",
     "components/AlertBanner/README.md": "ef0117b3e3c8a9be1d78fe21e4b5558e8757ccf59b93cd4264c3dada8b420088",
     "components/AlertBanner/preview.html": "2e30325fc4eda551e5fad870d404d8b2435d2ce46ac33f1aea350d141fcbefc9",
     "components/AppBar/README.md": "7a7ddc82f852adfd9efcd6abb79a0937fed39fec84df7befdf0f490e63808337",
@@ -52,7 +52,7 @@
     "components/UnitRow/README.md": "395d61c9396ccf2385042b089fb7e28a0035fd9f742147c9e13acbf72a09c599",
     "components/UnitRow/preview.html": "ab5d9b3b8f55a8225b9bc7e6493ffd27cabbd265458d8965dd032e54ad935cee",
     "components/bundle.css": "27990c42b2dccdb234b29ff06a626a6639bfdaf7279d48e3be83c26ec21dfe06",
-    "design-system.json": "a8f50d100afd70095a37209b80c3302ca9b90c216de2825a7b9aef99cd9d7710",
-    "tokens.json": "7abaa16ea80bbd4b4e0ceac3eb989729266b102658565130e0d9bee0be15ef40"
+    "design-system.json": "c2038476d19bd9886bcc73eddd134697cd35aa19486eccb59d00d0db069d975f",
+    "tokens.json": "6da42bb9f771b09f23479079cb83f215c719eba50d1dea8cce1c8b413bb4dfac"
   }
 }

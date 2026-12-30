@@ -1,5 +1,7 @@
 import type { MapFocus } from '../../../map/MissionMap';
 import { SearcherPanel } from '../../../mission/SearcherPanel';
+import type { Mission } from '@trace/schemas';
+import { SearcherRemoval } from '../SearcherRemoval';
 import styles from '../../App.module.css';
 import type { useSearcherPanel } from '../useSearcherPanel';
 import { usePanelFocus } from './usePanelFocus';
@@ -11,10 +13,12 @@ interface SearcherSlotProps {
   onClose: () => void;
   /** Moves the map to a position. */
   onShow: (focus: MapFocus) => void;
+  /** The mission whose searchers may be removed now; left out offline. */
+  actingOn?: Mission;
 }
 
 /** The searcher's panel in the end-side slot of the map (UC-C10), unless a polygon panel is there. Escape closes it. */
-export function SearcherSlot({ panel, taken, onClose, onShow }: SearcherSlotProps) {
+export function SearcherSlot({ panel, taken, onClose, onShow, actingOn }: SearcherSlotProps) {
   const searcher = taken ? null : panel.searcher;
   const ref = usePanelFocus(searcher?.id ?? null);
   if (!searcher) return null;
@@ -39,6 +43,7 @@ export function SearcherSlot({ panel, taken, onClose, onShow }: SearcherSlotProp
         coverageFailed={panel.coverageFailed}
         onRetryCoverage={panel.retryCoverage}
         onShowOnMap={() => searcher.position && onShow({ center: searcher.position })}
+        removal={actingOn && <SearcherRemoval key={searcher.id} mission={actingOn} searcher={searcher} />}
         onClose={onClose}
       />
     </div>

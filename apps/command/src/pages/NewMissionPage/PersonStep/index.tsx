@@ -6,6 +6,7 @@ import { NowStrip } from '../NowStrip';
 import type { NewMissionForm } from '../newMissionForm';
 import styles from './PersonStep.module.css';
 import { ProfileCard } from './ProfileCard';
+import type { ProfileRun } from './ProfileCard/useProfileRun';
 
 interface PersonStepProps {
   form: NewMissionForm;
@@ -13,15 +14,14 @@ interface PersonStepProps {
   lkp: LngLat | null;
   onChange: (changes: Partial<NewMissionForm>) => void;
   onPhoto: (photo: File | null) => void;
-  onUnconfirmedProfile: (unconfirmed: boolean) => void;
+  profileRun: ProfileRun;
 }
 
 /**
  * Step 2: the missing person. Nothing here is needed to open the mission: the commander completes it later. The admin
  * does not see these details again after the mission is created (decision 119), so the last step shows them once.
  */
-export function PersonStep({ form, photo, lkp, onChange, onPhoto, onUnconfirmedProfile }: PersonStepProps) {
-  const age = form.age.trim() && !ageError(form.age) ? Number(form.age) : null;
+export function PersonStep({ form, photo, lkp, onChange, onPhoto, profileRun }: PersonStepProps) {
   return (
     <>
       <NowStrip>פרטי הנעדר (אפשר לדלג)</NowStrip>
@@ -49,7 +49,7 @@ export function PersonStep({ form, photo, lkp, onChange, onPhoto, onUnconfirmedP
         value={form.description}
         onChange={(description) => onChange({ description })}
       />
-      <PhotoPicker photo={photo} onChange={onPhoto} />
+      <PhotoPicker className={styles.photo} photo={photo} onChange={onPhoto} />
       <details className={styles.more}>
         <summary>מידע נוסף</summary>
         <TextField
@@ -59,7 +59,7 @@ export function PersonStep({ form, photo, lkp, onChange, onPhoto, onUnconfirmedP
           onChange={(additionalInfo) => onChange({ additionalInfo })}
         />
       </details>
-      <ProfileCard profile={form} age={age} lkp={lkp} onChange={onChange} onUnconfirmed={onUnconfirmedProfile} />
+      <ProfileCard profile={form} run={profileRun} lkp={lkp} onChange={onChange} />
     </>
   );
 }

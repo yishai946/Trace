@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { countOf } from '../../plural';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
@@ -5,6 +6,11 @@ import { SearcherRow } from './SearcherRow';
 import { ListState } from '../../components/ListState';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
 import { isSearching } from '../../mission/participantStatus';
+import { SpacerRow } from '../../components/SpacerRow';
+import { useVirtualRows } from '../../hooks/useVirtualRows';
+
+/** The height of a searcher row (name, phone and profile), until it is measured. */
+const ROW_ESTIMATE = 80;
 
 export interface SearchersPageProps {
   /** `undefined` while loading. */
@@ -22,6 +28,8 @@ export interface SearchersPageProps {
   onShowOnMap?: (participantId: string) => void;
   /** Assigns or moves a searcher (UC-C09). Without it, offline or once the mission ended, the menu is disabled. */
   onAssign?: (participantId: string, polygonId: string) => void;
+  /** Takes a searcher off their polygon (decision 136). Without it the menu item is left out. */
+  onUnassign?: (participantId: string) => void;
   /** Ends a searcher's participation (UC-C18), after the commander confirms. Without it the action is disabled. */
   onEnd?: (participantId: string) => void;
   /** An assignment is being saved: the menus wait, so two quick choices cannot land out of order. */
@@ -56,6 +64,7 @@ export function SearchersPage({
   onOpen,
   onShowOnMap,
   onAssign,
+  onUnassign,
   onEnd,
   assigning = false,
   assignError,
@@ -65,6 +74,10 @@ export function SearchersPage({
     ?.filter((p) => missionEnded || p.status !== 'ended')
     .sort((a, b) => groupOf(a) - groupOf(b) || a.callsign - b.callsign);
   const waiting = inMission?.filter((p) => p.status === 'available').length ?? 0;
+  const { attach, rows, after, rowCount } = useVirtualRows({
+    keys: inMission?.map((p) => p.id) ?? [],
+    estimate: ROW_ESTIMATE,
+  });
   const polygonName = (id: string | null) => polygons.find((p) => p.id === id)?.name ?? '—';
 
   return (
@@ -86,7 +99,7 @@ export function SearchersPage({
         </p>
       )}
 
-      <div className={styles.body}>
+      <div ref={attach} className={styles.body} data-virtual-scroll>
         <ListState
           items={inMission}
           loadFailed={loadFailed}
@@ -99,7 +112,7 @@ export function SearchersPage({
           }}
         >
           {(inMission) => (
-            <table className={styles.table}>
+            <table className={styles.table} aria-rowcount={rowCount}>
               <thead>
                 <tr>
                   <th scope="col">מחפש</th>
@@ -112,20 +125,30 @@ export function SearchersPage({
                 </tr>
               </thead>
               <tbody>
-                {inMission.map((p) => (
-                  <SearcherRow
-                    key={p.id}
-                    participant={p}
-                    polygonName={polygonName(p.polygonId)}
-                    polygons={polygons}
-                    advice={advice}
-                    outside={outside?.has(p.id)}
-                    onOpen={onOpen}
-                    onShowOnMap={onShowOnMap}
-                    onAssign={assigning ? undefined : onAssign}
-                    onEnd={assigning ? undefined : onEnd}
-                  />
-                ))}
+                {rows.map(({ index, gap, props }) => {
+                  const p = inMission[index];
+                  return (
+                    p && (
+                      <Fragment key={p.id}>
+                        <SpacerRow height={gap} columns={5} />
+                        <SearcherRow
+                          rowProps={props}
+                          participant={p}
+                          polygonName={polygonName(p.polygonId)}
+                          polygons={polygons}
+                          advice={advice}
+                          outside={outside?.has(p.id)}
+                          onOpen={onOpen}
+                          onShowOnMap={onShowOnMap}
+                          onAssign={assigning ? undefined : onAssign}
+                          onUnassign={assigning ? undefined : onUnassign}
+                          onEnd={assigning ? undefined : onEnd}
+                        />
+                      </Fragment>
+                    )
+                  );
+                })}
+                <SpacerRow height={after} columns={5} />
               </tbody>
             </table>
           )}

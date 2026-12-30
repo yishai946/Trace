@@ -41,7 +41,7 @@ function useReturnFocusToNav(view: MissionView, navRef: RefObject<HTMLDivElement
     previous.current = view;
     const active = document.activeElement;
     if (active && active !== document.body) return;
-    navRef.current?.querySelector<HTMLElement>('[role="link"][aria-current="page"]')?.focus();
+    navRef.current?.querySelector<HTMLElement>('[aria-current]')?.focus();
   }, [view, navRef]);
 }
 

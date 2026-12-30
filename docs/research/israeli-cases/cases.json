@@ -207,9 +207,10 @@
         "url": "https://www.maariv.co.il/news/israel/Article-879389",
         "publisher": "Maariv",
         "publishedOn": "2021-11-22"
-      }
+      },
+      { "url": "https://www.walla.co.il/news/israel/3472704", "publisher": "Walla", "publishedOn": "2021-11-22" }
     ],
-    "notes": "Left home in Kiryat Malachi at noon, searched for after a night away, found by police after midnight. Kikar says in Kochav HaShachar; Maariv says Kiryat Malachi. The found point follows Kikar, which gives the settlement, and is the settlement only.",
+    "notes": "Left home in Kiryat Malachi on the day (time differs by source), found after midnight by police. Kikar and Walla say in Kochav HaShachar (Walla: with friends), Maariv says Kiryat Malachi; the found point follows the two and is the settlement only. Per the family, via Walla, a bus driver saw him at a junction near home. No opened source says how he got there.",
     "id": "IL-007",
     "lastKnownPoint": {
       "lat": 31.73,
@@ -553,8 +554,10 @@
         "url": "https://www.maariv.co.il/news/israel/Article-628070",
         "publisher": "Maariv",
         "publishedOn": "2018-03-17"
-      }
+      },
+      { "url": "https://www.walla.co.il/news/israel/3143205", "publisher": "Walla", "publishedOn": "2018-03-16" },
+      { "url": "https://www.walla.co.il/news/israel/3143278", "publisher": "Walla", "publishedOn": "2018-03-18" }
     ],
-    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. The source says tens of kilometres; the two towns are closer than that. Points are the towns only."
+    "notes": "Left home in Kokhav Michael and was found about a week later in Sderot. Category follows the family's statement of a post-traumatic condition. A later Walla report agrees on Sderot (the earlier one predates the find). Walla says age 28, Maariv 31. Maariv says tens of kilometres; the towns are closer. Points are the towns only."
   }
 ]

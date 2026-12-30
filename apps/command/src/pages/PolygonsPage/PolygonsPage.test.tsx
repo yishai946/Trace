@@ -38,29 +38,101 @@ describe('PolygonsPage', () => {
     ]);
     const names = () => rows().map((row) => within(row).getAllByRole('button')[0]?.textContent);
 
-    it('shows the POA and the density of each polygon, and says that overlapping areas can pass 100%', () => {
+    it('shows the POA and the density of each polygon, and explains behind an "i" that they can pass 100%', () => {
       render(<PolygonsPage {...props({ priorities })} />);
       const [first] = rows() as [HTMLElement];
       expect(within(first).getByText('20%')).toBeTruthy();
       expect(within(first).getByText('50% לקמ״ר')).toBeTruthy();
-      expect(screen.getByText(/הסכום יכול לעבור 100%/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'מה זו הסתברות (POA)?' }));
+      expect(screen.getByRole('tooltip').textContent).toContain('הסכום יכול לעבור 100%');
     });
 
-    it('sorts by POA or by density, highest first, and back by status', () => {
+    const sortBy = (option: string) => {
+      fireEvent.click(screen.getByRole('button', { name: /מיון לפי/ }));
+      fireEvent.click(screen.getByRole('option', { name: option }));
+    };
+
+    it('sorts by probability or density, highest first, and turns the order around', () => {
       render(<PolygonsPage {...props({ priorities })} />);
-      expect(names()).toEqual([polygonA.name, polygonB.name]);
-      fireEvent.click(screen.getByRole('button', { name: /מיון/ }));
-      fireEvent.click(screen.getByRole('option', { name: 'הסתברות (POA)' }));
+      sortBy('הסתברות');
       expect(names()).toEqual([polygonB.name, polygonA.name]);
-      fireEvent.click(screen.getByRole('button', { name: /מיון/ }));
-      fireEvent.click(screen.getByRole('option', { name: /צפיפות/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'סדר יורד' }));
+      expect(names()).toEqual([polygonA.name, polygonB.name]);
+      sortBy('צפיפות');
       expect(names()).toEqual([polygonA.name, polygonB.name]);
     });
 
     it('shows no probability columns or sort without a map', () => {
       render(<PolygonsPage {...props()} />);
       expect(screen.queryByText('הסתברות (POA)')).toBeNull();
-      expect(screen.queryByRole('button', { name: /מיון/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /מיון לפי/ }));
+      expect(screen.queryByRole('option', { name: 'הסתברות' })).toBeNull();
+    });
+  });
+
+  describe('search and filters', () => {
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
+
+    it('deletes only the marked areas that are still listed', () => {
+      const rowActions = actions();
+      render(<PolygonsPage {...props({ actions: rowActions })} />);
+      fireEvent.click(within(screen.getByRole('table')).getAllByRole('checkbox')[0] as HTMLElement);
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: polygonB.name } });
+      fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+      fireEvent.click(screen.getByRole('button', { name: 'מחק' }));
+      expect(rowActions.onDeleteMany).toHaveBeenCalledWith([polygonB.id]);
+    });
+
+    it('sorts by name both ways', () => {
+      render(<PolygonsPage {...props()} />);
+      const names = () => rows().map((row) => within(row).getAllByRole('button')[0]?.textContent);
+      fireEvent.click(screen.getByRole('button', { name: /מיון לפי/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'שם' }));
+      const ascending = names();
+      fireEvent.click(screen.getByRole('button', { name: 'סדר עולה' }));
+      expect(names()).toEqual([...ascending].reverse());
+    });
+
+    it('narrows by a range thumb, and closes on Escape', () => {
+      render(<PolygonsPage {...props()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'סינון' }));
+      const sidebar = screen.getByRole('complementary', { name: 'סינון אזורים' });
+      const assigned = within(sidebar).getByRole('group', { name: 'משובצים' });
+      const [from] = within(assigned).getAllByRole('slider') as [HTMLElement];
+      fireEvent.change(from, { target: { value: '1' } });
+      expect(rows()).toHaveLength(1);
+      fireEvent.keyDown(sidebar, { key: 'Escape' });
+      expect(sidebar.getAttribute('data-open')).toBeNull();
+    });
+    it('searches by name, says how many of the areas are shown and when none are', () => {
+      render(<PolygonsPage {...props()} />);
+      const search = screen.getByRole('searchbox', { name: 'חיפוש לפי שם אזור' });
+      fireEvent.change(search, { target: { value: polygonB.name } });
+      expect(rows()).toHaveLength(1);
+      expect(screen.getByText('1 מתוך 2 אזורים')).toBeTruthy();
+      fireEvent.change(search, { target: { value: 'אין כזה' } });
+      expect(screen.getByText('אין אזורים שמתאימים לחיפוש ולסינון.')).toBeTruthy();
+    });
+
+    it('filters from the sidebar at once, keeps the funnel marked once closed, and clears', () => {
+      render(<PolygonsPage {...props()} />);
+      expect(screen.queryByRole('complementary', { name: 'סינון אזורים' })?.getAttribute('data-open')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'סינון' }));
+      const sidebar = screen.getByRole('complementary', { name: 'סינון אזורים' });
+      fireEvent.click(within(sidebar).getByRole('button', { name: /סטטוס/ }));
+      fireEvent.click(screen.getByRole('option', { name: 'לא משובץ' }));
+      expect(rows()).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'סגור סינון' }));
+      expect(screen.getByRole('button', { name: 'סינון (1 פעילים)' })).toHaveAttribute('data-filtered');
+      fireEvent.click(screen.getByRole('button', { name: 'סינון (1 פעילים)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'נקה' }));
+      expect(rows()).toHaveLength(2);
     });
   });
 
@@ -88,7 +160,13 @@ describe('PolygonsPage', () => {
   });
 
   describe('actions on each area', () => {
-    const actions = () => ({ disabled: false, onSetStatus: vi.fn(), onEditBoundary: vi.fn(), onDelete: vi.fn() });
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
 
     it('puts the actions in every row as icon buttons that do not open the map', () => {
       const onOpen = vi.fn();
@@ -176,7 +254,7 @@ describe('PolygonsPage', () => {
 
   it('says when there are no polygons', () => {
     render(<PolygonsPage {...props({ polygons: [] })} />);
-    expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
+    expect(screen.getByText('אין אזורי חיפוש.')).toBeTruthy();
   });
 
   it('says it is loading, and fails with a retry that reloads', () => {
@@ -226,9 +304,126 @@ describe('PolygonsPage', () => {
 
     it('says when there are none, and while loading', () => {
       const { rerender } = render(<PolygonsPage {...props({ phone: true, polygons: [] })} />);
-      expect(screen.getByText('עוד אין אזורי חיפוש. ציירו פוליגון במפה.')).toBeTruthy();
+      expect(screen.getByText('אין אזורי חיפוש.')).toBeTruthy();
       rerender(<PolygonsPage {...props({ phone: true, polygons: undefined })} />);
       expect(screen.getByText('טוען אזורי חיפוש…')).toBeTruthy();
     });
+  });
+
+  describe('deleting several areas', () => {
+    const actions = () => ({
+      disabled: false,
+      onSetStatus: vi.fn(),
+      onEditBoundary: vi.fn(),
+      onDelete: vi.fn(),
+      onDeleteMany: vi.fn(),
+    });
+    const confirm = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+      return screen.getByRole('dialog', { name: 'אישור מחיקה' });
+    };
+
+    it('deletes every marked area after one confirmation, saying which ones stay', () => {
+      const given = actions();
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ actions: given, onOpen })} />);
+      expect(screen.queryByRole('button', { name: 'מחק את הנבחרים' })).toBeNull();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'סימון כל האזורים' }));
+      expect(screen.getByText('2 נבחרו')).toBeTruthy();
+      const dialog = confirm();
+      expect(dialog.textContent).toContain('אזור אחד עם מחפשים פעילים');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'מחק' }));
+      expect(given.onDeleteMany).toHaveBeenCalledWith([polygonB.id]);
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('marks one area from its box, without opening it', () => {
+      const onOpen = vi.fn();
+      render(<PolygonsPage {...props({ actions: actions(), onOpen, phone: true })} />);
+      fireEvent.click(screen.getByRole('checkbox', { name: `בחירת ${polygonB.name}` }));
+      expect(screen.getByText('נבחר אחד')).toBeTruthy();
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('explains instead of deleting when every marked area has active searchers', () => {
+      render(<PolygonsPage {...props({ actions: actions() })} />);
+      fireEvent.click(screen.getByRole('checkbox', { name: `בחירת ${polygonA.name}` }));
+      const dialog = confirm();
+      expect(within(dialog).queryByRole('button', { name: 'מחק' })).toBeNull();
+    });
+
+    it('offers no marks once the areas can no longer change', () => {
+      render(<PolygonsPage {...props()} />);
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+  });
+});
+
+describe('PolygonsPage with many areas', () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({
+    ...polygonB,
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    name: `אזור ${i + 1}`,
+  }));
+  const actions = {
+    disabled: false,
+    onSetStatus: vi.fn(),
+    onEditBoundary: vi.fn(),
+    onDelete: vi.fn(),
+    onDeleteMany: vi.fn(),
+  };
+
+  it('draws only the rows near the view, and counts them all', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '301');
+    expect(rows().length).toBeLessThan(200);
+  });
+
+  const list = () => screen.getByRole('table').parentElement as HTMLElement;
+  const scrollDown = () => {
+    list().scrollTop = 300 * 40;
+    fireEvent.scroll(list());
+  };
+
+  it('reaches the last area by scrolling', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+    expect(rows().at(-1)).toHaveAttribute('aria-rowindex', '301');
+    expect(screen.getByText('300 אזורים')).toBeInTheDocument();
+  });
+
+  it('searches the whole list, and goes back to the top', () => {
+    render(<PolygonsPage {...props({ polygons: many })} />);
+    scrollDown();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'אזור 30' } });
+
+    expect(list().scrollTop).toBe(0);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining('אזור 30'),
+      expect.stringContaining('אזור 300'),
+    ]);
+  });
+
+  it('marks and deletes every listed area, drawn or not', () => {
+    const onDeleteMany = vi.fn();
+    render(<PolygonsPage {...props({ polygons: many, actions: { ...actions, onDeleteMany } })} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /כל/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחק את הנבחרים' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^מחק/ }));
+
+    expect(onDeleteMany.mock.calls[0]?.[0]).toHaveLength(300);
+  });
+
+  it('on the phone draws only the cards near the view, each with its place in the list', () => {
+    render(<PolygonsPage {...props({ polygons: many, phone: true })} />);
+
+    const list = screen.getByRole('list', { name: 'רשימת אזורי חיפוש' });
+    const [first] = within(list).getAllByRole('listitem');
+    expect(first).toHaveAttribute('aria-setsize', '300');
+    expect(first).toHaveAttribute('aria-posinset', '1');
+    expect(within(list).getAllByRole('listitem').length).toBeLessThan(200);
   });
 });

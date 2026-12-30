@@ -1,39 +1,33 @@
-import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-import { openScreen } from '../../../navigation/navigate';
-import { routes } from '../../../navigation/routes';
-import { Button } from '../../Button';
-import { SheetToggle } from '../SheetToggle';
+import { size, spacing, typography } from '@trace/design';
+import { StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../../../theme';
+import { CallsignChip } from '../../CallsignChip';
+import type { SheetText } from './sheetState';
 
-interface SheetHeaderProps {
-  collapsed: boolean;
-  onToggle: () => void;
-  /** Beside the map there is nothing to shrink. */
-  side: boolean;
-  /** Without a mission loaded, the missing person's details have nowhere to open. */
-  hasMission: boolean;
+interface SheetHeaderProps extends SheetText {
+  callsign: number;
 }
 
-/**
- * The top of the map sheet: its handle and, beside it, the missing person's details, one tap away for the whole mission
- * (UC-F04, decision 33). Outside the scrolling body, so it is never cut off; under the map it takes no height of its own.
- */
-export function SheetHeader({ collapsed, onToggle, side, hasMission }: SheetHeaderProps) {
-  const router = useRouter();
+/** The state of the search in one word, with its colour, and one line under it. */
+export function SheetHeader({ tone, title, detail, callsign }: SheetHeaderProps) {
+  const { color } = useTheme().theme;
+  const dot = { ok: color.success, warn: color.warning, accent: color.accent, neutral: color.inkMuted }[tone];
   return (
-    <View>
-      <SheetToggle hidden={side} collapsed={collapsed} onToggle={onToggle} />
-      {hasMission ? (
-        // Over the end of the handle's row, so the handle stays centred; beside the map there is no handle.
-        <View style={side ? styles.alone : styles.end}>
-          <Button label="פרטי נעדר מלאים" variant="ghost" onPress={() => openScreen(router, routes.missingPerson)} />
-        </View>
-      ) : null}
+    <View style={styles.row}>
+      <View style={[styles.dot, { backgroundColor: dot }]} />
+      <View accessibilityLiveRegion="polite" style={styles.text}>
+        <Text accessibilityRole="header" style={[typography.fieldTitle, { color: color.ink }]}>
+          {title}
+        </Text>
+        <Text style={[typography.fieldMeta, { color: color.inkSecondary }]}>{detail}</Text>
+      </View>
+      <CallsignChip callsign={callsign} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  end: { position: 'absolute', end: 0, top: 0, bottom: 0, justifyContent: 'center' },
-  alone: { alignItems: 'flex-end' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.space5 },
+  dot: { width: size.dot * 2, height: size.dot * 2, borderRadius: size.dot },
+  text: { flex: 1 },
 });

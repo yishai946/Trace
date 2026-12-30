@@ -3,6 +3,9 @@ import {
   PolygonCoverageCellsList,
   PolygonTerrainList,
   CreatePolygonBody,
+  CreatePolygonsBody,
+  DeletePolygonsBody,
+  DeletePolygonsResponse,
   MissionParams,
   MissionPolygon,
   MissionPolygonList,
@@ -18,7 +21,9 @@ import type { ServiceDeps } from '../serviceDeps';
 import { listCoverageCells } from './polygons.coverageCells';
 import { listPolygonTerrain } from './polygons.terrain';
 import { setPolygonStatus } from './polygons.status';
-import { createPolygon, deletePolygon, listPolygons, updatePolygon } from './polygons.service';
+import { createPolygons } from './polygons.createMany';
+import { deletePolygon, deletePolygons } from './polygons.delete';
+import { createPolygon, listPolygons, updatePolygon } from './polygons.service';
 
 export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -83,6 +88,31 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
     },
   );
 
+  app.post(
+    '/missions/:missionId/polygons/batch',
+    {
+      schema: {
+        tags: ['polygons'],
+        summary: 'Draw several polygons at once, all or none (UC-C06)',
+        params: MissionParams,
+        body: CreatePolygonsBody,
+        response: {
+          201: MissionPolygonList,
+          400: ApiError,
+          401: ApiError,
+          403: ApiError,
+          404: ApiError,
+          409: ApiError,
+        },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    async (request, reply) => {
+      const { missionId } = request.params;
+      return reply.status(201).send(await createPolygons(deps, missionId, request.body, actorOf(request)));
+    },
+  );
+
   app.patch(
     '/missions/:missionId/polygons/:polygonId',
     {
@@ -120,6 +150,29 @@ export const polygonRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, dep
       await deletePolygon(deps, missionId, polygonId, actorOf(request));
       return reply.status(204).send(null);
     },
+  );
+
+  app.post(
+    '/missions/:missionId/polygons/delete',
+    {
+      schema: {
+        tags: ['polygons'],
+        summary: 'Delete several polygons at once (UC-C06). Their history stays.',
+        description: 'A polygon with active searchers is not deleted and is listed in keptIds.',
+        params: MissionParams,
+        body: DeletePolygonsBody,
+        response: {
+          200: DeletePolygonsResponse,
+          400: ApiError,
+          401: ApiError,
+          403: ApiError,
+          404: ApiError,
+          409: ApiError,
+        },
+      },
+      preHandler: missionAccess(db, 'commander'),
+    },
+    async (request) => deletePolygons(deps, request.params.missionId, request.body.polygonIds, actorOf(request)),
   );
 
   app.put(

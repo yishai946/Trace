@@ -1,8 +1,8 @@
 import type { TimelineEvent } from '@trace/schemas';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PAGE_SIZE, TimelinePage, type TimelinePageProps } from '.';
-import { eventSamples, sosActive, timelineEvents } from '../../mission/fixtures';
+import { TimelinePage, type TimelinePageProps } from '.';
+import { eventSamples, sosActive, sosClosed, timelineEvents } from '../../mission/fixtures';
 import { formatEventTime } from '../../mission/timelineEvent';
 
 const props = (overrides: Partial<TimelinePageProps> = {}): TimelinePageProps => ({
@@ -14,6 +14,13 @@ const props = (overrides: Partial<TimelinePageProps> = {}): TimelinePageProps =>
 });
 
 const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+
+const list = () => screen.getByRole('table').parentElement as HTMLElement;
+
+const scrollListTo = (top: number) => {
+  list().scrollTop = top;
+  fireEvent.scroll(list());
+};
 
 /** `count` polygon events, one minute apart, oldest first. */
 const manyEvents = (count: number): TimelineEvent[] =>
@@ -88,7 +95,6 @@ describe('TimelinePage', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /שינויי מסע/ }));
     expect(rows()).toHaveLength(4);
-    expect(screen.getByText('מוצגים 4 מתוך 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /הכל/ }));
     expect(rows()).toHaveLength(5);
   });
@@ -111,16 +117,55 @@ describe('TimelinePage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('shows 50 events at a time and loads earlier ones on request', () => {
-    render(<TimelinePage {...props({ events: manyEvents(55) })} />);
+  it('draws only the rows near the view of a long Timeline, and counts them all', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
 
-    expect(PAGE_SIZE).toBe(50);
-    expect(rows()).toHaveLength(50);
-    expect(screen.getByText('מוצגים 50 מתוך 55')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'טען אירועים קודמים' }));
-    expect(rows()).toHaveLength(55);
-    expect(screen.getByText('מוצגים 55 מתוך 55')).toBeTruthy();
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '601');
+    expect(rows().length).toBeLessThan(200);
+    expect(rows()[0]).toHaveAttribute('aria-rowindex', '2');
     expect(screen.queryByRole('button', { name: 'טען אירועים קודמים' })).toBeNull();
+  });
+
+  it('reaches the oldest event by scrolling', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
+
+    scrollListTo(600 * 40);
+
+    expect(rows().at(-1)).toHaveTextContent('פוליגון 1');
+    expect(rows().at(-1)).toHaveAttribute('aria-rowindex', '601');
+  });
+
+  it('goes back to the top when another kind is chosen', () => {
+    render(<TimelinePage {...props({ events: manyEvents(600) })} />);
+    scrollListTo(4000);
+
+    fireEvent.click(screen.getAllByRole('radio')[1] as HTMLElement);
+
+    expect(list().scrollTop).toBe(0);
+  });
+
+  it('keeps the row being read in place when a new event arrives', () => {
+    const events = manyEvents(601);
+    const { rerender } = render(<TimelinePage {...props({ events: events.slice(0, 600) })} />);
+    scrollListTo(4000);
+    const read = rows()[Math.floor(rows().length / 2)] as HTMLElement;
+    const before = Number(read.getAttribute('aria-rowindex'));
+
+    rerender(<TimelinePage {...props({ events })} />);
+
+    expect(read).toBeInTheDocument();
+    expect(read).toHaveAttribute('aria-rowindex', String(before + 1));
+    expect(list().scrollTop).toBeGreaterThan(4000);
+  });
+
+  it('shows a new event at once when the list is at the top', () => {
+    const events = manyEvents(601);
+    const { rerender } = render(<TimelinePage {...props({ events: events.slice(0, 600) })} />);
+
+    rerender(<TimelinePage {...props({ events })} />);
+
+    expect(list().scrollTop).toBe(0);
+    expect(rows()[0]).toHaveTextContent('פוליגון 601');
   });
 
   it('goes to the screen the event is about, named in its link', () => {
@@ -163,5 +208,52 @@ describe('TimelinePage', () => {
     expect(within(left).getByText('גבול').getAttribute('data-warning')).toBe('true');
     expect(left.getAttribute('data-danger')).toBeNull();
     expect(within(returned).getByText('גבול').getAttribute('data-warning')).toBeNull();
+  });
+
+  it('shows what stays above the list, whatever the filter', () => {
+    render(<TimelinePage {...props({ pinned: <p>SOS נעוץ</p> })} />);
+    fireEvent.click(screen.getByRole('radio', { name: /שינויי מסע/ }));
+    expect(screen.getByText('SOS נעוץ')).toBeInTheDocument();
+  });
+
+  it('adds the searcher message to an SOS row', () => {
+    render(<TimelinePage {...props()} />);
+    const { message } = eventSamples['sos.activated'].details as { message: string | null };
+    expect(rows()[0]?.textContent).toContain(message ?? 'ללא הודעה');
+  });
+
+  it('names who closed an SOS and their role', () => {
+    const closed = {
+      ...eventSamples['sos.closed'],
+      subject: { ...eventSamples['sos.closed'].subject, id: sosClosed.id },
+    };
+    render(<TimelinePage {...props({ events: [closed], sos: [sosClosed] })} />);
+    expect(rows()[0]?.textContent).toContain('(מנהל מסע)');
+    expect(rows()[0]?.getAttribute('data-danger')).toBe('true');
+  });
+
+  it('shows the SOS events and marks the one asked for', () => {
+    const onSosRequestDone = vi.fn();
+    const sosId = eventSamples['sos.activated'].subject.id;
+    render(<TimelinePage {...props({ sosRequest: { sosId }, onSosRequestDone })} />);
+    expect(screen.getByRole('radio', { name: /SOS/ })).toBeChecked();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.getAttribute('data-focused')).toBe('true');
+    expect(onSosRequestDone).toHaveBeenCalled();
+  });
+
+  it('scrolls a long list to the SOS asked for, also when the events were already loaded', () => {
+    const events: TimelineEvent[] = manyEvents(600).map((e) => ({
+      ...eventSamples['sos.activated'],
+      id: e.id,
+      occurredAt: e.occurredAt,
+      subject: { ...eventSamples['sos.activated'].subject, id: e.id },
+    }));
+    const oldest = events[0] as TimelineEvent;
+    render(<TimelinePage {...props({ events, sosRequest: { sosId: oldest.subject.id } })} />);
+    // jsdom moves the list without telling it that it scrolled.
+    fireEvent.scroll(list());
+    expect(list().scrollTop).toBeGreaterThan(0);
+    expect(rows().some((row) => row.getAttribute('data-focused') === 'true')).toBe(true);
   });
 });

@@ -9,7 +9,7 @@ import { MissionMap } from '../MissionMap';
 import { SegmentedChoice } from '../SegmentedChoice';
 
 const modes = [
-  { value: 'mine', label: 'המיקום שלי' },
+  { value: 'mine', label: 'איפה שאני' },
   { value: 'map', label: 'בחירה במפה' },
 ] as const;
 
@@ -41,9 +41,6 @@ export function SightingLocation({
   const { color } = useTheme().theme;
   return (
     <View style={styles.group}>
-      <Text importantForAccessibility="no" aria-hidden style={[typography.meta, { color: color.inkSecondary }]}>
-        מיקום התצפית
-      </Text>
       <SegmentedChoice label="מיקום התצפית" options={modes} value={mode} onChange={onModeChange} />
       <View style={[styles.map, { backgroundColor: color.mapGround, borderColor: color.borderStrong }]}>
         <MissionMap
@@ -53,7 +50,7 @@ export function SightingLocation({
           accessibilityLabel="מפת מיקום התצפית"
         />
       </View>
-      <Text style={[typography.meta, { color: outside ? color.warning : color.inkMuted }]}>{meta}</Text>
+      <Text style={[typography.fieldMeta, { color: outside ? color.warning : color.inkMuted }]}>{meta}</Text>
       {error ? <FieldError message={error} /> : null}
     </View>
   );
@@ -63,8 +60,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing.space2 },
   map: {
     height: size.minimapH,
-    marginTop: spacing.space4,
-    borderRadius: radius.radiusLg,
+    borderRadius: radius.radiusXl,
     borderWidth: 1,
     overflow: 'hidden',
   },

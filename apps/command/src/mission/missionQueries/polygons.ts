@@ -1,4 +1,5 @@
 import {
+  DeletePolygonsResponse,
   MissionPolygon,
   MissionPolygonList,
   PolygonCoverageCellsList,
@@ -50,7 +51,7 @@ export function useCoverageCells(missionId: string | undefined) {
   });
 }
 
-/** Create, update and delete polygons. Each success refreshes the mission's polygon list, but for `createInBatch`. */
+/** Create, update and delete polygons. Each success refreshes the mission's polygon list. */
 export function usePolygonMutations(missionId: string) {
   const queryClient = useQueryClient();
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: missionKeys.polygons(missionId) });
@@ -60,9 +61,19 @@ export function usePolygonMutations(missionId: string) {
 
   return {
     create: useMutation({ mutationFn: postPolygon, onSuccess }),
-    /** For saving many in a row: the list is read once afterwards with `refresh`, not after each one. */
-    createInBatch: useMutation({ mutationFn: postPolygon }),
-    refresh: onSuccess,
+    /** All of them in one request, all or none. */
+    createMany: useMutation({
+      mutationFn: (polygons: CreatePolygonBody[]) =>
+        apiRequest(`${base}/batch`, { method: 'POST', body: { polygons }, schema: MissionPolygonList }),
+      // All the new areas go into the list at once, without waiting for the read that follows.
+      onSuccess: (created) => {
+        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) => [
+          ...(list ?? []).filter((p) => !created.some((c) => c.id === p.id)),
+          ...created,
+        ]);
+        return onSuccess();
+      },
+    }),
     update: useMutation({
       mutationFn: ({ polygonId, ...body }: UpdatePolygonBody & { polygonId: string }) =>
         apiRequest(`${base}/${polygonId}`, { method: 'PATCH', body, schema: MissionPolygon }),
@@ -86,6 +97,29 @@ export function usePolygonMutations(missionId: string) {
     remove: useMutation({
       mutationFn: (polygonId: string) => apiRequest(`${base}/${polygonId}`, { method: 'DELETE' }),
       onSuccess,
+    }),
+    /** One request for the whole group. The areas leave the list at once, and come back if the server keeps them. */
+    removeMany: useMutation({
+      mutationFn: (polygonIds: string[]) =>
+        apiRequest(`${base}/delete`, { method: 'POST', body: { polygonIds }, schema: DeletePolygonsResponse }),
+      onMutate: async (polygonIds: string[]) => {
+        const queryKey = missionKeys.polygons(missionId);
+        await queryClient.cancelQueries({ queryKey });
+        const list = queryClient.getQueryData<MissionPolygon[]>(queryKey);
+        queryClient.setQueryData(
+          queryKey,
+          list?.filter((p) => !polygonIds.includes(p.id)),
+        );
+        return { removed: list?.filter((p) => polygonIds.includes(p.id)) ?? [] };
+      },
+      // Offline, the reload below fails too: put them back here, beside whatever changed meanwhile.
+      onError: (_error, _ids, context) =>
+        queryClient.setQueryData<MissionPolygon[]>(
+          missionKeys.polygons(missionId),
+          (list) => list && [...list, ...(context?.removed ?? [])],
+        ),
+      // The server's list is the truth: it also brings back an area it kept.
+      onSettled: onSuccess,
     }),
   };
 }

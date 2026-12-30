@@ -4,7 +4,7 @@ import { MapLayersControl } from '.';
 
 const view = { heat: true, containment: true, opacity: 0.7 };
 
-const renderControl = (onChange = vi.fn(), probability = view) => {
+const renderControl = (onChange = vi.fn(), probability = view, onDetails?: () => void) => {
   render(
     <MapLayersControl
       view={{ base: 'map', color: 'bw' }}
@@ -13,7 +13,7 @@ const renderControl = (onChange = vi.fn(), probability = view) => {
       satelliteTile={undefined}
       terrain={{ hillshade: true, contours: true, terrain3d: false }}
       onTerrainChange={vi.fn()}
-      probability={{ view: probability, onChange }}
+      probability={{ view: probability, onChange, onDetails }}
     />,
   );
   fireEvent.mouseEnter(screen.getByRole('button', { name: /שכבות/ }).parentElement as Element);
@@ -45,6 +45,19 @@ describe('the probability layers in MapLayersControl', () => {
   it('disables the slider when the heat is off', () => {
     renderControl(vi.fn(), { ...view, heat: false });
     expect(screen.getByRole('slider')).toBeDisabled();
+  });
+
+  it('asks for the details of the calculation beside the heat, and closes so as not to cover them', () => {
+    const onDetails = vi.fn();
+    renderControl(vi.fn(), view, onDetails);
+    fireEvent.click(screen.getByRole('button', { name: 'פרטי החישוב' }));
+    expect(onDetails).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('group', { name: 'שכבות מפה' })).toBeNull();
+  });
+
+  it('offers no details while there is no map to explain', () => {
+    renderControl();
+    expect(screen.queryByRole('button', { name: 'פרטי החישוב' })).toBeNull();
   });
 
   it('shows no probability layers where the map has none', () => {

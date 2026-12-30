@@ -13,29 +13,53 @@ const area = (priority: number, extra: Partial<AreaSplitArea> = {}): AreaSplitAr
   bearingDegrees: 45,
   distanceMeters: 1240,
   steepShare: 0,
+  unmappedShare: 0,
   oversized: false,
   ...extra,
 });
 
 type Split = ReturnType<typeof useSmartSplit>;
 
-const render_ = (overrides: Partial<Split> = {}, props: { offline?: boolean; error?: string | null } = {}) => {
+const render_ = (
+  overrides: Partial<Split> = {},
+  props: { offline?: boolean; error?: string | null; saved?: number; onUndo?: () => void } = {},
+) => {
   const split: Split = {
     open: true,
-    params: { level: 0.75, hours: 3, teams: null },
     loading: false,
     failed: false,
     response: { status: 'ready', areas: [area(1), area(2)], leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 } },
     kept: [area(1), area(2)],
     start: vi.fn(),
     close: vi.fn(),
-    change: vi.fn(),
     remove: vi.fn(),
+    merge: vi.fn(() => true),
+    picked: [],
+    pick: vi.fn(),
+    editing: null,
+    startEdit: vi.fn(),
+    changeEdit: vi.fn(),
+    cancelEdit: vi.fn(),
+    finishEdit: vi.fn(),
+    askMore: vi.fn(),
     retry: vi.fn(),
     ...overrides,
   };
   const onSave = vi.fn();
-  render(<SmartSplitPanel split={split} busy={false} offline={false} error={null} onSave={onSave} {...props} />);
+  render(
+    <SmartSplitPanel
+      split={split}
+      busy={false}
+      offline={false}
+      error={null}
+      onSave={onSave}
+      saved={0}
+      onUndo={vi.fn()}
+      level={0.75}
+      onLevel={vi.fn()}
+      {...props}
+    />,
+  );
   return { split, onSave };
 };
 
@@ -48,12 +72,15 @@ describe('SmartSplitPanel', () => {
     expect(screen.getByText(/תלול · ארוך מהמבוקש/)).toBeTruthy();
   });
 
-  it('asks again with a changed choice', () => {
-    const { split } = render_();
-    fireEvent.click(screen.getByRole('radio', { name: '95%' }));
-    expect(split.change).toHaveBeenCalledWith({ level: 0.95 });
-    fireEvent.click(screen.getByRole('radio', { name: '4' }));
-    expect(split.change).toHaveBeenCalledWith({ teams: 4 });
+  it('marks an area with missing terrain data and says what that means', () => {
+    render_({ kept: [area(1), area(2, { unmappedShare: 0.4 })] });
+    expect(screen.getAllByText(/· חסרים נתוני שטח/)).toHaveLength(1);
+    expect(screen.getByText(/ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון/)).toBeTruthy();
+  });
+
+  it('says nothing about terrain data when none is missing', () => {
+    render_();
+    expect(screen.queryByText(/נתוני שטח/)).toBeNull();
   });
 
   it('drops an area, and saves what is left', () => {
@@ -76,6 +103,58 @@ describe('SmartSplitPanel', () => {
       kept: [],
     });
     expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
-    expect(screen.getByText('אין שטח לחלק ברמה הזאת.')).toBeTruthy();
+    expect(screen.getByText(/אין עוד אזורים להציע ב־75%/)).toBeTruthy();
+  });
+
+  it('after saving, offers to take the whole split back', () => {
+    const onUndo = vi.fn();
+    render_({ kept: [] }, { saved: 3, onUndo });
+    expect(screen.getByText('נשמרו 3 אזורים.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול היצירה' }));
+    expect(onUndo).toHaveBeenCalled();
+  });
+
+  it('shows the name and reason when the server could word them', () => {
+    render_({ kept: [area(1, { place: 'צפון סולם', reason: 'הכי הרבה הסתברות לגודל' })] });
+    expect(screen.getByText('צפון סולם')).toBeTruthy();
+    expect(screen.getByText('הכי הרבה הסתברות לגודל')).toBeTruthy();
+  });
+
+  it('joins the chosen areas, and says when they do not touch', () => {
+    const merge = vi.fn(() => false);
+    const pick = vi.fn();
+    render_({ merge, pick, picked: [1] });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 2 לאיחוד' }));
+    expect(pick).toHaveBeenCalledWith(2);
+    expect(screen.queryByRole('button', { name: 'איחוד האזורים שנבחרו' })).toBeNull();
+  });
+
+  it('joins three or more areas with one press', () => {
+    const merge = vi.fn(() => false);
+    render_({ merge, picked: [1, 2, 3] });
+    fireEvent.click(screen.getByRole('button', { name: 'איחוד האזורים שנבחרו' }));
+    expect(merge).toHaveBeenCalledWith([1, 2, 3]);
+    expect(screen.getByText('האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.')).toBeTruthy();
+  });
+
+  it('starts moving the border of an area, and keeps or drops the new border', () => {
+    const startEdit = vi.fn();
+    render_({ startEdit });
+    fireEvent.click(screen.getByRole('button', { name: 'ערוך גבול אזור 2' }));
+    expect(startEdit).toHaveBeenCalledWith(2);
+  });
+
+  it('shows the border being moved with a way to keep or cancel it', () => {
+    const finishEdit = vi.fn();
+    const cancelEdit = vi.fn();
+    render_({
+      editing: { priority: 1, original: area(1).polygon, draft: area(1).polygon },
+      finishEdit,
+      cancelEdit,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'שמירת הגבול' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'ביטול' })[0] as HTMLElement);
+    expect(finishEdit).toHaveBeenCalled();
+    expect(cancelEdit).toHaveBeenCalled();
   });
 });

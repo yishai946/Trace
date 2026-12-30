@@ -16,6 +16,7 @@ const area = (priority: number) => ({
   bearingDegrees: 0,
   distanceMeters: 100,
   steepShare: 0,
+  unmappedShare: 0,
   oversized: false,
 });
 
@@ -33,14 +34,12 @@ describe('useSmartSplit', () => {
     });
   });
 
-  it('asks for the default level and time when it opens, and again when a choice changes', async () => {
+  it('asks the server for a proposal when it opens, with nothing to choose', async () => {
     const { result } = renderHook(() => useSmartSplit('m1'), { wrapper });
     expect(request).not.toHaveBeenCalled();
     act(() => result.current.start());
     await waitFor(() => expect(result.current.kept).toHaveLength(3));
-    expect(request.mock.calls[0]?.[1]).toMatchObject({ body: { level: 0.75, maxMinutes: 180 } });
-    act(() => result.current.change({ hours: 2, teams: 3 }));
-    await waitFor(() => expect(request.mock.calls[1]?.[1]).toMatchObject({ body: { maxMinutes: 120, teams: 3 } }));
+    expect(request.mock.calls[0]?.[1]).toMatchObject({ body: { level: 0.75 } });
   });
 
   it('keeps every area removed in a row, even in one go', async () => {
@@ -52,5 +51,44 @@ describe('useSmartSplit', () => {
       result.current.remove(3);
     });
     expect(result.current.kept.map((a) => a.priority)).toEqual([2]);
+  });
+
+  it('joins two neighbouring areas into one, and refuses two that do not touch', async () => {
+    const square = (west: number) => ({
+      type: 'Polygon' as const,
+      coordinates: [
+        [
+          [west, 31],
+          [west + 0.01, 31],
+          [west + 0.01, 31.01],
+          [west, 31.01],
+          [west, 31],
+        ],
+      ],
+    });
+    request.mockResolvedValue({
+      status: 'ready',
+      areas: [
+        { ...area(1), polygon: square(35) },
+        { ...area(2), polygon: square(35.01), unmappedShare: 0.5 },
+        { ...area(3), polygon: square(35.5) },
+      ],
+      leftOut: { inAreasSquareKm: 0, unsearchableSquareKm: 0 },
+    });
+    const { result } = renderHook(() => useSmartSplit('m1'), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.kept).toHaveLength(3));
+    let joined = false;
+    act(() => {
+      joined = result.current.merge([1, 3]);
+    });
+    expect(joined).toBe(false);
+    act(() => {
+      joined = result.current.merge([1, 2]);
+    });
+    expect(joined).toBe(true);
+    expect(result.current.kept.map((a) => a.priority)).toEqual([1, 3]);
+    expect(result.current.kept[0]?.squareKm).toBe(2);
+    expect(result.current.kept[0]?.unmappedShare).toBe(0.25);
   });
 });

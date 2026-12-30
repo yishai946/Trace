@@ -1,14 +1,17 @@
-/* The probability map's status and its two controls, bottom left of the map, above the attribution strip and beside the layers tile. */
+/* The probability map's status and the details of its calculation, bottom left of the map, above the attribution strip
+   and beside the navigation column and the layers tile. */
 .dock {
   position: absolute;
   bottom: calc(var(--space-6) + var(--control-h));
-  inset-inline-end: calc(var(--space-6) * 2 + var(--map-thumb));
+  inset-inline-end: calc(var(--space-6) * 3 + var(--map-column-w) + var(--map-thumb));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-3);
-  width: 240px;
+  width: 280px;
   max-width: calc(100% - var(--space-6) * 2);
+  /* Ends under the app bar's controls at this edge: the details card then shrinks and scrolls. */
+  max-height: calc(100dvh - var(--header-h) - var(--control-h) - var(--space-6) * 4);
   pointer-events: none;
 }
 
@@ -18,12 +21,8 @@
 
 .tools {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-panel);
+  flex-direction: column;
+  align-items: center;
 }
 
 .notices {
@@ -80,10 +79,9 @@
 }
 
 /*
- * On a phone the dock's two parts are placed apart: the messages under the app bar at the inline end, clear of the
- * navigation column at the inline start and of the controls above the bottom sheet; the tools above the map's
- * attribution strip, beside the layers tile, since the navigation column takes the whole height above the tile.
- * While drawing or measuring, the map's toolbar and its instructions take that place and the messages step aside.
+ * On a phone the dock's parts are placed apart: the messages under the app bar at the inline end, clear of the
+ * navigation column at the inline start and of the controls above the bottom sheet. While drawing or measuring, the
+ * map's toolbar and its instructions take that place and the messages step aside.
  */
 @media (width <= 768px) {
   .dock {
@@ -95,45 +93,23 @@
     top: calc(var(--space-6) * 2 + var(--header-h) + var(--map-overlay-top, 0px));
     inset-inline-end: var(--space-6);
     width: 240px;
-    max-width: calc(100% - var(--space-6) * 3 - var(--touch-target) - var(--space-4));
-
+    /* Clear of the navigation column and the tools beside it at the other edge. */
+    max-width: calc(100% - var(--space-6) * 4 - var(--touch-target) * 2 - var(--space-2) * 6);
     max-height: 20%;
     overflow-y: auto;
   }
 
-  :global([data-tool]:not([data-tool='select'])) ~ .dock .notices,
-  :global([data-tool]:not([data-tool='select'])) ~ .dock .tools {
+  :global([data-tool]:not([data-tool='select'])) ~ .dock .notices {
     display: none;
   }
-
-  .tools {
-    position: absolute;
-    inset-inline-start: calc(var(--space-6) * 2 + var(--map-thumb));
-    bottom: calc(min(var(--sheet-h), 45%) + var(--control-h));
-  }
 }
 
-/* A short phone has no room for the messages above the "+" button, so they stand beside it. */
-@media (width <= 768px) and (height <= 600px) {
+/* A short phone: the messages end above the layers tile and the "+" button, which stand side by side (MissionMap). */
+@media (width <= 768px) and (height <= 800px) {
   .notices {
-    inset-inline-end: calc(var(--space-6) * 2 + var(--touch-target));
-    max-width: calc(100% - var(--space-6) * 4 - var(--touch-target) - var(--map-thumb));
-  }
-}
-
-/*
- * On a narrow phone the messages reach over the tools' column, so with tools they end above them and scroll; they never
- * shrink below the height of their close button.
- */
-@media (width <= 480px) {
-  .dock:has(.tools) .notices {
-    max-height: max(
-      var(--touch-target),
-      min(
-        20%,
-        100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - min(var(--sheet-h), 45%) -
-          var(--control-h) - var(--touch-target) - var(--space-4)
-      )
+    max-height: calc(
+      100% - var(--space-6) * 4 - var(--header-h) - var(--map-overlay-top, 0px) -
+        min(var(--sheet-h), var(--sheet-max, 45%)) - var(--map-thumb) - var(--space-4)
     );
   }
 }

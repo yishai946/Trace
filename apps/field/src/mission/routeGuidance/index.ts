@@ -4,9 +4,17 @@ import { useLiveFix } from '../../location/useLiveFix';
 import type { CurrentFix } from '../../location/useCurrentFix';
 import { WALKED_MAX_ACCURACY_METERS } from '../../routeLog';
 import { useWalkedPoints } from '../../routeLog/useWalkedPoints';
-import { BACK_ON_ROUTE_METERS, ROUTE_DEVIATION_METERS } from '../../tracking/routeDeviation';
 import { WALKED_RADIUS_METERS } from '../ownScanRoute';
 import { pushFix, smoothedPosition } from './smoothing';
+
+/**
+ * How far from their route a searcher must be to be told so, meters (#606). TBD in the spec: twice the widest stripe
+ * spacing (#604), so walking around an obstacle or checking beside the stripe does not raise it.
+ */
+export const ROUTE_DEVIATION_METERS = 60;
+
+/** Back on the route: nearer than this, so a searcher walking at the edge is not told again and again. */
+export const BACK_ON_ROUTE_METERS = 30;
 
 /**
  * A next part this far from the searcher is a break rather than the walk going on, meters. Not in the spec: more than

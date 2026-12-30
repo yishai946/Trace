@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countNeedingAttention, needsAttention, upsertMessage } from '.';
+import { countNeedingAttention, needsAttention, upsertMessage, urgentFirst } from '.';
 import { makeCritical, makeMessage } from '../fixtures';
 
 describe('upsertMessage', () => {
@@ -23,7 +23,23 @@ describe('needsAttention', () => {
     expect(needsAttention(makeCritical({ status: 'acknowledged' }))).toBe(false);
   });
 
+  it('is false for a message confirmed on this phone that the server does not know about yet', () => {
+    const message = makeCritical();
+    expect(needsAttention(message, { [message.id]: true })).toBe(false);
+    expect(countNeedingAttention([message, makeMessage()], { [message.id]: true })).toBe(1);
+  });
+
   it('counts the messages that need it', () => {
     expect(countNeedingAttention([makeMessage(), makeMessage({ status: 'read' }), makeCritical()])).toBe(2);
+  });
+});
+
+describe('urgentFirst', () => {
+  it('puts what waits for a confirmation first and keeps the order within each side', () => {
+    const newest = makeMessage({ body: 'a' });
+    const waiting = makeCritical({ body: 'b' });
+    const confirmed = makeCritical({ body: 'c', status: 'acknowledged' });
+    const oldest = makeCritical({ body: 'd', status: 'read' });
+    expect(urgentFirst([newest, waiting, confirmed, oldest]).map((m) => m.body)).toEqual(['b', 'd', 'a', 'c']);
   });
 });

@@ -25,7 +25,7 @@ export function UrgencyChoice({ value, onChange }: UrgencyChoiceProps) {
           </Radio>
         ))}
       </div>
-      <p className={styles.hint}>קריטית: כל נמען נדרש לאשר קריאה.</p>
+      {value === 'critical' && <p className={styles.hint}>קריטית: כל נמען נדרש לאשר קריאה.</p>}
     </RadioGroup>
   );
 }

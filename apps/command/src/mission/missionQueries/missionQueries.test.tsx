@@ -6,17 +6,22 @@ import {
   messageCritical,
   messageNormal,
   mission,
+  polygonA,
+  polygonB,
   reportFinding,
   reportHazard,
   sightingA,
   sosActive,
   sosClosed,
 } from '../fixtures';
+import { ApiRequestError } from '../../api';
 import {
   missionKeys,
+  alertsUnknownSos,
   useActiveSos,
   useAssign,
   useCloseSos,
+  usePolygonMutations,
   useReportMutations,
   useSosList,
   useSendMessage,
@@ -64,6 +69,32 @@ describe('useSightingMutations', () => {
     act(() => result.current.decide(args, { onSettled: settled }));
     await waitFor(() => expect(settled).toHaveBeenCalledTimes(2));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('usePolygonMutations', () => {
+  function removeOne(reply: () => Promise<Response>) {
+    vi.stubGlobal('fetch', vi.fn(reply));
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    queryClient.setQueryData(missionKeys.polygons(mission.id), [polygonA, polygonB]);
+    const { result } = renderHook(() => usePolygonMutations(mission.id), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    act(() => result.current.removeMany.mutate([polygonA.id]));
+    return { result, list: () => queryClient.getQueryData(missionKeys.polygons(mission.id)) };
+  }
+
+  it('takes a group of areas off the list before the server answers', async () => {
+    const { list } = removeOne(() => new Promise<Response>(() => {}));
+    await waitFor(() => expect(list()).toEqual([polygonB]));
+  });
+
+  it('puts them back when the request fails, also with no connection to reload the list', async () => {
+    const { result, list } = removeOne(() => Promise.reject(new TypeError('offline')));
+    await waitFor(() => expect(result.current.removeMany.isError).toBe(true));
+    expect(list()).toEqual([polygonB, polygonA]);
   });
 });
 
@@ -219,6 +250,16 @@ describe('useSosList', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('alertsUnknownSos', () => {
+  it('alerts a failure the server answered with, not a missing connection', () => {
+    const offline = new ApiRequestError(0, 'NETWORK_ERROR', 'The server is not reachable');
+    const failed = new ApiRequestError(500, 'INTERNAL_ERROR', 'API responded 500');
+    expect(alertsUnknownSos({ isError: true, error: failed })).toBe(true);
+    expect(alertsUnknownSos({ isError: true, error: offline })).toBe(false);
+    expect(alertsUnknownSos({ isError: false, error: null })).toBe(false);
   });
 });
 

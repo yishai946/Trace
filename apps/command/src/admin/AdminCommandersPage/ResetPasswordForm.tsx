@@ -1,10 +1,11 @@
+import { NewPassword } from '@trace/schemas';
 import { useState, type FormEvent } from 'react';
 import { Form } from 'react-aria-components';
 import { ApiRequestError } from '../../api';
 import { Button } from '../../components/Button';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { useResetCommanderPassword } from '../adminQueries';
 import { NewPasswordField } from './NewPasswordField';
-import { isAcceptedPassword } from './passwordRules';
 import styles from './AdminCommandersPage.module.css';
 
 function failureText(error: unknown): string {
@@ -23,24 +24,28 @@ export function ResetPasswordForm({
   const [password, setPassword] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const reset = useResetCommanderPassword();
+  const { sendOnce } = useSendOnce();
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    reset.mutate(
-      { id: commander.id, password },
-      {
-        onSuccess: () => {
-          setDone(password);
-          setPassword('');
+    sendOnce((onSettled) =>
+      reset.mutate(
+        { id: commander.id, password },
+        {
+          onSettled,
+          onSuccess: () => {
+            setDone(password);
+            setPassword('');
+          },
         },
-      },
+      ),
     );
   };
 
   return (
     <Form className={styles.form} aria-label={`איפוס סיסמה ל${commander.name}`} onSubmit={submit}>
       <NewPasswordField label="סיסמה חדשה" value={password} onChange={setPassword} />
-      <Button type="submit" variant="primary" isDisabled={reset.isPending || !isAcceptedPassword(password)}>
+      <Button type="submit" variant="primary" isDisabled={reset.isPending || !NewPassword.safeParse(password).success}>
         {reset.isPending ? 'מאפס…' : 'איפוס'}
       </Button>
       <Button onPress={onClose}>סגירה</Button>

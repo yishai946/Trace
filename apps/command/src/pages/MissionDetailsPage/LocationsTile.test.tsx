@@ -45,6 +45,11 @@ describe('LocationsTile', () => {
     expect(screen.queryByRole('button', { name: 'שינוי' })).not.toBeInTheDocument();
   });
 
+  it('names the destination beside its label', () => {
+    renderTile({ form: { ...form, destination: 'עפולה', destinationPosition: [35.2, 31.7] } });
+    expect(screen.getByRole('group', { name: 'יעד' })).toHaveTextContent('· עפולה');
+  });
+
   it('has no tile without a map and a rally point card', () => {
     renderTile({ map: undefined, rally: undefined });
     expect(screen.queryByRole('group', { name: 'מיקומים' })).not.toBeInTheDocument();

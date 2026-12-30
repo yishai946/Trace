@@ -32,9 +32,11 @@
   min-width: 0;
 }
 
+/* A caller in a narrow column sets --date-flex, so the date gives way first; then the time takes a line of its own. */
 .splitDate {
-  flex: none;
+  flex: var(--date-flex, none);
   width: var(--date-w, auto);
+  max-width: var(--date-w, none);
 }
 
 .splitTime {
@@ -43,8 +45,7 @@
 }
 
 .split .row {
-  flex-wrap: nowrap;
-  gap: var(--space-6);
+  gap: var(--space-5) var(--space-6);
 }
 
 .timeLists {
@@ -259,4 +260,43 @@
 .cell[data-disabled] {
   color: var(--ink-faint);
   cursor: default;
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .group {
+    height: auto;
+    min-height: var(--touch-target);
+  }
+
+  /* The slashes stay level with the taller segments. */
+  .input {
+    align-items: center;
+  }
+
+  .segment {
+    display: inline-flex;
+    min-height: var(--touch-target);
+    align-items: center;
+  }
+
+  .trigger,
+  .navButton,
+  .cell {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .timeOption {
+    height: var(--touch-target);
+  }
+
+  .timeList {
+    min-width: var(--touch-target);
+  }
+
+  /* The taller clock button does not fit a fixed time column, so the time takes the width it needs. */
+  .splitTime {
+    width: auto;
+  }
 }

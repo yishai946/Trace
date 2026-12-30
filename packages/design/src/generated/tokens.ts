@@ -236,6 +236,12 @@ export const size = {
   touchTarget: 44,
   /** כפתור ושדה גדולים בטלפון: כניסה, פעולה ראשית במסך Field, הודעה וכפתורי התקשרות. */
   controlHLg: 48,
+  /** Field: כפתור שני בחשיבותו ופעולת חיוג. */
+  controlHXl: 56,
+  /** Field: הפעולה הראשית בגיליון ובמסך, אחת בכל מצב. */
+  controlHXxl: 72,
+  /** Field: אריח פעולה עם אייקון מעל תווית (תצפית בנעדר, דיווח שטח). */
+  controlHTile: 88,
   /** גובה סרגל הלשוניות התחתון בטלפון (TabBar). */
   tabbarH: 64,
   /** גובה הגיליון התחתון כשהוא פתוח (BottomSheet). סגור, הוא בגובה הידית והלשוניות. */
@@ -250,6 +256,8 @@ export const size = {
   iconMd: 18,
   /** אייקון בסרגל הלשוניות ובכפתור גדול בטלפון. */
   iconLg: 20,
+  /** אייקון באריח פעולה של Field. */
+  iconXl: 28,
   /** נקודת מצב בתוך תגית או ליד שם המסע. */
   dot: 6,
   /** גובה תגית (Badge) ותגית דחיפות. */
@@ -328,6 +336,8 @@ export const size = {
   sosButton: 208,
   /** הטבעת סביב כפתור ה-SOS, שמראה את ההחזקה. */
   sosRing: 248,
+  /** עיגול SOS עם המילה SOS בראש המפה ב-Field. */
+  sosBadge: 56,
 } as const;
 
 export const stroke = {
@@ -378,4 +388,16 @@ export const typography = {
   otp: { fontFamily: fontFamilies.sans.native, fontSize: 24, lineHeight: 32, fontWeight: 700 },
   /** התווית על כפתור ה-SOS ב-Field. הטקסט הגדול היחיד במערכת. */
   sos: { fontFamily: fontFamilies.sans.native, fontSize: 48, lineHeight: 52, fontWeight: 700 },
+  /** Field: שורת מצב, פרטים משניים ותוויות שדה. */
+  fieldMeta: { fontFamily: fontFamilies.sans.native, fontSize: 14, lineHeight: 20, fontWeight: 400 },
+  /** Field: טקסט הגוף. נקרא בהליכה ובשמש. */
+  fieldBody: { fontFamily: fontFamilies.sans.native, fontSize: 16, lineHeight: 24, fontWeight: 400 },
+  /** Field: טקסט כפתור, שם שורה ולשונית נבחרת. */
+  fieldBodyStrong: { fontFamily: fontFamilies.sans.native, fontSize: 16, lineHeight: 24, fontWeight: 600 },
+  /** Field: כותרת מסך וגיליון, וטקסט הפעולה הראשית. */
+  fieldTitle: { fontFamily: fontFamilies.sans.native, fontSize: 20, lineHeight: 26, fontWeight: 700 },
+  /** Field: כותרת של מסך שכולו שאלה אחת (כניסה, אישור). */
+  fieldHeading: { fontFamily: fontFamilies.sans.native, fontSize: 26, lineHeight: 32, fontWeight: 700 },
+  /** Field: גוף הודעה קריטית במסך מלא. */
+  fieldDisplay: { fontFamily: fontFamilies.sans.native, fontSize: 32, lineHeight: 40, fontWeight: 700 },
 } as const;

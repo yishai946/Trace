@@ -1,24 +1,14 @@
-import {
-  ApiError,
-  AssignBody,
-  BatteryBody,
-  GpsStatusBody,
-  MissionParams,
-  OwnParticipation,
-  Participant,
-  ParticipantList,
-  ParticipantParams,
-} from '@trace/schemas';
+import { ApiError, BatteryBody, GpsStatusBody, MissionParams, OwnParticipation, ParticipantList } from '@trace/schemas';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { missionAccess, searchersOnly } from '../../auth/auth.access';
-import { actorOf, searcherOf } from '../../auth/auth.plugin';
+import { searcherOf } from '../../auth/auth.plugin';
 import type { ServiceDeps } from '../serviceDeps';
 import { getOwnParticipation, listParticipants } from './participants.read';
 import { joinRoutes } from './participants.joinRoutes';
 import { searchRoutes } from './participants.searchRoutes';
-import { assignParticipant } from './participants.assign';
-import { endParticipation, setBattery, setGpsStatus } from './participants.service';
+import { commanderRoutes } from './participants.commanderRoutes';
+import { setBattery, setGpsStatus } from './participants.service';
 
 export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app, deps) => {
   const { db } = deps;
@@ -106,51 +96,6 @@ export const participantRoutes: FastifyPluginAsyncZod<ServiceDeps> = async (app,
 
   await app.register(searchRoutes, deps);
 
-  app.put(
-    '/missions/:missionId/participants/:participantId/assignment',
-    {
-      schema: {
-        tags: ['participants'],
-        summary: 'Assign a searcher to a polygon, or move them to another one (UC-C09)',
-        description:
-          'The mission commander only (decision 7). A move ends the previous assignment, kept in the history, and ' +
-          'starts a new search task at Ready (decision 28). Assigning to the same polygon again changes nothing. ' +
-          'An unassigned polygon becomes active. 404 POLYGON_NOT_FOUND for a polygon not on the map; 409 ' +
-          'SEARCHER_OFFLINE for moving an assigned searcher who is offline (decision 86), MISSION_ENDED or ' +
-          'PARTICIPATION_ENDED.',
-        params: ParticipantParams,
-        body: AssignBody,
-        response: { 200: Participant, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError, 409: ApiError },
-      },
-      preHandler: missionAccess(db, 'commander'),
-    },
-    async (request) => {
-      const { missionId, participantId } = request.params;
-      return assignParticipant(deps, {
-        missionId,
-        participantId,
-        polygonId: request.body.polygonId,
-        commanderId: actorOf(request).userId,
-      });
-    },
-  );
-
-  app.post(
-    '/missions/:missionId/participants/:participantId/end',
-    {
-      schema: {
-        tags: ['participants'],
-        summary: "End a searcher's participation: Activity Ended (UC-C18)",
-        description:
-          'The mission commander only. An active search task and the open assignment end; the route and what the ' +
-          'searcher collected stay. The searcher is told at once and may join the active mission again later.',
-        params: ParticipantParams,
-        response: { 200: Participant, 400: ApiError, 401: ApiError, 403: ApiError, 404: ApiError },
-      },
-      preHandler: missionAccess(db, 'commander'),
-    },
-    (request) => endParticipation(deps, { ...request.params, actor: actorOf(request) }),
-  );
-
+  await app.register(commanderRoutes, deps);
   await app.register(joinRoutes, deps);
 };

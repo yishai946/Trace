@@ -2,7 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: calc(var(--panel-start-w) * 2);
+  max-height: 100%;
+  box-sizing: border-box;
   padding: var(--space-5) var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -16,50 +17,6 @@
   font: var(--text-title);
 }
 
-.label {
-  color: var(--ink-muted);
-  font: var(--text-meta);
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.choice {
-  min-width: var(--touch-target);
-  min-height: var(--control-h);
-  padding-inline: var(--space-5);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  color: var(--ink-secondary);
-  font: var(--text-body);
-  text-align: center;
-  line-height: var(--control-h);
-  cursor: pointer;
-  outline: none;
-}
-
-.choice[data-selected] {
-  border-color: var(--primary);
-  background-color: var(--surface-raised);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.choice[data-focus-visible] {
-  outline: var(--stroke-strong) solid var(--focus);
-  outline-offset: var(--stroke-strong);
-}
-
 .facts {
   display: flex;
   flex: 1;
@@ -71,7 +28,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-height: calc(var(--panel-start-w) * 0.9);
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -117,4 +74,40 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-4);
+}
+
+.zones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font: var(--text-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.option[data-hovered] {
+  border-color: var(--accent);
+}
+
+.option[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+  outline-offset: var(--stroke-strong);
 }

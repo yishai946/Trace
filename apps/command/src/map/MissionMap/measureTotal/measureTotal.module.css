@@ -1,6 +1,10 @@
 /* The total and, when opened, its delete tooltip above it (measureTotal). */
+/*
+ * No `position` here: this is the marker element, and MapLibre's `position: absolute` is what places it on the map (and
+ * anchors the tooltip). `relative` left it in the page flow, as wide as the map, so the total sat far from the line.
+ */
 .root {
-  position: relative;
+  display: block;
 }
 
 /* The same chip as the leg labels (MissionMap.module.css .legLabel), marked as a control by its accent border. */
@@ -66,6 +70,7 @@
 
 /* A finger needs the full touch target (phone screens). */
 @media (pointer: coarse) {
+  .total,
   .delete {
     min-height: var(--touch-target);
   }

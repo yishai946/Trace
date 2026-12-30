@@ -58,6 +58,7 @@ const ASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
 const END_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   NETWORK_ERROR: 'אין חיבור לשרת. ההשתתפות לא הסתיימה.',
   NOT_FOUND: 'המחפש כבר לא במסע. רעננו את הרשימה.',
+  SOS_ACTIVE: 'יש למחפש SOS פתוח. סגרו אותו לפני ההוצאה.',
 };
 
 /** A Hebrew message for a failed end of participation (UC-C18). */
@@ -68,6 +69,20 @@ export function endErrorMessage(error: unknown): string {
 /** A Hebrew message for a failed assignment (UC-C09). */
 export function assignErrorMessage(error: unknown): string {
   return (error instanceof ApiRequestError && ASSIGN_MESSAGES[error.code]) || 'השיבוץ לא נשמר. נסו שוב.';
+}
+
+const UNASSIGN_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
+  NETWORK_ERROR: 'אין חיבור לשרת. המחפש לא הוסר.',
+  NOT_FOUND: 'המחפש כבר לא במסע. רעננו את הרשימה.',
+  PARTICIPATION_ENDED: 'המחפש סיים את הפעילות במסע.',
+  SEARCHER_OFFLINE: 'המחפש לא מקוון. אפשר להסיר אותו כשיתחבר.',
+  MISSION_ENDED: 'המסע הסתיים. אי אפשר לשנות שיבוץ.',
+  SOS_ACTIVE: 'יש למחפש SOS פתוח. סגרו אותו לפני ההסרה.',
+};
+
+/** A Hebrew message for a failed removal from a polygon (decision 136). */
+export function unassignErrorMessage(error: unknown): string {
+  return (error instanceof ApiRequestError && UNASSIGN_MESSAGES[error.code]) || 'המחפש לא הוסר. נסו שוב.';
 }
 
 /** A Hebrew message for a failed sighting or LKP change. */

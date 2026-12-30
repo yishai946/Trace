@@ -1,35 +1,51 @@
 import { size, spacing, stroke, typography } from '@trace/design';
 import { usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
-import { ownActiveSos } from '../../sos/sosList';
-import { useMissionSos } from '../../sos/useMissionSos';
-import { useSession } from '../../state/session';
+import { useSosAvailable } from '../../navigation/useSosAvailable';
+import { canRetry } from '../../sos/sendFailure/sendFailureText';
+import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
+import { useSosOnMap } from '../../sos/useSosOnMap';
+import { useUndeliveredFailure } from '../../sos/useUndeliveredFailure';
 import { useTheme } from '../../theme';
 import { Icon } from '../Icon';
 
 /**
  * A bar above the tab bar on every mission screen but the SOS screen while the searcher's own SOS is active (#638),
- * so the state is never lost from sight after the searcher moves to the map or the reports. It opens the SOS screen.
+ * so the state is never lost from sight in any tab (#1151). It opens the SOS screen, where the SOS is closed. The map
+ * says it itself, larger, until the searcher goes back to the search actions. It also says, on every screen, that an
+ * SOS was not delivered (#1209).
  */
-export function ActiveSosBar() {
+export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const { color } = useTheme().theme;
-  const participantId = useSession((s) => s.participation?.id);
-  const list = useMissionSos();
-  if (pathname === routes.sos || !ownActiveSos(list.data ?? [], participantId)) return null;
+  const active = useOwnActiveSos();
+  const { sos: onMap } = useSosOnMap();
+  const failure = useUndeliveredFailure();
+  const available = useSosAvailable();
+  const undelivered = failure !== null && !active;
+  const said = pathname === routes.sos || (pathname === routes.map && onMap);
+  if (said || (!active && !undelivered)) return null;
+  // Once the activity or the mission ended no SOS can be sent, whatever stopped the last one.
+  const next = failure && canRetry(failure) && available ? 'נסה שוב או התקשר' : 'התקשר לעזרה';
+  const title = undelivered ? 'ה-SOS לא נמסר' : 'SOS פעיל';
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel="SOS פעיל, פתח את מסך ה-SOS"
-      onPress={() => openScreen(router, routes.sos)}
+      accessibilityLabel={`${title}, פתח את מסך ה-SOS`}
+      onPress={() => {
+        // A dialog that covers the screen closes first, so the SOS screen is not opened behind it.
+        onOpen?.();
+        openScreen(router, routes.sos);
+      }}
       style={[styles.bar, { backgroundColor: color.danger, borderTopColor: color.dangerBorder }]}
     >
-      <Icon name="sos" color={color.onDanger} />
-      <Text style={[typography.bodyStrong, styles.text, { color: color.onDanger }]}>SOS פעיל</Text>
-      <Text style={[typography.meta, { color: color.onDanger }]}>פתח</Text>
+      <Icon name="sos" color={color.onDanger} large />
+      <Text style={[typography.fieldTitle, styles.text, { color: color.onDanger }]}>{`${RLM}${title}`}</Text>
+      <Text style={[typography.fieldBodyStrong, { color: color.onDanger }]}>{undelivered ? next : 'פרטים וסגירה'}</Text>
     </Pressable>
   );
 }
@@ -39,7 +55,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space4,
-    minHeight: size.touchTarget,
+    minHeight: size.controlHXl,
     paddingHorizontal: spacing.space6,
     borderTopWidth: stroke.strokeStrong,
   },

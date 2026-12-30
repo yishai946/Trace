@@ -25,17 +25,23 @@ vi.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => {} }),
 }));
 
-// expo-router is not loadable in jsdom. Every mission screen has the notifications bell, which only needs the router
-// to open a screen; a test that checks navigation mocks it itself.
+// expo-router is not loadable in jsdom. Screens only need the router to open a screen and to read their address;
+// a test that checks navigation mocks it itself.
 // The screen under test is always the focused one: `useFocusEffect` runs its effect on mount and cleans up on unmount.
 vi.mock('expo-router', async () => {
   const { useEffect } = await import('react');
   return {
-    useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {} }),
+    useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {}, setParams: () => {} }),
+    useLocalSearchParams: () => ({}),
+    useGlobalSearchParams: () => ({}),
+    usePathname: () => '/',
     useIsFocused: () => true,
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+
+// The navigator's leave guard needs a navigator; tests drive it through `test/leaveGuard`.
+vi.mock('../navigation/useLeaveGuard', () => import('./leaveGuard'));
 
 // `findBy*` and `waitFor` give up after 1 s by default. A full `pnpm check` runs every package's tests at once, and
 // on a loaded machine the first render of a screen (location fix, database, queries) can take longer than that.

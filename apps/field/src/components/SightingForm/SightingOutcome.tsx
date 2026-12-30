@@ -1,13 +1,22 @@
 import { Button } from '../Button';
-import { DetailLine } from '../HistoryDetails/DetailLine';
+import { DetailLine } from '../DetailLine';
 import { Notice } from '../Notice';
 import { Screen } from '../Screen';
+import { SosButton } from '../SosButton';
+import { SubmitOutcome } from '../SubmitOutcome';
 import type { SentSighting, SightingStatus } from './useSightingDraft';
 
 type Outcome = Exclude<SightingStatus, 'idle' | 'sending' | 'save-failed'>;
 
-const texts: Record<Outcome, string> = {
+const headings: Record<Outcome, string> = {
   sent: 'התצפית נשלחה למנהל ומופיעה במפה.',
+  pending: 'התצפית ממתינה בטלפון',
+  retrying: 'התצפית ממתינה בטלפון',
+  rejected: 'התצפית לא נשלחה',
+  invalid: 'התצפית לא נשלחה',
+};
+
+const texts: Record<Exclude<Outcome, 'sent'>, string> = {
   pending: 'אין חיבור. התצפית נשמרה בטלפון ותישלח אוטומטית כשהחיבור יחזור.',
   retrying: 'השרת לא קיבל את התצפית. היא נשמרה בטלפון ותישלח שוב אוטומטית.',
   rejected: 'התצפית לא נשלחה: המסע הסתיים או שהפעילות שלך בו הסתיימה.',
@@ -29,17 +38,22 @@ export function SightingOutcome({ title, status, sent, source, onDone }: Sightin
   return (
     <Screen
       title={title}
+      action={<SosButton />}
       // A key of its own: react-native-web applies a reused button's new press handler only after paint, so "חזרה
       // למפה" must not reuse the disabled "שולח…" button.
-      footer={<Button key="back" label="חזרה למפה" variant="primary" size="lg" block onPress={onDone} />}
+      footer={<Button key="back" label="חזרה למפה" variant="primary" size="xl" block onPress={onDone} />}
     >
-      <Notice
-        tone={refused ? 'warn' : 'neutral'}
+      <SubmitOutcome
+        tone={status === 'sent' ? 'ok' : 'warn'}
         icon={status === 'sent' ? 'check' : refused ? 'alert' : 'wifiOff'}
-        live
+        heading={headings[status]}
       >
-        {texts[status]}
-      </Notice>
+        {status === 'sent' ? null : (
+          <Notice tone={refused ? 'warn' : 'neutral'} icon={refused ? 'alert' : 'wifiOff'} live>
+            {texts[status]}
+          </Notice>
+        )}
+      </SubmitOutcome>
       <DetailLine label="מקור" value={source} first />
       <DetailLine label="מיקום" value={sent.place} />
       <DetailLine label="זמן התצפית" value={sent.clock} />

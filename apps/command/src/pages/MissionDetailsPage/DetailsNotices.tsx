@@ -9,7 +9,7 @@ interface DetailsNoticesProps {
   saved: boolean;
 }
 
-/** Under the head, in view whatever is scrolled: offline, a failed save or photo, or that it saved. */
+/** With the head (under the whole row in a short window), in view whatever is scrolled: offline, a failed save or photo, or that it saved. */
 export function DetailsNotices({ readOnly, online, saveError, photoFailed, saved }: DetailsNoticesProps) {
   const notices = [
     !readOnly && !online && (

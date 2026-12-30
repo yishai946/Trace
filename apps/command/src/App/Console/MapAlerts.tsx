@@ -1,6 +1,7 @@
 import { canEndMissionLocated, canResumeMission } from '@trace/domain';
 import type { Mission } from '@trace/schemas';
 import { FloatingAlerts } from '../../mission/FloatingAlerts';
+import { alertsUnknownSos } from '../../mission/missionQueries';
 import type { ArrivalFeed } from '../../mission/SecondaryAlerts';
 import { missionWarnings } from './missionWarnings';
 import type { ConsoleNav } from './useConsoleNav';
@@ -22,7 +23,7 @@ export function MapAlerts({
     <FloatingAlerts
       reports={data.reports.data ?? []}
       sos={data.sos.data ?? []}
-      sosFailed={data.sos.isError}
+      sosFailed={alertsUnknownSos(data.sos)}
       onRetrySos={() => void data.sos.refetch()}
       warnings={missionWarnings(mission, data)}
       onOpenSearcher={nav.openSearcher}

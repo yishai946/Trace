@@ -4,6 +4,7 @@ import { MissionMap, type MapFocus } from '../../map/MissionMap';
 import type { addActions } from './addActions';
 import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSlotSelection } from './useSlotSelection';
+import type { AreaProposals } from './useAreaProposals';
 import type { useWorkspaceMapData } from './useWorkspaceMapData';
 
 type MissionMapProps = Parameters<typeof MissionMap>[0];
@@ -18,12 +19,15 @@ interface WorkspaceMapProps {
   canEditPolygons: boolean;
   add: ReturnType<typeof addActions>;
   onMapClick: MissionMapProps['onMapClick'];
+  onShowBasis: (() => void) | undefined;
   /** What a click on a polygon or a symbol opens. */
   slot: ReturnType<typeof useSlotSelection>;
+  /** The smart split: its areas can be marked on the map and their borders moved there. */
+  split: AreaProposals['smartSplit'];
 }
 
 /** The mission's map, wired to its data, its drawing and boundary editing. */
-export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, ...props }: WorkspaceMapProps) {
+export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, split, ...props }: WorkspaceMapProps) {
   return (
     <MissionMap
       {...props}
@@ -36,8 +40,9 @@ export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, .
       probability={map.probabilityInfo}
       measureKey={missionId}
       onPolygonDrawn={canEditPolygons ? polygon.create : undefined}
-      editing={polygon.editing}
-      onEditChange={polygon.changeBoundary}
+      onDraftSelect={split.open && !split.editing ? split.pick : undefined}
+      editing={polygon.editing ?? split.mapEditing}
+      onEditChange={polygon.editing ? polygon.changeBoundary : split.changeBorder}
     />
   );
 }

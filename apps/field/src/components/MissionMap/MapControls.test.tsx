@@ -1,7 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../theme';
 import { MapControls } from './MapControls';
+
+/** jsdom lays nothing out: tells the view its height the way React Native Web does. */
+const layOut = (node: HTMLElement, height: number) => {
+  const onLayout: unknown = Reflect.get(node, '__reactLayoutHandler');
+  if (typeof onLayout !== 'function') throw new Error('the view has no onLayout');
+  act(() => {
+    Reflect.apply(onLayout, undefined, [{ nativeEvent: { layout: { x: 0, y: 0, width: 375, height } } }]);
+  });
+};
 
 describe('MapControls', () => {
   it('centres on the searcher and returns to the area', () => {
@@ -32,5 +41,15 @@ describe('MapControls', () => {
     expect(onAttribution).toHaveBeenCalledOnce();
     rerender(<MapControls {...props} />);
     expect(screen.queryByRole('button', { name: 'מקורות המפה' })).toBeNull();
+  });
+
+  it('stands in a row on a short map, so the notice at the top never covers "מרכז אליי" (#1145)', () => {
+    render(<MapControls onCenterOnMe={vi.fn()} onShowArea={vi.fn()} locateError={null} />, { wrapper: ThemeProvider });
+    const column = screen.getByRole('button', { name: 'מרכז אליי' }).parentElement;
+    expect(column).not.toHaveStyle({ flexDirection: 'row' });
+    layOut(screen.getByTestId('map-controls'), 200);
+    expect(column).toHaveStyle({ flexDirection: 'row' });
+    layOut(screen.getByTestId('map-controls'), 420);
+    expect(column).not.toHaveStyle({ flexDirection: 'row' });
   });
 });

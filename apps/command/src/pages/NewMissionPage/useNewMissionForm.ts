@@ -1,10 +1,13 @@
 import type { LngLat } from '@trace/geo';
 import { emptyMissionMapData } from '@trace/map';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useAdminCreateMission } from '../../admin/adminQueries';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { useWarnBeforeUnload } from '../../hooks/useWarnBeforeUnload';
 import type { MapFocus } from '../../map/MissionMap';
+import { ageError } from '../../mission/missingPersonForm';
+import { useProfileRun } from './PersonStep/ProfileCard/useProfileRun';
 import { emptyForm, hasUnsavedChanges, missingItems, toCreateBody, type NewMissionForm } from './newMissionForm';
 
 export type PointKind = 'lkp' | 'rally';
@@ -28,10 +31,10 @@ export function useNewMissionForm({ online }: Input) {
   const [active, setActive] = useState<PointKind | null>('lkp');
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const create = useAdminCreateMission();
-  // A second click lands before `isPending` has re-rendered the button, so the send is remembered here.
-  const sending = useRef(false);
-  const [unconfirmedProfile, setUnconfirmedProfile] = useState(false);
-  const unsaved = !create.data && (unconfirmedProfile || hasUnsavedChanges(form, photo, commanderId));
+  const { sendOnce } = useSendOnce();
+  // The questionnaire lives here, not in its card, so its answers survive a move between the steps.
+  const profileRun = useProfileRun(form.age.trim() && !ageError(form.age) ? Number(form.age) : null);
+  const unsaved = !create.data && (profileRun.answered > 0 || hasUnsavedChanges(form, photo, commanderId));
   useWarnBeforeUnload(unsaved);
 
   const update = (changes: Partial<NewMissionForm>) => setForm((current) => ({ ...current, ...changes }));
@@ -55,10 +58,8 @@ export function useNewMissionForm({ online }: Input) {
   );
 
   const submit = () => {
-    if (missing.length > 0 || !online || sending.current) return;
-    sending.current = true;
-    const done = () => (sending.current = false);
-    create.mutate({ body: { ...toCreateBody(form), commanderId }, photo }, { onSettled: done });
+    if (missing.length > 0 || !online) return;
+    sendOnce((onSettled) => create.mutate({ body: { ...toCreateBody(form), commanderId }, photo }, { onSettled }));
   };
 
   const failure =
@@ -87,7 +88,7 @@ export function useNewMissionForm({ online }: Input) {
     submit,
     failure,
     unsaved,
-    setUnconfirmedProfile,
+    profileRun,
     creating: create.isPending,
     created: create.data ?? null,
   };

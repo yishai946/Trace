@@ -14,21 +14,43 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 describe('useSmartSplitFlow', () => {
-  it('reads the polygon list once after saving all the areas, not after each', async () => {
+  it('saves all the areas in one request and reads the polygon list once', async () => {
     const calls: string[] = [];
     request.mockImplementation((path: string, options?: { method?: string }) => {
       calls.push(`${options?.method ?? 'GET'} ${path}`);
       if (path.endsWith('/area-split')) return Promise.resolve({ status: 'ready', areas: [area(1), area(2), area(3)] });
+      if (path.endsWith('/batch')) return Promise.resolve([{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }]);
       return Promise.resolve(path.endsWith('/polygons') && !options?.method ? [] : null);
     });
     const { result } = renderHook(
-      () => ({ flow: useSmartSplitFlow('m1', () => undefined), polygons: usePolygons('m1') }),
+      () => ({ flow: useSmartSplitFlow('m1', { closeOthers: () => undefined }), polygons: usePolygons('m1') }),
       { wrapper },
     );
     act(() => result.current.flow.start());
     await waitFor(() => expect(result.current.flow.kept).toHaveLength(3));
     calls.length = 0;
     await act(() => result.current.flow.save());
-    expect(calls).toEqual([...Array<string>(3).fill('POST /missions/m1/polygons'), 'GET /missions/m1/polygons']);
+    expect(calls).toEqual(['POST /missions/m1/polygons/batch', 'GET /missions/m1/polygons']);
+  });
+
+  it('takes back what it saved in one request', async () => {
+    const calls: string[] = [];
+    let saved = 0;
+    request.mockImplementation((path: string, options?: { method?: string; body?: { polygonIds?: string[] } }) => {
+      calls.push(`${options?.method ?? 'GET'} ${path}`);
+      if (path.endsWith('/area-split')) return Promise.resolve({ status: 'ready', areas: [area(1), area(2)] });
+      if (path.endsWith('/delete'))
+        return Promise.resolve({ deletedIds: options?.body?.polygonIds ?? [], keptIds: [] });
+      if (path.endsWith('/batch')) return Promise.resolve([{ id: `p${++saved}` }, { id: `p${++saved}` }]);
+      return Promise.resolve([]);
+    });
+    const { result } = renderHook(() => useSmartSplitFlow('m1', { closeOthers: () => undefined }), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.kept).toHaveLength(2));
+    await act(() => result.current.save());
+    expect(result.current.saved).toBe(2);
+    await act(() => result.current.undo());
+    expect(calls.filter((call) => call === 'POST /missions/m1/polygons/delete')).toHaveLength(1);
+    expect(result.current.open).toBe(false);
   });
 });

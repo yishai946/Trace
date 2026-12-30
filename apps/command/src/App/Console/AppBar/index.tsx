@@ -10,6 +10,7 @@ import { ActiveWarningsMenu } from '../../../mission/ActiveWarnings/ActiveWarnin
 import { useClosedWarnings } from '../../../mission/SafetyAlert/useOpenWarnings';
 import type { SafetyWarning } from '../../../mission/safetyWarnings';
 import { SearchLauncher } from '../SearchLauncher';
+import { DetailsButton } from './DetailsButton';
 import type { ConsoleNav } from '../useConsoleNav';
 import type { ConsoleNotifications } from '../useConsoleNotifications';
 import styles from './AppBar.module.css';
@@ -33,8 +34,8 @@ interface AppBarProps {
 /**
  * The desktop top bar, as two floating groups so the map stays visible between them: at the start the brand, the open
  * mission and the place search (an icon that opens into a field); in the opposite corner the commander's own tools: the
- * closed safety warnings, the color scheme, the notifications, the connection and the profile. The mission's own views
- * (rally point, control, details, join code) are in the mission navigation, not here.
+ * closed safety warnings, the color scheme, the notifications, the connection and the profile. The mission details (with
+ * the rally point, control and join code) open from the button beside the mission.
  */
 export function AppBar({
   mission,
@@ -63,6 +64,11 @@ export function AppBar({
                 onShowAll={() => nav.openMission(null)}
               />
             </div>
+            {/* The panel views (details, control, join code) all show the details page. */}
+            <DetailsButton
+              current={nav.panel !== null}
+              onPress={() => nav.setView(nav.panel === null ? 'details' : 'map')}
+            />
             <div className={styles.search}>
               <SearchLauncher
                 provider={provider}

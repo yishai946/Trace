@@ -3,9 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMessagesInbox } from '.';
+import { useCriticalAcks } from '../criticalAck';
 import { missionKeys } from '../../mission/queries';
 import { useNotificationCenter } from '../../notifications/center';
-import { MISSION_ID } from '../../reports/fixtures';
+import { assigned, MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
 import { makeCritical, makeMessage } from '../fixtures';
 
@@ -20,10 +21,12 @@ const DELIVERED = '2026-10-03T16:56:00.000Z';
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   useSession.setState({ token: 'tok', missionId: MISSION_ID });
+  useNotificationCenter.setState(useNotificationCenter.getInitialState());
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  useSession.setState({ token: null, missionId: null });
+  useSession.setState({ token: null, missionId: null, participation: null });
+  useCriticalAcks.setState(useCriticalAcks.getInitialState());
 });
 
 function serve(list: unknown[], receiptStatus = 200) {
@@ -66,6 +69,20 @@ describe('useMessagesInbox', () => {
     await waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`message-${read.id}`]));
   });
 
+  it('does not count a critical message confirmed here and still waiting to be sent, nor its notification', async () => {
+    const message = makeCritical({ deliveredAt: DELIVERED });
+    serve([message]);
+    useSession.setState({ participation: assigned });
+    useCriticalAcks.setState({
+      entries: { [message.id]: { missionId: MISSION_ID, participantId: assigned.id, sending: false, failed: true } },
+    });
+    useNotificationCenter.getState().add(notification(message.id));
+    const { result } = renderHook(() => useMessagesInbox(), { wrapper });
+    await waitFor(() => expect(client.getQueryData(missionKeys.messages(MISSION_ID))).toBeTruthy());
+    await waitFor(() => expect(useNotificationCenter.getState().read).toEqual([`message-${message.id}`]));
+    expect(result.current.unread).toBe(0);
+  });
+
   it('reports delivered once for each undelivered message and counts what needs the searcher', async () => {
     const list = [makeMessage(), makeCritical({ deliveredAt: DELIVERED }), makeMessage({ status: 'read' })];
     const fetch = serve(list);
@@ -93,5 +110,18 @@ describe('useMessagesInbox', () => {
     await waitFor(() => expect(result.current.unread).toBe(1));
     await client.invalidateQueries({ queryKey: missionKeys.messages(MISSION_ID) });
     await waitFor(() => expect(puts(fetch)).toHaveLength(2));
+  });
+
+  it('counts the unread notifications with the messages, and a listed message once', async () => {
+    useNotificationCenter.setState(useNotificationCenter.getInitialState());
+    const fresh = makeMessage({ deliveredAt: DELIVERED });
+    serve([fresh]);
+    const { add } = useNotificationCenter.getState();
+    add(notification(fresh.id));
+    add({ ...notification('x'), id: 'lkp', kind: 'lkp' });
+    const { result } = renderHook(() => useMessagesInbox(), { wrapper });
+    await waitFor(() => expect(result.current.unread).toBe(2));
+    act(() => useNotificationCenter.getState().markAllRead());
+    await waitFor(() => expect(result.current.unread).toBe(1));
   });
 });

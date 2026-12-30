@@ -1,4 +1,4 @@
-import { fromItm, toItm } from '../itm';
+import { bearingOf, lngLatOf, local, meters, nearestOnLines, type Local } from '../nearestOnLines';
 import { routeProgress } from '../routeProgress';
 import type { LngLat } from '../types';
 
@@ -43,18 +43,6 @@ export interface RouteGuidanceInput {
   turnWithinMeters: number;
 }
 
-interface Local {
-  e: number;
-  n: number;
-}
-
-const local = (point: LngLat): Local => {
-  const { easting, northing } = toItm(point);
-  return { e: easting, n: northing };
-};
-const lngLatOf = (p: Local): LngLat => fromItm({ easting: p.e, northing: p.n });
-const meters = (a: Local, b: Local) => Math.hypot(b.e - a.e, b.n - a.n);
-const bearingOf = (a: Local, b: Local) => ((Math.atan2(b.e - a.e, b.n - a.n) * 180) / Math.PI + 360) % 360;
 /** The turn from one bearing to another, degrees, -180 to 180: positive to the right. */
 const turnBetween = (from: number, to: number) => ((to - from + 540) % 360) - 180;
 
@@ -62,26 +50,6 @@ const turnBetween = (from: number, to: number) => ((to - from + 540) % 360) - 18
 const CORNER_DEGREES = 45;
 /** A turn at least this sharp is a turn back. */
 const BACK_DEGREES = 150;
-
-/** The nearest point of the lines to the position, and how far it is. */
-function nearestOnRoute(position: LngLat, lines: readonly LngLat[][]): { point: Local; meters: number } | null {
-  const p = local(position);
-  let best: { point: Local; meters: number } | null = null;
-  for (const line of lines) {
-    const xs = line.map(local);
-    xs.forEach((a, i) => {
-      const b = xs[i + 1] ?? a;
-      const de = b.e - a.e;
-      const dn = b.n - a.n;
-      const length2 = de * de + dn * dn;
-      const t = length2 ? Math.max(0, Math.min(1, ((p.e - a.e) * de + (p.n - a.n) * dn) / length2)) : 0;
-      const point = { e: a.e + de * t, n: a.n + dn * t };
-      const distance = meters(p, point);
-      if (!best || distance < best.meters) best = { point, meters: distance };
-    });
-  }
-  return best;
-}
 
 /**
  * The part of the route still to walk that the searcher is nearest, from its vertex nearest them on, and how far that
@@ -146,7 +114,7 @@ export function routeGuidance(input: RouteGuidanceInput): RouteGuidance {
   const ahead = nearestRun(remaining, here);
   if (!ahead) return { ...base, state: 'done' };
   const { run, toStart } = ahead;
-  const nearest = nearestOnRoute(position, lines);
+  const nearest = nearestOnLines(position, lines);
   const offAt = input.previous === 'off' ? input.backOnRouteMeters : input.offRouteMeters;
   if (nearest && nearest.meters > offAt) {
     const distanceMeters = Math.round(nearest.meters);

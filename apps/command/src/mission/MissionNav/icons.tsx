@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { NavView } from '.';
+import type { NavGroupEntry } from './entries';
 
 /** Icons of Trace Wireframes Cd14: 16px line icons in `currentColor`. */
 export const icons: Record<NavView, ReactNode> = {
@@ -29,12 +30,6 @@ export const icons: Record<NavView, ReactNode> = {
     </>
   ),
   messages: <path d="M4 5h16v11H9l-5 4z" />,
-  sos: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6M12 16h.01" />
-    </>
-  ),
   timeline: (
     <>
       <path d="M12 3v18" />
@@ -63,4 +58,15 @@ export const icons: Record<NavView, ReactNode> = {
       <path d="M14 14h2v2h-2zM18 18h2M14 20h2" />
     </>
   ),
+};
+
+/** The rows of the short navigation that hold several screens. */
+export const groupIcons: Record<NavGroupEntry['id'], ReactNode> = {
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </>
+  ),
+  updates: <path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5" />,
 };
