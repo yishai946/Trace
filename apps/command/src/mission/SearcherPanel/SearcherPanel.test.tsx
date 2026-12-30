@@ -23,13 +23,13 @@ const props = {
 const field = (name: string) => within(screen.getByText(name, { selector: 'dt' }).parentElement as HTMLElement);
 
 describe('SearcherPanel', () => {
-  it('shows the seven fields of UC-C10', () => {
+  it('shows the seven fields of UC-C10, the status in the head', () => {
     render(<SearcherPanel searcher={searcher} {...props} />);
     expect(screen.getByRole('region', { name: 'פרטי מחפש' })).toBeTruthy();
     expect(screen.getByText('דנה כהן')).toBeTruthy();
     expect(field('מיקום נוכחי').getByText('31.7471, 35.0166')).toBeTruthy();
     expect(field('פוליגון').getByText('ואדי צפוני')).toBeTruthy();
-    expect(field('סטטוס').getByText('בחיפוש')).toBeTruthy();
+    expect(screen.getByText('בחיפוש')).toBeTruthy();
     expect(field('שטח שכוסה').getByText('3.8 דונם')).toBeTruthy();
     expect(field('עדכון אחרון').getByText('16:58')).toBeTruthy();
     expect(field('קישוריות').getByText('מקוון')).toBeTruthy();
@@ -139,6 +139,7 @@ describe('SearcherPanel', () => {
 
   it('shows the profile the searcher filled in, and updates when it changes (UC-F18)', () => {
     const { rerender } = render(<SearcherPanel searcher={searcher} {...props} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'פרופיל' }));
     expect(screen.getByText('המחפש עוד לא מילא פרופיל')).toBeTruthy();
     const fieldProfile = {
       fitness: 'medium' as const,

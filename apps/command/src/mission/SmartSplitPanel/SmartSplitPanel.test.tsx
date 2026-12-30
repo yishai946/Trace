@@ -42,6 +42,8 @@ const render_ = (
     cancelEdit: vi.fn(),
     finishEdit: vi.fn(),
     askMore: vi.fn(),
+    shown: overrides.kept?.[0]?.priority ?? 1,
+    show: vi.fn(),
     retry: vi.fn(),
     ...overrides,
   };
@@ -53,6 +55,7 @@ const render_ = (
       offline={false}
       error={null}
       onSave={onSave}
+      onRecommended={vi.fn()}
       saved={0}
       onUndo={vi.fn()}
       level={0.75}
@@ -66,15 +69,25 @@ const render_ = (
 describe('SmartSplitPanel', () => {
   it('lists each proposed area with its priority, size, time and place', () => {
     render_({ kept: [area(1), area(2, { steepShare: 0.5, oversized: true })] });
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getAllByText(/2\.4 קמ״ר/)).toHaveLength(2);
-    expect(screen.getAllByText(/צפון־מזרח, 1\.2 ק״מ/)).toHaveLength(2);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('1 מתוך 2')).toBeTruthy();
+    expect(screen.getByText(/2\.4 קמ״ר/)).toBeTruthy();
+    expect(screen.getByText(/צפון־מזרח, 1\.2 ק״מ/)).toBeTruthy();
+  });
+
+  it('shows the area the split points at, with arrows to the others', () => {
+    const show = vi.fn();
+    render_({ kept: [area(1), area(2, { steepShare: 0.5, oversized: true })], shown: 2, show });
     expect(screen.getByText(/תלול · ארוך מהמבוקש/)).toBeTruthy();
+    expect(screen.getByText('2 מתוך 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'האזור הקודם' }));
+    expect(show).toHaveBeenCalledWith(1);
   });
 
   it('marks an area with missing terrain data and says what that means', () => {
-    render_({ kept: [area(1), area(2, { unmappedShare: 0.4 })] });
+    render_({ kept: [area(1), area(2, { unmappedShare: 0.4 })], shown: 2 });
     expect(screen.getAllByText(/· חסרים נתוני שטח/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('tab', { name: 'על ההצעה' }));
     expect(screen.getByText(/ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון/)).toBeTruthy();
   });
 
@@ -102,8 +115,9 @@ describe('SmartSplitPanel', () => {
       response: { status: 'ready', areas: [], leftOut: { inAreasSquareKm: 1.2, unsearchableSquareKm: 3 } },
       kept: [],
     });
-    expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
     expect(screen.getByText(/אין עוד אזורים להציע ב־75%/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'על ההצעה' }));
+    expect(screen.getByText(/לא נכללו: 1\.2 קמ״ר באזורים קיימים, 3\.0 קמ״ר שאינם ניתנים לסריקה/)).toBeTruthy();
   });
 
   it('after saving, offers to take the whole split back', () => {
@@ -123,23 +137,23 @@ describe('SmartSplitPanel', () => {
   it('joins the chosen areas, and says when they do not touch', () => {
     const merge = vi.fn(() => false);
     const pick = vi.fn();
-    render_({ merge, pick, picked: [1] });
+    render_({ merge, pick, picked: [1], shown: 2 });
     fireEvent.click(screen.getByRole('checkbox', { name: 'בחר אזור 2 לאיחוד' }));
     expect(pick).toHaveBeenCalledWith(2);
-    expect(screen.queryByRole('button', { name: 'איחוד האזורים שנבחרו' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^איחוד .*האזורים שנבחרו$/ })).toBeNull();
   });
 
   it('joins three or more areas with one press', () => {
     const merge = vi.fn(() => false);
     render_({ merge, picked: [1, 2, 3] });
-    fireEvent.click(screen.getByRole('button', { name: 'איחוד האזורים שנבחרו' }));
+    fireEvent.click(screen.getByRole('button', { name: /^איחוד .*האזורים שנבחרו$/ }));
     expect(merge).toHaveBeenCalledWith([1, 2, 3]);
     expect(screen.getByText('האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.')).toBeTruthy();
   });
 
   it('starts moving the border of an area, and keeps or drops the new border', () => {
     const startEdit = vi.fn();
-    render_({ startEdit });
+    render_({ startEdit, shown: 2 });
     fireEvent.click(screen.getByRole('button', { name: 'ערוך גבול אזור 2' }));
     expect(startEdit).toHaveBeenCalledWith(2);
   });

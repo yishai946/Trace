@@ -56,6 +56,9 @@ export function useSmartSplit(
   );
   /** The areas marked to be joined, by priority. */
   const [picked, setPicked] = useState<number[]>([]);
+  /** The area asked to be in view; the first one while it is gone or none was asked for. */
+  const [asked, show] = useState<number | null>(null);
+  const shown = kept.some((area) => area.priority === asked) ? asked : (kept[0]?.priority ?? null);
   /** The area whose border is being moved, and the border as it is now. */
   const [editing, setEditing] = useState<{ priority: number; original: LngLatPolygon; draft: LngLatPolygon } | null>(
     null,
@@ -73,6 +76,7 @@ export function useSmartSplit(
     start: () => {
       setMore(0);
       setPicked([]);
+      show(null);
       setEditing(null);
       setRun((n) => n + 1);
       setOpen(true);
@@ -84,12 +88,19 @@ export function useSmartSplit(
     },
     remove: (priority: number) => {
       setPicked((now) => now.filter((p) => p !== priority));
+      const at = kept.findIndex((area) => area.priority === priority);
+      if (priority === shown) show((kept[at + 1] ?? kept[at - 1])?.priority ?? null);
       change((areas) => areas.filter((area) => area.priority !== priority));
     },
     picked,
-    /** Marks an area to be joined, or takes the mark off. */
-    pick: (priority: number) =>
-      setPicked((now) => (now.includes(priority) ? now.filter((p) => p !== priority) : [...now, priority])),
+    /** The area the panel shows and the map marks. */
+    shown,
+    show,
+    /** Marks an area to be joined, or takes the mark off, and brings it into view. */
+    pick: (priority: number) => {
+      show(priority);
+      setPicked((now) => (now.includes(priority) ? now.filter((p) => p !== priority) : [...now, priority]));
+    },
     editing,
     /** Starts moving the border of one area. */
     startEdit: (priority: number) => {

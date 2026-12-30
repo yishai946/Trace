@@ -38,6 +38,7 @@ export function PolygonPanel({
   return (
     <div className={`${styles.inspector} ${styles.scrolling}`}>
       <PolygonInspector
+        key={selected.id}
         polygon={selected}
         assigned={assigned}
         canEdit={canEditPolygons}

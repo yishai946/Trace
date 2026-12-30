@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import type { Participant } from '@trace/schemas';
-import { Button } from '../../components/Button';
 import { CallButton } from '../../components/CallButton';
 import { CallsignChip } from '../../components/CallsignChip';
-import { isSearching, lastReportAt, statusLabel } from '../participantStatus';
-import { CoveredArea } from './CoveredArea';
-import { LastGpsFact } from './LastGpsFact';
-import { Position } from './Position';
+import { isSearching, statusLabel } from '../participantStatus';
 import { ShowOnMapButton } from './ShowOnMapButton';
+import { SearcherFacts } from './SearcherFacts';
+import { PanelHead } from '../../components/PanelHead';
+import { PanelTabs } from '../../components/PanelTabs';
 import { SearcherFieldProfile } from '../SearcherFieldProfile';
-import { timeLabel, timeLabelWithDate } from '../timeLabel';
+import { timeLabel } from '../timeLabel';
 import styles from './SearcherPanel.module.css';
 
 interface SearcherPanelProps {
@@ -29,17 +28,6 @@ interface SearcherPanelProps {
   onClose: () => void;
 }
 
-/** Outside a search, or in an ended mission, the position and battery are the last known, not current. */
-const panelLabels = (last: boolean) =>
-  last ? { position: 'מיקום אחרון ידוע', battery: 'סוללה (אחרונה)' } : { position: 'מיקום נוכחי', battery: 'סוללה' };
-
-const NONE = 'אין עדיין';
-
-function connectivityOf(searcher: Participant, searching: boolean) {
-  if (!searching) return { text: 'לא בחיפוש', className: undefined };
-  return searcher.offline ? { text: 'לא מקוון', className: styles.warn } : { text: 'מקוון', className: styles.ok };
-}
-
 /**
  * One searcher's details over the map (UC-C10, wireframe Cd09): position, polygon, status, covered area, last update,
  * connectivity and battery (decision 13), then what the searcher told about themselves (UC-F18).
@@ -55,75 +43,52 @@ export function SearcherPanel({
   removal,
   onClose,
 }: SearcherPanelProps) {
-  const updatedAt = lastReportAt(searcher);
   const searching = isSearching(searcher);
-  // A searcher who never reported has nothing to call "last".
-  const last = historical || (!searching && !!(updatedAt || searcher.gpsUnavailableSince));
-  const labels = panelLabels(last);
-  // Old data may be from another day, so it carries its date.
-  const updatedLabel = last ? timeLabelWithDate : timeLabel;
-  const connectivity = connectivityOf(searcher, searching);
 
   return (
     <section className={styles.panel} aria-label="פרטי מחפש">
-      <div className={styles.head}>
-        <CallsignChip callsign={searcher.callsign} state={searching && searcher.offline ? 'offline' : 'normal'} />
-        <div className={styles.titles}>
-          <h2 className={styles.name}>{searcher.name}</h2>
-          <div className={styles.sub}>{statusLabel(searcher)}</div>
-        </div>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </Button>
-      </div>
+      <PanelHead
+        lead={
+          <CallsignChip callsign={searcher.callsign} state={searching && searcher.offline ? 'offline' : 'normal'} />
+        }
+        title={searcher.name}
+        subtitle={statusLabel(searcher)}
+        actions={
+          <>
+            <CallButton phone={searcher.phone} name={searcher.name} display="icon" />
+            <ShowOnMapButton searcher={searcher} onShow={onShowOnMap} />
+          </>
+        }
+        onClose={onClose}
+      />
       {searching && searcher.gpsUnavailableSince && (
         <p className={styles.warning} role="status">
           GPS לא זמין מאז <time dateTime={searcher.gpsUnavailableSince}>{timeLabel(searcher.gpsUnavailableSince)}</time>
         </p>
       )}
-      <dl className={styles.facts}>
-        <div className={styles.wide}>
-          <dt>{labels.position}</dt>
-          <dd>
-            <Position position={searcher.position} takenAt={last ? searcher.positionAt : null} />
-          </dd>
-        </div>
-        <div>
-          <dt>פוליגון</dt>
-          <dd>{polygonName ?? '—'}</dd>
-        </div>
-        <div>
-          <dt>סטטוס</dt>
-          <dd>{statusLabel(searcher)}</dd>
-        </div>
-        <div>
-          <dt>שטח שכוסה</dt>
-          <dd>
-            <CoveredArea squareMeters={coveredSquareMeters} failed={coverageFailed} onRetry={onRetryCoverage} />
-          </dd>
-        </div>
-        <div>
-          <dt>עדכון אחרון</dt>
-          <dd>{updatedAt ? <time dateTime={updatedAt}>{updatedLabel(updatedAt)}</time> : NONE}</dd>
-        </div>
-        <div>
-          <dt>קישוריות</dt>
-          <dd className={connectivity.className}>{connectivity.text}</dd>
-        </div>
-        <div>
-          <dt>{labels.battery}</dt>
-          <dd>{searcher.battery ? `${searcher.battery.level}%` : 'לא דווחה'}</dd>
-        </div>
-        {last && <LastGpsFact searcher={searcher} />}
-      </dl>
-      <SearcherFieldProfile profile={searcher.fieldProfile} />
-      <div className={styles.actions}>
-        <CallButton phone={searcher.phone} name={searcher.name} />
-        <ShowOnMapButton searcher={searcher} onShow={onShowOnMap} />
-      </div>
-      {removal}
+      <PanelTabs
+        label="פרטי המחפש"
+        tabs={[
+          {
+            id: 'state',
+            label: 'מצב',
+            content: (
+              <SearcherFacts
+                searcher={searcher}
+                polygonName={polygonName}
+                coveredSquareMeters={coveredSquareMeters}
+                coverageFailed={coverageFailed}
+                historical={historical}
+                onRetryCoverage={onRetryCoverage}
+              />
+            ),
+          },
+          { id: 'profile', label: 'פרופיל', content: <SearcherFieldProfile profile={searcher.fieldProfile} /> },
+          ...(removal && searcher.status !== 'ended'
+            ? [{ id: 'removal', keepMounted: true, label: 'הסרה', content: removal }]
+            : []),
+        ]}
+      />
     </section>
   );
 }

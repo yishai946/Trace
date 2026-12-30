@@ -44,7 +44,7 @@ export function useSmartSplitFlow(
       geometryFocus({ type: 'MultiPolygon', coordinates: proposal.areas.map((area) => area.polygon.coordinates) }),
     );
   }, [proposal, fitMap]);
-  const { picked, editing } = split;
+  const { picked, editing, shown } = split;
   // The area whose border is being moved is on the map as the editable shape, so it is left out of the drafts.
   const draftAreas: MapDraftArea[] | undefined = useMemo(
     () =>
@@ -54,10 +54,11 @@ export function useSmartSplitFlow(
             .map((area) => ({
               rings: area.polygon.coordinates,
               priority: area.priority,
-              selected: picked.includes(area.priority),
+              // The area in view is marked too, so the commander sees which one the panel describes.
+              selected: picked.includes(area.priority) || (kept.length > 1 && area.priority === shown),
             }))
         : undefined,
-    [open, kept, picked, editing],
+    [open, kept, picked, editing, shown],
   );
   const save = async () => {
     setSaving(true);

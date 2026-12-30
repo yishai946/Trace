@@ -77,7 +77,7 @@ export function MapLayersControl({
         </span>
       </Button>
       {isOpen && (
-        <div ref={panelRef} role="group" aria-label="שכבות מפה" className={styles.panel}>
+        <div ref={panelRef} role="group" aria-label="שכבות מפה" data-layers-panel className={styles.panel}>
           <RadioGroup
             className={styles.group}
             orientation="horizontal"
@@ -100,19 +100,21 @@ export function MapLayersControl({
               ))}
             </div>
           </RadioGroup>
-          <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
-          {probability && (
-            <ProbabilityToggles
-              {...probability}
-              onDetails={
-                probability.onDetails &&
-                (() => {
-                  close();
-                  probability.onDetails?.();
-                })
-              }
-            />
-          )}
+          <div className={styles.columns}>
+            <TerrainToggles terrain={terrain} onChange={onTerrainChange} />
+            {probability && (
+              <ProbabilityToggles
+                {...probability}
+                onDetails={
+                  probability.onDetails &&
+                  (() => {
+                    close();
+                    probability.onDetails?.();
+                  })
+                }
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

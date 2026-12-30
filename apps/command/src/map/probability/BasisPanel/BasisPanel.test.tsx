@@ -83,6 +83,7 @@ describe('BasisPanel', () => {
 
   it('says how much was searched, with one line of source', () => {
     render(<BasisPanel info={info} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'עדכון ומקור' }));
     expect(screen.getByText(/הוריד כ־12% מההסתברות/)).toBeInTheDocument();
     expect(screen.getByText(/Koester/)).toBeInTheDocument();
   });

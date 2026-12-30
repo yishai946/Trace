@@ -16,7 +16,6 @@ interface ZoneChoiceProps {
 export function ZoneChoice({ level, onLevel }: ZoneChoiceProps) {
   return (
     <div role="group" aria-label="האזור לחיפוש עכשיו" className={styles.zones}>
-      <span className={styles.meta}>לחפש עכשיו ב־</span>
       {CHOICES.map((choice) => (
         <Button
           key={choice}

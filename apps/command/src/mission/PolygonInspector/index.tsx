@@ -1,11 +1,15 @@
 import { polygonDisplayStatus } from '@trace/domain';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Button } from '../../components/Button';
 import { POLYGON_STATUS_LABEL, PolygonMark } from '../PolygonMark';
 import { hasOpenTask } from '../polygonRoster';
 import { countOf } from '../../plural';
-import { percentOf } from '../../map/probability/percent';
+import { PanelHead } from '../../components/PanelHead';
+import { PanelTabs } from '../../components/PanelTabs';
+import { RenameIcon } from '../../components/icons';
+import { Tip } from '../../components/Tip';
+import { Facts } from './Facts';
 import type { PolygonPriority } from '../polygonPriority';
 import styles from './PolygonInspector.module.css';
 import { AssignedList } from './AssignedList';
@@ -61,6 +65,7 @@ export function PolygonInspector({
 }: PolygonInspectorProps) {
   const status = polygonDisplayStatus(polygon.status, assigned.length);
   const panelRef = useRef<HTMLElement>(null);
+  const [renaming, setRenaming] = useState(false);
 
   // Opening a polygon (from the map or "הצג במפה") moves focus into its panel, so the keyboard continues there.
   useEffect(() => {
@@ -69,78 +74,81 @@ export function PolygonInspector({
 
   return (
     <section ref={panelRef} tabIndex={-1} className={styles.panel} aria-label={polygon.name}>
-      <div className={`${styles.section} ${styles.head}`}>
-        <PolygonMark status={status} geometry={polygon.geometry} />
-        <div className={styles.titles}>
-          <div className={styles.name}>{polygon.name}</div>
-          <div className={styles.sub}>
-            {POLYGON_STATUS_LABEL[status]}, {countOf(assigned.length, 'מחפש אחד', 'מחפשים')}
-          </div>
-        </div>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          ×
-        </Button>
-      </div>
-
-      <div className={styles.section}>
-        <NameField name={polygon.name} disabled={!canEdit || busy} onRename={onRename} />
-      </div>
-
-      <div className={styles.section}>
-        <dl className={styles.facts}>
-          <div>
-            <dt>כיסוי שטח האזור</dt>
-            <dd>{polygon.coverage === null ? 'טרם חושב' : `${Math.round(polygon.coverage)}%`}</dd>
-          </div>
-          {priority && (
+      <PanelHead
+        lead={<PolygonMark status={status} geometry={polygon.geometry} />}
+        title={polygon.name}
+        titleAction={
+          canEdit && (
+            <Tip label="שנה את השם">
+              <Button
+                variant="icon"
+                aria-label="שנה את השם"
+                aria-expanded={renaming}
+                onPress={() => setRenaming(!renaming)}
+              >
+                <RenameIcon />
+              </Button>
+            </Tip>
+          )
+        }
+        subtitle={`${POLYGON_STATUS_LABEL[status]}, ${countOf(assigned.length, 'מחפש אחד', 'מחפשים')}`}
+        actions={
+          canEdit && (
             <>
-              <div>
-                <dt>הסתברות התחלתית (POA)</dt>
-                <dd>{percentOf(priority.initial)}</dd>
-              </div>
-              <div>
-                <dt>הסתברות עכשיו (POA)</dt>
-                <dd>{percentOf(priority.current)}</dd>
-              </div>
-              <div>
-                <dt>צפיפות</dt>
-                <dd>{percentOf(priority.density)} לקמ״ר</dd>
-              </div>
+              <PolygonActions
+                polygonName={polygon.name}
+                status={status}
+                coverage={polygon.coverage}
+                activeSearchers={polygon.activeSearchers}
+                openTasks={assigned.filter(hasOpenTask).length}
+                finishedSearchers={assigned.filter((p) => p.taskStatus === 'finished').length}
+                busy={busy}
+                onEditBoundary={onEditBoundary}
+                onDelete={onDelete}
+                onSetStatus={onSetStatus}
+              />
+              {error && (
+                <p key={error} ref={showError} role="alert" className={`${styles.error} ${styles.below}`}>
+                  {error}
+                </p>
+              )}
             </>
-          )}
-          <div>
-            <dt>מחפשים פעילים</dt>
-            <dd>{polygon.activeSearchers}</dd>
-          </div>
-        </dl>
-        {assigned.length > 0 && <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} />}
-      </div>
-
-      {suited && <div className={styles.section}>{suited}</div>}
-
-      {children && <div className={styles.section}>{children}</div>}
-
-      {canEdit && (
-        <div className={`${styles.section} ${styles.actions}`}>
-          <PolygonActions
-            polygonName={polygon.name}
-            status={status}
-            coverage={polygon.coverage}
-            activeSearchers={polygon.activeSearchers}
-            openTasks={assigned.filter(hasOpenTask).length}
-            finishedSearchers={assigned.filter((p) => p.taskStatus === 'finished').length}
-            busy={busy}
-            onEditBoundary={onEditBoundary}
-            onDelete={onDelete}
-            onSetStatus={onSetStatus}
+          )
+        }
+        onClose={onClose}
+      />
+      {renaming && (
+        <div className={styles.rename}>
+          <NameField
+            name={polygon.name}
+            disabled={!canEdit || busy}
+            onRename={onRename}
+            onDismiss={() => setRenaming(false)}
+            autoFocus
           />
-          {error && (
-            <p key={error} ref={showError} role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
         </div>
       )}
+      <PanelTabs
+        label="פרטי האזור"
+        tabs={[
+          { id: 'facts', label: 'פרטים', content: <Facts polygon={polygon} priority={priority} /> },
+          {
+            id: 'searchers',
+            label: `מחפשים (${assigned.length})`,
+            content: (
+              <>
+                {assigned.length > 0 ? (
+                  <AssignedList assigned={assigned} onUnassign={onUnassign} busy={unassigning} />
+                ) : (
+                  <p className={styles.hint}>אין מחפשים באזור.</p>
+                )}
+                {suited}
+              </>
+            ),
+          },
+          ...(children ? [{ id: 'routes', label: 'מסלולי סריקה', content: children }] : []),
+        ]}
+      />
     </section>
   );
 }

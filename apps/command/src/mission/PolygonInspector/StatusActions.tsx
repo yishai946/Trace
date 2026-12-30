@@ -51,13 +51,13 @@ export function StatusActions({
           {children}
         </div>
         {finishedSearchers > 0 && (
-          <Button onPress={() => onSetStatus('active', false, true)} isDisabled={busy}>
+          <Button className={styles.below} onPress={() => onSetStatus('active', false, true)} isDisabled={busy}>
             {finishedSearchers === 1
               ? 'החזר לפעיל והפעל מחדש משימה של מחפש אחד'
               : `החזר לפעיל והפעל מחדש משימות של ${finishedSearchers} מחפשים`}
           </Button>
         )}
-        <p className={styles.hint}>הפוליגון הושלם. הכיסוי נשמר וממשיך להצטבר.</p>
+        <p className={`${styles.hint} ${styles.below}`}>הפוליגון הושלם. הכיסוי נשמר וממשיך להצטבר.</p>
       </>
     );
   }

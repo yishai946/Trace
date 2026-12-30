@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { PanelTabs } from '../../components/PanelTabs';
 import type { useSmartSplit, ZoneLevel } from '../smartSplit';
-import { AreaRow } from './AreaRow';
+import { Areas } from './Areas';
 import { WaveSummary } from './WaveSummary';
 import styles from './SmartSplitPanel.module.css';
 
@@ -24,46 +24,39 @@ function leftOutOf(left: LeftOut | undefined): string[] {
   ].filter((text) => text !== '');
 }
 
-/** What the server proposed: the areas to review, what was left out, or why there is nothing to show. */
-export function Proposal({
-  split,
-  level,
-  onLevel,
-}: {
+interface ProposalProps {
   split: ReturnType<typeof useSmartSplit>;
   level: ZoneLevel;
   onLevel: (level: ZoneLevel) => void;
-}) {
-  const { response, kept, picked } = split;
-  const [apart, setApart] = useState(false);
-  const pick = (priority: number) => {
-    setApart(false);
-    split.pick(priority);
-  };
-  const join = () => {
-    if (!split.merge(picked)) setApart(true);
-  };
+  onRecommended: () => void;
+  busy: boolean;
+  offline: boolean;
+  onSave: () => void;
+}
+
+/** What the server proposed: the areas to review in one tab, and what the proposal is made of in the other. */
+export function Proposal({ split, level, onLevel, onRecommended, busy, offline, onSave }: ProposalProps) {
+  const { response, kept } = split;
   const message = response && response.status !== 'ready' ? MESSAGES[response.status] : null;
   const leftOut = leftOutOf(response?.leftOut);
   return (
     <>
       {split.loading && (
-        <p role="status" className={styles.note}>
+        <p role="status" className={styles.status}>
           מחשב…
         </p>
       )}
       {split.failed && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={`${styles.status} ${styles.error}`}>
           החלוקה נכשלה.{' '}
           <Button variant="secondary" size="sm" onPress={split.retry}>
             נסו שוב
           </Button>
         </p>
       )}
-      {message && <p className={styles.note}>{message}</p>}
-      <WaveSummary split={split} level={level} onLevel={onLevel} />
+      {message && <p className={styles.status}>{message}</p>}
       {split.editing && (
-        <div role="status" className={styles.note}>
+        <div role="status" className={styles.status}>
           גוררים את הנקודות במפה כדי להזיז את הגבול של אזור {split.editing.priority}. אזורים אחרים ייחתכו סביבו.
           <Button variant="primary" size="sm" onPress={split.finishEdit}>
             שמירת הגבול
@@ -73,30 +66,43 @@ export function Proposal({
           </Button>
         </div>
       )}
-      {kept.length > 0 && (
-        <ol className={styles.list}>
-          {kept.map((area) => (
-            <AreaRow
-              key={area.priority}
-              area={area}
-              picked={picked.includes(area.priority)}
-              onPick={() => pick(area.priority)}
-              onEdit={() => split.startEdit(area.priority)}
-              onRemove={() => split.remove(area.priority)}
-            />
-          ))}
-        </ol>
-      )}
-      {picked.length >= 2 && (
-        <Button variant="secondary" size="sm" onPress={join}>
-          איחוד האזורים שנבחרו
-        </Button>
-      )}
-      {apart && <p className={styles.note}>האזורים לא נוגעים זה בזה ולא ניתן לאחד אותם.</p>}
-      {kept.some((area) => area.unmappedShare > 0) && (
-        <p className={styles.note}>באזורים המסומנים ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון.</p>
-      )}
-      {leftOut.length > 0 && <p className={styles.note}>לא נכללו: {leftOut.join(', ')}</p>}
+      <PanelTabs
+        label="ההצעה"
+        tabs={[
+          {
+            id: 'areas',
+            label: `אזורים (${kept.length})`,
+            content: (
+              <>
+                {/* With nothing to review, why, and what to do about it. */}
+                {kept.length === 0 && <WaveSummary split={split} level={level} onLevel={onLevel} />}
+                <Areas split={split} busy={busy} offline={offline} onSave={onSave} />
+              </>
+            ),
+          },
+          {
+            id: 'about',
+            label: 'על ההצעה',
+            content: (
+              <>
+                {kept.length > 0 && <WaveSummary split={split} level={level} onLevel={onLevel} />}
+                {kept.some((area) => area.unmappedShare > 0) && (
+                  <p className={styles.note}>באזורים המסומנים ייתכן שכבישים, נחלים, מים ושיפועים לא נלקחו בחשבון.</p>
+                )}
+                {leftOut.length > 0 && <p className={styles.note}>לא נכללו: {leftOut.join(', ')}</p>}
+                <div className={styles.actions}>
+                  <Button variant="secondary" size="sm" onPress={onRecommended}>
+                    לפי הסתברות
+                  </Button>
+                  <Button variant="secondary" size="sm" isDisabled={busy} onPress={split.close}>
+                    ביטול
+                  </Button>
+                </div>
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }
