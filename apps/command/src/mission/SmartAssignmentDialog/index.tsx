@@ -38,7 +38,11 @@ export function SmartAssignmentDialog(props: SmartAssignmentDialogProps) {
   const areas = openAreas(polygons);
   const excluded = new Set(plan.excluded.map((row) => row.searcherId));
   const planned = new Set([...plan.lines, ...plan.unassigned].map((row) => row.searcherId));
-  const people = participants.filter((p) => planned.has(p.id) && !excluded.has(p.id));
+  // Those the plan moves or assigns first, then those it leaves as they are; the order holds while lines are edited.
+  const changed = new Set(plan.lines.filter((line) => line.kind !== 'stay').map((line) => line.searcherId));
+  const people = participants
+    .filter((p) => planned.has(p.id) && !excluded.has(p.id))
+    .sort((a, b) => Number(changed.has(b.id)) - Number(changed.has(a.id)) || a.callsign - b.callsign);
   const moves = people.flatMap((p): Move[] => {
     const polygonId = choices.get(p.id);
     return polygonId && polygonId !== p.polygonId ? [{ participantId: p.id, polygonId }] : [];

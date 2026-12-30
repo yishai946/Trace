@@ -35,7 +35,11 @@ export function reasonText(line: PlanLine): string {
   return [
     line.priority ? PRIORITY_TEXT[line.priority] : '',
     line.fit?.reasons[0] ?? (line.fit ? '' : 'אין פרופיל'),
-    line.distanceMeters === null ? '' : formatLength(line.distanceMeters),
+    line.distanceMeters === null
+      ? ''
+      : line.distanceMeters < 1
+        ? 'כבר באזור'
+        : `${formatLength(line.distanceMeters)} משם`,
   ]
     .filter(Boolean)
     .join(' · ');
