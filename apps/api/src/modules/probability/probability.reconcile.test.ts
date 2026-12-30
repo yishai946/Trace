@@ -6,7 +6,8 @@ import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } f
 import { lkp, rallyPoint } from '../missions/fixtures';
 import { requestMissingMaps } from './probability.reconcile';
 import { recordFailure, refreshProbability } from './probability.service';
-import { readInputs } from './probability.inputs';
+import { inputsKeyOf, readInputs } from './probability.inputs';
+import { readProbability } from './probability.read';
 
 describe('a mission whose map was never made', { timeout: 30_000 }, () => {
   let ctx: TestContext;
@@ -73,6 +74,32 @@ describe('a mission whose map was never made', { timeout: 30_000 }, () => {
     await recordFailure(ctx.db, missionId, inputs, new Error('boom'));
     expect(await requestMissingMaps(ctx.deps)).toBe(0);
     expect(await maps()).toHaveLength(1);
+  });
+
+  it('neither waits for nor asks for a map when only time has passed since it was made', async () => {
+    // Hours pass: the last known point and the map are both that much older.
+    await ctx.db.execute(sql`update lkp_points set observed_at = now() - interval '1 minute'`);
+    await refreshProbability(ctx.deps, missionId);
+    await ctx.db.execute(sql`update lkp_points set observed_at = observed_at - interval '3 hours'`);
+    await ctx.db.execute(sql`update probability_maps set created_at = created_at - interval '3 hours'`);
+    const made = (await maps()).length;
+    const inputs = await readInputs(ctx.db, missionId);
+    const latest = (await maps()).at(-1);
+    expect(inputs && inputsKeyOf(inputs)).not.toBe(latest?.inputsKey);
+    expect((await readProbability(ctx.db, missionId)).status).toBe('ready');
+    expect(await requestMissingMaps(ctx.deps)).toBe(0);
+    expect(await maps()).toHaveLength(made);
+  });
+
+  it('asks again when a map made with no time limit now has one', async () => {
+    // The last known point was stamped just ahead of the server's clock, so the map was made with no limit.
+    await ctx.db.execute(sql`update lkp_points set observed_at = now() + interval '30 seconds'`);
+    await ctx.db.delete(probabilityMaps).where(eq(probabilityMaps.missionId, missionId));
+    await refreshProbability(ctx.deps, missionId);
+    await ctx.db.execute(sql`update lkp_points set observed_at = observed_at - interval '3 hours'`);
+    await ctx.db.execute(sql`update probability_maps set created_at = created_at - interval '3 hours'`);
+    expect((await readProbability(ctx.db, missionId)).status).toBe('pending');
+    expect(await requestMissingMaps(ctx.deps)).toBe(1);
   });
 
   it('leaves an ended mission alone', async () => {

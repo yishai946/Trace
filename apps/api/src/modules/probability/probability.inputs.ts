@@ -125,3 +125,19 @@ export function inputsKeyOf(inputs: ProbabilityInputs): string {
     clues,
   ].join('|');
 }
+
+/**
+ * Whether the inputs differ from a map's only because time has passed: read as of the moment the map was made, they are
+ * the ones it was made from. Such a map is not waiting for anything the commander did; the periodic check makes it
+ * again when the time limit still cuts it (decision 132).
+ */
+export async function onlyTimePassed(
+  db: Db | Tx,
+  missionId: string,
+  map: { inputsKey: string; createdAt: Date },
+): Promise<boolean> {
+  const then = await readInputs(db, missionId, map.createdAt);
+  // A map made with no limit (a last known point stamped just ahead of the server's clock) is not one time overtook:
+  // time only widens a limit, it never adds one.
+  return !!then?.reach && inputsKeyOf(then) === map.inputsKey;
+}

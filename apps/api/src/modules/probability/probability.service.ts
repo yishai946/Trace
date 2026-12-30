@@ -14,7 +14,7 @@ import {
   type CurrentProbabilities,
 } from './probability.update';
 import { basisOf, PARAMETERS_VERSION } from './probability.basis';
-import { inputsKeyOf, missingOf, readInputs, type ProbabilityInputs } from './probability.inputs';
+import { inputsKeyOf, missingOf, onlyTimePassed, readInputs, type ProbabilityInputs } from './probability.inputs';
 
 export type RefreshOutcome = 'saved' | 'updated' | 'skipped' | 'stale' | 'failed';
 
@@ -37,12 +37,21 @@ interface Saved {
 /** What was calculated from: the inputs of the latest ready map, or null before the first one. */
 async function lastReady(db: Db | Tx, missionId: string) {
   const [map] = await db
-    .select({ key: probabilityMaps.inputsKey, basis: probabilityMaps.basis })
+    .select({ key: probabilityMaps.inputsKey, basis: probabilityMaps.basis, createdAt: probabilityMaps.createdAt })
     .from(probabilityMaps)
     .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, 'ready')))
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
   return map ?? null;
+}
+
+/** Whether the latest map still stands: the same inputs, or only time has passed on a map the limit no longer cuts. */
+async function stillStands(db: Db, missionId: string, inputs: ProbabilityInputs): Promise<boolean> {
+  const map = await lastReady(db, missionId);
+  if (!map) return false;
+  if (map.key === inputsKeyOf(inputs)) return true;
+  if (ProbabilityBasis.safeParse(map.basis).data?.timeLimit?.active === true) return false;
+  return onlyTimePassed(db, missionId, { inputsKey: map.key, createdAt: map.createdAt });
 }
 
 /**
@@ -193,8 +202,8 @@ export async function refreshProbability(
   const { db, realtime, log } = deps;
   const inputs = await readInputs(db, missionId);
   if (!inputs || inputs.ended || missingOf(inputs).length > 0 || !inputs.lkp || !inputs.categoryId) return 'skipped';
-  const lastMap = await lastReady(db, missionId);
-  if (!options.force && lastMap?.key === inputsKeyOf(inputs)) return publishCoverageUpdate(deps, missionId); // only the search moved
+  // Only the search moved.
+  if (!options.force && (await stillStands(db, missionId, inputs))) return publishCoverageUpdate(deps, missionId);
   const started = Date.now();
   try {
     const terrainReady = inputs.terrainStatus === 'ready';

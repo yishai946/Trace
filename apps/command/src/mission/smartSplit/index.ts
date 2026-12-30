@@ -45,7 +45,10 @@ export function useSmartSplit(
         signal,
       }),
     enabled: open,
-    staleTime: 0,
+    // Calculated when asked for, and only then: coming back to the tab or the network does not divide again.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     gcTime: 0,
     retry: false,
   });
