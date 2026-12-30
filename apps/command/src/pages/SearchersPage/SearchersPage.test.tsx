@@ -428,4 +428,27 @@ describe('SearchersPage with a long list', () => {
     expect(screen.getByText(name)).toBeInTheDocument();
     expect(rows().length).toBeLessThan(200);
   });
+
+  it('narrows the list by name, says how much is shown, and clears', () => {
+    render(<SearchersPage {...props({ participants: [dana, michal] })} />);
+    const search = screen.getByRole('searchbox', { name: 'חיפוש לפי שם מחפש' });
+    fireEvent.change(search, { target: { value: 'דנה' } });
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByText('1 מתוך 2 מחפשים')).toBeTruthy();
+    // A person's name never goes into the address.
+    expect(window.location.search).toBe('');
+
+    fireEvent.change(search, { target: { value: 'אין כזה' } });
+    expect(screen.getByText('אין מחפשים שמתאימים לחיפוש ולסינון.')).toBeTruthy();
+    const empty = screen.getByText('אין מחפשים שמתאימים לחיפוש ולסינון.').parentElement as HTMLElement;
+    fireEvent.click(within(empty).getByRole('button', { name: 'נקה' }));
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('marks a searcher with an active SOS and keeps them listed', () => {
+    render(<SearchersPage {...props({ participants: [dana, michal], sos: new Set([michal.id]) })} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'דנה' } });
+    expect(rows()).toHaveLength(2);
+    expect(within(rows()[0] as HTMLElement).getByText('SOS פעיל')).toBeTruthy();
+  });
 });

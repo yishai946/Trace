@@ -1,12 +1,12 @@
-import { Fragment } from 'react';
-import { countOf } from '../../plural';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import styles from './SearchersPage.module.css';
-import { SearcherRow } from './SearcherRow';
+import { Button } from '../../components/Button';
+import { PageHeader } from './PageHeader';
+import { SearcherFilters } from './SearcherFilters';
+import { SearcherTable } from './SearcherTable';
+import { useSearcherList } from './useSearcherList';
 import { ListState } from '../../components/ListState';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
-import { isSearching } from '../../mission/participantStatus';
-import { SpacerRow } from '../../components/SpacerRow';
 import { useVirtualRows } from '../../hooks/useVirtualRows';
 
 /** The height of a searcher row (name, phone and profile), until it is measured. */
@@ -18,6 +18,8 @@ export interface SearchersPageProps {
   polygons: MissionPolygon[];
   /** The searchers outside the polygon they are searching in (UC-S04): marked in their row. */
   outside?: ReadonlySet<string>;
+  /** The searchers with an active SOS: listed first, and no search or filter hides them. */
+  sos?: ReadonlySet<string>;
   /** The mission ended: everyone has ended their activity, and the page lists who took part. */
   missionEnded?: boolean;
   loadFailed: boolean;
@@ -40,24 +42,17 @@ export interface SearchersPageProps {
   advice?: AssignmentAdvice;
 }
 
-/**
- * Those searching right now first (their device state is what the commander watches), then waiting searchers, the
- * candidates for assignment (UC-C08 step 3), then assigned, paused and finished ones.
- */
-const GROUP: Record<string, number> = { ready: 2, finished: 2, paused: 3 };
-const groupOf = (p: Participant) => {
-  if (isSearching(p)) return 0;
-  return p.status === 'available' ? 1 : (GROUP[p.taskStatus ?? 'ready'] ?? 2);
-};
+const NOBODY: ReadonlySet<string> = new Set();
 
 /**
- * The searcher pool (UC-C08, wireframe Cd08): everyone in the mission, those searching first, with name, phone, state, polygon
+ * The searcher pool (UC-C08, wireframe Cd08): everyone in the mission, those searching first unless sorted otherwise, with name, phone, state, polygon
  * and the state of their device. A row opens the searcher. A searcher who joins appears without a refresh (`participant.joined`).
  */
 export function SearchersPage({
   participants,
   polygons,
-  outside,
+  outside = NOBODY,
+  sos = NOBODY,
   missionEnded = false,
   loadFailed,
   onRetry,
@@ -70,28 +65,19 @@ export function SearchersPage({
   assignError,
   advice,
 }: SearchersPageProps) {
-  const inMission = participants
-    ?.filter((p) => missionEnded || p.status !== 'ended')
-    .sort((a, b) => groupOf(a) - groupOf(b) || a.callsign - b.callsign);
-  const waiting = inMission?.filter((p) => p.status === 'available').length ?? 0;
-  const { attach, rows, after, rowCount } = useVirtualRows({
-    keys: inMission?.map((p) => p.id) ?? [],
+  const inMission = participants?.filter((p) => missionEnded || p.status !== 'ended');
+  const alerts = { sos, outside };
+  const list = useSearcherList(inMission, polygons, alerts);
+  const shown = list.visible;
+  const { attach, ...virtual } = useVirtualRows({
+    keys: shown?.map((p) => p.id) ?? [],
     estimate: ROW_ESTIMATE,
+    resetKey: JSON.stringify([list.query, list.sort, list.ascending, list.filters]),
   });
-  const polygonName = (id: string | null) => polygons.find((p) => p.id === id)?.name ?? '—';
 
   return (
     <section className={styles.panel} aria-label="מאגר מחפשים">
-      <div className={styles.section}>
-        <h1 className={styles.title}>מאגר מחפשים</h1>
-        {inMission && (
-          <span className={styles.meta}>
-            {missionEnded
-              ? countOf(inMission.length, 'מחפש אחד השתתף', 'השתתפו')
-              : `${countOf(inMission.length, 'מחפש אחד במסע', 'במסע')}, ${countOf(waiting, 'אחד ממתין לשיבוץ', 'ממתינים לשיבוץ')}`}
-          </span>
-        )}
-      </div>
+      <PageHeader inMission={inMission} list={list} missionEnded={missionEnded} />
 
       {assignError && (
         <p className={styles.error} role="alert">
@@ -99,60 +85,45 @@ export function SearchersPage({
         </p>
       )}
 
-      <div ref={attach} className={styles.body} data-virtual-scroll>
-        <ListState
-          items={inMission}
-          loadFailed={loadFailed}
-          onRetry={onRetry}
-          className={styles.empty}
-          text={{
-            failed: 'לא ניתן לטעון מחפשים מהשרת.',
-            loading: 'טוען מחפשים…',
-            empty: missionEnded ? 'לא השתתפו מחפשים במסע.' : 'עוד לא הצטרפו מחפשים. שתפו את קוד ההצטרפות.',
-          }}
-        >
-          {(inMission) => (
-            <table className={styles.table} aria-rowcount={rowCount}>
-              <thead>
-                <tr>
-                  <th scope="col">מחפש</th>
-                  <th scope="col">סטטוס</th>
-                  <th scope="col">פוליגון</th>
-                  <th scope="col">מצב מכשיר</th>
-                  <th scope="col">
-                    <span className={styles.srOnly}>פעולות</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ index, gap, props }) => {
-                  const p = inMission[index];
-                  return (
-                    p && (
-                      <Fragment key={p.id}>
-                        <SpacerRow height={gap} columns={5} />
-                        <SearcherRow
-                          rowProps={props}
-                          participant={p}
-                          polygonName={polygonName(p.polygonId)}
-                          polygons={polygons}
-                          advice={advice}
-                          outside={outside?.has(p.id)}
-                          onOpen={onOpen}
-                          onShowOnMap={onShowOnMap}
-                          onAssign={assigning ? undefined : onAssign}
-                          onUnassign={assigning ? undefined : onUnassign}
-                          onEnd={assigning ? undefined : onEnd}
-                        />
-                      </Fragment>
-                    )
-                  );
-                })}
-                <SpacerRow height={after} columns={5} />
-              </tbody>
-            </table>
-          )}
-        </ListState>
+      <div className={styles.content}>
+        <SearcherFilters list={list} polygons={polygons} missionEnded={missionEnded} />
+        <div ref={attach} className={styles.body} data-virtual-scroll>
+          <ListState
+            items={inMission}
+            loadFailed={loadFailed}
+            onRetry={onRetry}
+            className={styles.empty}
+            text={{
+              failed: 'לא ניתן לטעון מחפשים מהשרת.',
+              loading: 'טוען מחפשים…',
+              empty: missionEnded ? 'לא השתתפו מחפשים במסע.' : 'עוד לא הצטרפו מחפשים. שתפו את קוד ההצטרפות.',
+            }}
+          >
+            {() =>
+              shown?.length === 0 ? (
+                <div className={styles.empty}>
+                  <p>אין מחפשים שמתאימים לחיפוש ולסינון.</p>
+                  <Button size="sm" onPress={list.clear}>
+                    נקה
+                  </Button>
+                </div>
+              ) : (
+                <SearcherTable
+                  searchers={shown ?? []}
+                  virtual={virtual}
+                  polygons={polygons}
+                  alerts={alerts}
+                  advice={advice}
+                  onOpen={onOpen}
+                  onShowOnMap={onShowOnMap}
+                  onAssign={assigning ? undefined : onAssign}
+                  onUnassign={assigning ? undefined : onUnassign}
+                  onEnd={assigning ? undefined : onEnd}
+                />
+              )
+            }
+          </ListState>
+        </div>
       </div>
     </section>
   );
