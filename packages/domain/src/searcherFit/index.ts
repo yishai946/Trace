@@ -68,7 +68,7 @@ export function poaTierOf(poa: number, highest: number): PoaTier | null {
   return poa < highest * POA_LOW_SHARE ? 'low' : 'normal';
 }
 
-function steepnessOf(slope: AreaTraits['slope']): 'steep' | 'gentle' | 'moderate' | null {
+export function steepnessOf(slope: AreaTraits['slope']): 'steep' | 'gentle' | 'moderate' | null {
   if (!slope) return null;
   if (slope.meanDeg >= STEEP_MEAN_DEG || slope.maxDeg >= STEEP_MAX_DEG) return 'steep';
   return slope.meanDeg <= GENTLE_MEAN_DEG && slope.maxDeg < GENTLE_MAX_DEG ? 'gentle' : 'moderate';

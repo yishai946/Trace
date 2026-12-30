@@ -33,6 +33,7 @@ export * from './sos';
 export * from './searchFinish';
 export * from './searcherFit';
 export * from './searcherProfile';
+export * from './smartAssignment';
 export * from './searchPause';
 export * from './startSearch';
 export * from './sighting';
