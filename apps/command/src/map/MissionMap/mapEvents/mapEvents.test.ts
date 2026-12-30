@@ -9,7 +9,7 @@ import { bindMapEvents } from './index';
 type Handler = (e: { lngLat: { lng: number; lat: number }; point: { x: number; y: number } }) => void;
 
 /** A map whose every click lands inside the polygon `p1`, with Terra Draw's tool switch in between press and click. */
-function setup({ tool, placing = false }: { tool: MapTool; placing?: boolean }) {
+function setup({ tool, placing = false, symbol }: { tool: MapTool; placing?: boolean; symbol?: string }) {
   const canvas = document.createElement('canvas');
   const clicks: Handler[] = [];
   const map = {
@@ -19,13 +19,16 @@ function setup({ tool, placing = false }: { tool: MapTool; placing?: boolean }) 
     },
     getCanvas: () => canvas,
     queryRenderedFeatures: (_point: unknown, { layers }: { layers: string[] }) =>
-      layers.includes('mission-polygon-fill')
-        ? [{ layer: { id: 'mission-polygon-fill' }, properties: { id: 'p1' } }]
-        : [],
+      symbol && layers.includes(symbol)
+        ? [{ layer: { id: symbol }, properties: { id: 'old' } }]
+        : layers.includes('mission-polygon-fill')
+          ? [{ layer: { id: 'mission-polygon-fill' }, properties: { id: 'p1' } }]
+          : [],
   } as unknown as MapLibreMap;
   const toolRef = { current: tool };
   const onSelect = vi.fn();
   const onMapClick = vi.fn<(point: LngLat) => void>();
+  const onLkpPick = vi.fn();
   bindMapEvents(
     map,
     {
@@ -35,6 +38,7 @@ function setup({ tool, placing = false }: { tool: MapTool; placing?: boolean }) 
       onMapClickRef: { current: placing ? onMapClick : undefined },
       onPointSelectRef: { current: undefined },
       onSelectRef: { current: onSelect },
+      onLkpPickRef: { current: onLkpPick },
     },
     () => {},
   );
@@ -44,10 +48,20 @@ function setup({ tool, placing = false }: { tool: MapTool; placing?: boolean }) 
     toolRef.current = toolOnRelease;
     for (const handler of clicks) handler({ lngLat: { lng: 35.1, lat: 32.1 }, point: { x: 10, y: 10 } });
   };
-  return { click, onSelect, onMapClick };
+  return { click, onSelect, onMapClick, onLkpPick };
 }
 
 describe('bindMapEvents', () => {
+  it('puts the last-seen label away on any click, and picks the point of a click on one', () => {
+    const elsewhere = setup({ tool: 'select' });
+    elsewhere.click();
+    expect(elsewhere.onLkpPick.mock.calls).toEqual([[null]]);
+
+    const onPoint = setup({ tool: 'select', symbol: 'mission-lkp-history' });
+    onPoint.click();
+    expect(onPoint.onLkpPick.mock.calls).toEqual([[null], ['old']]);
+  });
+
   it('selects the polygon under a click of the selection tool', () => {
     const { click, onSelect } = setup({ tool: 'select' });
     click();

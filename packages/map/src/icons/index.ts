@@ -1,4 +1,4 @@
-import { themes, type ThemeId } from '@trace/design';
+import { size, themes, type ThemeId } from '@trace/design';
 
 /** Map symbols drawn as SVG from the theme's tokens (Trace Console MapSymbols). Rendered at 2x for sharp edges. */
 export const MAP_ICON_NAMES = [
@@ -42,14 +42,15 @@ export function mapIcons(themeId: ThemeId): Record<string, MapIcon> {
       ),
     },
     // An earlier last-seen point: a dashed clock face, so it reads as "back then" by its shape and not only its muted
-    // color. The image is wider than the drawing, which makes it an easier target to click.
+    // color. The image is a full touch target around the smaller drawing, so it is easy to click.
     'lkp-past': {
-      size: 32,
+      size: size.touchTarget,
       svg: svg(
-        32,
-        `<circle cx="16" cy="16" r="9" fill="${c.surface}" stroke="${c.mapHalo}" stroke-width="5"/>` +
-          `<circle cx="16" cy="16" r="9" fill="none" stroke="${c.inkMuted}" stroke-width="2" stroke-dasharray="4 1.65"/>` +
-          `<path d="M16 11v5h4" fill="none" stroke="${c.inkMuted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+        size.touchTarget,
+        `<g transform="translate(${size.touchTarget / 2} ${size.touchTarget / 2})" fill="none">` +
+          `<circle r="9" fill="${c.surface}" stroke="${c.mapHalo}" stroke-width="5"/>` +
+          `<circle r="9" stroke="${c.inkMuted}" stroke-width="2" stroke-dasharray="4 1.65"/>` +
+          `<path d="M0-5V0h4" stroke="${c.inkMuted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`,
       ),
     },
     sighting: {

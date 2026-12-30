@@ -10,7 +10,8 @@ export function lkpHistoryLayer(themeId: ThemeId): LayerSpecification {
     id: 'mission-lkp-history',
     type: 'symbol',
     source: SOURCE.lkpHistory,
-    layout: { 'icon-image': iconId(themeId, 'lkp-past'), 'icon-allow-overlap': true },
+    // Its wide, mostly empty image must not push away the names of the areas.
+    layout: { 'icon-image': iconId(themeId, 'lkp-past'), 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   };
 }
 

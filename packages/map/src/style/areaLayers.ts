@@ -37,7 +37,7 @@ function polygonFillLayer(c: ThemeColors): LayerSpecification {
   };
 }
 
-/** Polygons, their covered cells and grid, and the LKP history. */
+/** Polygons, their covered cells and grid. */
 export function areaLayers(c: ThemeColors, boldFont: string[]): LayerSpecification[] {
   const status: ExpressionSpecification = ['get', 'status'];
   const emphasis: ExpressionSpecification = ['get', 'emphasis'];

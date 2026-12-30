@@ -13,15 +13,17 @@ export function pickedLkp(data: Pick<MissionMapData, 'lkp' | 'lkpHistory'>, id: 
 
 /**
  * The label of a last-seen point is written only for the one clicked. A click elsewhere, Escape, or closing the panel
- * that rings it takes the label away. Returns what a map click reports its point to.
+ * that rings it, or ringing another point there, takes the label away. Returns what a map click reports its point to.
  */
 export function useLkpPick(mapRef: RefObject<MapLibreMap | null>, ready: boolean, data: MissionMapData) {
   const [picked, pick] = useState<string | null>(null);
-  const ringed = !!data.highlight;
-  const [wasRinged, setWasRinged] = useState(ringed);
-  if (ringed !== wasRinged) {
-    setWasRinged(ringed);
-    if (!ringed) pick(null);
+  const point = pickedLkp(data, picked);
+  // The ring follows the point chosen in the panel: once it leaves the clicked point, so does the label.
+  const ring = data.highlight?.join() ?? null;
+  const [seenRing, setSeenRing] = useState(ring);
+  if (ring !== seenRing) {
+    setSeenRing(ring);
+    if (ring === null || ring !== point?.position.join()) pick(null);
   }
   useEffect(() => {
     if (picked === null) return;
@@ -31,6 +33,6 @@ export function useLkpPick(mapRef: RefObject<MapLibreMap | null>, ready: boolean
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [picked]);
-  useLkpLabel(mapRef, ready, pickedLkp(data, picked));
+  useLkpLabel(mapRef, ready, point);
   return pick;
 }

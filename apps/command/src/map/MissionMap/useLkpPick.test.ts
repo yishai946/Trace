@@ -1,7 +1,11 @@
+// @vitest-environment jsdom
 import { emptyMissionMapData } from '@trace/map';
-import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { useLkpLabel } from './useLkpLabel';
 import { pickedLkp, useLkpPick } from './useLkpPick';
+
+vi.mock('./useLkpLabel', () => ({ useLkpLabel: vi.fn() }));
 
 const data = {
   ...emptyMissionMapData,
@@ -22,11 +26,30 @@ describe('pickedLkp', () => {
 });
 
 describe('useLkpPick', () => {
-  it('returns the same setter between renders, so the map keeps the one it was given', () => {
-    const { result, rerender } = renderHook(() => useLkpPick({ current: null }, false, data));
-    const first = result.current;
-    act(() => first('old'));
-    rerender();
-    expect(result.current).toBe(first);
+  const written = vi.mocked(useLkpLabel);
+  const shown = () => written.mock.lastCall?.[2] ?? null;
+  const render = () =>
+    renderHook((highlight: [number, number] | null) => useLkpPick({ current: null }, false, { ...data, highlight }), {
+      initialProps: null as [number, number] | null,
+    });
+
+  it('writes the label of the clicked point, and Escape takes it away', () => {
+    const { result } = render();
+    act(() => result.current('old'));
+    expect(shown()).toMatchObject({ time: '12:10', past: true });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(shown()).toBeNull();
+  });
+
+  it('keeps the label while the ring is on its point, and drops it when the ring moves or goes', () => {
+    const { result, rerender } = render();
+    act(() => result.current('old'));
+    rerender([35.1, 31.1]);
+    expect(shown()).not.toBeNull();
+    rerender([35.2, 31.2]);
+    expect(shown()).toBeNull();
+    act(() => result.current('old'));
+    rerender(null);
+    expect(shown()).toBeNull();
   });
 });
