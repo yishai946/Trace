@@ -78,6 +78,10 @@ a.num:focus-visible {
  * Only the rows near the view are drawn (a virtual list), so the columns' widths are set here rather than left to
  * whichever rows happen to be on screen. A cell that needs more still gets it.
  */
+.table .selectColumn {
+  width: 1%;
+}
+
 .table .whoColumn,
 .table .areaColumn {
   width: 27%;

@@ -7,6 +7,7 @@ import { SearcherTable } from './SearcherTable';
 import { useSearcherList } from './useSearcherList';
 import { ListState } from '../../components/ListState';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
+import { useSelection } from '../../hooks/useSelection';
 import { useVirtualRows } from '../../hooks/useVirtualRows';
 
 /** The height of a searcher row (name, phone and profile), until it is measured. */
@@ -40,6 +41,8 @@ export interface SearchersPageProps {
   assignError?: string | null;
   /** How the profiles suit the areas, to sort the areas of an assignment and say why (UC-C26). */
   advice?: AssignmentAdvice;
+  /** Asks for a proposed assignment of the marked searchers (UC-C32). Without it there is nothing to mark. */
+  onSmartAssign?: (participantIds: ReadonlySet<string>) => void;
 }
 
 const NOBODY: ReadonlySet<string> = new Set();
@@ -64,11 +67,15 @@ export function SearchersPage({
   assigning = false,
   assignError,
   advice,
+  onSmartAssign,
 }: SearchersPageProps) {
   const inMission = participants?.filter((p) => missionEnded || p.status !== 'ended');
   const alerts = { sos, outside };
   const list = useSearcherList(inMission, polygons, alerts, missionEnded);
   const shown = list.visible;
+  // As on the areas page: only the listed searchers count, so a filtered-out one is never sent along unseen.
+  const selection = useSelection(shown?.map((p) => p.id) ?? []);
+  const marking = onSmartAssign && !missionEnded ? selection : undefined;
   const { attach, ...virtual } = useVirtualRows({
     keys: shown?.map((p) => p.id) ?? [],
     estimate: ROW_ESTIMATE,
@@ -77,7 +84,13 @@ export function SearchersPage({
 
   return (
     <section className={styles.panel} aria-label="מאגר מחפשים">
-      <PageHeader inMission={inMission} list={list} missionEnded={missionEnded} />
+      <PageHeader
+        inMission={inMission}
+        list={list}
+        missionEnded={missionEnded}
+        selection={marking}
+        onSmartAssign={onSmartAssign}
+      />
 
       {assignError && (
         <p className={styles.error} role="alert">
@@ -114,6 +127,7 @@ export function SearchersPage({
                   polygons={polygons}
                   alerts={alerts}
                   advice={advice}
+                  selection={marking}
                   onOpen={onOpen}
                   onShowOnMap={onShowOnMap}
                   onAssign={assigning ? undefined : onAssign}

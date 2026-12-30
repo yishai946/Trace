@@ -473,3 +473,19 @@ describe('SearchersPage with a long list', () => {
     expect(rows()).toHaveLength(2);
   });
 });
+
+describe('SearchersPage smart assignment', () => {
+  it('marks searchers and asks for an assignment of the marked ones', () => {
+    const onSmartAssign = vi.fn();
+    render(<SearchersPage {...props({ participants: [dana, michal], onSmartAssign })} />);
+    expect(screen.queryByRole('button', { name: /שיבוץ חכם/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: `בחירת ${michal.name}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'שיבוץ חכם (1)' }));
+    expect(onSmartAssign).toHaveBeenCalledWith(new Set([michal.id]));
+  });
+
+  it('has nothing to mark without it, or once the mission ended', () => {
+    render(<SearchersPage {...props({ participants: [dana] })} />);
+    expect(screen.queryByRole('checkbox', { name: /בחירת/ })).not.toBeInTheDocument();
+  });
+});

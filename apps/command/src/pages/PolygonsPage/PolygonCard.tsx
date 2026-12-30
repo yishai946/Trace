@@ -12,8 +12,8 @@ import { Density } from './Density';
 import { Poa } from './Poa';
 import { PoaHint } from './PoaHint';
 import { RowActions, type PolygonRowActions } from './RowActions';
-import { SelectBox } from './SelectBox';
-import type { Selection } from './useSelection';
+import { SelectBox } from '../../components/SelectBox';
+import type { Selection } from '../../hooks/useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonCardProps {
@@ -53,7 +53,7 @@ export function PolygonCard({
       >
         <div className={styles.cardHead}>
           <span className={styles.who}>
-            {selection && <SelectBox polygon={polygon} selection={selection} />}
+            {selection && <SelectBox id={polygon.id} name={polygon.name} selection={selection} />}
             <PolygonMark status={status} geometry={polygon.geometry} />
             <AriaButton className={[styles.nameButton, styles.cardName].join(' ')} onPress={() => onOpen(polygon)}>
               {polygon.name}

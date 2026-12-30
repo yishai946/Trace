@@ -1,4 +1,6 @@
 import type { Participant } from '@trace/schemas';
+import { Button } from '../../components/Button';
+import type { Selection } from '../../hooks/useSelection';
 import { countOf } from '../../plural';
 import { SearcherToolbar } from './SearcherToolbar';
 import type { SearcherList } from './useSearcherList';
@@ -9,6 +11,9 @@ interface PageHeaderProps {
   inMission: readonly Participant[] | undefined;
   list: SearcherList;
   missionEnded: boolean;
+  /** Present while searchers can be marked for a smart assignment. */
+  selection?: Selection;
+  onSmartAssign?: (participantIds: ReadonlySet<string>) => void;
 }
 
 function summary(inMission: readonly Participant[], shown: number, missionEnded: boolean): string {
@@ -19,8 +24,9 @@ function summary(inMission: readonly Participant[], shown: number, missionEnded:
   return `${countOf(total, 'מחפש אחד במסע', 'במסע')}, ${countOf(waiting, 'אחד ממתין לשיבוץ', 'ממתינים לשיבוץ')}`;
 }
 
-/** The title and count, then the search, sort and filter. */
-export function PageHeader({ inMission, list, missionEnded }: PageHeaderProps) {
+/** The title and count, the action on the marked searchers, then the search, sort and filter. */
+export function PageHeader({ inMission, list, missionEnded, selection, onSmartAssign }: PageHeaderProps) {
+  const marked = selection?.selected ?? [];
   return (
     <div className={styles.section}>
       <h1 className={styles.title}>מאגר מחפשים</h1>
@@ -28,6 +34,11 @@ export function PageHeader({ inMission, list, missionEnded }: PageHeaderProps) {
         <span className={styles.meta} role="status">
           {summary(inMission, list.visible?.length ?? 0, missionEnded)}
         </span>
+      )}
+      {marked.length > 0 && (
+        <Button variant="primary" size="sm" onPress={() => onSmartAssign?.(new Set(marked))}>
+          שיבוץ חכם ({marked.length})
+        </Button>
       )}
       <SearcherToolbar list={list} />
     </div>

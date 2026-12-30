@@ -1,6 +1,8 @@
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { Fragment } from 'react';
+import { SelectAll } from '../../components/SelectAll';
 import { SpacerRow } from '../../components/SpacerRow';
+import type { Selection } from '../../hooks/useSelection';
 import type { useVirtualRows } from '../../hooks/useVirtualRows';
 import { SearcherRow, type SearcherRowActions } from './SearcherRow';
 import type { AssignmentAdvice } from '../../mission/assignmentAdvice';
@@ -13,15 +15,30 @@ interface SearcherTableProps extends SearcherRowActions {
   polygons: MissionPolygon[];
   alerts: Alerts;
   advice?: AssignmentAdvice;
+  selection?: Selection;
 }
 
 /** The searchers as a table of which only the rows near the view are drawn. */
-export function SearcherTable({ searchers, virtual, polygons, alerts, advice, ...actions }: SearcherTableProps) {
+export function SearcherTable({
+  searchers,
+  virtual,
+  polygons,
+  alerts,
+  advice,
+  selection,
+  ...actions
+}: SearcherTableProps) {
   const polygonName = (id: string | null) => polygons.find((p) => p.id === id)?.name ?? '—';
+  const columns = selection ? 6 : 5;
   return (
     <table className={styles.table} aria-rowcount={virtual.rowCount}>
       <thead>
         <tr>
+          {selection && (
+            <th scope="col" className={styles.selectColumn}>
+              <SelectAll selection={selection} label="סימון כל המחפשים" />
+            </th>
+          )}
           <th scope="col" className={styles.whoColumn}>
             מחפש
           </th>
@@ -45,7 +62,7 @@ export function SearcherTable({ searchers, virtual, polygons, alerts, advice, ..
           return (
             p && (
               <Fragment key={p.id}>
-                <SpacerRow height={gap} columns={5} />
+                <SpacerRow height={gap} columns={columns} />
                 <SearcherRow
                   rowProps={props}
                   participant={p}
@@ -54,13 +71,14 @@ export function SearcherTable({ searchers, virtual, polygons, alerts, advice, ..
                   advice={advice}
                   outside={alerts.outside.has(p.id)}
                   sos={alerts.sos.has(p.id)}
+                  selection={selection}
                   {...actions}
                 />
               </Fragment>
             )
           );
         })}
-        <SpacerRow height={virtual.after} columns={5} />
+        <SpacerRow height={virtual.after} columns={columns} />
       </tbody>
     </table>
   );
