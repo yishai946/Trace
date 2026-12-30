@@ -22,7 +22,14 @@ export function PolygonName({ name, canEdit, busy, failed, onRename }: PolygonNa
   const [refocus, setRefocus] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
 
+  const [seen, setSeen] = useState(name);
   const hintId = useId();
+
+  // A name that arrived ends the wait for the typed one; another commander's name is not this one's "saved".
+  if (name !== seen) {
+    setSeen(name);
+    if (name !== sent) setSent(null);
+  }
 
   if (!canEdit) return <>{name}</>;
   if (editing) {
@@ -47,8 +54,9 @@ export function PolygonName({ name, canEdit, busy, failed, onRename }: PolygonNa
           className={styles.name}
           aria-describedby={hintId}
           autoFocus={refocus}
-          isDisabled={busy}
-          onPress={() => setEditing(true)}
+          // Not disabled while busy: a disabled button drops the keyboard focus that came back to it.
+          aria-disabled={busy || undefined}
+          onPress={() => !busy && setEditing(true)}
         >
           {/* The typed name stands until the saved one arrives. */}
           {sent !== null && !failed && busy ? sent : name}

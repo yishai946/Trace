@@ -124,8 +124,10 @@ describe('PolygonInspector', () => {
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
     const input = openRename();
     fireEvent.change(input, { target: { value: 'חורשה' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
+    // The press is used up: it must not reach the name button that takes the focus back.
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
     expect(h.onRename).toHaveBeenCalledWith('חורשה');
+    expect(document.activeElement).toBe(screen.getByRole('button', { description: 'שנה את השם' }));
   });
 
   it('confirms the saved name once the polygon carries it, and follows a name changed elsewhere', () => {
@@ -144,6 +146,19 @@ describe('PolygonInspector', () => {
     rerender(<PolygonInspector polygon={{ ...polygonB, name: 'גבעה' }} {...props} />);
     expect(screen.getByRole('heading', { name: 'גבעה' })).toBeTruthy();
     expect(screen.queryByText('נשמר')).toBeNull();
+  });
+
+  it('saves on leaving the field, and keeps the saved name while another request runs', () => {
+    const h = handlers();
+    const props = { assigned: [], canEdit: true, busy: false, error: null, ...h };
+    const { rerender } = render(<PolygonInspector polygon={polygonB} {...props} />);
+    const input = openRename();
+    fireEvent.change(input, { target: { value: 'חורשה' } });
+    fireEvent.blur(input);
+    expect(h.onRename).toHaveBeenCalledWith('חורשה');
+    rerender(<PolygonInspector polygon={{ ...polygonB, name: 'גבעה' }} {...props} />);
+    rerender(<PolygonInspector polygon={{ ...polygonB, name: 'גבעה' }} {...props} busy />);
+    expect(screen.getByRole('heading', { name: 'גבעה' })).toBeTruthy();
   });
 
   it('keeps the current name when the field is left blank', () => {

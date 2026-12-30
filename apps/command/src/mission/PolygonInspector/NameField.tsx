@@ -36,7 +36,11 @@ export function NameField({ name: savedValue, onRename, onDone }: NameFieldProps
       onChange={setName}
       onBlur={() => finish(false)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Enter') {
+          // Without this, the same press reaches the name button that takes the focus back, and opens the field again.
+          e.preventDefault();
+          finish(true);
+        }
         if (e.key !== 'Escape') return;
         e.preventDefault();
         e.stopPropagation();
