@@ -1,6 +1,7 @@
 import type { OwnMessage } from '@trace/schemas';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { routes } from '../../navigation/routes';
+import { isSosPath } from '../../navigation/sosPath';
 import { ownActiveSos } from '../../sos/sosList';
 import { useMissionSos } from '../../sos/useMissionSos';
 import { useSession } from '../../state/session';
@@ -33,7 +34,7 @@ export function useCriticalMessage(): CriticalMessageState {
   const { view } = useGlobalSearchParams<{ view?: string }>();
   const waiting = (data ?? []).filter((m) => m.requiresAcknowledgement && m.status !== 'acknowledged' && !own[m.id]);
   const message = waiting[0] ?? null;
-  const hidden = !message || pathname === routes.sos || participation?.status === 'ended';
+  const hidden = !message || isSosPath(pathname) || participation?.status === 'ended';
   // The alerts side of the messages tab has no message cards, so it keeps the floating ones.
   const onMessageCards = pathname === routes.messages && view !== 'alerts';
   const card = onMessageCards ? null : 'card';

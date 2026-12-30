@@ -31,4 +31,10 @@ describe('SosButton (#570)', () => {
     render(<SosButton />, { wrapper: ThemeProvider });
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('opens SOS over a report form, so "back" returns to it (#1239)', () => {
+    render(<SosButton overForm />, { wrapper: ThemeProvider });
+    fireEvent.click(screen.getByRole('button', { name: 'SOS, פתח את מסך החירום' }));
+    expect(push).toHaveBeenCalledWith('/sos-over-form', { dangerouslySingular: true });
+  });
 });

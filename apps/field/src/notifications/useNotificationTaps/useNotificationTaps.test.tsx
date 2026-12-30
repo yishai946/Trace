@@ -27,7 +27,8 @@ vi.mock('expo-notifications', () => ({
 }));
 
 const push = vi.fn();
-vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
+const route = vi.hoisted(() => ({ path: '/map' }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }), usePathname: () => route.path }));
 
 const response = (data: unknown) => ({ notification: { request: { content: { data } } } }) as NotificationResponse;
 const tap = (data: unknown) => act(() => expo.listeners.forEach((listener) => listener(response(data))));
@@ -36,6 +37,7 @@ const open = { dangerouslySingular: true };
 beforeEach(() => {
   Platform.OS = 'android';
   push.mockReset();
+  route.path = '/map';
   expo.listeners.length = 0;
   expo.last = null;
   expo.cleared = 0;
@@ -55,6 +57,13 @@ describe('useNotificationTaps', () => {
     renderHook(() => useNotificationTaps());
     tap({ missionId: MISSION, screen });
     expect(push).toHaveBeenCalledWith(href, open);
+  });
+
+  it('opens SOS over a report form, so "back" returns to it (#1239)', () => {
+    route.path = '/sighting';
+    renderHook(() => useNotificationTaps());
+    tap({ missionId: MISSION, screen: 'sos' });
+    expect(push).toHaveBeenCalledWith(routes.sosOverForm, open);
   });
 
   it('opens the screen of a notification that started the app', () => {

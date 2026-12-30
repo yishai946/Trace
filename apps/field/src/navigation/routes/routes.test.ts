@@ -31,6 +31,7 @@ describe('routes', () => {
         'reports',
         'sighting',
         'sos',
+        'sosOverForm',
         'start',
       ].sort(),
     );

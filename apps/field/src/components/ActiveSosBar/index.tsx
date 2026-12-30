@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { RLM } from '../../i18n/rtl';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
+import { isSosPath, sosFrom } from '../../navigation/sosPath';
 import { useSosAvailable } from '../../navigation/useSosAvailable';
 import { canRetry } from '../../sos/sendFailure/sendFailureText';
 import { useOwnActiveSos } from '../../sos/useOwnActiveSos';
@@ -27,7 +28,7 @@ export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
   const failure = useUndeliveredFailure();
   const available = useSosAvailable();
   const undelivered = failure !== null && !active;
-  const said = pathname === routes.sos || (pathname === routes.map && onMap);
+  const said = isSosPath(pathname) || (pathname === routes.map && onMap);
   if (said || (!active && !undelivered)) return null;
   // Once the activity or the mission ended no SOS can be sent, whatever stopped the last one.
   const next = failure && canRetry(failure) && available ? 'נסה שוב או התקשר' : 'התקשר לעזרה';
@@ -39,7 +40,7 @@ export function ActiveSosBar({ onOpen }: { onOpen?: () => void }) {
       onPress={() => {
         // A dialog that covers the screen closes first, so the SOS screen is not opened behind it.
         onOpen?.();
-        openScreen(router, routes.sos);
+        openScreen(router, sosFrom(pathname));
       }}
       style={[styles.bar, { backgroundColor: color.danger, borderTopColor: color.dangerBorder }]}
     >
