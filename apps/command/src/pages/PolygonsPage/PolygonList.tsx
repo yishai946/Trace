@@ -10,8 +10,8 @@ import { PoaHint } from './PoaHint';
 import { PolygonCard } from './PolygonCard';
 import { PolygonRow } from './PolygonRow';
 import type { PolygonRowActions } from './RowActions';
-import { SelectAll } from './SelectAll';
-import type { Selection } from './useSelection';
+import { SelectAll } from '../../components/SelectAll';
+import type { Selection } from '../../hooks/useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonListProps {
@@ -52,7 +52,7 @@ export function PolygonList({
   if (phone) {
     return (
       <>
-        {selection && <SelectAll selection={selection} label />}
+        {selection && <SelectAll selection={selection} label="סימון כל האזורים" text="סימון הכל" />}
         <ul className={styles.cards} aria-label="רשימת אזורי חיפוש">
           {virtual.rows.map(({ index, gap, props }) => {
             const row = rows[index];
@@ -80,7 +80,7 @@ export function PolygonList({
         <tr>
           {selection && (
             <th scope="col">
-              <SelectAll selection={selection} />
+              <SelectAll selection={selection} label="סימון כל האזורים" />
             </th>
           )}
           <th scope="col" className={styles.nameColumn}>

@@ -11,8 +11,8 @@ import type { PolygonPriority } from '../../mission/polygonPriority';
 import { Density } from './Density';
 import { Poa } from './Poa';
 import { RowActions, type PolygonRowActions } from './RowActions';
-import { SelectBox } from './SelectBox';
-import type { Selection } from './useSelection';
+import { SelectBox } from '../../components/SelectBox';
+import type { Selection } from '../../hooks/useSelection';
 import styles from './PolygonsPage.module.css';
 
 interface PolygonRowProps {
@@ -53,7 +53,7 @@ export function PolygonRow({
     >
       {selection && (
         <td>
-          <SelectBox polygon={polygon} selection={selection} />
+          <SelectBox id={polygon.id} name={polygon.name} selection={selection} />
         </td>
       )}
       <td>
