@@ -21,6 +21,7 @@ import {
   useActiveSos,
   useAssign,
   useCloseSos,
+  usePendingPolygons,
   usePolygonMutations,
   useReportMutations,
   useSosList,
@@ -85,6 +86,29 @@ describe('usePolygonMutations', () => {
     act(() => result.current.removeMany.mutate([polygonA.id]));
     return { result, list: () => queryClient.getQueryData(missionKeys.polygons(mission.id)) };
   }
+
+  it('has a drawn area pending until the server answers, then lists it without reading the list again', async () => {
+    let answer: (response: Response) => void = () => {};
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal('fetch', fetchMock);
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    queryClient.setQueryData(missionKeys.polygons(mission.id), [polygonA]);
+    const { result } = renderHook(
+      () => ({ mutations: usePolygonMutations(mission.id), pending: usePendingPolygons(mission.id) }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    act(() => result.current.mutations.create.mutate({ geometry: polygonB.geometry }));
+    await waitFor(() => expect(result.current.pending).toHaveLength(1));
+    expect(result.current.pending[0]?.geometry).toEqual(polygonB.geometry);
+    await act(async () => answer(Response.json(polygonB, { status: 201 })));
+    await waitFor(() => expect(result.current.pending).toEqual([]));
+    expect(queryClient.getQueryData(missionKeys.polygons(mission.id))).toEqual([polygonA, polygonB]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 
   it('takes a group of areas off the list before the server answers', async () => {
     const { list } = removeOne(() => new Promise<Response>(() => {}));

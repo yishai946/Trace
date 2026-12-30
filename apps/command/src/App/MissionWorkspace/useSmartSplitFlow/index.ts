@@ -4,6 +4,7 @@ import { PolygonGeometry } from '@trace/schemas';
 import type { MapDraftArea } from '@trace/map';
 import { usePolygonMutations, useProbability } from '../../../mission/missionQueries';
 import { hasZones, useSmartSplit, type ZoneLevel } from '../../../mission/smartSplit';
+import { recordWave } from '../../../mission/waveRecord';
 import { geometryFocus } from '../../../map/focusTargets';
 import type { MapFocus } from '../../../map/MissionMap';
 
@@ -66,6 +67,10 @@ export function useSmartSplitFlow(
     try {
       const created = await createMany.mutateAsync(
         split.kept.map((area) => ({ geometry: area.polygon, place: area.place })),
+      );
+      recordWave(
+        missionId,
+        created.map((polygon) => polygon.id),
       );
       setSaved((ids) => [...ids, ...created.map((polygon) => polygon.id)]);
       for (const area of split.kept) split.remove(area.priority);

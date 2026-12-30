@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePolygons } from '../../../mission/missionQueries';
 import { useSmartSplitFlow } from '.';
+import { readWave } from '../../../mission/waveRecord';
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock('../../../api', () => ({ apiRequest: request }));
@@ -31,6 +32,8 @@ describe('useSmartSplitFlow', () => {
     calls.length = 0;
     await act(() => result.current.flow.save());
     expect(calls).toEqual(['POST /missions/m1/polygons/batch', 'GET /missions/m1/polygons']);
+    // The next wave is offered for these areas.
+    expect(readWave('m1')?.ids).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('takes back what it saved in one request', async () => {
