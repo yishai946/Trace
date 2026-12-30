@@ -1,10 +1,13 @@
 import { radius, spacing, typography } from '@trace/design';
 import { useQueryClient } from '@tanstack/react-query';
+import { usePathname } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isolate, ltr } from '../../i18n/rtl';
 import { confirmCritical, useCriticalAckRetry } from '../../messages/criticalAck';
 import { useReadReceipt } from '../../messages/useReadReceipt';
+import { sosFrom } from '../../navigation/sosPath';
+import { routes } from '../../navigation/routes';
 import { useCriticalMessage } from '../../messages/useCriticalMessage';
 import { formatTime } from '../../mission/missionArea';
 import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
@@ -23,6 +26,8 @@ import { SosButton } from '../SosButton';
 export function CriticalMessage() {
   const { color } = useTheme().theme;
   const queryClient = useQueryClient();
+  // The message can cover a report form, where SOS opens on top of it.
+  const overForm = sosFrom(usePathname()) === routes.sosOverForm;
   const undelivered = useUndeliveredSos((s) => s.failure !== null);
   const { message, waitingIds, placement } = useCriticalMessage();
   const more = waitingIds.length - 1;
@@ -41,7 +46,7 @@ export function CriticalMessage() {
             >
               הודעה קריטית מהמנהל
             </Text>
-            <SosButton large />
+            <SosButton large overForm={overForm} />
           </View>
           <ScrollView contentContainerStyle={styles.body}>
             <Text

@@ -14,8 +14,11 @@ import { SosCalls } from '../SosCalls';
 import { sosHeader } from './sosHeader';
 import { useSosScreen } from './useSosScreen';
 
-/** Fm12: the SOS screen (UC-F13). It shows the activation view, or the active SOS with a way to close it. */
-export function SosScreen() {
+/**
+ * Fm12: the SOS screen (UC-F13). It shows the activation view, or the active SOS with a way to close it. `overForm`: opened
+ * on top of a report form, so no tab bar is under it.
+ */
+export function SosScreen({ overForm = false }: { overForm?: boolean }) {
   const router = useRouter();
   const screen = useSosScreen();
   const { callsign, fix, list, sending, close, active, polygonName, endedNote, failure } = screen;
@@ -24,7 +27,7 @@ export function SosScreen() {
     <Screen
       {...sosHeader(active, failure !== null, polygonName)}
       leading={<Button label="חזרה" icon="back" variant="ghost" onPress={() => goBackOr(router, routes.map)} />}
-      tabbed
+      tabbed={!overForm}
       sos={false}
       // While active, or after a failed send, the calls move up into the screen, where they are part of its order.
       footer={active || failure ? undefined : <SosCalls layout="row" />}

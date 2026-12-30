@@ -34,6 +34,8 @@ export function ThemedStack() {
               <Stack.Screen name="report-edit" options={{ presentation: 'modal' }} />
               <Stack.Screen name="sighting" options={{ presentation: 'modal' }} />
             </Stack.Protected>
+            {/* Above the modal forms; no swipe to dismiss, which would fight the hold on the SOS button. */}
+            <Stack.Screen name="sos-over-form" options={{ presentation: 'fullScreenModal' }} />
           </Stack>
         </View>
       </View>

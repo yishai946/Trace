@@ -2,6 +2,7 @@ import { isBlankPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@trac
 import { useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useChangePassword } from '../../auth';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { Button } from '../Button';
 import { TextField } from '../TextField';
 import styles from './PasswordSection.module.css';
@@ -28,29 +29,33 @@ export function PasswordSection() {
   const [again, setAgain] = useState('');
   const [problem, setProblem] = useState<keyof typeof NEXT_PROBLEMS | 'mismatch' | null>(null);
   const change = useChangePassword();
+  const { sendOnce, isSending } = useSendOnce();
 
   const edit = (set: (value: string) => void) => (value: string) => {
     set(value);
     setProblem(null);
-    change.reset();
+    // A reset in flight would drop the callback that lets the next send through.
+    if (!isSending()) change.reset();
   };
 
   const submit = () => {
-    if (change.isPending) return;
     if (next.length < MIN_PASSWORD_LENGTH) return setProblem('short');
     if (isBlankPassword(next)) return setProblem('blank');
     if (next.length > MAX_PASSWORD_LENGTH) return setProblem('long');
     if (next !== again) return setProblem('mismatch');
-    change.mutate(
-      { currentPassword: current, newPassword: next },
-      {
-        onSuccess: () => {
-          setCurrent('');
-          setNext('');
-          setAgain('');
-          setOpen(false);
+    sendOnce((onSettled) =>
+      change.mutate(
+        { currentPassword: current, newPassword: next },
+        {
+          onSettled,
+          onSuccess: () => {
+            setCurrent('');
+            setNext('');
+            setAgain('');
+            setOpen(false);
+          },
         },
-      },
+      ),
     );
   };
 

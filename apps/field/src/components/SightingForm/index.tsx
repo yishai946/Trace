@@ -52,7 +52,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
     <Screen
       title={TITLE}
       subtitle={describePerson(mission)}
-      action={<SosButton />}
+      action={<SosButton overForm />}
       leading={<CancelDraft dirty={draft.dirty} disabled={status === 'sending'} onCancel={onCancel} />}
       footer={<SightingFooter status={status} onSubmit={() => void draft.submit()} />}
     >

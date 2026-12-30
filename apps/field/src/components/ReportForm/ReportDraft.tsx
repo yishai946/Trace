@@ -48,7 +48,7 @@ export function ReportDraft({
       title="דיווח שטח"
       subtitle={polygonName ? `${isolate(polygonName)}, המיקום והשעה מצורפים` : 'המיקום והשעה מצורפים'}
       leading={leading}
-      action={<SosButton />}
+      action={<SosButton overForm />}
       footer={
         // A key of its own: react-native-web applies a reused button's new press handler only after paint, so "חזרה
         // למפה" must not reuse the disabled "שולח…" button.
