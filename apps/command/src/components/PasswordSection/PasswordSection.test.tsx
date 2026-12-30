@@ -45,6 +45,18 @@ describe('PasswordSection', () => {
     );
   });
 
+  it('sends one request for a double click, and typing meanwhile does not open the way to another', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    renderSection();
+    fill('old-password-123', NEW, NEW);
+    fireEvent.click(screen.getByRole('button', { name: /החלפה|מחליף/ }));
+    fireEvent.change(screen.getByLabelText('סיסמה נוכחית'), { target: { value: 'old-password-1234' } });
+    fireEvent.submit(screen.getByLabelText('סיסמה נוכחית'));
+    // The request leaves on a later tick, so wait for any second one before counting.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('does not send a new password under 12 characters', () => {
     vi.spyOn(globalThis, 'fetch');
     renderSection();

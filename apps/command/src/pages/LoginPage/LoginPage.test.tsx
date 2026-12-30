@@ -55,6 +55,18 @@ describe.each([
     );
   });
 
+  it('sends one request for a double submit', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    fill('commander@trace.test', 'secret-password');
+    fireEvent.submit(screen.getByLabelText(/סיסמה/));
+
+    // The request leaves on a later tick, so wait for any second one before counting.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('shows an error for wrong credentials and stays on the form', async () => {
     respond(401, { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' });
     renderPage();
