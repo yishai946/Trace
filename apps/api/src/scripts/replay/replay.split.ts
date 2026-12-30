@@ -1,5 +1,6 @@
 import { containmentOf } from '../../modules/probability/probability.compute';
 import {
+  cellKey,
   distanceMeters,
   isInsidePolygon,
   probabilityOfDetection,
@@ -9,7 +10,7 @@ import {
 } from '@trace/geo';
 import type { Db } from '../../db';
 import { buildingPoints, groundLines, terrainOfCells } from '../../modules/areaSplit/areaSplit.load';
-import { proposeAreas, type ProposalCell } from '../../modules/areaSplit/areaSplit.propose';
+import { proposeAreas } from '../../modules/areaSplit/areaSplit.propose';
 import { waveSizeOf } from '../../modules/areaSplit/areaSplit.wave';
 import { searchersAt, sweepFactorAt, type Ground, type MapSource, type Run } from './replay.run';
 import * as scenario from './replay.scenario';
@@ -33,11 +34,15 @@ async function splitter(db: Db, ground: Ground) {
     groundLines(db, BOX),
     buildingPoints(db, BOX),
   ]);
-  return (cells: ProposalCell[], held: LngLatPolygon[], searchers: number) =>
+  const byKey = new Map(ground.cells.map((cell, i) => [cell.key, terrain[i]]));
+  return (cells: { q: number; r: number; p: number }[], held: LngLatPolygon[], searchers: number) =>
     proposeAreas({
       origin: ground.origin,
       cellSizeMeters: ground.sizeMeters,
-      cells: cells.map((c) => ({ ...terrain.find((t) => t.q === c.q && t.r === c.r), ...c })),
+      cells: cells.flatMap((c) => {
+        const found = byKey.get(cellKey(c));
+        return found ? [{ ...found, ...c }] : [];
+      }),
       lines,
       buildings,
       held,
@@ -56,7 +61,6 @@ export async function runSplitSearch(db: Db, ground: Ground, source: MapSource, 
   const propose = await splitter(db, ground);
   const effort = newEffort();
   const run: Run = { steps: [], snapshots: [] };
-  const waves: { hour: number; areas: number; level: number }[] = [];
   const teams: Team[] = [];
   let queue: LngLatPolygon[] = [];
   let held: LngLatPolygon[] = [];
@@ -75,11 +79,10 @@ export async function runSplitSearch(db: Db, ground: Ground, source: MapSource, 
         const free = ground.cells.flatMap((c, i) => {
           const p = now[i] ?? 0;
           const taken = held.some((area) => isInsidePolygon(c.center, area));
-          return p > 0 && p >= least && !taken ? [{ ...c.cell, p } as ProposalCell] : [];
+          return p > 0 && p >= least && !taken ? [{ ...c.cell, p }] : [];
         });
         const areas = free.length > 0 ? propose(free, held, searchersAt(hour) * force) : [];
         if (areas.length === 0) continue;
-        waves.push({ hour, areas: areas.length, level });
         return areas;
       }
     }
@@ -116,5 +119,5 @@ export async function runSplitSearch(db: Db, ground: Ground, source: MapSource, 
       searchedKm2: (effort.coverage.size * area) / 1e6,
     });
   }
-  return { run, waves };
+  return run;
 }

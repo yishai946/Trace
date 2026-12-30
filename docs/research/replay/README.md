@@ -73,10 +73,12 @@ Run after the split was rebuilt on real ground (dev with PRs 1253 and 1256, #125
 | Rings only with area split              | 53%          | 99%          | 100%         |
 | No map, each cell once                  | 36%          | 100%         | 100%         |
 
-- **The split changes the picture.** The TRACE order with areas reaches the dataset point on Friday at 02:15 instead of 10:30, about ten hours before the child was found.
-- **The gain comes from walking ground once, not from the map.** A plain circle that walks each cell once is as early or earlier by the stretch, and at the Nitzanim beach point (03:45 against 04:30). At the dataset and 3.8 km points it is earlier too (23:45 and 22:30 against 02:15 and 02:00). Rings with the split are earlier than TRACE with the split.
-- **Reaching is not finding.** A single pass at night has a 29% chance of detection, against 63% by day. The orders that walk once stay at 29% for a child who has stopped, until the ground is searched again. The first run's orders reached the point later but with 63%.
-- Limits of this part: a team is one searcher, only cells whose center lies inside a proposed area are walked, walking to the area takes no time, and the level and the 180 minute area are the product's defaults.
+- **The split reaches the point much earlier.** With the written force the TRACE order with areas reaches the dataset point on Friday at 02:15 instead of 10:30, about ten hours before the child was found. The chance of detection there by Friday 12:00 is however 29% against 63% in the first run, and it does not pass 50%.
+- **With the written force, walking ground once explains the gain better than the map does.** A plain circle that walks each cell once is as early or earlier by the stretch and at all three points (23:45, 22:30 and 03:45 against 02:15, 02:00 and 04:30), and rings with the split are earlier than TRACE with the split.
+- **This does not hold for every force.** With half the searchers TRACE with the split reaches the 3.8 km point first (00:30, rings 02:00, circle 04:00). With twice the searchers it is slightly ahead of the circle at the beach point (22:00 against 22:15), and its chance of detection by Friday 12:00 is higher at all three points (82%, 87% and 74% against 29%, 63% and 29%).
+- **Reaching is not finding.** One pass at night has a 29% chance of detection, one by day 63%, and ground walked once stays there for a child who has stopped until it is walked again. The circle here never walks it again; the split does only when nothing is left to propose.
+- There is no run of the first TRACE order walking each cell once, so how much of the gain is that rule and how much the areas themselves was not separated.
+- Limits of this part: a team is one searcher and waves are one and a half areas per searcher, the circle is one shared track of all searchers, only cells whose center lies inside an area are walked (the product also leaves out cells an area only touches), walking to the area takes no time, the level and the 180 minute area are the product's defaults, and if nothing is left even at 95% the replay starts over, which the product does not do by itself.
 
 ## Reproduce
 

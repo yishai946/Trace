@@ -23,8 +23,8 @@ try {
   const runs = new Map<string, Run>();
   for (const force of [1, 0.5, 2]) {
     for (const model of CELL_MODELS) runs.set(`${model} ${force}`, await runSearch(ground, model, force, shots));
-    runs.set(`split ${force}`, (await runSplitSearch(db, ground, 'trace', force)).run);
-    runs.set(`splitRings ${force}`, (await runSplitSearch(db, ground, 'rings', force)).run);
+    runs.set(`split ${force}`, await runSplitSearch(db, ground, 'trace', force));
+    runs.set(`splitRings ${force}`, await runSplitSearch(db, ground, 'rings', force));
   }
   const runOf = (model: string, force: number) => {
     const run = runs.get(`${model} ${force}`);
