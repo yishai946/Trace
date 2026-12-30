@@ -5,7 +5,7 @@ import { useLatestRef } from './useLatestRef';
 type Callbacks = Pick<
   MissionMapProps,
   'onPolygonSelect' | 'onDraftSelect' | 'onEditChange' | 'onMapClick' | 'onPointSelect'
-> & { data: MissionMapData };
+> & { data: MissionMapData; onLkpPick?: (id: string | null) => void };
 
 /** Latest props for the map callbacks that are registered once. */
 export function useMapCallbackRefs({ data, ...callbacks }: Callbacks) {
@@ -16,5 +16,6 @@ export function useMapCallbackRefs({ data, ...callbacks }: Callbacks) {
     onEditChangeRef: useLatestRef(callbacks.onEditChange),
     onMapClickRef: useLatestRef(callbacks.onMapClick),
     onPointSelectRef: useLatestRef(callbacks.onPointSelect),
+    onLkpPickRef: useLatestRef(callbacks.onLkpPick),
   };
 }

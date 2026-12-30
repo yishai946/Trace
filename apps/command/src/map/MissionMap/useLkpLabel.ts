@@ -15,23 +15,25 @@ export function labelSide(symbolX: number, labelWidth: number, screenWidth: numb
 }
 
 /**
- * The text of the last-seen point (its time) as an HTML label beside the symbol that is moved to the other side of it
+ * The text of a last-seen point (its time) as an HTML label beside the symbol that is moved to the other side of it
  * when the first side leaves the screen, so it is never cut. The style leaves this text out (`lkpLabel: false`).
  */
 export function useLkpLabel(
   mapRef: RefObject<MapLibreMap | null>,
   ready: boolean,
-  lkp: { position: LngLat; time?: string | null } | null,
+  lkp: { position: LngLat; time?: string | null; past?: boolean } | null,
 ) {
   const lng = lkp?.position[0];
   const lat = lkp?.position[1];
   const time = lkp?.time ?? '';
+  const past = lkp?.past ?? false;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || lng === undefined || lat === undefined) return;
     const element = document.createElement('span');
     element.className = styles.lkpLabel ?? '';
-    element.textContent = `נראה לאחרונה ${time}`.trim();
+    element.textContent = `נראה לאחרונה ${past ? 'קודם ' : ''}${time}`.trim();
+    if (past) element.dataset.past = 'true';
     const marker = new Marker({ element, offset: [0, 0] }).setLngLat([lng, lat]).addTo(map);
     const place = () => {
       const width = element.offsetWidth;
@@ -48,5 +50,5 @@ export function useLkpLabel(
       map.off('resize', place);
       marker.remove();
     };
-  }, [mapRef, ready, lng, lat, time]);
+  }, [mapRef, ready, lng, lat, time, past]);
 }

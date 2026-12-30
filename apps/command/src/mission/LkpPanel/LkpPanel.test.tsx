@@ -287,3 +287,12 @@ describe('LkpPanel: showing a point on the map', () => {
     expect(screen.getByRole('region', { name: 'נראה לאחרונה נוכחי' }).getAttribute('aria-current')).toBe('true');
   });
 });
+
+describe('an earlier point chosen on the map', () => {
+  it('unfolds the history on the current tab and marks it', () => {
+    renderPanel({ selectedSightingId: lkps[1]!.id });
+    const rows = within(screen.getByRole('list', { name: 'היסטוריה' })).getAllByRole('listitem');
+    expect(rows[0]?.getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'נקודה נוכחית' }).getAttribute('aria-selected')).toBe('true');
+  });
+});

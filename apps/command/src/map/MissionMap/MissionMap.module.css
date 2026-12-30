@@ -314,6 +314,12 @@
   pointer-events: none;
 }
 
+.lkpLabel[data-past] {
+  border: 1px dashed var(--ink-muted);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+}
+
 /* Phone: the compass and the cancel of a measurement take a full touch target each (#1235). */
 @media (width <= 768px) {
   .compass {

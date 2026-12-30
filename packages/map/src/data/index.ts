@@ -163,10 +163,7 @@ const BUILDERS: Record<SourceId, (data: MissionMapData) => FeatureCollection> = 
     ),
   [SOURCE.lkp]: (data) =>
     collection(data.lkp ? [point(data.lkp.position, { label: `נראה לאחרונה ${data.lkp.time ?? ''}`.trim() })] : []),
-  [SOURCE.lkpHistory]: (data) =>
-    collection(
-      data.lkpHistory.map((p) => point(p.position, { id: p.id, label: `נראה לאחרונה ${p.time ?? ''}`.trim() })),
-    ),
+  [SOURCE.lkpHistory]: (data) => collection(data.lkpHistory.map((p) => point(p.position, { id: p.id }))),
   [SOURCE.sightings]: (data) =>
     collection(
       data.sightings.map((p) => point(p.position, { id: p.id, label: p.label, suggested: p.suggested ?? false })),

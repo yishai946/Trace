@@ -72,7 +72,7 @@ export function LkpPanel({
   const disabled = !canChange || busy;
   const writable = canChangeLkp(mission.status);
   const currentLkp = lkps?.find((p) => p.current) ?? mission.lkp;
-  const [tab, setTab] = useLkpTab(selectedSightingId);
+  const [tab, setTab] = useLkpTab(selectedSightingId, lkps);
 
   if (adding && writable) {
     return (
@@ -112,12 +112,7 @@ export function LkpPanel({
             id: 'current',
             label: 'נקודה נוכחית',
             content: (
-              <CurrentLkp
-                mission={mission}
-                lkps={lkps}
-                selected={selectedSightingId === 'lkp'}
-                onShowPoint={onShowPoint}
-              />
+              <CurrentLkp mission={mission} lkps={lkps} selectedId={selectedSightingId} onShowPoint={onShowPoint} />
             ),
           },
           {
