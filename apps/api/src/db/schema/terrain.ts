@@ -64,8 +64,12 @@ export const terrainLeases = pgTable('terrain_leases', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** The blocks of the OpenStreetMap grid already loaded into `terrain.*` for a mission, so they are loaded once. */
+/**
+ * The blocks of the OpenStreetMap grid already loaded into `terrain.*`, so they are loaded once. A `preloaded` block came
+ * with the load of the whole country and stays when no mission needs it.
+ */
 export const terrainOsmChunks = pgTable('terrain_osm_chunks', {
   key: text().primaryKey(),
   loadedAt: timestamp('loaded_at', { withTimezone: true }).notNull().defaultNow(),
+  preloaded: boolean().notNull().default(false),
 });

@@ -9,6 +9,7 @@ on:
       - deploy/**
       - .dockerignore
       - .github/workflows/deploy*.yml
+      - apps/api/src/scripts/terrain/**
       - .github/workflows/checks.yml
       - .github/scripts/renderEnv/**
       - apps/*/package.json
@@ -53,3 +54,22 @@ jobs:
           BUCKET_SECRET_ACCESS_KEY=ci
           ENV
           SKIP_PULL=1 bash deploy/deploy.sh trace-api:ci trace-web:ci trace-db:ci
+
+      # The script the "Terrain data" workflow runs on the VM, with a build of one road.
+      - name: Load terrain into the deployed stack
+        run: |
+          db="$(docker ps -q --filter label=com.docker.compose.project=trace --filter label=com.docker.compose.service=db)"
+          run_sql() { docker exec -i "$db" psql -U trace -d trace -v ON_ERROR_STOP=1 "$@"; }
+          run_sql <<'SQL'
+          create schema terrain_load;
+          do $$ declare t text; begin
+            foreach t in array array['roads','trails','waterways','water','coastline','buildings','places'] loop
+              execute format('create table terrain_load.%I (like terrain.%I including defaults)', t, t);
+            end loop;
+          end $$;
+          insert into terrain_load.roads (osm_id, kind, geom) values (1, 'path', ST_GeomFromText('LINESTRING(180000 620000, 180100 620100)', 2039));
+          SQL
+          docker exec "$db" pg_dump -U trace -Fc --schema=terrain_load trace >terrain.dump
+          run_sql -c 'drop schema terrain_load cascade'
+          bash deploy/load-terrain.sh <terrain.dump
+          test "$(run_sql -Atc 'select count(*) from terrain.roads')" = 1

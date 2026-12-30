@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { OSM_LAYERS, OSM_TABLES, terrainColumns } from '../../modules/terrain/terrain.tables';
 
 /**
@@ -8,7 +8,7 @@ import { OSM_LAYERS, OSM_TABLES, terrainColumns } from '../../modules/terrain/te
  * transaction: readers wait for the copy and then see the new data, and a failure keeps the old data. An import with
  * no rows at all is refused, so a bad download never empties the terrain.
  */
-export async function replaceTerrain(db: Db, schema: string, source: string): Promise<Record<string, number>> {
+export async function replaceTerrain(db: Db | Tx, schema: string, source: string): Promise<Record<string, number>> {
   return db.transaction(async (tx) => {
     const counts: Record<string, number> = {};
     for (const feature of OSM_LAYERS) {

@@ -1,0 +1,132 @@
+# The terrain of the whole country (decision of 2026-12-30): built on a GitHub runner, so the shared VM only receives
+# the result, then loaded through the deploy access. See docs/DEPLOYMENT.md.
+#   - by hand (Run workflow): OpenStreetMap, elevation and land cover
+#   - monthly: OpenStreetMap only, which is what changes
+#   - on a Pull Request that changes the load: builds everything and reports size and time, without loading
+name: Terrain data
+
+on:
+  workflow_dispatch:
+    inputs:
+      raster:
+        description: Also elevation, slope and land cover (they rarely change)
+        type: boolean
+        default: true
+  schedule:
+    - cron: '0 0 2 * *'
+  pull_request:
+    branches: [dev]
+    paths:
+      - .github/workflows/terrain-data.yml
+      - deploy/load-terrain.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terrain-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: trace
+          POSTGRES_PASSWORD: trace
+          POSTGRES_DB: trace
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U trace -d trace"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://trace:trace@localhost:5433/trace
+      RASTER: ${{ github.event_name == 'pull_request' || inputs.raster }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - run: sudo apt-get update && sudo apt-get install -y osm2pgsql
+      - run: pnpm --filter @trace/api db:migrate
+
+      - name: OpenStreetMap
+        run: pnpm --filter @trace/api terrain:import --refresh
+
+      - name: Elevation, slope and land cover
+        if: env.RASTER == 'true'
+        run: pnpm --filter @trace/api terrain:import-raster
+
+      - name: Pack
+        env:
+          DB: ${{ job.services.db.id }}
+        run: |
+          run_sql() { docker exec -i "$DB" psql -U trace -d trace -v ON_ERROR_STOP=1 "$@"; }
+          run_sql <<'SQL'
+          create schema terrain_load;
+          do $$ declare t text; begin
+            foreach t in array array['roads','trails','waterways','water','coastline','buildings','places'] loop
+              execute format('create table terrain_load.%I as table terrain.%I', t, t);
+            end loop;
+          end $$;
+          SQL
+          if [ "$RASTER" = true ]; then
+            run_sql -c 'create table terrain_load.terrain_tiles as select layer, tile_key, rast from terrain_tiles'
+          fi
+          docker exec "$DB" pg_dump -U trace -Fc --schema=terrain_load trace >"$RUNNER_TEMP/terrain.dump"
+          {
+            echo '### Size in the database'
+            echo '```'
+            run_sql -c "select n.nspname || '.' || c.relname as table, pg_size_pretty(pg_total_relation_size(c.oid))
+              from pg_class c join pg_namespace n on n.oid = c.relnamespace
+              where c.relkind = 'r' and (n.nspname = 'terrain' or c.relname = 'terrain_tiles') and n.nspname <> 'terrain_load'
+              order by pg_total_relation_size(c.oid) desc"
+            echo "dump: $(du -h "$RUNNER_TEMP/terrain.dump" | cut -f1)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: terrain-dump
+          path: ${{ runner.temp }}/terrain.dump
+          retention-days: 3
+          compression-level: 0
+
+  load:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment:
+      name: oracle
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: terrain-dump
+          path: ${{ runner.temp }}
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Load into the server
+        env:
+          SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          ssh_cmd=(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$SSH_TARGET")
+          "${ssh_cmd[@]}" 'cat > /opt/trace/load-terrain.sh' < deploy/load-terrain.sh
+          "${ssh_cmd[@]}" 'bash /opt/trace/load-terrain.sh' < "$RUNNER_TEMP/terrain.dump"

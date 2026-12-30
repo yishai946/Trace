@@ -1,0 +1,1 @@
+ALTER TABLE "terrain_osm_chunks" ADD COLUMN "preloaded" boolean DEFAULT false NOT NULL;
