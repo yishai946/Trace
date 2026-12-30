@@ -105,6 +105,13 @@ export function MapLayersControl({
             {probability && (
               <ProbabilityToggles
                 {...probability}
+                onRecalculate={
+                  probability.onRecalculate &&
+                  (() => {
+                    close();
+                    probability.onRecalculate?.();
+                  })
+                }
                 onDetails={
                   probability.onDetails &&
                   (() => {

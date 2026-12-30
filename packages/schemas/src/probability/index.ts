@@ -209,3 +209,7 @@ export type ProbabilityBasis = z.output<typeof ProbabilityBasis>;
 export type ProbabilityMap = z.output<typeof ProbabilityMap>;
 export type ProbabilityResponse = z.output<typeof ProbabilityResponse>;
 export type ProbabilityBasisResponse = z.output<typeof ProbabilityBasisResponse>;
+
+/** What a calculation asked for by hand came to: a changed map, the same one, or no result. */
+export const ProbabilityRecalculation = z.object({ outcome: z.enum(['updated', 'unchanged', 'failed']) });
+export type ProbabilityRecalculation = z.infer<typeof ProbabilityRecalculation>;

@@ -9,6 +9,7 @@ import { usePolygonPriorities } from '../../mission/polygonPriority';
 import { probabilityOverlay } from '../../mission/probabilityOverlay';
 import { toMapData } from '../../mission/toMapData';
 import { shownPoint } from './shownPoint';
+import { useCalculationInfo } from './useCalculationInfo';
 import { focusRings, useStableCoverage, useStableGrid } from '../../mission/hexOverlay';
 
 interface WorkspaceMapInput {
@@ -98,11 +99,7 @@ export function useWorkspaceMapData({
     [probabilityResponse, basis, online, mission.id, isFetchedAfterMount],
   );
   const stuckChecked = useStuckUpdate(reported);
-  // The split's calculation is not the map's: it never counts toward "the map is not up to date".
-  const probabilityInfo = useMemo(
-    () => ({ ...stuckChecked, splitting: splitCalculating }),
-    [stuckChecked, splitCalculating],
-  );
+  const probabilityInfo = useCalculationInfo(stuckChecked, mission, online, splitCalculating);
 
   const priorities = usePolygonPriorities(mission.id, polygons);
 

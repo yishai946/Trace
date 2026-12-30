@@ -104,6 +104,12 @@ export const UndoIcon = () => (
   </svg>
 );
 
+export const RefreshIcon = () => (
+  <svg {...base}>
+    <path d="M20 11a8 8 0 0 0-14.3-3.9L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 3.9L20 15M20 20v-5h-5" />
+  </svg>
+);
+
 export const PolygonIcon = () => (
   <svg {...base}>
     <path d="M5 6l7-3 8 5-2 10-11 2-3-8z" />

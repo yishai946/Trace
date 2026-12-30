@@ -18,6 +18,10 @@ export interface ProbabilityInfo {
   updating: boolean;
   /** A split of the search into areas is being calculated from the map: the map itself is not changing. */
   splitting?: boolean;
+  /** Calculates the map again; absent where that cannot be asked for. */
+  onRecalculate?: () => void;
+  /** A calculation asked for by hand is running. */
+  recalculating?: boolean;
   /** Which version is drawn and the last known point it grows from; null without a map. */
   version: number | null;
   origin: [number, number] | null;

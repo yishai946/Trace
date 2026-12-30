@@ -8,6 +8,7 @@ export * from './participants';
 export * from './polygons';
 export * from './probability';
 export * from './profileQuestionnaire';
+export * from './recalculation';
 export * from './reports';
 export * from './scanRoutes';
 export * from './seen';

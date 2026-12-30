@@ -13,6 +13,7 @@ vi.mock('../../mission/missionQueries', () => ({
   useCoverageCells: () => cells.query,
   useProbability: () => probability.query,
   useProbabilityBasis: () => ({ data: undefined }),
+  useRecalculation: () => ({ run: vi.fn(), running: false, said: null }),
 }));
 
 const input = {
