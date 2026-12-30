@@ -1,13 +1,10 @@
 import { LOW_BATTERY_PERCENT } from '@trace/domain';
 import type { Participant } from '@trace/schemas';
 import { clampRange, type Range } from '../../../components/FilterDrawer/range';
-import { isSearching, lastReportAt } from '../../../mission/participantStatus';
+import { isSearching, lastReportAt, statusOf, type StatusId } from '../../../mission/participantStatus';
 
 export const SORT_KEYS = ['state', 'name', 'callsign', 'battery', 'updated'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
-
-export const STATUS_IDS = ['searching', 'available', 'assigned', 'paused', 'finished', 'ended'] as const;
-export type StatusId = (typeof STATUS_IDS)[number];
 
 /** What a commander has to look into. */
 export const ATTENTION_IDS = ['sos', 'offline', 'gps', 'battery', 'outside'] as const;
@@ -35,11 +32,6 @@ export interface Alerts {
   /** Participants with an active SOS: listed first, whatever is searched or filtered. */
   sos: ReadonlySet<string>;
   outside: ReadonlySet<string>;
-}
-
-export function statusOf(p: Participant): StatusId {
-  if (p.status === 'available' || p.status === 'ended') return p.status;
-  return p.taskStatus === null || p.taskStatus === 'ready' ? 'assigned' : p.taskStatus;
 }
 
 /** Connectivity, GPS and battery need attention only while searching: otherwise the phone is idle. */

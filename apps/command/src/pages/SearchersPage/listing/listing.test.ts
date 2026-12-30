@@ -37,4 +37,27 @@ describe('searchers listing', () => {
       expect(names(sortSearchers([silent, full], 'battery', ascending, nobody))).toEqual([dana.name, michal.name]);
     }
   });
+
+  it('asks about connectivity, GPS and battery only of those searching', () => {
+    const bad = { offline: true, gpsUnavailableSince: '2026-10-03T12:00:00.000Z' };
+    const battery = { level: 5, measuredAt: '2026-10-03T12:00:00.000Z' };
+    const searching = { ...dana, ...bad, battery };
+    const waiting = { ...michal, ...bad, battery };
+    for (const attention of ['offline', 'gps', 'battery'] as const) {
+      const found = filterSearchers(
+        [searching, waiting],
+        '',
+        { ...NO_FILTERS, attention },
+        { sos: nobody, outside: nobody },
+      );
+      expect(names(found)).toEqual([dana.name]);
+    }
+    const out = filterSearchers(
+      [dana, michal],
+      '',
+      { ...NO_FILTERS, attention: 'outside' },
+      { sos: nobody, outside: new Set([michal.id]) },
+    );
+    expect(names(out)).toEqual([michal.name]);
+  });
 });

@@ -3,17 +3,9 @@ import { FilterDrawer } from '../../components/FilterDrawer';
 import { RangeFilter } from '../../components/FilterDrawer/RangeFilter';
 import { rangesWith } from '../../components/FilterDrawer/range';
 import { SelectField } from '../../components/SelectField';
-import { ATTENTION_IDS, BATTERY_BOUNDS, NO_AREA, STATUS_IDS, type AttentionId, type StatusId } from './listing';
+import { STATUS_IDS, STATUS_LABEL } from '../../mission/participantStatus';
+import { ATTENTION_IDS, BATTERY_BOUNDS, NO_AREA, type AttentionId } from './listing';
 import type { SearcherList } from './useSearcherList';
-
-const STATUS_LABEL: Record<StatusId, string> = {
-  searching: 'בחיפוש',
-  available: 'זמין',
-  assigned: 'משובץ',
-  paused: 'מושהה',
-  finished: 'סיים חיפוש',
-  ended: 'סיים',
-};
 
 const ATTENTION_LABEL: Record<AttentionId, string> = {
   sos: 'SOS פעיל',

@@ -2,7 +2,8 @@ import { parseRange, writeRange } from '../../components/FilterDrawer/range';
 import { usePathname } from '../../navigation/location';
 import { useChoiceParam, useQueryParam } from '../../navigation/queryParams';
 import { useRememberedText } from '../../navigation/rememberedText';
-import { ATTENTION_IDS, SORT_KEYS, STATUS_IDS, type Filters, type SortKey } from './listing';
+import { STATUS_IDS } from '../../mission/participantStatus';
+import { ATTENTION_IDS, SORT_KEYS, type Filters, type SortKey } from './listing';
 
 const DIRECTIONS = ['', 'asc', 'desc'] as const;
 

@@ -1,6 +1,7 @@
 import type { Participant } from '@trace/schemas';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { resetLocation } from '../../navigation/location';
 import { statusLabel } from '../../mission/participantStatus';
 import { SearchersPage, type SearchersPageProps } from '.';
 import { participants, polygonA } from '../../mission/fixtures';
@@ -450,5 +451,25 @@ describe('SearchersPage with a long list', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'דנה' } });
     expect(rows()).toHaveLength(2);
     expect(within(rows()[0] as HTMLElement).getByText('SOS פעיל')).toBeTruthy();
+  });
+
+  it('takes the filters from the address', () => {
+    window.history.replaceState(null, '', '/searchers?status=available');
+    render(<SearchersPage {...props({ participants: [dana, michal] })} />);
+    expect(rows()).toHaveLength(1);
+    expect(within(rows()[0] as HTMLElement).getByText(michal.name)).toBeTruthy();
+  });
+
+  it('remembers the name search on return, until sign-out', () => {
+    const page = <SearchersPage {...props({ participants: [dana, michal] })} />;
+    const first = render(page);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'דנה' } });
+    first.unmount();
+    const second = render(page);
+    expect(rows()).toHaveLength(1);
+    second.unmount();
+    resetLocation();
+    render(page);
+    expect(rows()).toHaveLength(2);
   });
 });

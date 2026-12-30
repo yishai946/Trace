@@ -67,7 +67,7 @@ export function SearchersPage({
 }: SearchersPageProps) {
   const inMission = participants?.filter((p) => missionEnded || p.status !== 'ended');
   const alerts = { sos, outside };
-  const list = useSearcherList(inMission, polygons, alerts);
+  const list = useSearcherList(inMission, polygons, alerts, missionEnded);
   const shown = list.visible;
   const { attach, ...virtual } = useVirtualRows({
     keys: shown?.map((p) => p.id) ?? [],
