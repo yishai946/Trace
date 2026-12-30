@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../api';
 import { participants } from '../fixtures';
+import { missionKeys } from '../missionQueries';
 import { MoveSearchers } from '.';
 
 vi.mock('../../api', async (actual) => ({ ...(await actual()), apiRequest: vi.fn() }));
@@ -16,9 +17,12 @@ function open(change: Partial<Participant> = {}) {
   const [first] = participants;
   if (!first) throw new Error('No fixture searcher');
   const searcher: Participant = { ...first, status: 'assigned', offline: false, ...change };
-  request.mockImplementation(async (_path, options) => (options?.method === 'POST' ? { results: [] } : []));
+  request.mockResolvedValue(undefined);
+  const client = new QueryClient();
+  client.setQueryData(missionKeys.sos('m'), []);
+  client.setQueryDefaults(missionKeys.sos('m'), { staleTime: Infinity });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MoveSearchers polygon={polygon} polygons={[polygon, other]} assigned={[searcher]} />
     </QueryClientProvider>,
   );
