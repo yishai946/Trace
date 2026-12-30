@@ -103,9 +103,14 @@ export function goBack(fallback: string): void {
   } else navigate(`${fallback}${lastQuery.get(fallback) ?? ''}`, { replace: true });
 }
 
+const resets = new Set<() => void>();
+/** Runs `reset` whenever the location is reset, for what else is remembered about a screen. */
+export const onLocationReset = (reset: () => void) => void resets.add(reset);
+
 /** Forgets every screen's query and returns to the start, on sign-out and between tests. */
 export function resetLocation(): void {
   lastQuery.clear();
+  resets.forEach((reset) => reset());
   leaving = false;
   recent = [];
   dropPending();

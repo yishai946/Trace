@@ -1,17 +1,9 @@
 import { useChoiceParam, useQueryParam } from '../../navigation/queryParams';
-import { RANGE_KEYS, SORT_KEYS, startsAscending, type Filters, type Range, type SortKey } from './listing';
+import { parseRange, writeRange } from '../../components/FilterDrawer/range';
+import { RANGE_KEYS, SORT_KEYS, startsAscending, type Filters, type SortKey } from './listing';
 
 const STATUSES = ['', 'active', 'unassigned', 'completed'] as const;
 const DIRECTIONS = ['', 'asc', 'desc'] as const;
-
-/** A range as `10_80`; anything else in the address is no filter. */
-function parseRange(raw: string | null): Range | undefined {
-  const [min, max, ...rest] = (raw ?? '').split('_').map((part) => (part === '' ? Number.NaN : Number(part)));
-  if (min === undefined || max === undefined || rest.length > 0) return undefined;
-  return min <= max ? [min, max] : undefined;
-}
-
-const writeRange = (range: Range | undefined) => (range ? range.join('_') : null);
 
 /** The areas page's name search, sort and filters, kept in the address. */
 export function useAreaParams() {

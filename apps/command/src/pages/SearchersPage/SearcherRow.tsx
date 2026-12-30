@@ -13,7 +13,16 @@ import { DeviceCell } from './DeviceCell';
 import { PolygonCell } from './PolygonCell';
 import { RowMenu } from './RowMenu';
 
-interface SearcherRowProps {
+/** What a row lets the commander do. */
+export interface SearcherRowActions {
+  onOpen?: (participantId: string) => void;
+  onShowOnMap?: (participantId: string) => void;
+  onAssign?: (participantId: string, polygonId: string) => void;
+  onUnassign?: (participantId: string) => void;
+  onEnd?: (participantId: string) => void;
+}
+
+interface SearcherRowProps extends SearcherRowActions {
   rowProps?: ComponentProps<'tr'>;
   participant: Participant;
   /** The assigned polygon's name, or `—`. */
@@ -23,11 +32,8 @@ interface SearcherRowProps {
   advice?: AssignmentAdvice;
   /** The searcher is outside the polygon they are searching in (UC-S04). */
   outside?: boolean;
-  onOpen?: (participantId: string) => void;
-  onShowOnMap?: (participantId: string) => void;
-  onAssign?: (participantId: string, polygonId: string) => void;
-  onUnassign?: (participantId: string) => void;
-  onEnd?: (participantId: string) => void;
+  /** The searcher has an active SOS. */
+  sos?: boolean;
 }
 
 /** One searcher in the pool table (wireframe Cd08). The row opens the searcher; its other actions are the polygon cell, call and "⋯". */
@@ -38,6 +44,7 @@ export function SearcherRow({
   polygons,
   advice,
   outside,
+  sos,
   onOpen,
   onShowOnMap,
   onAssign,
@@ -55,13 +62,14 @@ export function SearcherRow({
     <tr
       {...rowProps}
       className={onOpen ? styles.openable : undefined}
+      data-sos={sos || undefined}
       onClick={(event) => {
         if (onOpen && isRowClick(event)) onOpen(p.id);
       }}
     >
       <td>
         <span className={styles.who}>
-          <CallsignChip callsign={p.callsign} state={p.status === 'available' ? 'waiting' : 'normal'} />
+          <CallsignChip callsign={p.callsign} state={sos ? 'sos' : p.status === 'available' ? 'waiting' : 'normal'} />
           <span className={styles.identity}>
             {name}
             <span className={[styles.num, styles.meta].join(' ')}>{formatPhone(p.phone)}</span>
@@ -70,7 +78,10 @@ export function SearcherRow({
         </span>
       </td>
       <td>
-        <span className={styles.badge}>{statusLabel(p)}</span>
+        <span className={styles.stack}>
+          {sos && <span className={styles.sos}>SOS פעיל</span>}
+          <span className={styles.badge}>{statusLabel(p)}</span>
+        </span>
       </td>
       <td>
         <span className={styles.deviceInfo}>
