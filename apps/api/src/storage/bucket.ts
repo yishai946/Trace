@@ -3,8 +3,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3ServiceExcep
 import type { PhotoStorage } from '.';
 
 /**
- * Photos in a bucket of an S3 client: a Railway Bucket, or any S3-compatible store (Cloudflare R2 needs only other
- * settings). The bucket is private; the client's endpoint and credentials come from `createPhotoStorage`.
+ * Photos in a bucket of an S3 client: any S3-compatible store, chosen by settings alone. The bucket is private; the client's endpoint and credentials come from `createPhotoStorage`.
  */
 export function createBucketStorage(bucket: string, client: S3Client): PhotoStorage {
   return {

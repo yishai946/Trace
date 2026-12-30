@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { createDb } from '..';
 
 /**
- * The deployed database has a 500MB disk and 512MB of memory, and Postgres's defaults assume far more: it lets the
+ * A small hosted database has a 500MB disk and 512MB of memory, and Postgres's defaults assume far more: it lets the
  * write-ahead log grow to 1GB, which filled the disk, and a burst of queries got it killed for memory.
  */
 const SERVER_SETTINGS = {

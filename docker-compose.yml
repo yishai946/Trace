@@ -1,4 +1,4 @@
-# Local development services. Production hosting is decided by the platform engineer.
+# Local development services. The deployed stack is deploy/docker-compose.prod.yml.
 services:
   db:
     image: postgis/postgis:17-3.5

@@ -1,0 +1,7 @@
+# Copy once to /opt/autoffiliate/caddy/sites/trace.caddy on the VM (docs/DEPLOYMENT.md).
+np.trace.autoffiliate.me {
+	reverse_proxy trace-web:80 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
+}

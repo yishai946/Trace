@@ -100,7 +100,7 @@
 - אירועי ציר הזמן (`timeline.recorded`, UC-C19) מגיעים רק למנהל המסע. רישום אירוע נעשה בתוך הטרנזקציה של השינוי (`recordEvent` ב-`apps/api/src/modules/timeline`), והפרסום אחרי שהיא נשמרת.
 - הודעות מבצעיות (UC-C12): `message.sent` (ההודעה עם כל הנמענים) ו-`message.receipt` מגיעים רק למנהל המסע; כל נמען מקבל `message.received` עם ההעתק שלו בלבד (החלטה 32). מחפש מנותק קורא את ההודעות שלו מ-`GET /api/missions/:id/participation/messages` אחרי שחזר (החלטה 77), ומדווח מסירה, קריאה ואישור ב-`PUT …/participation/messages/:messageId/receipt`; אישור רק בהודעה קריטית (החלטה 27).
 - דיווחים (`report.saved`: קבלה, תמונה, Handled ועריכה; `report.deleted`) מגיעים רק למנהל המסע; UC-F11 יוסיף את מחפשי הפוליגון. דיווח "הנעדר אותר" במצב New הוא התראה קריטית ב-Command עד שהמנהל מסמן אותו Handled; הוא אינו משנה את מצב המסע (החלטה 18).
-- תמונות (נעדר ודיווחים) נשמרות ב-Railway Bucket דרך `apps/api/src/storage` (`PhotoStorage`: `put`, `get`, `remove`; מפתח נפרד לכל גרסה: `missions/<id>/photo-<updatedAt>` ו-`reports/<id>/photo-<updatedAt>`, כך שהעלאה שנכשלה לא דורסת את התמונה הקיימת), והטבלאות `mission_photos` ו-`report_photos` שומרות רק סוג וגרסה. ה-Bucket פרטי והתמונה מוגשת רק דרך ה-API, באותן הרשאות כמו קודם. בלי משתני `BUCKET_*` (פיתוח ובדיקות) התמונות בזיכרון; בפרודקשן הם חובה. הקוד מדבר S3 (`@aws-sdk/client-s3`), כך שמעבר ל-R2 הוא שינוי הגדרות. פרטי ההגדרה ב-`docs/DEPLOYMENT.md`.
+- תמונות (נעדר ודיווחים) נשמרות ב-bucket תואם S3 דרך `apps/api/src/storage` (`PhotoStorage`: `put`, `get`, `remove`; מפתח נפרד לכל גרסה: `missions/<id>/photo-<updatedAt>` ו-`reports/<id>/photo-<updatedAt>`, כך שהעלאה שנכשלה לא דורסת את התמונה הקיימת), והטבלאות `mission_photos` ו-`report_photos` שומרות רק סוג וגרסה. ה-Bucket פרטי והתמונה מוגשת רק דרך ה-API, באותן הרשאות כמו קודם. בלי משתני `BUCKET_*` (פיתוח ובדיקות) התמונות בזיכרון; בפרודקשן הם חובה. הקוד מדבר S3 (`@aws-sdk/client-s3`), כך שמעבר ל-R2 הוא שינוי הגדרות. פרטי ההגדרה ב-`docs/DEPLOYMENT.md`.
 - שינוי פרטי מסע ונעדר או תמונת הנעדר (`mission.updated`, עם המסע כולו) מגיע לכל חברי המסע (UC-C03). מחפש מנותק מקבל אותם מ-`GET /api/missions/:id` אחרי שחזר. עם "עדכן את המחפשים" (`notifySearchers` בבקשה) נרשם גם `mission.details_changed` בציר הזמן ונשלח `timeline.recorded` למנהל (החלטות 34 ו-54).
 - אירועים שנשלחו בזמן ניתוק לא נשלחים שוב: אחרי התחברות מחדש הלקוח מצטרף שוב וטוען מחדש את נתוני המסע. ב-Command נורית החיבור מראה "לא זמין" כל עוד המפה לא מתעדכנת, ופעולות חדשות חסומות.
 
@@ -137,7 +137,7 @@
 
 ## פיתוח מקומי
 
-בסיס הנתונים המקומי רץ ב-Docker (`docker-compose.yml`, ‏PostGIS על פורט 5433, כדי לא להתנגש ב-PostgreSQL שמותקן על המחשב). הפריסה לסביבות אחרות בהחלטת איש התשתיות.
+בסיס הנתונים המקומי רץ ב-Docker (`docker-compose.yml`, ‏PostGIS על פורט 5433, כדי לא להתנגש ב-PostgreSQL שמותקן על המחשב). הפריסה ל-Oracle Cloud מתוארת ב-[`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 | פקודה                 | מה היא עושה                                                 |
 | --------------------- | ----------------------------------------------------------- |

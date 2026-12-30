@@ -111,3 +111,13 @@ jobs:
           test "${{ needs.static.result }}" = success
           test "${{ needs.test-api.result }}" = success
           test "${{ needs.test-rest.result }}" = success
+
+  # Deploys dev to the Oracle VM once its checks pass, after a merge or a manual run on dev. Off until the repository variable DEPLOY_ENABLED is `true`.
+  deploy:
+    needs: checks
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && vars.DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write
+    secrets: inherit
