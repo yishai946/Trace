@@ -5,7 +5,9 @@ import { useEffect } from 'react';
 import { apiBaseUrl, apiRequest, ApiRequestError } from '../api';
 import { ltr } from '../i18n/rtl';
 import { routes } from '../navigation/routes';
+import { forgetPushOnDevice } from '../notifications/pushDevice';
 import { useSession } from '../state/session';
+import { rememberSignOut, sendSignOut } from './pendingSignOut';
 
 export const searcherKeys = { me: (token: string | null) => ['searchers', 'me', token] as const };
 
@@ -31,17 +33,18 @@ export const verifyCode = (phoneNumber: string, code: string) =>
 /**
  * Signs out (UC-F01): the phone forgets the searcher and everything read for them, and the server is asked to end the
  * session, which also forgets this phone's push token. Without a connection the phone is signed out all the same, and
- * the session stays on the server until it expires.
+ * the server is asked again later (`useSignOutRetry`).
  */
 export function useSignOut() {
   const queryClient = useQueryClient();
   return async () => {
     const { token, signOut } = useSession.getState();
     if (token) {
+      // Kept first, so an app closed right now still ends the session on its next launch.
+      await rememberSignOut(token).catch(() => undefined);
       // Not awaited: a slow network must not hold the searcher signed in.
-      void apiRequest('/auth/sign-out', { baseUrl: apiBaseUrl, token, method: 'POST', body: {} }).catch(
-        () => undefined,
-      );
+      void sendSignOut(token);
+      void forgetPushOnDevice();
     }
     await signOut();
     // A code waiting on the join screen is this searcher's wish, not the next one's.

@@ -4,6 +4,7 @@ import { SignOut } from '.';
 import { assigned } from '../../reports/fixtures';
 import { useUndeliveredSos } from '../../sos/useUndeliveredSos';
 import { useSession } from '../../state/session';
+import { secureStoreItems } from '../../test/secureStore';
 import { TestProviders } from '../../test/providers';
 
 const router = vi.hoisted(() => ({ canDismiss: () => true, dismissAll: vi.fn(), replace: vi.fn(), push: vi.fn() }));
@@ -79,6 +80,8 @@ describe('SignOut', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'יציאה' }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
     expect(useSession.getState().pendingJoinCode).toBeNull();
+    // Kept for a later try, so the session and its push token do not stay on the server.
+    expect(secureStoreItems.get('trace.pending-sign-outs')).toBe('["tok"]');
   });
 
   it('stays, and says so, when the phone could not forget the searcher', async () => {
