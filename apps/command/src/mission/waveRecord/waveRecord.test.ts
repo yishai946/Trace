@@ -4,10 +4,10 @@ import { dismissNextWave, readWave, recordWave } from '.';
 describe('the record of saved waves', () => {
   beforeEach(() => localStorage.clear());
 
-  it('keeps the areas of every wave of the mission alone', () => {
+  it('keeps the areas of the last wave of the mission alone', () => {
     recordWave('m1', ['a']);
     recordWave('m1', ['b']);
-    expect(readWave('m1')).toEqual({ ids: ['a', 'b'], dismissed: false });
+    expect(readWave('m1')).toEqual({ ids: ['b'], dismissed: false });
     expect(readWave('m2')).toBeNull();
   });
 

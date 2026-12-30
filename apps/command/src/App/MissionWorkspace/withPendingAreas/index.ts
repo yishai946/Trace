@@ -10,3 +10,6 @@ export function withPendingAreas(
   const areas = pending.map((area) => ({ ...area, name: 'נשמר…', status: 'unassigned' as const, coverage: null }));
   return { ...data, polygons: [...data.polygons, ...areas] };
 }
+
+/** A pending area has no saved polygon yet, so a click on it opens nothing. */
+export const isPendingArea = (id: string | null) => !!id?.startsWith('pending-');

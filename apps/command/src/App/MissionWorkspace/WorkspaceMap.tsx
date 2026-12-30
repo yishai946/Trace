@@ -7,7 +7,7 @@ import type { usePolygonEdit } from './usePolygonEdit';
 import type { useSlotSelection } from './useSlotSelection';
 import type { AreaProposals } from './useAreaProposals';
 import type { useWorkspaceMapData } from './useWorkspaceMapData';
-import { withPendingAreas } from './withPendingAreas';
+import { isPendingArea, withPendingAreas } from './withPendingAreas';
 
 type MissionMapProps = Parameters<typeof MissionMap>[0];
 
@@ -34,7 +34,9 @@ export function WorkspaceMap({ map, polygon, canEditPolygons, missionId, slot, s
   return (
     <MissionMap
       {...props}
-      onPolygonSelect={slot.selectPolygon}
+      onPolygonSelect={(id) => {
+        if (!isPendingArea(id)) slot.selectPolygon(id);
+      }}
       onPointSelect={slot.selectPoint}
       data={withPendingAreas(map.data, pending)}
       initialView={map.initialView}

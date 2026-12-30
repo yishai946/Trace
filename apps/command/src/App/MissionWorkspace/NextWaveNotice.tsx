@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import type { MissionPolygon } from '@trace/schemas';
 import { Button } from '../../components/Button';
-import { dismissNextWave, readWave } from '../../mission/waveRecord';
+import { dismissNextWave, useWave } from '../../mission/waveRecord';
 import styles from '../App.module.css';
 
 /** From this many free areas down the next wave is offered; with more, searchers still have somewhere to go. */
@@ -20,22 +19,18 @@ interface NextWaveNoticeProps {
  * drawn by hand never bring the offer.
  */
 export function NextWaveNotice({ missionId, polygons, canPropose, onPropose }: NextWaveNoticeProps) {
-  const [wave, setWave] = useState(() => readWave(missionId));
+  const wave = useWave(missionId);
   if (!canPropose || !wave || wave.dismissed) return null;
   const taken = polygons.some((polygon) => wave.ids.includes(polygon.id) && polygon.status !== 'unassigned');
   const free = polygons.filter((polygon) => polygon.status === 'unassigned').length;
   if (!taken || free > FEW_FREE_AREAS) return null;
-  const dismiss = () => {
-    dismissNextWave(missionId);
-    setWave({ ...wave, dismissed: true });
-  };
   return (
     <div role="status" className={styles.notice}>
       נשארו מעט אזורים פנויים.{' '}
       <Button variant="primary" size="sm" onPress={onPropose}>
         הצע עוד אזורים
       </Button>{' '}
-      <Button variant="secondary" size="sm" onPress={dismiss}>
+      <Button variant="secondary" size="sm" onPress={() => dismissNextWave(missionId)}>
         לא עכשיו
       </Button>
     </div>
