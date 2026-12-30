@@ -3,10 +3,9 @@ import type { AreaSplitRequest, AreaSplitResponse } from '@trace/schemas';
 import type { Db } from '../../db';
 import { loadedTerrainBox } from '../terrain';
 import { latestMap } from '../probability/probability.read';
-import { barrierEdgesOf } from './areaSplit.barriers';
 import { withWording } from './areaSplit.wording';
 import type { AreaDescriber } from './areaSplit.describe';
-import { SNAP_LINES, SOFT_LINES, barrierLines, freeCells, readLevelCells, terrainOfCells } from './areaSplit.load';
+import { buildingPoints, freeCells, groundLines, readLevelCells, terrainOfCells } from './areaSplit.load';
 import { proposeAreas } from './areaSplit.propose';
 import { waveInputsOf, waveSizeOf } from './areaSplit.wave';
 
@@ -59,19 +58,17 @@ export async function proposeSplit(
   const waveBasis = await waveInputsOf(db, missionId);
   const box = boxOf(origin, size, free);
   const loaded = await loadedTerrainBox(db, missionId);
-  const [cells, lines, borders, snapLines] = await Promise.all([
+  const [cells, lines, buildings] = await Promise.all([
     terrainOfCells(db, { origin, size, loaded }, free),
-    barrierLines(db, box),
-    barrierLines(db, box, SOFT_LINES),
-    barrierLines(db, box, SNAP_LINES),
+    groundLines(db, box),
+    buildingPoints(db, box),
   ]);
   const proposal = proposeAreas({
     origin,
     cellSizeMeters: size,
     cells,
-    barriers: barrierEdgesOf(lines, origin, size),
-    borders: barrierEdgesOf(borders, origin, size),
-    snapLines,
+    lines,
+    buildings,
     held: existing,
     waveSize: waveSizeOf(waveBasis, request.more),
     waveBasis,
