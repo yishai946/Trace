@@ -1,4 +1,4 @@
-import { distanceMeters } from '@trace/geo';
+import { bearingDegrees, distanceMeters } from '@trace/geo';
 import type { Ground, Run } from './replay.run';
 import { LKP, STRETCH } from './replay.scenario';
 
@@ -10,8 +10,8 @@ export function stretchShares(ground: Ground, run: Run, hours: number[]): number
   const keys = ground.cells
     .filter((cell) => {
       const meters = distanceMeters(LKP, cell.center);
-      const east = (cell.center[0] - LKP[0]) * Math.cos((LKP[1] * Math.PI) / 180);
-      const bearing = (Math.atan2(east, cell.center[1] - LKP[1]) * 180) / Math.PI;
+      // -180 to 180, so that a stretch that starts just west of north is one range.
+      const bearing = ((bearingDegrees(LKP, cell.center) + 180) % 360) - 180;
       return (
         cell.sweepMeters > 0 &&
         meters >= STRETCH.minMeters &&

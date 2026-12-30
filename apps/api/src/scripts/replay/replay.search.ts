@@ -28,10 +28,10 @@ export const remaining = (p: number, coverage: number) => p * (1 - probabilityOf
  * Walks `meters` of search track: the pass in hand first, then the cell with the highest `score`, one full pass each.
  * `sweepFactor` lowers the sweep width (night). Returns the keys searched. Cells with a score of 0 are not walked.
  */
-export function search(
+export function search<C extends SearchCell>(
   effort: Effort,
-  cells: readonly SearchCell[],
-  score: (cell: SearchCell, coverage: number) => number,
+  cells: readonly C[],
+  score: (cell: C, coverage: number) => number,
   meters: number,
   sweepFactor: number,
 ): Set<string> {

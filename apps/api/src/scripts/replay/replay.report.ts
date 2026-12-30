@@ -1,5 +1,6 @@
 import type { LngLat } from '@trace/geo';
-import { MODELS, type Model, type Score } from './replay.run';
+import { MODELS, type Model } from './replay.run';
+import type { Score } from './replay.score';
 import * as scenario from './replay.scenario';
 
 /** An hour since last seen as the day and time on the clock. */
@@ -10,7 +11,13 @@ export function clock(hour: number): string {
   return `${day} ${String(Math.floor(rest / 60)).padStart(2, '0')}:${String(rest % 60).padStart(2, '0')}`;
 }
 
-const NAMES: Record<Model, string> = { trace: 'TRACE map', rings: 'Rings only', nearest: 'No map (nearest first)' };
+const NAMES: Record<Model, string> = {
+  trace: 'TRACE map',
+  rings: 'Rings only',
+  nearest: 'No map (nearest first)',
+  tracePerMinute: 'TRACE map, per meter walked',
+  ringsPerMinute: 'Rings only, per meter walked',
+};
 const HOURS = [scenario.atClock(18), scenario.atClock(0, 1), scenario.atClock(6, 1), scenario.atClock(12, 1)];
 
 type Scorer = (model: Model, force: number, point: LngLat, arrival: number, hours: number[]) => Score;
