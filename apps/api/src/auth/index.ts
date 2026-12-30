@@ -92,7 +92,8 @@ export function createAuth({ env, db, sendOtp, log }: AuthOptions) {
       schema: { user: users, session: sessions, account: accounts, verification: verifications },
     }),
     advanced: {
-      database: { generateId: 'uuid' },
+      // Every request reads its session: one query with the user instead of two (see the relations in db/schema/auth).
+      database: { generateId: 'uuid', joins: true },
       // The route handler puts the resolved client address here (auth.plugin.ts), so each address gets its own bucket.
       ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
     },

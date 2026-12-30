@@ -3,13 +3,14 @@ import type { Mission, OwnParticipation, Participant, TimelineEvent } from '@tra
 import { and, eq, isNull } from 'drizzle-orm';
 import { assignments, missions, participations, searchers } from '../../db/schema';
 import { AppError, notFound, participationEnded } from '../../errors';
+import { alongside } from '../alongside';
 import { getMission } from '../missions/missions.read';
 import { recordEvent } from '../timeline/timeline.service';
 import { scheduleGpsLossEscalation } from '../gpsLoss';
 import { lowBatteryPush } from './participants.lowBattery';
 import { removedPush } from './participants.removalPush';
 import { assertNoActiveSos } from './participants.activeSos';
-import { publishPolygons } from '../polygons/polygons.publish';
+import { announcePolygons, polygonsNamed } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { CLOCK_SKEW_MS } from '../tracking/tracking.service';
 import { findParticipant, ownColumns } from './participants.read';
@@ -103,11 +104,12 @@ export async function joinMission(
   });
   const { missionId, participation, joined } = result;
   if (result.event) realtime.publish({ type: 'timeline.recorded', missionId, event: result.event });
+  const mission = alongside(getMission(db, missionId));
   if (joined) {
     const participant = await findParticipant({ db, realtime }, missionId, participation.id);
     if (participant) realtime.publish({ type: 'participant.joined', missionId, participant });
   }
-  return { joined, mission: await getMission(db, missionId), participation };
+  return { joined, mission: await mission, participation };
 }
 
 /**
@@ -150,11 +152,13 @@ export async function endParticipation(
     return { event: recorded, staleRoutes, polygonId: participation.polygonId };
   });
   const event = ended?.event;
+  // Read together: the searcher who finishes waits for the answer, and each read is a trip to the database.
+  const changed = alongside(polygonsNamed(db, input.missionId, event ? [ended.polygonId] : []));
   const participant = await findParticipant({ db, realtime }, input.missionId, input.participantId);
   if (!participant) throw notFound('Searcher');
   if (event) {
     realtime.publish({ type: 'participant.updated', missionId: input.missionId, participant });
-    await publishPolygons({ db, realtime }, input.missionId, [ended.polygonId]);
+    announcePolygons(realtime, input.missionId, await changed);
     realtime.publish({ type: 'timeline.recorded', missionId: input.missionId, event });
     publishStaleRoutes(realtime, {
       missionId: input.missionId,

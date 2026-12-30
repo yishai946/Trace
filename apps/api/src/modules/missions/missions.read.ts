@@ -153,9 +153,8 @@ export async function listMissions(db: Db, actor: Actor): Promise<Mission[]> {
 }
 
 export async function getMission(db: Db, id: string): Promise<Mission> {
-  const [row] = await selectMissions(db).where(eq(missions.id, id));
+  const [[row], lkps] = await Promise.all([selectMissions(db).where(eq(missions.id, id)), currentLkps(db, [id])]);
   if (!row) throw notFound('Mission');
-  const lkps = await currentLkps(db, [id]);
   return toMission(row, lkps.get(id));
 }
 

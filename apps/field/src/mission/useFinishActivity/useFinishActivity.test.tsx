@@ -7,8 +7,8 @@ import { useFinishActivity } from '.';
 import { MISSION_ID } from '../../reports/fixtures';
 import { useSession } from '../../state/session';
 
-const syncOutbox = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock('../../tracking', () => ({ syncOutbox }));
+const sendQueued = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('../../tracking', () => ({ sendQueued }));
 
 const searching: OwnParticipation = {
   id: '00000000-0000-4000-8000-000000000002',
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  syncOutbox.mockClear();
+  sendQueued.mockClear();
   useSession.setState({
     token: null,
     missionId: null,
@@ -50,8 +50,8 @@ describe('useFinishActivity (UC-F15)', () => {
     act(() => result.current.finish());
     await waitFor(() => expect(useSession.getState().participation?.status).toBe('ended'));
     // Twice: the second time sends what the GPS added while the first was on its way.
-    expect(syncOutbox).toHaveBeenCalledTimes(2);
-    expect(syncOutbox.mock.invocationCallOrder[1]).toBeLessThan(fetch.mock.invocationCallOrder[0]!);
+    expect(sendQueued).toHaveBeenCalledTimes(2);
+    expect(sendQueued.mock.invocationCallOrder[1]).toBeLessThan(fetch.mock.invocationCallOrder[0]!);
     expect(fetch).toHaveBeenCalledWith(
       `https://api.test/api/missions/${MISSION_ID}/participation/finish-activity`,
       expect.objectContaining({ method: 'POST' }),
@@ -107,7 +107,7 @@ describe('useFinishActivity (UC-F15)', () => {
 
   it('ends the mission it was confirmed in, even if the session moves to another during the flush', async () => {
     const OTHER = '00000000-0000-4000-8000-0000000000ff';
-    syncOutbox.mockImplementationOnce(async () => {
+    sendQueued.mockImplementationOnce(async () => {
       useSession.setState({ missionId: OTHER });
     });
     const fetch = vi.fn(async () => json(ended));
