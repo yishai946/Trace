@@ -4,11 +4,11 @@ import {
   MissionPolygonList,
   PolygonCoverageCellsList,
   PolygonTerrainList,
-  type CreatePolygonBody,
+  CreatePolygonBody,
   type SetPolygonStatusBody,
   type UpdatePolygonBody,
 } from '@trace/schemas';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../api';
 import { missionKeys } from './keys';
 
@@ -51,6 +51,19 @@ export function useCoverageCells(missionId: string | undefined) {
   });
 }
 
+const createKey = (missionId: string) => ['polygons', 'create', missionId] as const;
+
+/** The areas drawn and still being saved, so the map shows them at once. */
+export function usePendingPolygons(missionId: string) {
+  return useMutationState({
+    filters: { mutationKey: createKey(missionId), status: 'pending' },
+    select: (mutation) => ({
+      id: `pending-${mutation.mutationId}`,
+      drawn: CreatePolygonBody.safeParse(mutation.state.variables),
+    }),
+  }).flatMap(({ id, drawn }) => (drawn.success ? [{ id, geometry: drawn.data.geometry }] : []));
+}
+
 /** Create, update and delete polygons. Each success refreshes the mission's polygon list. */
 export function usePolygonMutations(missionId: string) {
   const queryClient = useQueryClient();
@@ -60,7 +73,18 @@ export function usePolygonMutations(missionId: string) {
   const postPolygon = (body: CreatePolygonBody) => apiRequest(base, { method: 'POST', body, schema: MissionPolygon });
 
   return {
-    create: useMutation({ mutationFn: postPolygon, onSuccess }),
+    create: useMutation({
+      mutationKey: createKey(missionId),
+      mutationFn: postPolygon,
+      // The saved area goes into the list at once: waiting for the read that follows would delay its selection.
+      onSuccess: (created) => {
+        queryClient.setQueryData<MissionPolygon[]>(missionKeys.polygons(missionId), (list) => [
+          ...(list ?? []).filter((p) => p.id !== created.id),
+          created,
+        ]);
+        void onSuccess();
+      },
+    }),
     /** All of them in one request, all or none. */
     createMany: useMutation({
       mutationFn: (polygons: CreatePolygonBody[]) =>

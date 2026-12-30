@@ -199,9 +199,10 @@ export const ArrowDownIcon = () => (
   </svg>
 );
 
-/** A text cursor: rename. */
-export const RenameIcon = () => (
+/** A shape with its corners: edit a border. */
+export const EditShapeIcon = () => (
   <svg {...base}>
-    <path d="M8 4h2a2 2 0 012 2v12a2 2 0 01-2 2H8M16 4h-2a2 2 0 00-2 2M16 20h-2a2 2 0 01-2-2M9.5 12h5" />
+    <path d="M7 6.5l10-1M18.5 8l-1.3 9M15 18.6l-8 .7M5 17.5V8.5" />
+    <path d="M3 4.5h4v4H3zM17 3.5h4v4h-4zM15 17h4v4h-4zM3 17.5h4v4H3z" />
   </svg>
 );

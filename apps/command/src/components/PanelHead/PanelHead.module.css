@@ -25,3 +25,7 @@
   color: var(--ink-muted);
   font: var(--text-meta);
 }
+
+.close {
+  align-self: flex-start;
+}

@@ -102,16 +102,12 @@ export function usePolygonEdit({ missionId, polygons, participants, selectedId, 
         return;
       }
       setError(null);
-      mutations.create.mutate(
-        { geometry: geometry.data },
-        {
-          onSuccess: (created) => {
-            onSelect(created.id);
-            onSaved?.();
-          },
-          onError: fail,
-        },
-      );
+      // Its own promise, not `mutate`'s callbacks: those run for the latest drawn area only, so an earlier one that
+      // failed would vanish from the map in silence.
+      mutations.create.mutateAsync({ geometry: geometry.data }).then((created) => {
+        onSelect(created.id);
+        onSaved?.();
+      }, fail);
     },
     rename: (name: string) => {
       if (!selected) return;

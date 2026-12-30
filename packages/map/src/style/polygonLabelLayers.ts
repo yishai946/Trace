@@ -57,6 +57,8 @@ export function polygonLabelLayers(c: ThemeColors, boldFont: string[]): LayerSpe
       'text-field': ['step', ['zoom'], text('shortLabel'), FULL_NAME_ZOOM, text('label')],
       'text-font': boldFont,
       'text-size': typography.mapLabel.fontSize,
+      // Wide enough for an automatic name in two lines, not four.
+      'text-max-width': 18,
       'text-padding': 4,
       'text-variable-anchor': anchors,
       'text-radial-offset': offset,

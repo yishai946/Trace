@@ -96,6 +96,8 @@ export function WorkspacePanels({
   return (
     <>
       <NextWaveNotice
+        key={mission.id}
+        missionId={mission.id}
         polygons={polygon.polygons}
         canPropose={canEditPolygons && !offline && mission.status === 'active' && proposals.division.hasMap}
         onPropose={proposals.division.start}

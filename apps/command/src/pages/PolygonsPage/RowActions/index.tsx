@@ -1,6 +1,6 @@
 import type { MissionPolygon, PolygonStatus } from '@trace/schemas';
 import { Button } from '../../../components/Button';
-import { CheckIcon, PencilIcon, TrashIcon, UndoIcon } from '../../../components/icons';
+import { CheckIcon, EditShapeIcon, TrashIcon, UndoIcon } from '../../../components/icons';
 import { Tip } from '../../../components/Tip';
 import { ConfirmPopover } from './ConfirmPopover';
 import styles from './RowActions.module.css';
@@ -88,7 +88,7 @@ export function RowActions({ polygon, status, openTasks, actions }: RowActionsPr
           onPress={() => actions.onEditBoundary(polygon)}
           isDisabled={disabled}
         >
-          <PencilIcon />
+          <EditShapeIcon />
         </Button>
       </Tip>
       <ConfirmPopover

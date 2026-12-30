@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Button } from '../../components/Button';
-import { PencilIcon, TrashIcon } from '../../components/icons';
+import { EditShapeIcon, TrashIcon } from '../../components/icons';
 import { Tip } from '../../components/Tip';
 import styles from './PolygonInspector.module.css';
 import { StatusActions } from './StatusActions';
@@ -58,18 +58,20 @@ export function PolygonActions({
         <Tip label="ערוך גבול">
           <Button
             variant="icon"
+            size="sm"
             className={styles.edit}
             aria-label="ערוך גבול"
             onPress={onEditBoundary}
             isDisabled={busy}
           >
-            <PencilIcon />
+            <EditShapeIcon />
           </Button>
         </Tip>
         <Tip label="מחק">
           <Button
             ref={triggerRef}
             variant="icon"
+            size="sm"
             className={styles.delete}
             aria-label="מחק"
             aria-describedby={blocked ? blockedHintId : undefined}
