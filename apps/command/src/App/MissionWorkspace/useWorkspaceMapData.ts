@@ -82,7 +82,7 @@ export function useWorkspaceMapData({
   const overlay = useMemo(() => ({ coverage, grid }), [coverage, grid]);
 
   // The probability map (UC-C23): read again when a new version is announced, drawn from its cells by reference.
-  const { data: probabilityResponse } = useProbability(mission.id);
+  const { data: probabilityResponse, isFetchedAfterMount } = useProbability(mission.id);
   const { data: basis } = useProbabilityBasis(mission.id, probabilityResponse?.map?.version);
   const online = useOnline();
   const probabilityMap = probabilityResponse?.map;
@@ -92,8 +92,10 @@ export function useWorkspaceMapData({
       ...probabilityInfoOf(probabilityResponse, basis, online),
       // Only of a loaded map: until then there is no knowing which messages still hold.
       missionId: probabilityResponse ? mission.id : undefined,
+      // An answer kept from before says nothing about now: coming back, the map is drawn quietly until asked again.
+      ...(isFetchedAfterMount ? {} : { updating: false, version: null }),
     }),
-    [probabilityResponse, basis, online, mission.id],
+    [probabilityResponse, basis, online, mission.id, isFetchedAfterMount],
   );
   const stuckChecked = useStuckUpdate(reported);
   // The split's calculation is not the map's: it never counts toward "the map is not up to date".

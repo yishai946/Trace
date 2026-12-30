@@ -1,6 +1,6 @@
 import type { Mission } from '@trace/schemas';
 import { MissionProfile, MissionStopReason, PointGeometry } from '@trace/schemas';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { desc, eq, inArray, type SQL } from 'drizzle-orm';
 import type { Actor } from '../../auth/auth.plugin';
 import type { Db } from '../../db';
 import { asGeoJson } from '../../db/geometry';
@@ -130,21 +130,24 @@ async function currentLkps(db: Db, missionIds: string[]): Promise<Map<string, Lk
   return new Map(rows.map((row) => [row.missionId, row]));
 }
 
-/** A commander's own missions, or the missions a searcher takes part in, newest first. */
+/**
+ * A commander's own missions, or the missions a searcher takes part in, newest first. A searcher's also say where they
+ * stand in each, so the ones they left show in their history.
+ */
 export async function listMissions(db: Db, actor: Actor): Promise<Mission[]> {
-  let mine;
-  if (actor.role === 'commander') {
-    mine = eq(missions.commanderId, actor.userId);
-  } else if (actor.searcherId) {
-    const joined = db
-      .select({ id: participations.missionId })
-      .from(participations)
-      .where(eq(participations.searcherId, actor.searcherId));
-    mine = inArray(missions.id, joined);
-  } else {
-    return [];
-  }
-  const rows = await selectMissions(db).where(mine).orderBy(desc(missions.createdAt));
+  if (actor.role === 'commander') return readMissions(db, eq(missions.commanderId, actor.userId));
+  if (!actor.searcherId) return [];
+  const own = await db
+    .select({ missionId: participations.missionId, status: participations.status })
+    .from(participations)
+    .where(eq(participations.searcherId, actor.searcherId));
+  const statuses = new Map(own.map((row) => [row.missionId, row.status]));
+  const rows = await readMissions(db, inArray(missions.id, [...statuses.keys()]));
+  return rows.map((mission) => ({ ...mission, myParticipationStatus: statuses.get(mission.id) }));
+}
+
+async function readMissions(db: Db, where: SQL): Promise<Mission[]> {
+  const rows = await selectMissions(db).where(where).orderBy(desc(missions.createdAt));
   const lkps = await currentLkps(
     db,
     rows.map((r) => r.id),

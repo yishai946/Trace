@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,5 +55,20 @@ describe('useSmartSplitFlow', () => {
     await act(() => result.current.undo());
     expect(calls.filter((call) => call === 'POST /missions/m1/polygons/delete')).toHaveLength(1);
     expect(result.current.open).toBe(false);
+  });
+
+  it('does not calculate the split again on coming back to the tab', async () => {
+    request.mockReset();
+    request.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith('/area-split') ? { status: 'ready', areas: [area(1)] } : []),
+    );
+    const { result } = renderHook(() => useSmartSplitFlow('m1', { closeOthers: () => undefined }), { wrapper });
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.kept).toHaveLength(1));
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    expect(result.current.loading).toBe(false);
+    expect(request.mock.calls.filter(([path]) => String(path).endsWith('/area-split'))).toHaveLength(1);
+    focusManager.setFocused(undefined);
   });
 });

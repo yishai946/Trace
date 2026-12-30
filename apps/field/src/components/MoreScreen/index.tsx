@@ -5,13 +5,14 @@ import { routes } from '../../navigation/routes';
 import { useSession } from '../../state/session';
 import { FinishActivity } from '../FinishActivity';
 import { Screen } from '../Screen';
+import { SignOut } from '../SignOut';
 import { ThemeChoice } from '../ThemeChoice';
 import { MenuRow } from '../MenuRow';
 import { OfflineRow } from './OfflineRow';
 
 /**
- * Fm16 "עוד": my missions, my profile (UC-F18), the saved offline data (UC-F03), the theme and, set apart at the
- * bottom, Finish Activity (UC-F15).
+ * Fm16 "עוד": my missions, my profile (UC-F18), the saved offline data (UC-F03), the theme, sign-out and, set apart at
+ * the bottom, Finish Activity (UC-F15).
  */
 export function MoreScreen() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export function MoreScreen() {
       />
       <OfflineRow />
       <ThemeChoice />
+      <SignOut variant="ghost" />
     </Screen>
   );
 }

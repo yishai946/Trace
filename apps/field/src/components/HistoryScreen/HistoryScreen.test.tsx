@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HistoryScreen } from '.';
-import { activity, endedLocated, endedStopped, ENDED_ID } from '../../history/fixtures';
+import { active, ACTIVE_ID, activity, endedLocated, endedStopped, ENDED_ID } from '../../history/fixtures';
 import { useSession } from '../../state/session';
 import { TestProviders } from '../../test/providers';
 
@@ -12,11 +12,15 @@ const failure = () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 
 function serve(missions: () => Response, mine: () => Response = () => json(activity)) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => (url.endsWith('/my-activity') ? mine() : missions())),
+    vi.fn(async (url: string) => {
+      if (url.endsWith('/summary')) return json({ searchSeconds: 2700, reportCount: 1, sightingCount: 1 });
+      return url.endsWith('/my-activity') ? mine() : missions();
+    }),
   );
 }
-const show = (missionId = ENDED_ID, onBack = () => {}) =>
-  render(<HistoryScreen missionId={missionId} onBack={onBack} />, { wrapper: TestProviders });
+const show = (missionId = ENDED_ID, onBack = () => {}, onRejoin = () => {}) =>
+  render(<HistoryScreen missionId={missionId} onBack={onBack} onRejoin={onRejoin} />, { wrapper: TestProviders });
+const left = { ...active, myParticipationStatus: 'ended' as const };
 
 beforeEach(() => useSession.setState({ token: 'tok' }));
 afterEach(() => {
@@ -31,7 +35,7 @@ describe('HistoryScreen', () => {
     show(ENDED_ID, onBack);
 
     expect(await screen.findByText('מדרון חלק')).toBeTruthy();
-    const panel = screen.getByRole('region', { name: 'צפייה במסע שהסתיים, קריאה בלבד' });
+    const panel = screen.getByRole('region', { name: 'צפייה במסע, קריאה בלבד' });
     expect(screen.getByRole('heading', { name: 'מסע 0371' })).toBeTruthy();
     expect(panel).toHaveTextContent('מאיר חדד');
     expect(panel).toHaveTextContent('חולצה כחולה');
@@ -41,6 +45,34 @@ describe('HistoryScreen', () => {
     expect(screen.queryByRole('button', { name: /עריכה|שלח|התחל|סיום/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('shows a mission I left while it is active, with my search time and a way to join again', async () => {
+    serve(() => json([left]));
+    const onRejoin = vi.fn();
+    show(ACTIVE_ID, () => {}, onRejoin);
+
+    expect(await screen.findByText('45 דקות')).toBeTruthy();
+    expect(screen.getByRole('region')).toHaveTextContent('יצאתי מהמסע. המסע עדיין פעיל');
+    fireEvent.click(screen.getByRole('button', { name: 'הצטרף שוב' }));
+    expect(onRejoin).toHaveBeenCalledWith(left.joinCode);
+  });
+
+  it('says joining waits while the mission I left is paused', async () => {
+    serve(() => json([{ ...left, status: 'paused' }]));
+    show(ACTIVE_ID);
+    expect(await screen.findByText('אפשר להצטרף שוב כשהמסע יחזור לפעול.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'הצטרף שוב' })).toBeNull();
+  });
+
+  it('offers no joining again while I take part in another mission', async () => {
+    useSession.setState({ missionId: ENDED_ID, participation: null });
+    serve(() => json([left]));
+    show(ACTIVE_ID);
+    expect(await screen.findByText('45 דקות')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'הצטרף שוב' })).toBeNull();
+    expect(screen.getByText('אפשר להצטרף שוב אחרי סיום הפעילות במסע הנוכחי.')).toBeTruthy();
+    useSession.setState({ missionId: null });
   });
 
   it('says there was no activity of mine to show', async () => {

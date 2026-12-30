@@ -48,6 +48,13 @@ export const participations = pgTable(
     /** When the phone measured `batteryLevel`: the newest reading wins, whatever order uploads arrive in. */
     batteryMeasuredAt: timestamp('battery_measured_at', { withTimezone: true }),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Since when the search task is Searching; null otherwise. Set by a trigger on `task_status`. */
+    searchingSince: timestamp('searching_since', { withTimezone: true }),
+    /**
+     * How long the task was Searching, added up over every search and every time the searcher joined. A trigger on
+     * `task_status` keeps it, so every way a search stops is counted. Null for a participation older than the count.
+     */
+    searchedSeconds: integer('searched_seconds').default(0),
   },
   (t) => [
     uniqueIndex('participations_mission_searcher_idx').on(t.missionId, t.searcherId),

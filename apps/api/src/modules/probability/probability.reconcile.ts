@@ -1,7 +1,7 @@
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { missions, probabilityMaps } from '../../db/schema';
 import type { ServiceDeps } from '../serviceDeps';
-import { inputsKeyOf, missingOf, readInputs } from './probability.inputs';
+import { inputsKeyOf, missingOf, onlyTimePassed, readInputs } from './probability.inputs';
 import { requestProbability } from './probability.request';
 
 /** How often the safety scan runs while the server is up. */
@@ -9,7 +9,11 @@ export const RECONCILE_EVERY_MS = 5 * 60 * 1000;
 
 async function latestOf(deps: ServiceDeps, missionId: string, status: 'ready' | 'failed') {
   const [row] = await deps.db
-    .select({ key: probabilityMaps.inputsKey, version: probabilityMaps.version })
+    .select({
+      inputsKey: probabilityMaps.inputsKey,
+      version: probabilityMaps.version,
+      createdAt: probabilityMaps.createdAt,
+    })
     .from(probabilityMaps)
     .where(and(eq(probabilityMaps.missionId, missionId), eq(probabilityMaps.status, status)))
     .orderBy(desc(probabilityMaps.version))
@@ -23,9 +27,11 @@ async function lacksMap(deps: ServiceDeps, missionId: string): Promise<boolean> 
   if (!inputs || inputs.ended || missingOf(inputs).length > 0) return false;
   const key = inputsKeyOf(inputs);
   const [ready, failed] = await Promise.all([latestOf(deps, missionId, 'ready'), latestOf(deps, missionId, 'failed')]);
-  if (ready?.key === key) return false;
+  if (ready?.inputsKey === key) return false;
+  // A map the time limit still cuts is `refreshTimeLimitedMaps`'s to make again; one past it stays as it is.
+  if (ready && (await onlyTimePassed(deps.db, missionId, ready))) return false;
   // A recorded failure of these very inputs is the answer; trying again would only add one more failure.
-  return !(failed && failed.key === key && failed.version > (ready?.version ?? 0));
+  return !(failed && failed.inputsKey === key && failed.version > (ready?.version ?? 0));
 }
 
 /**

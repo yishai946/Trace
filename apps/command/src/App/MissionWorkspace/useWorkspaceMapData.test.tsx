@@ -6,9 +6,12 @@ import { mission } from '../../mission/fixtures';
 import { draftSpot, useWorkspaceMapData } from './useWorkspaceMapData';
 
 const cells = vi.hoisted(() => ({ query: { data: [] as unknown[] | undefined, isError: false, refetch: vi.fn() } }));
+const probability = vi.hoisted(() => ({
+  query: { data: undefined as unknown, isFetchedAfterMount: false },
+}));
 vi.mock('../../mission/missionQueries', () => ({
   useCoverageCells: () => cells.query,
-  useProbability: () => ({ data: undefined }),
+  useProbability: () => probability.query,
   useProbabilityBasis: () => ({ data: undefined }),
 }));
 
@@ -96,5 +99,36 @@ describe('useWorkspaceMapData coverage failure', () => {
     expect(run().coverageFailed).toBeNull();
     cells.query = { data: [], isError: true, refetch: vi.fn() };
     expect(run().coverageFailed).toBeNull();
+  });
+});
+
+describe('useWorkspaceMapData on coming back to the map', () => {
+  const answer = (version: number, status: 'ready' | 'pending') => ({
+    status,
+    missing: [],
+    terrain: 'ready',
+    map: {
+      version,
+      createdAt: '2026-12-30T10:00:00Z',
+      updatedAt: '2026-12-30T10:00:00Z',
+      origin: [35, 31],
+      cellSizeMeters: 30,
+      radius95Meters: 1000,
+      rangeRadiusMeters: 1200,
+      rowProbability: 0.03,
+      terrain: 'ready',
+      cells: [],
+      containment: [],
+    },
+  });
+
+  it('draws the kept map with no sign of a calculation until the server says one is running now', () => {
+    probability.query = { data: answer(1, 'pending'), isFetchedAfterMount: false };
+    const { result, rerender } = renderHook(() => useWorkspaceMapData({ ...input, draft: null }), { wrapper });
+    expect(result.current.probabilityInfo).toMatchObject({ hasMap: true, updating: false, version: null });
+    probability.query = { data: answer(1, 'pending'), isFetchedAfterMount: true };
+    rerender();
+    expect(result.current.probabilityInfo).toMatchObject({ updating: true, version: 1 });
+    probability.query = { data: undefined, isFetchedAfterMount: false };
   });
 });

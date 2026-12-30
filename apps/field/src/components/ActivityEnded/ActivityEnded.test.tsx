@@ -101,14 +101,14 @@ describe('ActivityEnded', () => {
 
   it('shows how long I searched and how many reports and sightings I made', async () => {
     useSession.setState({ token: 'tok' });
-    const fetch = vi.fn(async () => json({ activeSeconds: 7500, reportCount: 3, sightingCount: 1 }));
+    const fetch = vi.fn(async () => json({ searchSeconds: 7500, reportCount: 3, sightingCount: 1 }));
     vi.stubGlobal('fetch', fetch);
     render(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
       wrapper: TestProviders,
     });
 
     expect(await screen.findByText('2:05 שעות')).toBeInTheDocument();
-    expect(screen.getByText('משך החיפוש')).toBeInTheDocument();
+    expect(screen.getByText('סה״כ זמן חיפוש')).toBeInTheDocument();
     expect(screen.getByLabelText('דיווחים: 3')).toBeInTheDocument();
     expect(screen.getByLabelText('תצפיות: 1')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
@@ -117,11 +117,25 @@ describe('ActivityEnded', () => {
     );
   });
 
+  it('leaves the search time out when it was not counted, rather than show a wrong one', async () => {
+    useSession.setState({ token: 'tok' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ searchSeconds: null, reportCount: 3, sightingCount: 1 })),
+    );
+    render(<ActivityEnded mission={mission} removed={false} onJoinAgain={() => {}} onOpenMyMissions={() => {}} />, {
+      wrapper: TestProviders,
+    });
+
+    expect(await screen.findByLabelText('דיווחים: 3')).toBeInTheDocument();
+    expect(screen.queryByText('סה״כ זמן חיפוש')).toBeNull();
+  });
+
   it('says the summary could not be loaded and loads it again on request', async () => {
     useSession.setState({ token: 'tok' });
     const responses = [
       json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500),
-      json({ activeSeconds: 30, reportCount: 0, sightingCount: 0 }),
+      json({ searchSeconds: 30, reportCount: 0, sightingCount: 0 }),
     ];
     vi.stubGlobal(
       'fetch',

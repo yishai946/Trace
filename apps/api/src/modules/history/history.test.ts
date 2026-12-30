@@ -1,7 +1,7 @@
 import { ActivitySummary, ApiError, OwnActivity } from '@trace/schemas';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { missions, participations, reports, sightings, timelineEvents } from '../../db/schema';
+import { missions, participations, reports, sightings } from '../../db/schema';
 import {
   addParticipant,
   createTestApp,
@@ -125,31 +125,71 @@ describe('GET /missions/:id/my-activity', () => {
     await addSighting(me, 'שלי');
     await addSighting(me, 'שלי שנייה');
     await addSighting(other, 'של אחר');
-    const joinedAt = new Date(Date.now() - 90 * 60_000);
-    await ctx.db.update(participations).set({ joinedAt }).where(eq(participations.searcherId, me.searcherId));
     await finish();
 
     const res = await summary(me);
     expect(res.statusCode).toBe(200);
-    const body = ActivitySummary.parse(res.json());
-    expect(body).toMatchObject({ reportCount: 1, sightingCount: 2 });
-    const [ended] = await ctx.db.select().from(timelineEvents).where(eq(timelineEvents.type, 'participant.ended'));
-    expect(body.activeSeconds).toBe(Math.floor((Number(ended?.occurredAt) - joinedAt.getTime()) / 1000));
+    expect(ActivitySummary.parse(res.json())).toMatchObject({ reportCount: 1, sightingCount: 2, searchSeconds: 0 });
   });
 
-  it('leaves out the time away of a searcher who joined again', async () => {
-    const hourAgo = new Date(Date.now() - 60 * 60_000);
-    await ctx.db.update(participations).set({ joinedAt: hourAgo }).where(eq(participations.searcherId, me.searcherId));
+  const task = (taskStatus: 'searching' | 'paused' | 'ready') =>
+    ctx.db.update(participations).set({ taskStatus }).where(eq(participations.searcherId, me.searcherId));
+  /** Moves the running search back, as if it had started that long ago. */
+  const searchedFor = (minutes: number) =>
+    ctx.db
+      .update(participations)
+      .set({ searchingSince: new Date(Date.now() - minutes * 60_000) })
+      .where(eq(participations.searcherId, me.searcherId));
+  const searchSeconds = async () => ActivitySummary.parse((await summary(me)).json()).searchSeconds;
+
+  it('counts only the time I was searching: not waiting, paused or the time since I joined', async () => {
+    const joinedAt = new Date(Date.now() - 600 * 60 * 60_000);
+    await ctx.db.update(participations).set({ joinedAt }).where(eq(participations.searcherId, me.searcherId));
+    await task('searching');
+    await searchedFor(30);
+    await task('paused');
+    await task('searching');
+    await searchedFor(15);
     await finish();
-    const first = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
+
+    const seconds = await searchSeconds();
+    expect(seconds).toBeGreaterThanOrEqual(45 * 60);
+    expect(seconds).toBeLessThan(46 * 60);
+  });
+
+  it('adds up every time I joined, without the time away', async () => {
+    await task('searching');
+    await searchedFor(20);
+    await finish();
     const [mission] = await ctx.db.select({ joinCode: missions.joinCode }).from(missions);
     await injectAs(ctx, me)({ method: 'POST', url: `/api/join/${mission?.joinCode}` });
     expect((await summary(me)).statusCode).toBe(404);
+    await task('searching');
+    await searchedFor(10);
     await finish();
 
-    const second = ActivitySummary.parse((await summary(me)).json()).activeSeconds;
-    expect(second).toBeGreaterThanOrEqual(first);
-    expect(second).toBeLessThan(first + 60);
+    const seconds = await searchSeconds();
+    expect(seconds).toBeGreaterThanOrEqual(30 * 60);
+    expect(seconds).toBeLessThan(31 * 60);
+  });
+
+  it('stops counting when the commander pauses the mission', async () => {
+    await task('searching');
+    await searchedFor(5);
+    await injectAs(ctx, commander)({ method: 'POST', url: `/api/missions/${missionId}/pause` });
+    const [row] = await ctx.db.select().from(participations).where(eq(participations.searcherId, me.searcherId));
+    expect(row).toMatchObject({ taskStatus: 'paused', searchingSince: null });
+    expect(row?.searchedSeconds).toBeGreaterThanOrEqual(5 * 60);
+  });
+
+  it('has no search time for a participation older than the count', async () => {
+    await ctx.db
+      .update(participations)
+      .set({ searchedSeconds: null })
+      .where(eq(participations.searcherId, me.searcherId));
+    await task('searching');
+    await finish();
+    expect(await searchSeconds()).toBeNull();
   });
 
   it('has no summary while I am still taking part', async () => {
@@ -167,7 +207,18 @@ describe('GET /missions/:id/my-activity', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
-  it('answers 404 while the mission has not ended', async () => {
+  it('shows my own activity in a mission I left, while it is still active', async () => {
+    await addReport(ID_1, me, 'שלי');
+    await finish();
+
+    const res = await get(me);
+    expect(res.statusCode).toBe(200);
+    expect(OwnActivity.parse(res.json())).toMatchObject({ status: 'ended' });
+    const list = await injectAs(ctx, me)({ method: 'GET', url: '/api/missions' });
+    expect(list.json()).toMatchObject([{ id: missionId, status: 'active', myParticipationStatus: 'ended' }]);
+  });
+
+  it('answers 404 while I take part in a mission that has not ended', async () => {
     const res = await get(me);
     expect(res.statusCode).toBe(404);
     expect(errorCode(res)).toBe('NOT_FOUND');

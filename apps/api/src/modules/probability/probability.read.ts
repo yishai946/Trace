@@ -9,7 +9,14 @@ import type { Db, Tx } from '../../db';
 import { asGeoJson } from '../../db/geometry';
 import { missions, probabilityCells, probabilityMaps } from '../../db/schema';
 import { notFound } from '../../errors';
-import { inputsKeyOf, missingOf, readInputs, type MissingInput, type ProbabilityInputs } from './probability.inputs';
+import {
+  inputsKeyOf,
+  missingOf,
+  onlyTimePassed,
+  readInputs,
+  type MissingInput,
+  type ProbabilityInputs,
+} from './probability.inputs';
 import { selectDistanceTable } from '@trace/domain';
 import { locatedOn } from './probability.located';
 
@@ -75,7 +82,9 @@ export async function readProbability(db: Db, missionId: string): Promise<Probab
   if (!ready) return { status: failed ? 'not_updated' : 'pending', missing, terrain, map: null };
   const failedSince = failed !== null && failed.version > ready.version;
   // An ended mission keeps its last map as it is (decision 53): nothing is calculated again, so it is never out of date.
-  const current = inputs.ended || ready.inputsKey === inputsKeyOf(inputs);
+  // Time alone does not make it out of date: the status is for a calculation that is on its way.
+  const current =
+    inputs.ended || ready.inputsKey === inputsKeyOf(inputs) || (await onlyTimePassed(db, missionId, ready));
   const located = await locatedOfEnded(db, missionId);
   return {
     status: failedSince && !inputs.ended ? 'not_updated' : current ? 'ready' : 'pending',
