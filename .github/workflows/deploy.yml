@@ -1,0 +1,136 @@
+# Builds the images and deploys them to the Oracle VM. Called by checks.yml after a push to dev passed its checks.
+# Settings live in the GitHub environment "oracle". To apply a changed setting, run Checks on dev by hand.
+# See docs/DEPLOYMENT.md.
+name: Deploy
+
+on:
+  workflow_call:
+
+env:
+  API_REPOSITORY: ghcr.io/yishai946/trace-api
+  WEB_REPOSITORY: ghcr.io/yishai946/trace-web
+  DB_REPOSITORY: ghcr.io/yishai946/trace-db
+
+jobs:
+  # On an ARM runner because the VM is ARM.
+  images:
+    runs-on: ubuntu-24.04-arm
+    # Only for its variables: nothing is deployed by this job.
+    environment:
+      name: oracle
+      deployment: false
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      db: ${{ steps.db.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/api/Dockerfile
+          push: true
+          tags: ${{ env.API_REPOSITORY }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=api-image
+          cache-to: type=gha,scope=api-image,mode=max
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/web/Dockerfile
+          push: true
+          tags: ${{ env.WEB_REPOSITORY }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          build-args: |
+            MAPTILER_API_KEY=${{ vars.MAPTILER_API_KEY }}
+            VITE_JOIN_LINK_BASE=${{ vars.DEPLOY_BASE_URL }}
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+            VITE_SENTRY_ENVIRONMENT=${{ vars.VITE_SENTRY_ENVIRONMENT }}
+            ANDROID_CERT_SHA256=${{ vars.ANDROID_CERT_SHA256 }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+            VITE_SENTRY_RELEASE=trace-command@${{ github.sha }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+          cache-from: type=gha,scope=web-image
+          cache-to: type=gha,scope=web-image,mode=max
+
+      # Tagged by its Dockerfile and built only once, so a deploy does not restart the database.
+      - name: Build the database image if it changed
+        id: db
+        env:
+          TAG: ${{ hashFiles('deploy/db/Dockerfile') }}
+        run: |
+          image="$DB_REPOSITORY:$TAG"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          if ! docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+            docker buildx build --push --tag "$image" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" deploy/db
+          fi
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment:
+      name: oracle
+      url: ${{ vars.DEPLOY_BASE_URL }}
+    concurrency:
+      group: deploy-oracle
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy the deploy files and settings
+        env:
+          SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          ENV_SECRETS: ${{ toJSON(secrets) }}
+          ENV_VARS: ${{ toJSON(vars) }}
+        run: |
+          ssh_cmd=(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_TARGET")
+          umask 077
+          node .github/scripts/renderEnv/index.mjs > "$RUNNER_TEMP/app.env"
+          tar -C deploy -cf - docker-compose.prod.yml deploy.sh backup.sh |
+            "${ssh_cmd[@]}" 'tar -xf - --no-same-owner -C /opt/trace'
+          # deploy.sh promotes .env.next, and restores the old file if the deploy fails.
+          "${ssh_cmd[@]}" 'umask 077; cat > /opt/trace/.env.next' < "$RUNNER_TEMP/app.env"
+
+      - name: Deploy
+        env:
+          SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          DB_IMAGE: ${{ needs.images.outputs.db }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          # The token goes over stdin so it never appears in a process list.
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$SSH_TARGET" bash /opt/trace/deploy.sh \
+            "$API_REPOSITORY:sha-$GITHUB_SHA" "$WEB_REPOSITORY:sha-$GITHUB_SHA" "$DB_IMAGE"
+
+      # deploy.sh checks the local stack; this adds DNS, the firewall and the TLS certificate as the world sees them.
+      - name: Check from outside
+        env:
+          BASE_URL: ${{ vars.DEPLOY_BASE_URL }}
+        run: |
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 10 "$BASE_URL/api/health"
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 10 -o /dev/null "$BASE_URL/"

@@ -71,6 +71,13 @@ describe('proxy environment', () => {
   });
 });
 
+describe('database server limits environment', () => {
+  it('limits the server unless LIMIT_DATABASE_SERVER is false', () => {
+    expect(loadEnv({}).LIMIT_DATABASE_SERVER).toBe(true);
+    expect(loadEnv({ LIMIT_DATABASE_SERVER: 'false' }).LIMIT_DATABASE_SERVER).toBe(false);
+  });
+});
+
 describe('out-of-polygon tolerance environment', () => {
   it('has no default: unset or blank stays unset', () => {
     expect(loadEnv({}).OUT_OF_POLYGON_TOLERANCE_METERS).toBeUndefined();

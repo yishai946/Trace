@@ -56,7 +56,7 @@ import { createPhotoStorage, type PhotoStorage } from '../storage';
 import { VERSION } from '../version';
 import { fixTestPhoneCode } from '../auth/testPhones';
 
-/** One year, with subdomains. No `preload`: that is a commitment on a shared `*.up.railway.app` domain we do not own. */
+/** One year, with subdomains. No `preload`: that is a commitment on a domain shared with another app. */
 const HSTS_VALUE = 'max-age=31536000; includeSubDomains';
 
 interface AppOptions {
@@ -72,7 +72,7 @@ interface AppOptions {
   logStream?: LogStream;
   /** How often to record searchers going Offline or coming back (UC-C10). Off when omitted, so tests run the check themselves. */
   connectivityCheckMs?: number;
-  /** Where photos are kept. Defaults to the Railway Bucket from the environment, or memory when it is not set. */
+  /** Where photos are kept. Defaults to the S3 bucket from the environment, or memory when it is not set. */
   photoStorage?: PhotoStorage;
   /** Queues the delayed GPS-loss escalation (UC-S04). Without one, or without the configured time, nothing escalates. */
   gpsLossScheduler?: GpsLossScheduler;

@@ -2,7 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { Db } from '../../db';
 
 /**
- * How large the deployed database may grow before terrain stops loading. Its volume holds 434MB, of which the
+ * How large a small hosted database may grow before terrain stops loading (the default; TERRAIN_MAX_DATABASE_MB
+ * overrides it). Its volume holds 434MB, of which the
  * write-ahead log takes up to 96MB and Postgres's own databases about 35MB: a load past this would fill the disk, and
  * Postgres does not start on a full one.
  */

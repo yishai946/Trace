@@ -26,7 +26,7 @@ const EnvInput = z.object({
   /** Expo's access token for enhanced push security. Optional: push is sent without it when unset. */
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   /**
-   * Set to `true` behind a reverse proxy (Railway) so the client address is read from `X-Forwarded-For`. Off by default:
+   * Set to `true` behind a reverse proxy (Caddy, deploy/) so the client address is read from `X-Forwarded-For`. Off by default:
    * without a proxy the header comes from the client and anyone could forge it.
    */
   TRUST_PROXY: z
@@ -65,6 +65,11 @@ const EnvInput = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** `false` on a database server with room to spare: migrations then leave its settings alone. */
+  LIMIT_DATABASE_SERVER: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   /** How large the database may grow before terrain stops loading. Defaults in production to what its disk holds. */
   TERRAIN_MAX_DATABASE_MB: optional(z.coerce.number().int().positive()),
   /** Error tracking is off without a DSN. */
@@ -80,14 +85,14 @@ const EnvInput = z.object({
   LOKI_USER: optional(z.string().min(1)),
   LOKI_TOKEN: optional(z.string().min(1)),
   /**
-   * The Railway Bucket that holds photos (Railway's variable references fill these in). All four or none; none keeps
+   * The S3-compatible bucket that holds photos. All four or none; none keeps
    * photos in memory, which is lost on restart, so production requires them.
    */
   BUCKET_ENDPOINT: optional(z.url()),
   BUCKET_NAME: optional(z.string().min(1)),
   BUCKET_ACCESS_KEY_ID: optional(z.string().min(1)),
   BUCKET_SECRET_ACCESS_KEY: optional(z.string().min(1)),
-  /** Railway Buckets use `auto`. */
+  /** `auto` suits Cloudflare R2; other stores name their region. */
   BUCKET_REGION: z.string().min(1).default('auto'),
 });
 

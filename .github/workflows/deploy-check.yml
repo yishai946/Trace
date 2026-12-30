@@ -1,0 +1,55 @@
+# A Pull Request that touches the deployment builds the images and runs a real deploy.sh on the runner, so a broken
+# image, compose file or migration step is found before it reaches the VM.
+name: Deploy check
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - deploy/**
+      - .dockerignore
+      - .github/workflows/deploy*.yml
+      - .github/workflows/checks.yml
+      - .github/scripts/renderEnv/**
+      - apps/*/package.json
+      - packages/*/package.json
+      - package.json
+      - tsconfig.base.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: |
+          docker build -f deploy/api/Dockerfile -t trace-api:ci .
+          docker build -f deploy/web/Dockerfile -t trace-web:ci .
+          docker build -t trace-db:ci deploy/db
+
+      # Made-up settings; the bucket is never called.
+      - name: Deploy the stack on the runner
+        run: |
+          # What the VM's setup and the shared proxy provide.
+          mkdir -p deploy/data/postgres deploy/data/backups
+          docker network create edge
+          cat > deploy/.env <<'ENV'
+          APP_DOMAIN=localhost
+          POSTGRES_PASSWORD=cipassword
+          AUTH_SECRET=ci-secret-that-is-at-least-32-characters
+          BUCKET_ENDPOINT=https://s3.example.org
+          BUCKET_NAME=ci
+          BUCKET_ACCESS_KEY_ID=ci
+          BUCKET_SECRET_ACCESS_KEY=ci
+          ENV
+          SKIP_PULL=1 bash deploy/deploy.sh trace-api:ci trace-web:ci trace-db:ci

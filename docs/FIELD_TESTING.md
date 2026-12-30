@@ -56,13 +56,13 @@ What emulators and simulators cannot cover. The commander's side is `pnpm comman
 
 ## Setup
 
-1. **Test phones.** The deployment signs these phones in with a fixed code (`TEST_PHONES`, `TEST_OTP_CODE` on Railway,
+1. **Test phones.** The deployment signs these phones in with a fixed code (`TEST_PHONES`, `TEST_OTP_CODE` in the deployment settings,
    [DEPLOYMENT.md](DEPLOYMENT.md)): `+972500000001`..`10` for Field testers, `+972509990001`..`20` for the simulator.
 2. **A commander and an admin on the deployment.** Once each: `DATABASE_URL=<the deployment's database> pnpm --filter @trace/api auth:create-commander` and `auth:create-admin`. Only an admin opens a mission (decision 118); the script's `start` opens it as the admin and gives it to the commander.
 3. **Environment of the script** (never committed):
 
    ```
-   TRACE_API=https://api-production-fabb12e4.up.railway.app   # set only for a remote API
+   TRACE_API=https://<APP_DOMAIN>   # set only for a remote API
    TRACE_ORIGIN=<Command's public address>                    # the API's WEB_ORIGIN
    COMMANDER_EMAIL=...  COMMANDER_PASSWORD=...
    ADMIN_EMAIL=...      ADMIN_PASSWORD=...                    # for `start`

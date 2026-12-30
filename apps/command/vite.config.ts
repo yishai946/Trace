@@ -35,13 +35,13 @@ export default defineConfig(({ mode, isPreview }) => ({
   worker: { format: 'es' },
   // ws: the realtime channel (Socket.IO) upgrades to a WebSocket under /api/realtime.
   server: { port, strictPort: true, proxy: { '/api': { target: apiTarget, ws: true } } },
-  // The deployed Command is served by `vite preview` (docs/DEPLOYMENT.md): any host name is allowed (Railway's
-  // domain), and changeOrigin sends the API's own Host header, or its host would route the request back to Command.
+  // `vite preview` tries the production build (the deployment serves it with Caddy, docs/DEPLOYMENT.md): any host name
+  // is allowed, and changeOrigin sends the API's own Host header.
   preview: {
     port,
     strictPort: true,
     allowedHosts: true,
-    // The deployed Command forwards to the API over https only (#900); `vite dev` may use plain http locally.
+    // A preview forwards to a remote API over https only (#900); `vite dev` may use plain http locally.
     proxy: { '/api': { target: isPreview ? secureApiTarget(apiTarget) : apiTarget, ws: true, changeOrigin: true } },
   },
   test: {

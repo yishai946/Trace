@@ -1,0 +1,15 @@
+# Context of the images in deploy/. Local state and secrets stay out.
+.git
+.github
+.claude
+.githooks
+.turbo
+**/.cache
+**/node_modules
+**/dist
+**/.expo
+**/.env
+**/.env.*
+!**/.env.example
+apps/field/android
+apps/field/ios

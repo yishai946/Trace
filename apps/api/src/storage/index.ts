@@ -42,13 +42,13 @@ export async function discardPhoto(photos: PhotoStorage, log: ErrorLogger, key: 
     );
 }
 
-/** The Railway Bucket when its variables are set; otherwise memory, which `loadEnv` allows outside production only. */
+/** The S3 bucket when its variables are set; otherwise memory, which `loadEnv` allows outside production only. */
 export function createPhotoStorage(env: Env): PhotoStorage {
   const { BUCKET_ENDPOINT, BUCKET_NAME, BUCKET_ACCESS_KEY_ID, BUCKET_SECRET_ACCESS_KEY } = env;
   if (!BUCKET_ENDPOINT || !BUCKET_NAME || !BUCKET_ACCESS_KEY_ID || !BUCKET_SECRET_ACCESS_KEY) {
     return createMemoryStorage();
   }
-  // Railway's endpoint uses virtual-hosted URLs, which is the SDK's default style.
+  // Virtual-hosted URLs, the SDK's default style.
   const client = new S3Client({
     endpoint: BUCKET_ENDPOINT,
     region: env.BUCKET_REGION,

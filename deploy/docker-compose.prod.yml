@@ -1,0 +1,104 @@
+# The deployed stack, on one VM. Standalone rather than an overlay of the local docker-compose.yml, so no development
+# default is inherited.
+#
+# The VM is shared with another app: every service is capped in memory and pinned to one core, the database lives on a
+# fixed-size filesystem mounted at ./data, and the other app's Caddy holds ports 80 and 443. deploy.sh runs it with two env files:
+#   .env         settings and secrets, written from the GitHub environment
+#   release.env  API_IMAGE, WEB_IMAGE and DB_IMAGE of the running release
+# See docs/DEPLOYMENT.md.
+name: trace
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+# All services share one core of the two, so the other app keeps the second.
+x-cpu: &cpu '1'
+
+services:
+  db:
+    image: ${DB_IMAGE:?DB_IMAGE is set by deploy.sh}
+    restart: unless-stopped
+    cpuset: *cpu
+    mem_limit: 2g
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_DB: trace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    # On the VM's loopback only, for the terrain import through an SSH tunnel.
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # Never created by Docker: if the data filesystem is not mounted, the database must not start empty beside it.
+      - type: bind
+        source: ./data/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      # -h: the server that runs during the first initialisation listens on no TCP port.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U trace -d trace']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE is set by deploy.sh}
+    restart: unless-stopped
+    cpuset: *cpu
+    mem_limit: 1g
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://trace:${POSTGRES_PASSWORD:?}@db:5432/trace
+      # Command and the API share one origin.
+      API_URL: https://${APP_DOMAIN:?}
+      WEB_ORIGIN: https://${APP_DOMAIN:?}
+      # Only Caddy reaches this port, so its X-Forwarded-For can be trusted.
+      TRUST_PROXY: 'true'
+      # The production defaults are sized for a 500MB disk and 512MB of memory.
+      LIMIT_DATABASE_SERVER: 'false'
+      TERRAIN_MAX_DATABASE_MB: ${TERRAIN_MAX_DATABASE_MB:-5000}
+    # Lets running background jobs finish.
+    stop_grace_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging: *logging
+
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE is set by deploy.sh}
+    restart: unless-stopped
+    cpuset: *cpu
+    mem_limit: 256m
+    # No published ports: the shared proxy reaches it over `edge`. Only this service joins that network, so the other
+    # app's service names never mix with these.
+    networks:
+      default:
+      edge:
+        aliases:
+          - trace-web
+    depends_on:
+      - api
+    logging: *logging
+
+networks:
+  default:
+  # Created by the other app's stack.
+  edge:
+    external: true
+    name: edge

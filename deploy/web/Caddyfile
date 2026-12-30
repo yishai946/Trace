@@ -1,0 +1,45 @@
+# Command's files and /api, over plain HTTP. TLS and ports 80/443 belong to the VM's shared proxy (Autoffiliate's Caddy),
+# which reaches this server as trace-web on the `edge` network (deploy/shared-proxy/trace.caddy).
+{
+	auto_https off
+	servers {
+		# Keeps the visitor's address the shared proxy wrote in X-Forwarded-For.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# REST and the realtime WebSocket. The API sends its own Strict-Transport-Security.
+	handle /api/* {
+		# Holds requests through the seconds a deploy restarts the API, instead of answering 502.
+		reverse_proxy api:3001 {
+			lb_try_duration 30s
+			lb_try_interval 1s
+		}
+	}
+
+	# Hashed file names: a missing one is a 404, never index.html.
+	handle /assets/* {
+		root * /srv
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Only a file that exists: a cached 404 would outlive a rollback that brings the file back.
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+
+	handle {
+		root * /srv
+		header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		header Cache-Control "no-cache"
+		encode zstd gzip
+		try_files {path} /index.html
+		file_server
+	}
+}
