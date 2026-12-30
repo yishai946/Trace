@@ -2,6 +2,7 @@ import { formatPhone, parsePhone } from '@trace/domain';
 import { useState } from 'react';
 import { ApiRequestError } from '../../api';
 import { useSetOwnPhone } from '../../auth';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { Button } from '../Button';
 import { CheckIcon } from '../icons';
 import { Tip } from '../Tip';
@@ -29,16 +30,16 @@ export function PhoneSection({ phoneNumber }: PhoneSectionProps) {
   const [value, setValue] = useState(phoneNumber ? formatPhone(phoneNumber) : '');
   const [invalid, setInvalid] = useState(false);
   const save = useSetOwnPhone();
+  const { sendOnce, isSending } = useSendOnce();
 
   const submit = () => {
-    if (save.isPending) return;
     const typed = value.trim();
     if (typed !== '' && parsePhone(typed) === null) {
       setInvalid(true);
       return;
     }
     setInvalid(false);
-    save.mutate(typed === '' ? null : typed);
+    sendOnce((onSettled) => save.mutate(typed === '' ? null : typed, { onSettled }));
   };
 
   return (
@@ -61,7 +62,8 @@ export function PhoneSection({ phoneNumber }: PhoneSectionProps) {
         onChange={(next) => {
           setValue(next);
           setInvalid(false);
-          save.reset();
+          // A reset in flight would drop the callback that lets the next send through.
+          if (!isSending()) save.reset();
         }}
         isInvalid={invalid}
         errorMessage={INVALID}

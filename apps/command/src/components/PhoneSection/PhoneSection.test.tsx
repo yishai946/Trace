@@ -38,6 +38,20 @@ describe('PhoneSection', () => {
     expect(sent()).toEqual([JSON.stringify({ phoneNumber: '0523401187' })]);
   });
 
+  it('sends one request for a double click, and typing meanwhile does not open the way to another', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    renderSection();
+    const field = screen.getByLabelText('מספר טלפון');
+    fireEvent.change(field, { target: { value: '0523401187' } });
+    fireEvent.click(screen.getByRole('button', { name: 'שמירה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'שמירה' }));
+    fireEvent.change(field, { target: { value: '0523401188' } });
+    fireEvent.submit(field);
+    // The request leaves on a later tick, so wait for any second one before counting.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('does not send a number that is not a phone number', () => {
     vi.spyOn(globalThis, 'fetch');
     renderSection();
