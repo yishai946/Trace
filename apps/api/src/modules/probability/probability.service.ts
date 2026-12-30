@@ -16,7 +16,17 @@ import {
 import { basisOf, PARAMETERS_VERSION } from './probability.basis';
 import { inputsKeyOf, missingOf, onlyTimePassed, readInputs, type ProbabilityInputs } from './probability.inputs';
 
-export type RefreshOutcome = 'saved' | 'updated' | 'skipped' | 'stale' | 'failed';
+export type RefreshOutcome = 'saved' | 'updated' | 'skipped' | 'stale' | 'failed' | 'unchanged';
+
+export interface RefreshOptions {
+  /** Calculates even when no input changed. */
+  force?: boolean;
+  /**
+   * Set for a calculation asked for by hand: answers whether the result is the map already stored, which then gets no
+   * new version. A different result is saved even when its inputs are the ones of the latest map.
+   */
+  isStored?: (computed: ComputedProbability, current: CurrentProbabilities) => Promise<boolean>;
+}
 
 interface Calculation {
   missionId: string;
@@ -25,6 +35,8 @@ interface Calculation {
   /** The cells after the coverage searched so far: what an old search does to a new map (UC-S06). */
   current: CurrentProbabilities;
   computeMs: number;
+  /** Saved even when a map of the same inputs is there: the caller has seen that its result differs. */
+  replaces: boolean;
 }
 
 interface Saved {
@@ -43,6 +55,13 @@ async function lastReady(db: Db | Tx, missionId: string) {
     .orderBy(desc(probabilityMaps.version))
     .limit(1);
   return map ?? null;
+}
+
+/** An active mission with what a map cannot be made without. */
+function canCalculate(
+  inputs: ProbabilityInputs,
+): inputs is ProbabilityInputs & { lkp: NonNullable<ProbabilityInputs['lkp']>; categoryId: string } {
+  return !inputs.ended && missingOf(inputs).length === 0 && !!inputs.lkp && !!inputs.categoryId;
 }
 
 /** Whether the latest map still stands: the same inputs, or only time has passed on a map the limit no longer cuts. */
@@ -97,7 +116,7 @@ async function save(db: Db, calculation: Calculation): Promise<Saved | null> {
     await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, missionId)).for('update');
     const now = await readInputs(tx, missionId);
     if (!now || now.ended || inputsKeyOf(now) !== key) return null; // changed while calculating: the newer job decides
-    if (await savedMeanwhile(tx, missionId, key)) return null;
+    if (!calculation.replaces && (await savedMeanwhile(tx, missionId, key))) return null;
     const [latest] = await tx
       .select({ version: max(probabilityMaps.version) })
       .from(probabilityMaps)
@@ -197,13 +216,13 @@ async function publishCoverageUpdate(deps: ServiceDeps, missionId: string): Prom
 export async function refreshProbability(
   deps: ServiceDeps,
   missionId: string,
-  options: { force?: boolean } = {},
+  { force, isStored }: RefreshOptions = {},
 ): Promise<RefreshOutcome> {
   const { db, realtime, log } = deps;
   const inputs = await readInputs(db, missionId);
-  if (!inputs || inputs.ended || missingOf(inputs).length > 0 || !inputs.lkp || !inputs.categoryId) return 'skipped';
+  if (!inputs || !canCalculate(inputs)) return 'skipped';
   // Only the search moved.
-  if (!options.force && (await stillStands(db, missionId, inputs))) return publishCoverageUpdate(deps, missionId);
+  if (!force && !isStored && (await stillStands(db, missionId, inputs))) return publishCoverageUpdate(deps, missionId);
   const started = Date.now();
   try {
     const terrainReady = inputs.terrainStatus === 'ready';
@@ -227,12 +246,14 @@ export async function refreshProbability(
       cells: computed.cells,
       rowProbability: computed.rowProbability,
     });
+    if (isStored && (await isStored(computed, current))) return 'unchanged';
     const saved = await save(db, {
       missionId,
       inputs,
       computed,
       current,
       computeMs: Date.now() - started,
+      replaces: !!isStored,
     });
     const computeMs = Date.now() - started;
     if (!saved) {

@@ -169,6 +169,11 @@
   gap: var(--space-3);
 }
 
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
 .check {
   display: flex;
   align-items: center;

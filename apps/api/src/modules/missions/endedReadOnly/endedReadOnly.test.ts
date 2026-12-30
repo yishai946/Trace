@@ -78,6 +78,7 @@ const REFUSED: Array<[string, string, object]> = [
   ['POST', '/stop', { reason: 'weather', note: 'ערפל כבד' }],
   ['POST', '/pause', {}],
   ['POST', '/terrain/retry', {}],
+  ['POST', '/probability/recalculate', {}],
   ['POST', '/profile-questionnaire', {}],
   ['POST', '/resume', {}],
   ['POST', '/polygons', { name: 'A', geometry: { type: 'Polygon', coordinates: [ring] } }],

@@ -89,7 +89,14 @@ const probabilityControlOf = (
   info: ProbabilityInfo | undefined,
   { view, change }: ReturnType<typeof useProbabilityView>,
   onShowBasis: (() => void) | undefined,
-) => info && { view, onChange: change, onDetails: info.hasMap ? onShowBasis : undefined };
+) =>
+  info && {
+    view,
+    onChange: change,
+    onDetails: info.hasMap ? onShowBasis : undefined,
+    onRecalculate: info.onRecalculate,
+    recalculating: info.recalculating,
+  };
 
 /** The mission map: Trace Console base map, mission overlays, terrain layers, polygon drawing and coordinates. */
 export function MissionMap({
