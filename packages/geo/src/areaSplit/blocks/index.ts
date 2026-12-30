@@ -1,3 +1,4 @@
+import { areaSquareMeters } from '../../geometry';
 import type { HexCell } from '../../hexGrid';
 import type { LngLatPolygon } from '../../simplify';
 import { clipPolygon } from '../clip';
@@ -118,9 +119,12 @@ export function splitByBlocks(input: BlockInput): BlockArea[] {
   return ranked
     .flatMap(({ region, polygon, cells: own }) => {
       const free = clear(polygon);
-      return free
-        ? [{ polygon: free, cells: own, probability: region.probability, cost: region.cost, priority: 0 }]
-        : [];
+      if (!free || !polygon) return [];
+      // What the cut took away is no longer in the area: its probability and search time shrink with its ground.
+      const kept = Math.min(1, areaSquareMeters(free) / Math.max(1, areaSquareMeters(polygon)));
+      return [
+        { polygon: free, cells: own, probability: region.probability * kept, cost: region.cost * kept, priority: 0 },
+      ];
     })
     .map((one, index) => ({ ...one, priority: index + 1 }));
 }

@@ -174,4 +174,17 @@ describe('splitByBlocks', () => {
     };
     expect(splitByBlocks(input(disc(3), { held: [held], cap: 600 }))).toEqual([]);
   });
+
+  it('counts only what is left of an area once an existing area is cut out of it', () => {
+    const held = {
+      type: 'Polygon' as const,
+      coordinates: [[at(-150, -3000), at(150, -3000), at(150, 3000), at(-150, 3000), at(-150, -3000)]],
+    };
+    const cells = disc(4);
+    const whole = splitByBlocks(input(cells, { cap: 5000 }));
+    const cut = splitByBlocks(input(cells, { held: [held], cap: 5000 }));
+    const sum = (areas: BlockArea[], key: 'cost' | 'probability') => areas.reduce((total, one) => total + one[key], 0);
+    expect(sum(cut, 'cost')).toBeLessThan(sum(whole, 'cost') * 0.9);
+    expect(sum(cut, 'probability')).toBeLessThan(sum(whole, 'probability') * 0.9);
+  });
 });
