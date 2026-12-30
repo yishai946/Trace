@@ -118,6 +118,13 @@ export const InfoIcon = () => (
 );
 
 /** Inspect the map under the pointer: a crosshair. */
+export const PinIcon = () => (
+  <svg {...base}>
+    <path d="M12 21s-6-5.6-6-10a6 6 0 0112 0c0 4.4-6 10-6 10z" />
+    <circle cx="12" cy="11" r="2" />
+  </svg>
+);
+
 export const InspectIcon = () => (
   <svg {...base}>
     <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
@@ -154,6 +161,12 @@ const REPORT_TYPE_PATHS: Record<ReportType, React.ReactNode> = {
 };
 
 /** Back, as the wireframes draw it: in RTL the arrow points right. */
+export const ForwardIcon = () => (
+  <svg {...base}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+);
+
 export const BackIcon = () => (
   <svg {...base}>
     <path d="M5 12h14M13 6l6 6-6 6" />

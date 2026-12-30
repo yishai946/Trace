@@ -17,24 +17,23 @@ const handlers = () => ({
 
 type Props = Partial<Parameters<typeof LkpPanel>[0]>;
 
+const base: Parameters<typeof LkpPanel>[0] = {
+  mission,
+  lkps,
+  sightings: [sightingA, sightingB],
+  loading: false,
+  loadFailed: false,
+  canChange: true,
+  busy: false,
+  error: null,
+  selectedSightingId: null,
+  adding: null,
+  ...handlers(),
+};
+
 function renderPanel(props: Props = {}) {
   const h = handlers();
-  render(
-    <LkpPanel
-      mission={mission}
-      lkps={lkps}
-      sightings={[sightingA, sightingB]}
-      loading={false}
-      loadFailed={false}
-      canChange
-      busy={false}
-      error={null}
-      selectedSightingId={null}
-      adding={null}
-      {...h}
-      {...props}
-    />,
-  );
+  render(<LkpPanel {...base} {...h} {...props} />);
   return h;
 }
 
@@ -46,27 +45,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const openSightings = () => fireEvent.click(screen.getByRole('tab', { name: /^תצפיות/ }));
+
 /** The sightings on the timeline, newest first. */
 const timelineRows = () => within(screen.getByRole('list', { name: 'תצפיות' })).getAllByRole('listitem');
 
 describe('LkpPanel', () => {
   it('closes the comparison once the sighting is no longer a candidate', () => {
-    const panel = (lkpCandidate: boolean) => (
-      <LkpPanel
-        mission={mission}
-        lkps={lkps}
-        sightings={[{ ...sightingB, lkpCandidate }]}
-        loading={false}
-        loadFailed={false}
-        canChange
-        busy={false}
-        error={null}
-        selectedSightingId={null}
-        adding={null}
-        {...handlers()}
-      />
-    );
+    const panel = (lkpCandidate: boolean) => <LkpPanel {...base} sightings={[{ ...sightingB, lkpCandidate }]} />;
     const view = render(panel(true));
+    openSightings();
     fireEvent.click(screen.getByRole('button', { name: 'הפוך לנראה לאחרונה' }));
     expect(screen.getByRole('dialog', { name: 'הפיכה לנראה לאחרונה' })).toBeInTheDocument();
     view.rerender(panel(false));
@@ -81,7 +69,7 @@ describe('LkpPanel', () => {
   it('shows the current LKP with its time, who set it and its coordinates', () => {
     renderPanel();
     const panel = screen.getByRole('complementary', { name: 'נראה לאחרונה ותצפיות' });
-    expect(within(panel).getByText('נקודה אחת פעילה, 2 תצפיות')).toBeTruthy();
+    expect(within(panel).getByRole('tab', { name: 'תצפיות (2)' })).toBeTruthy();
     expect(within(panel).getByText('13:05')).toBeTruthy();
     expect(within(panel).getByText('הוגדר על ידי ישי')).toBeTruthy();
     const coordinates = within(panel).getByText('31.7690, 35.1370');
@@ -108,6 +96,7 @@ describe('LkpPanel', () => {
 
   it('puts the decision on the candidate row: make it the LKP, or reject it', () => {
     const h = renderPanel();
+    openSightings();
     const first = timelineRows()[1]!;
     expect(within(first).getByText('מוצע כנראה לאחרונה')).toBeTruthy();
     expect(within(first).getByText('עד ראייה')).toBeTruthy();
@@ -124,6 +113,7 @@ describe('LkpPanel', () => {
   describe('the heat-map clue (UC-C29)', () => {
     it('includes a sighting that is not the LKP in the heat map with one button', () => {
       const h = renderPanel({ sightings: [sightingB] });
+      openSightings();
       const row = timelineRows()[0]!;
       fireEvent.click(within(row).getByRole('button', { name: /הכלל במפת החום/ }));
       expect(h.onIncludeInHeatmap).toHaveBeenCalledWith(sightingB.id, true);
@@ -132,6 +122,7 @@ describe('LkpPanel', () => {
 
     it('shows a clue that is in the heat map, and lets it be removed without explaining the strength', () => {
       const h = renderPanel({ sightings: [{ ...sightingB, inHeatmap: true }] });
+      openSightings();
       const row = timelineRows()[0]!;
       expect(within(row).getByText('במפת החום')).toBeTruthy();
       expect(within(row).queryByText(/הערכה שלנו/)).toBeNull();
@@ -141,23 +132,27 @@ describe('LkpPanel', () => {
 
     it('has no button for the sighting that became the LKP, or when the mission cannot change', () => {
       renderPanel({ sightings: [{ ...sightingB, lkpDecision: 'accepted', lkpCandidate: false }] });
+      openSightings();
       expect(screen.queryByRole('button', { name: /מפת החום/ })).toBeNull();
     });
 
     it('is disabled while another request runs', () => {
       renderPanel({ sightings: [sightingB], busy: true });
+      openSightings();
       expect((screen.getByRole('button', { name: /הכלל במפת החום/ }) as HTMLButtonElement).disabled).toBe(true);
     });
   });
 
   it('lists the sightings newest first', () => {
     renderPanel({ sightings: [sightingA, sightingC, sightingB] });
+    openSightings();
     const numbers = timelineRows().map((row) => row.querySelector('span[aria-hidden="true"] > span')?.textContent);
     expect(numbers).toEqual(['3', '2', '1']);
   });
 
   it('shows no decision buttons once no sighting is a candidate', () => {
     renderPanel({ sightings: [sightingB] });
+    openSightings();
     expect(screen.queryByRole('button', { name: 'הפוך לנראה לאחרונה' })).toBeNull();
     const [row] = timelineRows();
     expect(within(row!).getByText('נדחה')).toBeTruthy();
@@ -167,6 +162,7 @@ describe('LkpPanel', () => {
 
   it('lists a searcher’s sighting with its callsign and name', () => {
     renderPanel({ sightings: [sightingA, sightingC] });
+    openSightings();
     const [first] = timelineRows();
     expect(within(first!).getByText('מחפש')).toBeTruthy();
     expect(within(first!).getByText('07')).toBeTruthy();
@@ -183,11 +179,13 @@ describe('LkpPanel', () => {
 
   it('shows loading, failure with retry, and empty states', () => {
     renderPanel({ loading: true, sightings: undefined });
+    openSightings();
     expect(screen.getByText('טוען תצפיות…')).toBeTruthy();
   });
 
   it('offers a retry when the sightings did not load', () => {
     const h = renderPanel({ loadFailed: true, sightings: undefined });
+    openSightings();
     expect(screen.getByRole('alert').textContent).toContain('התצפיות לא נטענו.');
     fireEvent.click(screen.getByRole('button', { name: 'נסה שוב' }));
     expect(h.onRetry).toHaveBeenCalledOnce();
@@ -195,11 +193,13 @@ describe('LkpPanel', () => {
 
   it('says so when there are no sightings', () => {
     renderPanel({ sightings: [] });
+    openSightings();
     expect(screen.getByText('אין תצפיות עדיין.')).toBeTruthy();
   });
 
   it('blocks adding and deciding when changes are not allowed', () => {
     renderPanel({ canChange: false });
+    openSightings();
     expect(screen.getByRole('button', { name: 'הוסף תצפית' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'הפוך לנראה לאחרונה' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'דחה' }).hasAttribute('disabled')).toBe(true);
@@ -225,16 +225,16 @@ describe('LkpPanel', () => {
     expect(h.onClose).toHaveBeenCalledOnce();
   });
 
-  it('says one sighting in the singular', () => {
+  it('counts the sightings on their tab', () => {
     renderPanel({ sightings: [sightingA] });
-    expect(screen.getByText('נקודה אחת פעילה, תצפית אחת')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'תצפיות (1)' })).toBeTruthy();
   });
 
-  it('keeps the add button at the foot, outside the scrolling body', () => {
-    renderPanel();
-    const body = screen.getByTestId('lkp-panel-body');
-    expect(within(body).queryByRole('button', { name: 'הוסף תצפית' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'הוסף תצפית' })).toBeTruthy();
+  it('starts on the current point, and opens the sightings for a sighting chosen later', () => {
+    const view = render(<LkpPanel {...base} selectedSightingId={null} />);
+    expect(screen.getByRole('tab', { name: 'נקודה נוכחית' }).getAttribute('aria-selected')).toBe('true');
+    view.rerender(<LkpPanel {...base} selectedSightingId={sightingB.id} />);
+    expect(screen.getByRole('tab', { name: /^תצפיות/ }).getAttribute('aria-selected')).toBe('true');
   });
 });
 
@@ -243,6 +243,7 @@ describe('LkpPanel: showing a point on the map', () => {
 
   it('shows the coordinates of every sighting, and shows it on the map when pressed', () => {
     const { onShowPoint } = renderPanel();
+    openSightings();
     const second = button('הצג במפה: תצפית 2, 31.7712, 35.1441');
     expect(second.textContent).toBe('31.7712, 35.1441');
     fireEvent.click(second);
@@ -258,6 +259,7 @@ describe('LkpPanel: showing a point on the map', () => {
 
   it('shows a sighting from a click on its row, but not from a click on a decision button', () => {
     const { onShowPoint, onDecide } = renderPanel({ sightings: [sightingA] });
+    openSightings();
     fireEvent.click(screen.getByRole('button', { name: 'דחה' }));
     expect(onDecide).toHaveBeenCalled();
     expect(onShowPoint).not.toHaveBeenCalled();

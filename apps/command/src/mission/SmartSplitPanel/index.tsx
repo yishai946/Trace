@@ -1,4 +1,4 @@
-import { Button } from '../../components/Button';
+import { PanelHead } from '../../components/PanelHead';
 import type { useSmartSplit, ZoneLevel } from '../smartSplit';
 import { Proposal } from './Proposal';
 import { Saved } from './Saved';
@@ -18,6 +18,8 @@ interface SmartSplitPanelProps {
   /** The zone of the probability map the split works in, and how to change it. */
   level: ZoneLevel;
   onLevel: (level: ZoneLevel) => void;
+  /** Divides by the probability instead: one area from its rings (UC-C25). */
+  onRecommended: () => void;
 }
 
 /** The smart split of the search into areas: the proposal to review, then save or close (decision 134). */
@@ -31,34 +33,38 @@ export function SmartSplitPanel({
   onSave,
   level,
   onLevel,
+  onRecommended,
 }: SmartSplitPanelProps) {
   const { open, kept } = split;
   if (!open) return null;
   const done = saved > 0 && kept.length === 0 && !split.loading;
   return (
     <section className={styles.panel} aria-label="חלוקה חכמה לאזורי חיפוש">
-      <h2 className={styles.title}>חלוקה חכמה לאזורי חיפוש</h2>
-      {!done && <ZoneChoice level={level} onLevel={onLevel} />}
-      {done ? (
-        <Saved count={saved} busy={busy} onUndo={onUndo} onClose={split.close} />
-      ) : (
-        <Proposal split={split} level={level} onLevel={onLevel} />
-      )}
-      {offline && <p className={styles.note}>אין חיבור לאינטרנט. אפשר לשמור כשהחיבור יחזור.</p>}
+      <PanelHead
+        title="חלוקה חכמה"
+        actions={!done && <ZoneChoice level={level} onLevel={onLevel} />}
+        onClose={split.close}
+      />
+      {offline && <p className={styles.status}>אין חיבור לאינטרנט. אפשר לשמור כשהחיבור יחזור.</p>}
       {error && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className={`${styles.status} ${styles.error}`}>
           {error}
         </p>
       )}
-      {!done && (
-        <div className={styles.actions}>
-          <Button variant="secondary" isDisabled={busy} onPress={split.close}>
-            ביטול
-          </Button>
-          <Button variant="primary" isDisabled={kept.length === 0 || busy || offline} onPress={onSave}>
-            {kept.length > 1 ? `שמור ${kept.length} אזורים` : 'שמור אזור'}
-          </Button>
+      {done ? (
+        <div className={styles.done}>
+          <Saved count={saved} busy={busy} onUndo={onUndo} onClose={split.close} />
         </div>
+      ) : (
+        <Proposal
+          split={split}
+          level={level}
+          onLevel={onLevel}
+          onRecommended={onRecommended}
+          busy={busy}
+          offline={offline}
+          onSave={onSave}
+        />
       )}
     </section>
   );

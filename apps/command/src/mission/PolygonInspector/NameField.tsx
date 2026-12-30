@@ -7,10 +7,11 @@ interface NameFieldProps {
   name: string;
   disabled: boolean;
   onRename: (name: string) => void;
+  autoFocus?: boolean;
 }
 
 /** The polygon's name field: saves on Enter or leaving the field, and confirms once the saved name arrives. */
-export function NameField({ name: savedValue, disabled, onRename }: NameFieldProps) {
+export function NameField({ name: savedValue, disabled, onRename, autoFocus }: NameFieldProps) {
   const [name, setName] = useState(savedValue);
   const [shownName, setShownName] = useState(savedValue);
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export function NameField({ name: savedValue, disabled, onRename }: NameFieldPro
         onKeyDown={(e) => e.key === 'Enter' && saveName()}
         isDisabled={disabled}
         maxLength={60}
+        autoFocus={autoFocus}
       >
         <Label className={styles.label}>שם הפוליגון</Label>
         <Input className={styles.input} placeholder="ללא שם" />

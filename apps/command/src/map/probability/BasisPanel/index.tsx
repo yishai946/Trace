@@ -1,14 +1,12 @@
 import { TERRAIN_TYPES, TERRAIN_TYPE_LABELS, lpbCategory } from '@trace/domain';
-import { Button } from '../../../components/Button';
-import { CloseIcon } from '../../../components/icons';
-import { dateTimeLabel } from '../../../mission/timeLabel';
+import { PanelHead } from '../../../components/PanelHead';
+import { PanelTabs } from '../../../components/PanelTabs';
 import type { ProbabilityInfo } from '../info';
-import { percentOf } from '../percent';
-import { SOURCE } from './names';
 import { DirectionBasis } from './Direction';
 import { Distance } from './Distance';
 import { Terrain } from './Terrain';
 import { Transition } from './Transition';
+import { Update } from './Update';
 import styles from './BasisPanel.module.css';
 
 interface BasisPanelProps {
@@ -22,38 +20,32 @@ export function BasisPanel({ info, onClose }: BasisPanelProps) {
   const terrainType = TERRAIN_TYPES.find((type) => type === basis?.terrainType);
   return (
     <section className={styles.panel} aria-label="פרטי החישוב">
-      <header className={styles.head}>
-        <h2 className={styles.title}>פרטי החישוב</h2>
-        <Button variant="icon" aria-label="סגור" onPress={onClose}>
-          <CloseIcon />
-        </Button>
-      </header>
+      <PanelHead title="פרטי החישוב" onClose={onClose} />
       {!basis ? (
-        <p className={styles.note}>הפרטים נטענים…</p>
+        <p className={styles.loading}>הפרטים נטענים…</p>
       ) : (
-        <>
-          <div>
-            <p className={styles.subject}>
-              {lpbCategory(basis.category)?.nameHe ?? basis.category}
-              {terrainType && ` · ${TERRAIN_TYPE_LABELS[terrainType]}`}
-            </p>
-            <p className={styles.note}>נראה לאחרונה: {dateTimeLabel(basis.lkp.observedAt)}</p>
-          </div>
-          <Distance distance={basis.distance} />
-          <Transition basis={basis} />
-          <DirectionBasis direction={basis.direction} />
-          <Terrain terrain={basis.terrain} />
-          <footer className={styles.footer}>
-            <p className={styles.text}>
-              {info.searchedShare
-                ? `החיפוש הוריד כ־${percentOf(info.searchedShare)} מההסתברות.`
-                : 'עוד לא נסרק שטח שמשנה את המפה.'}
-              {basis.clues.length > 0 && ` תצפיות במפה: ${basis.clues.length}.`}
-            </p>
-            {info.updatedAt && <p className={styles.note}>עודכנה: {dateTimeLabel(info.updatedAt)}</p>}
-            <p className={styles.note}>{SOURCE}</p>
-          </footer>
-        </>
+        <PanelTabs
+          label="פרטי החישוב"
+          tabs={[
+            {
+              id: 'distance',
+              label: 'מרחק',
+              content: (
+                <>
+                  <p className={styles.subject}>
+                    {lpbCategory(basis.category)?.nameHe ?? basis.category}
+                    {terrainType && ` · ${TERRAIN_TYPE_LABELS[terrainType]}`}
+                  </p>
+                  <Distance distance={basis.distance} />
+                  <Transition basis={basis} />
+                  <DirectionBasis direction={basis.direction} />
+                  <Terrain terrain={basis.terrain} />
+                </>
+              ),
+            },
+            { id: 'update', label: 'עדכון ומקור', content: <Update info={info} basis={basis} /> },
+          ]}
+        />
       )}
     </section>
   );

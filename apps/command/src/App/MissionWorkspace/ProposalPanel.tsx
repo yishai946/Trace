@@ -40,7 +40,6 @@ export function ProposalPanel({ recommended, smartSplit, division, polygon, offl
   if (smartSplit.open) {
     return (
       <div className={`${styles.inspector} ${styles.scrolling}`}>
-        {modes('smart')}
         <SmartSplitPanel
           split={smartSplit}
           busy={smartSplit.saving}
@@ -51,6 +50,7 @@ export function ProposalPanel({ recommended, smartSplit, division, polygon, offl
           onSave={smartSplit.save}
           level={division.level}
           onLevel={division.setLevel}
+          onRecommended={recommended.start}
         />
       </div>
     );

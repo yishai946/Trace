@@ -1,0 +1,59 @@
+/* Under the panel's head: the tabs stay, and the open tab scrolls only when its content is longer than the slot. */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--control-h-tile);
+}
+
+.list {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-6);
+  padding-inline: var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tab {
+  padding-block: var(--space-2);
+  border-bottom: var(--stroke-strong) solid transparent;
+  color: var(--ink-muted);
+  font: var(--text-meta);
+  cursor: pointer;
+  outline: none;
+}
+
+.tab[data-hovered] {
+  color: var(--ink);
+}
+
+.tab[data-selected] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab[data-focus-visible] {
+  outline: var(--stroke-strong) solid var(--focus);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  overflow-y: auto;
+}
+
+/* Kept at their own height inside the scrolling column. */
+.body > * {
+  flex-shrink: 0;
+}
+
+/* Phone (usePhoneLayout, 768px): every touch target is at least 44px. */
+@media (width <= 768px) {
+  .tab {
+    min-height: var(--touch-target);
+    align-content: center;
+  }
+}

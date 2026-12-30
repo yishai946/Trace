@@ -1,6 +1,7 @@
-/* Trace Console Inspector (.tc-panel, .tc-inspector__head, .tc-dl, .tc-actions). */
+/* Trace Console Inspector (.tc-panel, .tc-dl, .tc-actions), compact: the actions in the head, the rest in tabs. */
 .panel {
-  /* Scrolls inside the slot's height when the window is short. */
+  display: flex;
+  flex-direction: column;
   max-height: 100%;
   overflow-y: auto;
   border: 1px solid var(--border);
@@ -9,34 +10,9 @@
   box-shadow: var(--shadow-panel);
 }
 
-.section {
-  padding-block: var(--space-6);
-  padding-inline: var(--space-7);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.section:last-child {
-  border-bottom: 0;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-}
-
-.titles {
-  flex: 1;
-  min-width: 0;
-}
-
-.name {
-  font: var(--text-title);
-}
-
-.sub {
-  color: var(--ink-muted);
-  font: var(--text-meta);
+.rename {
+  flex-shrink: 0;
+  padding: 0 var(--space-6) var(--space-3);
 }
 
 .field {
@@ -74,8 +50,8 @@
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
   margin: 0;
 }
 
@@ -92,8 +68,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-block: var(--space-5) 0;
-  margin-inline: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -109,7 +84,13 @@
   min-width: 0;
 }
 
-.actions,
+/* In the head's row of actions, what takes a row of its own, under the title and the close button. */
+.below,
+.confirm {
+  flex-basis: 100%;
+  order: 1;
+}
+
 .confirm {
   display: flex;
   flex-direction: column;

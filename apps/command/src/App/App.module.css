@@ -15,6 +15,13 @@
   );
 }
 
+/* The layers panel opens beside its tile, under the side panels: they stop above it while it is open. */
+@media (width > 768px) {
+  .screen:has([data-layers-panel]) {
+    --map-controls-h: calc(var(--touch-target) * 7 + var(--space-6) * 2);
+  }
+}
+
 .setup {
   position: absolute;
   inset: 0;
@@ -41,7 +48,8 @@
   position: absolute;
   top: calc(var(--space-6) * 2 + var(--header-h));
   inset-inline-end: var(--space-6);
-  width: var(--panel-end-w);
+  /* Wider than the other docks: the compact panels put a title and its actions in one row. */
+  width: calc(var(--panel-end-w) + var(--touch-target));
 }
 
 .summary {

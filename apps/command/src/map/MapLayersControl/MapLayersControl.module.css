@@ -152,8 +152,13 @@
   font: var(--text-meta);
 }
 
-.group + .group {
-  margin-top: var(--space-5);
+/* The relief and the probability side by side, so the panel stays low under the map's side panel. */
+.columns {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: start;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 /* A layer and, beside it, what explains it. */
@@ -168,7 +173,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--touch-target);
+  min-height: var(--control-h-sm);
   color: var(--ink);
   font: var(--text-body);
   cursor: pointer;
@@ -201,7 +206,7 @@
     'track track';
   grid-template-columns: 1fr auto;
   row-gap: var(--space-2);
-  min-width: 200px;
+  min-width: calc(var(--map-thumb) * 2);
 }
 
 .slider .label {
@@ -249,4 +254,17 @@
 
 .slider[data-disabled] {
   opacity: var(--opacity-disabled);
+}
+
+/* A finger gets the full touch target, and a phone has no room for two columns. */
+@media (pointer: coarse), (width <= 768px) {
+  .check {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (width <= 768px) {
+  .columns {
+    grid-auto-flow: row;
+  }
 }

@@ -81,7 +81,7 @@ export function PolygonActions({
         </Tip>
       </StatusActions>
       {blocked && (
-        <p id={blockedHintId} className={styles.hint}>
+        <p id={blockedHintId} className={`${styles.hint} ${styles.below}`}>
           מחיקה חסומה כל עוד יש מחפש פעיל. היסטוריית כיסוי ודיווחים נשמרת.
         </p>
       )}

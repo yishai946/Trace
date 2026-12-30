@@ -11,6 +11,11 @@ const handlers = () => ({
   onSetStatus: vi.fn(),
 });
 
+const openRename = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'שנה את השם' }));
+  return screen.getByLabelText('שם הפוליגון');
+};
+
 describe('PolygonInspector', () => {
   it('shows the polygon, its status and assigned callsigns', () => {
     render(
@@ -23,10 +28,11 @@ describe('PolygonInspector', () => {
         {...handlers()}
       />,
     );
-    expect(screen.getByText('ואדי צפוני', { selector: 'div' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'ואדי צפוני' })).toBeTruthy();
     expect(screen.getByText('פעיל, מחפש אחד')).toBeTruthy();
-    expect(screen.getByText('04')).toBeTruthy();
     expect(screen.getByText('טרם חושב')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'מחפשים (1)' }));
+    expect(screen.getByText('04')).toBeTruthy();
   });
 
   it('shows the first and current probability and the density when there is a probability map (UC-C25)', () => {
@@ -59,6 +65,8 @@ describe('PolygonInspector', () => {
         {...handlers()}
       />,
     );
+    fireEvent.click(screen.getByRole('tab', { name: 'מחפשים (0)' }));
+    expect(screen.getByText('אין מחפשים באזור.')).toBeTruthy();
     expect(screen.getByText('מחפשים מתאימים לכאן')).toBeTruthy();
   });
 
@@ -114,7 +122,7 @@ describe('PolygonInspector', () => {
   it('saves a changed name on Enter', () => {
     const h = handlers();
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
-    const input = screen.getByLabelText('שם הפוליגון');
+    const input = openRename();
     fireEvent.change(input, { target: { value: 'חורשה' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(h.onRename).toHaveBeenCalledWith('חורשה');
@@ -125,7 +133,7 @@ describe('PolygonInspector', () => {
     const props = { assigned: [], canEdit: true, busy: false, error: null, ...h };
     const { rerender } = render(<PolygonInspector polygon={polygonB} {...props} />);
     expect(screen.queryByText('נשמר')).toBeNull();
-    const input = screen.getByLabelText('שם הפוליגון');
+    const input = openRename();
     fireEvent.change(input, { target: { value: 'חורשה' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     rerender(<PolygonInspector polygon={{ ...polygonB, name: 'חורשה' }} {...props} />);
@@ -138,7 +146,7 @@ describe('PolygonInspector', () => {
   it('keeps the current name when the field is left blank', () => {
     const h = handlers();
     render(<PolygonInspector polygon={polygonB} assigned={[]} canEdit busy={false} error={null} {...h} />);
-    const input = screen.getByLabelText('שם הפוליגון');
+    const input = openRename();
     fireEvent.change(input, { target: { value: '   ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(h.onRename).not.toHaveBeenCalled();
@@ -150,7 +158,9 @@ describe('PolygonInspector', () => {
       <PolygonInspector polygon={polygonB} assigned={[]} canEdit={false} busy={false} error={null} {...handlers()} />,
     );
     expect(screen.queryByRole('button', { name: 'ערוך גבול' })).toBeNull();
-    expect(screen.getByLabelText('שם הפוליגון').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('heading', { name: polygonB.name })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'שנה את השם' })).toBeNull();
+    expect(screen.queryByLabelText('שם הפוליגון')).toBeNull();
   });
 
   it('shows a row of three icon buttons named by their tooltip, and none when read-only', () => {
