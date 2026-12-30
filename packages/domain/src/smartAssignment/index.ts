@@ -28,6 +28,7 @@ export interface PlanInput {
 function excludedReason(searcher: PlanSearcher): ExcludedReason | null {
   if (searcher.activeSos) return 'sos';
   if (searcher.ended) return 'ended';
+  if (searcher.movePending) return 'pending';
   if (searcher.taskStatus === 'paused') return 'paused';
   return searcher.offline && searcher.areaId ? 'offline' : null;
 }

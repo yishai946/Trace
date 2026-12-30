@@ -14,6 +14,7 @@ interface PageHeaderProps {
   /** Present while searchers can be marked for a smart assignment. */
   selection?: Selection;
   onSmartAssign?: (participantIds: ReadonlySet<string>) => void;
+  smartReady: boolean;
 }
 
 function summary(inMission: readonly Participant[], shown: number, missionEnded: boolean): string {
@@ -25,7 +26,7 @@ function summary(inMission: readonly Participant[], shown: number, missionEnded:
 }
 
 /** The title and count, the action on the marked searchers, then the search, sort and filter. */
-export function PageHeader({ inMission, list, missionEnded, selection, onSmartAssign }: PageHeaderProps) {
+export function PageHeader({ inMission, list, missionEnded, selection, onSmartAssign, smartReady }: PageHeaderProps) {
   const marked = selection?.selected ?? [];
   return (
     <div className={styles.section}>
@@ -36,7 +37,7 @@ export function PageHeader({ inMission, list, missionEnded, selection, onSmartAs
         </span>
       )}
       {marked.length > 0 && (
-        <Button variant="primary" size="sm" onPress={() => onSmartAssign?.(new Set(marked))}>
+        <Button variant="primary" size="sm" isDisabled={!smartReady} onPress={() => onSmartAssign?.(new Set(marked))}>
           שיבוץ חכם ({marked.length})
         </Button>
       )}

@@ -1,4 +1,4 @@
-import { useRequestMoves } from '../missionQueries';
+import { usePolygonTerrain, useProbability, useRequestMoves, useSosList } from '../missionQueries';
 import { moveErrorMessage } from '../moveView';
 import { SmartAssignmentDialog, type SmartAssignmentDialogProps } from '.';
 
@@ -9,11 +9,16 @@ import { SmartAssignmentDialog, type SmartAssignmentDialogProps } from '.';
 export function SmartAssignmentApproval({
   missionId,
   ...dialog
-}: { missionId: string } & Omit<SmartAssignmentDialogProps, 'onApprove' | 'saving' | 'error'>) {
+}: { missionId: string } & Omit<SmartAssignmentDialogProps, 'onApprove' | 'saving' | 'error' | 'sos' | 'terrain'>) {
   const request = useRequestMoves(missionId);
+  const sos = useSosList(missionId).data;
+  const mapVersion = useProbability(missionId).data?.map?.version;
+  const terrain = usePolygonTerrain(missionId, dialog.polygons, true, mapVersion).data;
   return (
     <SmartAssignmentDialog
       {...dialog}
+      sos={sos}
+      terrain={terrain}
       saving={request.isPending}
       error={request.isError ? moveErrorMessage(request.error) : null}
       onApprove={(moves) => request.mutate(moves, { onSuccess: dialog.onClose })}

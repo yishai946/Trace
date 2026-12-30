@@ -6,16 +6,20 @@
   overflow: hidden;
 }
 
+/* The list and what is said about it scroll together, so the buttons are never cut off. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .modal > * {
   min-height: 0;
 }
 
 .list {
-  flex: 1;
-  min-height: 0;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
@@ -70,7 +74,7 @@
 
 .error {
   margin: 0;
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .actions {

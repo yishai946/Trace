@@ -32,7 +32,8 @@ export function SearchersSlot({
   return (
     <>
       <SearchersPage
-        onSmartAssign={actions.onAssign && smart.ready ? smart.open : undefined}
+        onSmartAssign={actions.onAssign ? smart.open : undefined}
+        smartReady={smart.ready}
         participants={data.participants.data}
         outside={outsideIds(data)}
         sos={activeSosIds(data)}
@@ -51,6 +52,7 @@ export function SearchersSlot({
           plan={smart.plan}
           participants={data.participants.data ?? []}
           polygons={data.polygons.data ?? []}
+          disabled={!actions.onAssign}
           onClose={smart.close}
         />
       )}

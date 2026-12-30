@@ -1,7 +1,7 @@
 import type { AssignmentPlan } from '@trace/domain';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { useState } from 'react';
-import { usePolygonTerrain, useProbability, useSosList } from '../missionQueries';
+import { usePolygonTerrain, useMoves, useProbability, useSosList } from '../missionQueries';
 import { usePolygonPriorities } from '../polygonPriority';
 import { planAssignment } from '.';
 
@@ -14,18 +14,23 @@ export function useSmartAssignment(
   polygons: readonly MissionPolygon[] | undefined,
   participants: readonly Participant[] | undefined,
 ) {
-  const mapVersion = useProbability(missionId).data?.map?.version;
+  const probability = useProbability(missionId);
+  const mapVersion = probability.data?.map?.version;
   const terrain = usePolygonTerrain(missionId, polygons, true, mapVersion);
   const priorities = usePolygonPriorities(missionId, polygons);
   const sos = useSosList(missionId).data;
+  const moves = useMoves(missionId ?? '').data?.moves;
   const [plan, setPlan] = useState<AssignmentPlan | null>(null);
   return {
     plan,
-    ready: !!polygons && !!participants && !!sos && !terrain.isLoading,
+    // A failed terrain or probability load does not block: the plan says what it was made without.
+    ready: !!polygons && !!participants && !!sos && !!moves && !terrain.isLoading && !probability.isLoading,
     open(selected: ReadonlySet<string>) {
-      if (!polygons || !participants || !sos) return;
+      if (!polygons || !participants || !sos || !moves) return;
       const activeSos = new Set(sos.filter((s) => s.status === 'active').map((s) => s.sender.participantId));
-      const sources = { selected, participants, polygons, terrain: terrain.data, priorities, activeSos };
+      const pending = moves.filter((move) => move.status === 'pending');
+      const pendingMoves = new Map(pending.map((move) => [move.participantId, move.toPolygonId]));
+      const sources = { selected, participants, polygons, terrain: terrain.data, priorities, activeSos, pendingMoves };
       setPlan(planAssignment({ ...sources, now: new Date() }));
     },
     close: () => setPlan(null),

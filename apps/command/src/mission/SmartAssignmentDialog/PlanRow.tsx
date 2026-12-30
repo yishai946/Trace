@@ -1,4 +1,4 @@
-import type { PlanLine } from '@trace/domain';
+import type { PlanLine, PlanWarning } from '@trace/domain';
 import type { MissionPolygon, Participant } from '@trace/schemas';
 import { CallsignChip } from '../../components/CallsignChip';
 import { SelectField } from '../../components/SelectField';
@@ -15,6 +15,12 @@ export interface PlanRowProps {
   /** The area chosen now, or empty to leave the searcher as they are. */
   value: string;
   onChange: (areaId: string) => void;
+  /** Why the line will not be sent, when the mission changed since the proposal. */
+  stale: string | null;
+  /** The choice leaves this searcher inexperienced and alone on steep ground. */
+  alone: boolean;
+  /** What holds for the searcher whatever area is chosen: location, battery, a search under way. */
+  warnings: readonly PlanWarning[];
 }
 
 /** What the chosen area does to the searcher, in a word. */
@@ -25,7 +31,8 @@ function changeText(participant: Participant, value: string, areas: readonly Mis
   return from ? `העברה מ-${from}` : 'העברה';
 }
 
-export function PlanRow({ participant, areas, line, noneReason, value, onChange }: PlanRowProps) {
+export function PlanRow(props: PlanRowProps) {
+  const { participant, areas, line, noneReason, value, onChange, stale, alone, warnings } = props;
   const planned = line && line.areaId === value;
   const change = changeText(participant, value, areas);
   return (
@@ -46,12 +53,13 @@ export function PlanRow({ participant, areas, line, noneReason, value, onChange 
       <span className={styles.why}>
         {change && <strong className={styles.change}>{change}</strong>}
         <span>{planned ? reasonText(line) : value ? 'נבחר ידנית' : noneReason}</span>
-        {planned &&
-          line.warnings.map((warning) => (
-            <span key={warning} className={styles.warning}>
-              {WARNING_TEXT[warning]}
-            </span>
-          ))}
+        {warnings.map((warning) => (
+          <span key={warning} className={styles.warning}>
+            {WARNING_TEXT[warning]}
+          </span>
+        ))}
+        {alone && <span className={styles.warning}>{WARNING_TEXT.alone_on_steep}</span>}
+        {stale && <span className={styles.warning}>לא יישלח: {stale}</span>}
       </span>
     </li>
   );

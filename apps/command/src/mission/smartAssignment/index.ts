@@ -13,6 +13,8 @@ export interface PlanSources {
   priorities: ReadonlyMap<string, PolygonPriority>;
   /** The participants whose SOS is open. */
   activeSos: ReadonlySet<string>;
+  /** Where each pending move sends its searcher (decision 140); null is the rally point. */
+  pendingMoves: ReadonlyMap<string, string | null>;
   now: Date;
 }
 
@@ -20,13 +22,18 @@ export interface PlanSources {
 export const openAreas = (polygons: readonly MissionPolygon[]) =>
   polygons.filter((polygon) => polygon.status !== 'completed');
 
+/** Where a searcher is, or is on their way to: a pending move counts at its target, so it is not manned twice. */
+const areaIdOf = (p: Participant, sources: PlanSources) =>
+  sources.pendingMoves.has(p.id) ? (sources.pendingMoves.get(p.id) ?? null) : p.polygonId;
+
 function searcherOf(participant: Participant, sources: PlanSources): PlanSearcher {
   const { position } = participant;
   return {
     id: participant.id,
     callsign: participant.callsign,
     profile: fitProfileOf(participant),
-    areaId: participant.polygonId,
+    areaId: areaIdOf(participant, sources),
+    movePending: sources.pendingMoves.has(participant.id),
     taskStatus: participant.taskStatus,
     ended: participant.status === 'ended',
     offline: participant.offline,
@@ -42,7 +49,7 @@ function searcherOf(participant: Participant, sources: PlanSources): PlanSearche
 function areaOf(polygon: MissionPolygon, sources: PlanSources): PlanArea {
   const ground = sources.terrain?.find((row) => row.polygonId === polygon.id);
   const others = sources.participants.filter(
-    (p) => p.polygonId === polygon.id && p.status !== 'ended' && !sources.selected.has(p.id),
+    (p) => areaIdOf(p, sources) === polygon.id && p.status !== 'ended' && !sources.selected.has(p.id),
   );
   return {
     id: polygon.id,

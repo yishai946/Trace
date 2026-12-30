@@ -6,6 +6,7 @@ export const EXCLUDED_TEXT: Record<ExcludedReason, string> = {
   ended: 'סיים פעילות',
   paused: 'בהשהיה',
   offline: 'משובץ ולא מקוון',
+  pending: 'ממתין לאישור העברה',
 };
 
 export const UNASSIGNED_TEXT: Record<UnassignedReason, string> = {

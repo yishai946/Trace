@@ -43,6 +43,8 @@ export interface SearchersPageProps {
   advice?: AssignmentAdvice;
   /** Asks for a proposed assignment of the marked searchers (UC-C32). Without it there is nothing to mark. */
   onSmartAssign?: (participantIds: ReadonlySet<string>) => void;
+  /** False while what the assignment is made from still loads: the button waits. */
+  smartReady?: boolean;
 }
 
 const NOBODY: ReadonlySet<string> = new Set();
@@ -68,6 +70,7 @@ export function SearchersPage({
   assignError,
   advice,
   onSmartAssign,
+  smartReady = true,
 }: SearchersPageProps) {
   const inMission = participants?.filter((p) => missionEnded || p.status !== 'ended');
   const alerts = { sos, outside };
@@ -90,6 +93,7 @@ export function SearchersPage({
         missionEnded={missionEnded}
         selection={marking}
         onSmartAssign={onSmartAssign}
+        smartReady={smartReady}
       />
 
       {assignError && (

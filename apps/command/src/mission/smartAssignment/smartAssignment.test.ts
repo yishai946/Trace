@@ -11,6 +11,7 @@ const sources = (patch: Partial<PlanSources> = {}): PlanSources => ({
   terrain: undefined,
   priorities: new Map(),
   activeSos: new Set(),
+  pendingMoves: new Map(),
   now: new Date('2026-10-03T12:00:00.000Z'),
   ...patch,
 });
@@ -25,6 +26,11 @@ describe('planAssignment', () => {
   it('does not offer a completed area', () => {
     const plan = planAssignment(sources({ polygons: [polygonA, { ...polygonB, status: 'completed' }] }));
     expect(plan.lines[0]?.areaId).toBe(polygonA.id);
+  });
+
+  it('counts a pending move at its target and does not move its searcher again', () => {
+    const plan = planAssignment(sources({ pendingMoves: new Map([[michal.id, polygonB.id]]) }));
+    expect(plan.excluded).toEqual([{ searcherId: michal.id, reason: 'pending' }]);
   });
 
   it('leaves out a searcher with an open SOS', () => {

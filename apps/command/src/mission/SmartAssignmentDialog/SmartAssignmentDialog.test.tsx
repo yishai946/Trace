@@ -3,7 +3,7 @@ import type { Participant } from '@trace/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { participants, polygonA, polygonB } from '../fixtures';
 import { planAssignment } from '../smartAssignment';
-import { SmartAssignmentDialog } from '.';
+import { SmartAssignmentDialog, type SmartAssignmentDialogProps } from '.';
 
 const [dana, michal] = participants as [Participant, Participant];
 const waiting: Participant = { ...michal, status: 'available', polygonId: null, taskStatus: null };
@@ -16,6 +16,7 @@ const plan = planAssignment({
   terrain: undefined,
   priorities: new Map(),
   activeSos: new Set(),
+  pendingMoves: new Map(),
   now: new Date('2026-10-03T12:00:00.000Z'),
 });
 
@@ -50,5 +51,25 @@ describe('SmartAssignmentDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`אזור ל${waiting.name}`) }));
     fireEvent.click(screen.getByRole('option', { name: 'בלי שינוי' }));
     expect(screen.getByRole('button', { name: 'אין שינויים' })).toBeDisabled();
+  });
+
+  it('does not send back a searcher who was moved since the proposal, and does not send to a closed area', () => {
+    const onApprove = vi.fn();
+    const view = (patch: Partial<SmartAssignmentDialogProps>) => (
+      <SmartAssignmentDialog
+        plan={plan}
+        participants={everyone}
+        polygons={polygons}
+        onApprove={onApprove}
+        onClose={() => {}}
+        {...patch}
+      />
+    );
+    const { rerender } = render(view({}));
+    rerender(view({ participants: [dana, { ...waiting, status: 'assigned', polygonId: polygonA.id }] }));
+    expect(screen.getByRole('button', { name: 'אין שינויים' })).toBeDisabled();
+    expect(screen.getByText(/שובץ מחדש מאז ההצעה/)).toBeInTheDocument();
+    rerender(view({ polygons: [polygonA, { ...polygonB, status: 'completed' }] }));
+    expect(screen.getByText(/האזור נסגר/)).toBeInTheDocument();
   });
 });
