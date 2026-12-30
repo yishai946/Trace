@@ -7,6 +7,7 @@ import { notFound, type AppError } from '../../errors';
 import { announcePolygons, polygonsNamed } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
+import { alongside } from '../alongside';
 import { findParticipant, ownColumns } from './participants.read';
 
 export interface TaskMoveInput {
@@ -85,12 +86,10 @@ export async function moveTask(
   if (result.moved) {
     // Read together: the searcher waits for the answer, and each read is a trip to the database. A finished task no
     // longer counts among the polygon's searchers; Start, Pause and Resume leave the count as it was.
-    const [participant, changed] = await Promise.all([
-      findParticipant({ db, realtime }, missionId, result.own.id),
-      polygonsNamed(db, missionId, target === 'finished' ? [result.own.polygonId] : []),
-    ]);
+    const changed = alongside(polygonsNamed(db, missionId, target === 'finished' ? [result.own.polygonId] : []));
+    const participant = await findParticipant({ db, realtime }, missionId, result.own.id);
     if (participant) realtime.publish({ type: 'participant.updated', missionId, participant });
-    announcePolygons(realtime, missionId, changed);
+    announcePolygons(realtime, missionId, await changed);
   }
   return result.own;
 }
