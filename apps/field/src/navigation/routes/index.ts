@@ -26,6 +26,8 @@ export const routes = {
   messages: '/messages',
   /** Fm12: SOS. */
   sos: '/sos',
+  /** Fm12 opened over a report form, so "back" returns to the form (#1239). */
+  sosOverForm: '/sos-over-form',
   /** Fm16: more. */
   more: '/more',
   /** Fm15: my missions and their history. */

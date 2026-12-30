@@ -2,10 +2,9 @@ import { renderHook } from '@testing-library/react';
 import { Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const nav = vi.hoisted(() => ({ focused: true, canGoBack: true, back: vi.fn(), usePreventRemove: vi.fn() }));
+const nav = vi.hoisted(() => ({ canGoBack: true, back: vi.fn(), usePreventRemove: vi.fn() }));
 vi.mock('expo-router', () => ({
   useRouter: () => ({ back: nav.back, canGoBack: () => nav.canGoBack }),
-  useIsFocused: () => nav.focused,
   usePreventRemove: nav.usePreventRemove,
 }));
 vi.unmock('.');
@@ -26,7 +25,7 @@ function block(): (() => void) | undefined {
 }
 
 beforeEach(() => {
-  Object.assign(nav, { focused: true, canGoBack: true });
+  nav.canGoBack = true;
   nav.usePreventRemove.mockReturnValue(release);
   vi.clearAllMocks();
 });
@@ -49,12 +48,5 @@ describe('useLeaveGuard', () => {
   it('repeats the blocked action when there is nothing to go back to', () => {
     nav.canGoBack = false;
     expect(block()).toBe(repeat);
-  });
-
-  it('goes back from a screen over the form in a browser without asking about it', () => {
-    nav.focused = false;
-    block();
-    expect(nav.back).toHaveBeenCalledTimes(1);
-    expect(onBlocked).not.toHaveBeenCalled();
   });
 });

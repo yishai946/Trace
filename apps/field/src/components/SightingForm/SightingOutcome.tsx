@@ -38,7 +38,7 @@ export function SightingOutcome({ title, status, sent, source, onDone }: Sightin
   return (
     <Screen
       title={title}
-      action={<SosButton />}
+      action={<SosButton overForm />}
       // A key of its own: react-native-web applies a reused button's new press handler only after paint, so "חזרה
       // למפה" must not reuse the disabled "שולח…" button.
       footer={<Button key="back" label="חזרה למפה" variant="primary" size="xl" block onPress={onDone} />}

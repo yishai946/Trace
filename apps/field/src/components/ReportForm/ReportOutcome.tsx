@@ -67,7 +67,7 @@ export function ReportOutcome({ outcome, type, time, onDone, onAnother }: Report
   return (
     <Screen
       title={HEADINGS[outcome].title}
-      action={<SosButton />}
+      action={<SosButton overForm />}
       footer={
         <>
           <Button key="back" label="חזרה למפה" variant="primary" size="xl" block onPress={onDone} />

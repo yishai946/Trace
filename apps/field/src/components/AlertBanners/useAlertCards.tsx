@@ -6,6 +6,7 @@ import { confirmCritical, retryCritical } from '../../messages/criticalAck';
 import { useCriticalMessage } from '../../messages/useCriticalMessage';
 import { openScreen } from '../../navigation/navigate';
 import { routes } from '../../navigation/routes';
+import { isSosPath } from '../../navigation/sosPath';
 import { Button } from '../Button';
 import type { Card } from './AlertCard';
 
@@ -17,7 +18,7 @@ import type { Card } from './AlertCard';
 export function useAlertCards(): Card[] {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const onSos = usePathname() === routes.sos;
+  const onSos = isSosPath(usePathname());
   const alerts = useAlerts((s) => s.alerts);
   const dismiss = useAlerts((s) => s.dismiss);
   const critical = useCriticalMessage();

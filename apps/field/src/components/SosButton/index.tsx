@@ -6,13 +6,20 @@ import { routes } from '../../navigation/routes';
 import { useSosAvailable } from '../../navigation/useSosAvailable';
 import { useTheme } from '../../theme';
 
+export interface SosButtonProps {
+  large?: boolean;
+  /** On a report form: SOS opens on top of it, so "back" returns to what was typed (#1239). */
+  overForm?: boolean;
+  onOpen?: () => void;
+}
+
 /**
  * The red circle with the word SOS that opens the SOS screen (#570), in place of a tab. Opening the screen sends nothing:
  * the SOS goes only after the 3 second hold there, so a stray touch costs nothing and a real one is never slowed.
  * Gone once no SOS can be sent. Over the map it is larger; in the bar of the other
  * mission screens it is a little smaller.
  */
-export function SosButton({ large = false, onOpen }: { large?: boolean; onOpen?: () => void }) {
+export function SosButton({ large = false, overForm = false, onOpen }: SosButtonProps) {
   const router = useRouter();
   const { color } = useTheme().theme;
   const available = useSosAvailable();
@@ -25,7 +32,7 @@ export function SosButton({ large = false, onOpen }: { large?: boolean; onOpen?:
       onPress={() => {
         // A dialog that covers the screen closes first, so the SOS screen is not opened behind it.
         onOpen?.();
-        openScreen(router, routes.sos);
+        openScreen(router, overForm ? routes.sosOverForm : routes.sos);
       }}
       style={[
         styles.circle,

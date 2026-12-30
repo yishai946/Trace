@@ -88,7 +88,7 @@ export function ReportEditForm({ report, onCancel, onDone }: ReportEditFormProps
   return (
     <Screen
       title="עריכת דיווח"
-      action={<SosButton />}
+      action={<SosButton overForm />}
       leading={
         <CancelDraft dirty={changed && !saved} disabled={saving && !saved} texts={DISCARD_TEXTS} onCancel={onCancel} />
       }
