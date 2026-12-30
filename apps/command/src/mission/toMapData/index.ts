@@ -26,6 +26,8 @@ interface MapDataSource {
   grid?: MapGrid[];
   /** The share of the probability map each polygon holds now; drawn in its label. */
   priorities?: ReadonlyMap<string, PolygonPriority>;
+  /** The areas the latest probability map left behind; marked in their label. */
+  stale?: ReadonlyMap<string, unknown>;
 }
 
 /** The route of an SOS in walked pieces: a gap longer than the track filter's breaks the line (decision 103). */
@@ -62,6 +64,7 @@ export function toMapData({
   coverage = [],
   grid = [],
   priorities,
+  stale,
 }: MapDataSource): MissionMapData {
   return {
     ...emptyMissionMapData,
@@ -73,6 +76,7 @@ export function toMapData({
         status: polygonDisplayStatus(p.status, participants.filter((x) => isActiveInPolygon(x, p.id)).length),
         coverage: p.coverage,
         ...chanceOf(priorities?.get(p.id)),
+        ...(stale?.has(p.id) ? { lessRelevant: true } : {}),
         geometry: p.geometry,
         selected: p.id === selectedPolygonId,
       })),

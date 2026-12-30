@@ -55,7 +55,7 @@ export async function proposeSplit(
     const inAreasSquareKm = Math.round((held * probabilityCellArea(size)) / 1000) / 1000;
     return { status: 'ready', areas: [], leftOut: { inAreasSquareKm, unsearchableSquareKm: 0 } };
   }
-  const waveBasis = await waveInputsOf(db, missionId);
+  const waveBasis = await waveInputsOf(db, missionId, request.replacing);
   const box = boxOf(origin, size, free);
   const loaded = await loadedTerrainBox(db, missionId);
   const [cells, lines, buildings] = await Promise.all([

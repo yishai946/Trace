@@ -8,6 +8,7 @@ import { PanelHead } from '../../components/PanelHead';
 import { PanelTabs } from '../../components/PanelTabs';
 import { Facts } from './Facts';
 import type { PolygonPriority } from '../polygonPriority';
+import type { StaleArea } from '../staleAreas';
 import styles from './PolygonInspector.module.css';
 import { AssignedList } from './AssignedList';
 import { PolygonName } from './PolygonName';
@@ -36,6 +37,8 @@ interface PolygonInspectorProps {
   onSetStatus: (status: 'active' | 'completed', confirmed: boolean, restartSearchers?: boolean) => void;
   /** What the polygon holds of the probability map; missing while there is no map (UC-C25). */
   priority?: PolygonPriority;
+  /** The latest map left the polygon behind (decision 134, follow-up). */
+  stale?: StaleArea;
   /** A section under the facts: the waiting searchers who suit the polygon (UC-C26). */
   suited?: ReactNode;
   /** Moving several searchers with their confirmation (decision 140): the way to ask, and each one's waiting line. */
@@ -59,6 +62,7 @@ export function PolygonInspector({
   unassigning,
   onSetStatus,
   priority,
+  stale,
   suited,
   moves,
   children,
@@ -107,7 +111,7 @@ export function PolygonInspector({
           )
         }
         tabs={[
-          { id: 'facts', label: 'פרטים', content: <Facts polygon={polygon} priority={priority} /> },
+          { id: 'facts', label: 'פרטים', content: <Facts polygon={polygon} priority={priority} stale={stale} /> },
           {
             id: 'searchers',
             label: `מחפשים (${assigned.length})`,

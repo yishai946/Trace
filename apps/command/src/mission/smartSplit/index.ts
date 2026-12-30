@@ -32,6 +32,8 @@ export function useSmartSplit(
   const [run, setRun] = useState(0);
   /** Areas asked for beyond the wave the searchers call for. */
   const [more, setMore] = useState(0);
+  /** Less relevant free areas the proposal is to replace. */
+  const [replacing, setReplacing] = useState<string[]>([]);
   const key = open ? `${run}:${level}:${more}` : '';
   /** The list the commander has edited (areas dropped or joined), for the proposal of this run. */
   const [edited, setEdited] = useState<{ key: string; areas: AreaSplitArea[] } | null>(null);
@@ -40,7 +42,7 @@ export function useSmartSplit(
     queryFn: ({ signal }) =>
       apiRequest(`/missions/${missionId}/area-split`, {
         method: 'POST',
-        body: { level, more },
+        body: { level, more, replacing },
         schema: AreaSplitResponse,
         signal,
       }),
@@ -76,7 +78,8 @@ export function useSmartSplit(
     kept,
     /** Asks for a few more areas on top of the wave. */
     askMore: () => setMore((n) => n + MORE_STEP),
-    start: () => {
+    start: (replaced: string[] = []) => {
+      setReplacing(replaced);
       setMore(0);
       setPicked([]);
       show(null);

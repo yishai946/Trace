@@ -13,6 +13,8 @@ export const AreaSplitRequest = z
     teams: z.number().int().min(1).max(50).optional(),
     /** How many areas to propose beyond the wave the mission's searchers call for ("suggest more areas"). */
     more: z.number().int().min(0).max(50).default(0),
+    /** Free areas that are less relevant and being replaced: they do not count against the wave. */
+    replacing: z.array(z.uuid()).max(500).default([]),
   })
   .meta({ id: 'AreaSplitRequest' });
 

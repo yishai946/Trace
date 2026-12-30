@@ -40,6 +40,11 @@ export function useAreaProposals(
         smartSplit.start();
       },
     },
+    /** A smart split that makes up for these less relevant areas. */
+    replaceAreas: (ids: string[]) => {
+      setChoosing(false);
+      smartSplit.start(ids);
+    },
     division: {
       choosing,
       /** The zone of the probability map the smart split works in, chosen before it calculates. */
@@ -62,4 +67,7 @@ export function useAreaProposals(
   };
 }
 
-export type AreaProposals = Pick<ReturnType<typeof useAreaProposals>, 'recommended' | 'smartSplit' | 'division'>;
+export type AreaProposals = Pick<
+  ReturnType<typeof useAreaProposals>,
+  'recommended' | 'smartSplit' | 'division' | 'replaceAreas'
+>;
