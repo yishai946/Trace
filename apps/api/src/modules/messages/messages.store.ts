@@ -55,7 +55,12 @@ export async function storeMessage(
     .insert(messageRecipients)
     .values(input.recipientIds.map((participationId) => ({ messageId: inserted.id, participationId })));
 
-  const [message] = await loadMessages(tx, missionId, [inserted.id]);
+  return loadStoredMessage(tx, missionId, inserted.id);
+}
+
+/** A stored message with what each recipient's app receives. */
+export async function loadStoredMessage(tx: Tx, missionId: string, messageId: string): Promise<StoredMessage> {
+  const [message] = await loadMessages(tx, missionId, [messageId]);
   if (!message) throw new Error('Saved message not found');
   const deliveries = message.recipients.map((recipient) => ({
     searcherId: recipient.searcherId,
@@ -79,6 +84,8 @@ export function publishMessage(
       message: delivery.message,
     });
   }
+  // A withdrawn message is told again only to take it off the screen.
+  if (message.withdrawn) return;
   // Best effort: push never fails or delays the send.
   void push.notifySearchers({
     missionId,

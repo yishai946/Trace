@@ -74,9 +74,11 @@ async function moveOne(tx: Tx, { missionId, commanderId, move, connected, reques
   }
   await assertNoActiveSos(tx, participantId);
   await assertMovable(tx, participation, connected);
-  const name = polygonId === null ? null : await polygonName(tx, missionId, polygonId);
+  const name = polygonId === null ? null : await targetName(tx, missionId, polygonId);
   // The new message takes the place of the earlier one, so there is no separate word that it was cancelled.
-  await cancelPendingMoves(tx, { missionId, participationId: participantId, notifiedBy: null });
+  requested.messages.push(
+    ...(await cancelPendingMoves(tx, { missionId, participationId: participantId, notifiedBy: null })),
+  );
   const message = await storeMessage(tx, {
     missionId,
     sentBy: commanderId,
@@ -110,11 +112,15 @@ async function moveOne(tx: Tx, { missionId, commanderId, move, connected, reques
   return done('pending', order.id);
 }
 
-async function polygonName(tx: Tx, missionId: string, polygonId: string): Promise<string> {
+async function targetName(tx: Tx, missionId: string, polygonId: string): Promise<string> {
   const [polygon] = await tx
-    .select({ name: polygons.name })
+    .select({ name: polygons.name, status: polygons.status })
     .from(polygons)
     .where(and(eq(polygons.id, polygonId), eq(polygons.missionId, missionId), isNull(polygons.deletedAt)));
   if (!polygon) throw new AppError(404, 'POLYGON_NOT_FOUND', 'The polygon is not on the mission map');
+  // A move never brings a Completed area back by itself: the commander returns it to Active first.
+  if (polygon.status === 'completed') {
+    throw new AppError(409, 'INVALID_STATUS_CHANGE', 'The polygon is Completed');
+  }
   return polygon.name;
 }

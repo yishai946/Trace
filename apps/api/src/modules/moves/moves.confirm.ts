@@ -1,6 +1,9 @@
-import { and, eq } from 'drizzle-orm';
-import { moveOrders } from '../../db/schema';
+import { MOVE_FAILED_MESSAGE } from '@trace/domain';
+import type { ErrorCode } from '@trace/schemas';
+import { and, eq, type SQL } from 'drizzle-orm';
+import { moveOrders, polygons } from '../../db/schema';
 import { AppError } from '../../errors';
+import { publishMessage, storeMessage } from '../messages/messages.store';
 import {
   applyAssignment,
   publishAssignment,
@@ -44,6 +47,11 @@ export async function applyConfirmedMove(
         const removed = await applyUnassignment(tx, who, null);
         return removed && { removed, moved: null };
       }
+      const [target] = await tx
+        .select({ status: polygons.status })
+        .from(polygons)
+        .where(eq(polygons.id, order.toPolygonId));
+      if (target?.status === 'completed') throw new AppError(409, 'INVALID_STATUS_CHANGE', 'The polygon is Completed');
       const moved = await applyAssignment(tx, { ...who, polygonId: order.toPolygonId }, null);
       return moved && { moved, removed: null };
     });
@@ -53,9 +61,35 @@ export async function applyConfirmedMove(
     else await publishAssignment(deps, missionId, change.moved);
   } catch (error) {
     if (!(error instanceof AppError)) throw error;
-    await deps.db
-      .update(moveOrders)
-      .set({ status: 'failed', failure: error.code, resolvedAt: new Date() })
-      .where(pending);
+    await fail(deps, { missionId, participantId, pending, code: error.code });
   }
+}
+
+/** Keeps the move as failed, and tells the searcher, who was just asked to confirm it, to stay where they are. */
+async function fail(
+  deps: ServiceDeps,
+  {
+    missionId,
+    participantId,
+    pending,
+    code,
+  }: { missionId: string; participantId: string; pending: SQL | undefined; code: ErrorCode },
+): Promise<void> {
+  const message = await deps.db.transaction(async (tx) => {
+    const [order] = await tx
+      .update(moveOrders)
+      .set({ status: 'failed', failure: code, resolvedAt: new Date() })
+      .where(pending)
+      .returning({ commanderId: moveOrders.createdBy });
+    if (!order || code === 'MISSION_ENDED' || code === 'PARTICIPATION_ENDED') return null;
+    return storeMessage(tx, {
+      missionId,
+      sentBy: order.commanderId,
+      urgency: 'important',
+      body: MOVE_FAILED_MESSAGE,
+      target: { kind: 'searcher', participantId },
+      recipientIds: [participantId],
+    });
+  });
+  if (message) publishMessage(deps, missionId, message);
 }

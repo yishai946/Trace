@@ -32,6 +32,7 @@ const REQUEST_MESSAGES: Partial<Record<ApiRequestError['code'], string>> = {
   SEARCHER_OFFLINE: 'אחד המחפשים לא מקוון. אף מחפש לא הועבר.',
   SOS_ACTIVE: 'לאחד המחפשים יש SOS פעיל. אף מחפש לא הועבר.',
   POLYGON_NOT_FOUND: 'האזור כבר לא במפה. אף מחפש לא הועבר.',
+  INVALID_STATUS_CHANGE: 'האזור הושלם בינתיים. אף מחפש לא הועבר.',
   PARTICIPATION_ENDED: 'אחד המחפשים סיים את הפעילות. אף מחפש לא הועבר.',
   MISSION_ENDED: 'המסע הסתיים. אי אפשר להעביר.',
 };
@@ -43,6 +44,7 @@ const FAILURES: Record<string, string> = {
   SOS_ACTIVE: 'יש SOS פעיל',
   POLYGON_NOT_FOUND: 'האזור נמחק',
   PARTICIPATION_ENDED: 'הפעילות הסתיימה',
+  INVALID_STATUS_CHANGE: 'האזור הושלם',
   MISSION_ENDED: 'המסע הסתיים',
 };
 

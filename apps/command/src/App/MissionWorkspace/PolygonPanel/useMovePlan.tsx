@@ -18,8 +18,13 @@ export function useMovePlan({
   const moves = useMoves(polygon.missionId);
   const cancel = useCancelMove(polygon.missionId);
   return {
-    action: canEdit && assigned.length > 0 && (
-      <MoveSearchers polygon={polygon} polygons={polygons} assigned={assigned} />
+    action: (
+      <>
+        {(moves.isError || cancel.isError) && (
+          <span role="alert">{cancel.isError ? 'ביטול ההעברה נכשל. נסו שוב.' : 'לא ניתן לטעון העברות ממתינות.'}</span>
+        )}
+        {canEdit && assigned.length > 0 && <MoveSearchers polygon={polygon} polygons={polygons} assigned={assigned} />}
+      </>
     ),
     note: (participant: Participant) => {
       const order = [...(moves.data?.moves ?? [])].reverse().find((move) => move.participantId === participant.id);

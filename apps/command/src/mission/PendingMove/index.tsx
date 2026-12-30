@@ -16,8 +16,8 @@ export function PendingMove({
   onCancel?: (moveId: string) => void;
 }) {
   return (
-    <span role="status" className={order.status === 'failed' ? styles.failed : styles.pending}>
-      {moveStatusText(order, polygons)}
+    <span className={order.status === 'failed' ? styles.failed : styles.pending}>
+      <span role="status">{moveStatusText(order, polygons)}</span>
       {onCancel && (
         <Button size="sm" isDisabled={busy} onPress={() => onCancel(order.id)}>
           {order.status === 'failed' ? 'הבנתי' : 'בטל העברה'}

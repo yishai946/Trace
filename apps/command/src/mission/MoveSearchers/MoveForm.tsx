@@ -20,7 +20,8 @@ export function MoveForm({ polygon, polygons, assigned, onDone }: MoveFormProps)
   const request = useRequestMoves(polygon.missionId);
   const options = moveOptions(polygons, polygon.id);
   const movable = assigned.filter((p) => !moveBlock(p, sos.data ?? []));
-  const lines = moveLines(choices);
+  // A choice made for a searcher who has since left the list, gone offline or called SOS is not sent.
+  const lines = moveLines(choices).filter((line) => movable.some((p) => p.id === line.participantId));
   const chooseForAll = (choice: string) => setChoices(Object.fromEntries(movable.map((p) => [p.id, choice])));
   const shared = movable.every((p) => choices[p.id] === choices[movable[0]?.id ?? '']);
 

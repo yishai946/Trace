@@ -150,6 +150,8 @@ describe('moving searchers with their confirmation (decision 140)', () => {
     const res = await commander({ method: 'DELETE', url: `/api/missions/${missionId}/moves/${result?.moveId}` });
     expect(res.statusCode).toBe(204);
     expect(await inbox()).toHaveLength(2);
+    // The message that asked to move no longer waits; only the one that says it was cancelled does.
+    expect((await inbox()).filter((m) => m.requiresAcknowledgement)).toHaveLength(1);
     await confirm();
     expect(await where()).toMatchObject({ polygonId: from });
   });
@@ -160,6 +162,7 @@ describe('moving searchers with their confirmation (decision 140)', () => {
     expect((await confirm()).statusCode).toBe(200);
     expect(await where()).toMatchObject({ polygonId: from });
     expect(await pending()).toMatchObject([{ status: 'failed', failure: 'POLYGON_NOT_FOUND' }]);
+    expect((await inbox())[0]).toMatchObject({ urgency: 'important' });
   });
 
   it('is cancelled by a direct assignment', async () => {
@@ -169,6 +172,22 @@ describe('moving searchers with their confirmation (decision 140)', () => {
     expect(await pending()).toEqual([]);
     await confirm();
     expect(await where()).toMatchObject({ polygonId: third });
+  });
+
+  it('asks only for the newest move', async () => {
+    await moveTo(to);
+    await moveTo(null);
+    expect((await inbox()).filter((m) => m.requiresAcknowledgement)).toHaveLength(1);
+    expect(await pending()).toMatchObject([{ toPolygonId: null }]);
+  });
+
+  it('refuses a Completed area, and does not revive one completed while waiting', async () => {
+    await moveTo(to);
+    const status = `/api/missions/${missionId}/polygons/${to}/status`;
+    await commander({ method: 'PUT', url: status, payload: { status: 'completed' } });
+    await confirm();
+    expect(await pending()).toMatchObject([{ status: 'failed', failure: 'INVALID_STATUS_CHANGE' }]);
+    expect((await request([{ participantId: mover, polygonId: to }])).statusCode).toBe(409);
   });
 
   it('cannot be taken back in an ended mission', async () => {

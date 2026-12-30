@@ -12,5 +12,8 @@ export function moveMessage(polygonName: string | null): string {
   return `עליך ${where}. לאחר האישור החיפוש באזור הנוכחי יסתיים.`;
 }
 
+/** Sent when a confirmed move could no longer be done. */
+export const MOVE_FAILED_MESSAGE = 'ההעברה לא בוצעה. הישאר באזור הנוכחי, המנהל עודכן.';
+
 /** Sent when a pending move is taken back, so the searcher does not act on the earlier message. */
 export const MOVE_CANCELLED_MESSAGE = 'ההוראה לעבור אזור בוטלה. פעל לפי השיבוץ שמופיע באפליקציה.';
