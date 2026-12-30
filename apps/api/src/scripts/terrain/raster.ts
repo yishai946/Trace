@@ -47,7 +47,7 @@ if (args.includes('--help')) {
       },
     );
     console.log(
-      `Done: ${total} tiles in ${Math.round((Date.now() - started) / 1000)} s.\n${TERRAIN_ATTRIBUTION.dem}\n${TERRAIN_ATTRIBUTION.landCover}`,
+      `Done: ${total} tiles in ${Math.round((Date.now() - started) / 1000)} s.\n${TERRAIN_ATTRIBUTION.dem}\n${TERRAIN_ATTRIBUTION.landCover}${mask ? `\n${TERRAIN_ATTRIBUTION.forestLoss}` : ''}`,
     );
   } finally {
     await close();
