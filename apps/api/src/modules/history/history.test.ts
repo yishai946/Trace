@@ -173,6 +173,15 @@ describe('GET /missions/:id/my-activity', () => {
     expect(seconds).toBeLessThan(31 * 60);
   });
 
+  it('stops counting when the commander pauses the mission', async () => {
+    await task('searching');
+    await searchedFor(5);
+    await injectAs(ctx, commander)({ method: 'POST', url: `/api/missions/${missionId}/pause` });
+    const [row] = await ctx.db.select().from(participations).where(eq(participations.searcherId, me.searcherId));
+    expect(row).toMatchObject({ taskStatus: 'paused', searchingSince: null });
+    expect(row?.searchedSeconds).toBeGreaterThanOrEqual(5 * 60);
+  });
+
   it('has no search time for a participation older than the count', async () => {
     await ctx.db
       .update(participations)

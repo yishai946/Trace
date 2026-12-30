@@ -7,7 +7,10 @@ export function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-/** How the mission ended and when, or that the searcher left it while it goes on: the located or the stopped record the server keeps. */
+/**
+ * How the mission ended and when, by the located or stopped record the server keeps, or that the searcher left it
+ * while it goes on.
+ */
 export function endedOutcome(mission: Mission): { short: string; result: string; endedAt: string | null } {
   if (mission.located) return { short: 'הנעדר אותר', result: 'הנעדר אותר', endedAt: mission.located.endedAt };
   if (mission.stopped) {

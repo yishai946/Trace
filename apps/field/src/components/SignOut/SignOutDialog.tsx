@@ -14,21 +14,21 @@ export type SignOutState = 'active' | 'unsent' | 'confirm';
 const WORDS: Record<SignOutState, { heading: string; text: string; stay: string; leave: string | null }> = {
   active: {
     heading: 'אתה באמצע מסע',
-    text: 'כדי להתנתק צריך קודם לסיים פעילות (עוד ← סיימתי פעילות). עד אז המעקב, הדיווחים וה-SOS ממשיכים לעבוד.',
+    text: 'כדי לצאת מהחשבון צריך קודם לסיים פעילות (עוד ← סיימתי פעילות). עד אז המעקב, הדיווחים וה-SOS ממשיכים לעבוד.',
     stay: 'הבנתי',
     leave: null,
   },
   unsent: {
     heading: 'יש נתונים שעוד לא נשלחו',
-    text: 'דיווחים או עדכונים ממתינים בטלפון לקליטה. התנתקות תמחק אותם, והם לא יגיעו למנהל.',
+    text: 'דיווחים, עדכונים או SOS עוד לא הגיעו למנהל. יציאה מהחשבון תמחק אותם מהטלפון.',
     stay: 'להישאר מחובר',
-    leave: 'התנתק ומחק',
+    leave: 'יציאה ומחיקה',
   },
   confirm: {
-    heading: 'להתנתק?',
+    heading: 'לצאת מהחשבון?',
     text: 'בכניסה הבאה תצטרך קוד SMS. ההיסטוריה והפרופיל שלך נשמרים.',
     stay: 'להישאר מחובר',
-    leave: 'התנתק',
+    leave: 'יציאה',
   },
 };
 
@@ -38,20 +38,31 @@ export function SignOutDialog({ state, onClose }: { state: SignOutState; onClose
   const router = useRouter();
   const signOut = useSignOut();
   const [leaving, setLeaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { heading, text, stay, leave } = WORDS[state];
 
   const confirm = async () => {
     setLeaving(true);
-    await signOut();
+    setFailed(false);
+    try {
+      await signOut();
+    } catch {
+      // The phone could not forget everything: the searcher stays, and can try again.
+      setLeaving(false);
+      setFailed(true);
+      return;
+    }
     // Nothing of this searcher stays underneath to go back to.
     if (router.canDismiss()) router.dismissAll();
     router.replace(routes.login);
   };
 
   return (
-    <FullScreenDialog onRequestClose={onClose} accessibilityViewIsModal aria-label="התנתקות">
+    <FullScreenDialog onRequestClose={onClose} accessibilityViewIsModal aria-label="יציאה מהחשבון">
       <Screen
-        title="התנתקות"
+        title="יציאה מהחשבון"
+        // Over the tabs: an active or undelivered SOS is still said.
+        form
         leading={<Button label="חזרה" icon="back" variant="ghost" disabled={leaving} onPress={onClose} />}
         onOpenSos={onClose}
         footer={
@@ -74,6 +85,11 @@ export function SignOutDialog({ state, onClose }: { state: SignOutState; onClose
           {heading}
         </Text>
         <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>{text}</Text>
+        {failed ? (
+          <Text accessibilityRole="alert" style={[typography.fieldMeta, { color: color.dangerInk }]}>
+            היציאה נכשלה. אפשר לנסות שוב.
+          </Text>
+        ) : null}
       </Screen>
     </FullScreenDialog>
   );

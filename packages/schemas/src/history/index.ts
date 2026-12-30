@@ -5,8 +5,8 @@ import { ReportList } from '../reports';
 import { SightingList } from '../sightings';
 
 /**
- * What the signed-in searcher did in a mission that ended, or that they left (UC-F17, decision 95): their own participation, reports and
- * sightings. Nothing of other searchers is included.
+ * What the signed-in searcher did in a mission that ended, or that they left (UC-F17, decision 95): their own
+ * participation, reports and sightings. Nothing of other searchers is included.
  */
 export const OwnActivity = z
   .object({

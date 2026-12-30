@@ -1,4 +1,6 @@
 import { spacing, typography } from '@trace/design';
+import { isMissionEnded } from '@trace/domain';
+import type { Mission } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
 import { useHistoryMissions } from '../../history/queries';
 import { useSession } from '../../state/session';
@@ -6,6 +8,13 @@ import { useTheme } from '../../theme';
 import { Button } from '../Button';
 import { Screen } from '../Screen';
 import { HistoryDetails } from './HistoryDetails';
+
+/** Why there is no "הצטרף שוב" on a mission the searcher left that has not ended; null when there is one. */
+function rejoinNote(mission: Mission, free: boolean): string | null {
+  if (isMissionEnded(mission.status)) return null;
+  if (mission.status === 'paused') return 'אפשר להצטרף שוב כשהמסע יחזור לפעול.';
+  return free ? null : 'אפשר להצטרף שוב אחרי סיום הפעילות במסע הנוכחי.';
+}
 
 export interface HistoryScreenProps {
   missionId: string;
@@ -25,6 +34,7 @@ export function HistoryScreen({ missionId, onBack, onRejoin }: HistoryScreenProp
   // Not while they take part in a mission: joining would leave that one without finishing it.
   const free = useSession((s) => !s.missionId || s.participation?.status === 'ended');
   const rejoin = mission?.status === 'active' && free ? mission : null;
+  const note = mission ? rejoinNote(mission, free) : null;
   const leading = <Button label="חזרה" icon="back" variant="ghost" onPress={onBack} />;
   const message = [typography.fieldBody, { color: color.inkSecondary }];
 
@@ -40,7 +50,7 @@ export function HistoryScreen({ missionId, onBack, onRejoin }: HistoryScreenProp
       }
     >
       {mission ? (
-        <HistoryDetails mission={mission} />
+        <HistoryDetails mission={mission} rejoinNote={note} />
       ) : missions.isError ? (
         <View accessibilityRole="alert" style={styles.error}>
           <Text style={message}>לא ניתן לטעון את ההיסטוריה</Text>

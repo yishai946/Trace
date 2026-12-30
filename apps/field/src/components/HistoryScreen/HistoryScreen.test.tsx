@@ -71,6 +71,7 @@ describe('HistoryScreen', () => {
     show(ACTIVE_ID);
     expect(await screen.findByText('45 דקות')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'הצטרף שוב' })).toBeNull();
+    expect(screen.getByText('אפשר להצטרף שוב אחרי סיום הפעילות במסע הנוכחי.')).toBeTruthy();
     useSession.setState({ missionId: null });
   });
 

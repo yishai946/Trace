@@ -6,7 +6,7 @@ import { formatDateTime } from '../../mission/missionArea';
 import { endedOutcome } from '../../history/summary';
 import { useOwnActivity } from '../../history/queries';
 import { useTheme } from '../../theme';
-import { ActivityFacts } from '../ActivityEnded/ActivityFacts';
+import { ActivityFacts } from '../ActivityFacts';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { ActivityItems } from './ActivityItems';
@@ -16,7 +16,7 @@ import { DetailLine } from '../DetailLine';
  * One mission of the history, read-only (Fm15, UC-F17, decision 95): how it ended or that the searcher left it, the
  * missing person's details and what the searcher did in it. Their own reports and sightings only.
  */
-export function HistoryDetails({ mission }: { mission: Mission }) {
+export function HistoryDetails({ mission, rejoinNote }: { mission: Mission; rejoinNote: string | null }) {
   const { color } = useTheme().theme;
   const activity = useOwnActivity(mission.id);
   const outcome = endedOutcome(mission);
@@ -42,9 +42,7 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
       <Card>
         <ActivityFacts missionId={mission.id} />
       </Card>
-      {mission.status === 'paused' ? (
-        <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>אפשר להצטרף שוב כשהמסע יחזור לפעול.</Text>
-      ) : null}
+      {rejoinNote ? <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>{rejoinNote}</Text> : null}
       {notes.map((note) => (
         <Text key={note} style={[typography.fieldBody, { color: color.inkSecondary }]}>
           {note}
