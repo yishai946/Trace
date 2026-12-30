@@ -1,4 +1,5 @@
 import type { MissionPolygon } from '@trace/schemas';
+import { usePolygonMutations } from '../../../mission/missionQueries';
 import { useDismissedStale } from '../../../mission/staleAreas/dismissed';
 import { useStaleAreas } from '../../../mission/staleAreas';
 import { NextWaveNotice } from '../NextWaveNotice';
@@ -17,6 +18,7 @@ interface AreaNoticesProps {
 export function AreaNotices({ missionId, polygons, canPropose, onPropose, onReplace }: AreaNoticesProps) {
   const stale = useStaleAreas(missionId, polygons);
   const dismissed = useDismissedStale(missionId);
+  const { removeMany } = usePolygonMutations(missionId);
   if (canPropose && [...stale.keys()].some((id) => !dismissed.has(id))) {
     return (
       <StaleAreasNotice
@@ -24,6 +26,7 @@ export function AreaNotices({ missionId, polygons, canPropose, onPropose, onRepl
         polygons={polygons.filter((polygon) => stale.has(polygon.id))}
         replaceable={[...stale].flatMap(([id, area]) => (area.replaceable ? [id] : []))}
         onReplace={onReplace}
+        removeMany={removeMany}
       />
     );
   }

@@ -1,4 +1,4 @@
-import { Mission, MissionPolygon } from '@trace/schemas';
+import { Mission, MissionPolygon, MissionPolygonList } from '@trace/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, injectAs, resetDb, signInCommander, type TestContext } from '../../testing';
 import { lkp, rallyPoint } from '../missions/fixtures';
@@ -53,6 +53,16 @@ describe('the probability an area held when it was drawn', { timeout: 30_000 }, 
 
   it('is empty while there is no probability map', async () => {
     expect((await draw(square(0.01))).poaAtCreation).toBeNull();
+  });
+
+  it('is kept with areas saved together', async () => {
+    await withMap();
+    const res = await inject({
+      method: 'POST',
+      url: `${url()}/batch`,
+      payload: { polygons: [{ geometry: square(0.01) }] },
+    });
+    expect(MissionPolygonList.parse(res.json())[0]?.poaAtCreation).toBeGreaterThan(0);
   });
 
   it('is kept with the area, and measured again when its boundary is redrawn', async () => {

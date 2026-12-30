@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, notInArray } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../../db';
 import { participations, polygons } from '../../db/schema';
 
@@ -32,19 +32,14 @@ export async function waveInputsOf(db: Db, missionId: string, replacing: string[
     db
       .select({ id: polygons.id })
       .from(polygons)
-      .where(
-        and(
-          eq(polygons.missionId, missionId),
-          eq(polygons.status, 'unassigned'),
-          isNull(polygons.deletedAt),
-          replacing.length > 0 ? notInArray(polygons.id, replacing) : undefined,
-        ),
-      ),
+      .where(and(eq(polygons.missionId, missionId), eq(polygons.status, 'unassigned'), isNull(polygons.deletedAt))),
   ]);
+  // Only the ids that are free areas of this mission count as replaced.
+  const replaced = areas.filter((area) => replacing.includes(area.id)).length;
   return {
     searchers: people.length,
-    freeAreas: areas.length,
-    ...(replacing.length > 0 ? { replacing: replacing.length } : {}),
+    freeAreas: areas.length - replaced,
+    ...(replaced > 0 ? { replacing: replaced } : {}),
   };
 }
 

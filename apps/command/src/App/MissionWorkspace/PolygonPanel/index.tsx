@@ -34,7 +34,7 @@ export function PolygonPanel({
   onClose,
 }: PolygonPanelProps) {
   const priorities = usePolygonPriorities(mission.id, [selected]);
-  const stale = useStaleAreas(mission.id, polygon.polygons).get(selected.id);
+  const stale = useStaleAreas(mission.id, mission.status === 'active' ? polygon.polygons : undefined).get(selected.id);
   const advice = useAssignmentAdvice(mission.id, polygon.polygons, participants, canEditPolygons);
   const searchers = useSearcherActions(mission, !offline);
   const assigned = participants.filter((p) => isActiveInPolygon(p, selected.id));

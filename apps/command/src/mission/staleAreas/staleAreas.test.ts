@@ -31,6 +31,7 @@ const area = (changes: Partial<MissionPolygon> = {}) =>
     status: 'unassigned',
     activeSearchers: 0,
     coverage: null,
+    createdAt: '2026-12-30T10:00:00.000Z',
     poaAtCreation: 0.4,
     geometry: around(0),
     ...changes,
@@ -44,12 +45,22 @@ describe('staleAreas', () => {
   it('keeps an area that has searchers or was searched', () => {
     expect(staleAreas([area({ status: 'active', activeSearchers: 1 })], map).get('a')?.replaceable).toBe(false);
     expect(staleAreas([area({ coverage: 30 })], map).get('a')?.replaceable).toBe(false);
+    expect(staleAreas([area({ coverage: 0 })], map).get('a')?.replaceable).toBe(false);
   });
 
   it('says nothing about a completed area, one drawn without a map, or without a map', () => {
     expect(staleAreas([area({ status: 'completed' })], map).size).toBe(0);
     expect(staleAreas([area({ poaAtCreation: null })], map).size).toBe(0);
     expect(staleAreas([area()], null).size).toBe(0);
+  });
+
+  it('names an area the map has moved away from altogether', () => {
+    expect(staleAreas([area({ geometry: around(40) })], map).get('a')?.now).toBe(0);
+  });
+
+  it('still names it after the better ground was taken by an area drawn later', () => {
+    const later = area({ id: 'b', geometry: around(9), poaAtCreation: 0.5, createdAt: '2026-12-30T11:00:00.000Z' });
+    expect([...staleAreas([area(), later], map).keys()]).toEqual(['a']);
   });
 
   it('says nothing when the better ground is already inside another area', () => {

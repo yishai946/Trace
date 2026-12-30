@@ -103,7 +103,7 @@ export function useWorkspaceMapData({
   const probabilityInfo = useCalculationInfo(stuckChecked, mission, online, splitCalculating);
 
   const priorities = usePolygonPriorities(mission.id, polygons);
-  const stale = useStaleAreas(mission.id, polygons);
+  const stale = useStaleAreas(mission.id, mission.status === 'active' ? polygons : undefined);
 
   const saved = useMemo(
     () =>

@@ -6,9 +6,10 @@ import { AreaNotices } from './index';
 
 const stale = vi.hoisted(() => ({ current: new Map<string, StaleArea>() }));
 const remove = vi.hoisted(() => vi.fn());
+const failed = vi.hoisted(() => ({ current: false }));
 vi.mock('../../../mission/staleAreas', () => ({ useStaleAreas: () => stale.current }));
 vi.mock('../../../mission/missionQueries', () => ({
-  usePolygonMutations: () => ({ removeMany: { mutate: remove, isPending: false, isError: false } }),
+  usePolygonMutations: () => ({ removeMany: { mutate: remove, isPending: false, isError: failed.current } }),
 }));
 
 const polygons = [
@@ -26,6 +27,7 @@ describe('AreaNotices with less relevant areas', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    failed.current = false;
     stale.current = new Map([
       ['a', left(true)],
       ['b', left(false)],
@@ -60,6 +62,12 @@ describe('AreaNotices with less relevant areas', () => {
     ]);
     rerender(notice());
     expect(screen.getByRole('status')).toBeTruthy();
+  });
+
+  it('says that the areas were not removed', () => {
+    failed.current = true;
+    render(notice());
+    expect(screen.getByRole('alert').textContent).toContain('לא הוסרו');
   });
 
   it('says nothing while areas cannot be changed', () => {
