@@ -1,6 +1,6 @@
 import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
-import { clampRange, type Range } from '../listing';
-import styles from './AreaFilters.module.css';
+import { clampRange, type Range } from './range';
+import styles from './FilterDrawer.module.css';
 
 interface RangeFilterProps {
   label: string;
@@ -13,7 +13,7 @@ interface RangeFilterProps {
   onChange: (value: Range) => void;
 }
 
-/** A range with a thumb at each end; it starts over the whole of the areas' values. */
+/** A range with a thumb at each end; it starts over the whole of the listed values. */
 export function RangeFilter({ label, bounds, value, unit = '', step = 1, onChange }: RangeFilterProps) {
   const [min, max] = bounds;
   const chosen = [...clampRange(value ?? bounds, bounds)];

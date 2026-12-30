@@ -8,16 +8,28 @@ export function isSearching(p: Pick<Participant, 'status' | 'taskStatus'>): bool
   return p.status !== 'available' && p.status !== 'ended' && p.taskStatus === 'searching';
 }
 
-/** The searcher's state in words, as in wireframe Cd08. */
-export function statusLabel(p: Pick<Participant, 'status' | 'taskStatus'>): string {
-  if (p.status === 'available') return 'זמין';
-  if (p.status === 'ended') return 'סיים';
-  if (p.taskStatus === 'searching') return 'בחיפוש';
-  if (p.taskStatus === 'paused') return 'מושהה';
-  // Finished the search task, still assigned to the polygon until the commander decides (UC-F08, decision 100).
-  if (p.taskStatus === 'finished') return 'סיים חיפוש';
-  return 'משובץ';
+export const STATUS_IDS = ['searching', 'available', 'assigned', 'paused', 'finished', 'ended'] as const;
+export type StatusId = (typeof STATUS_IDS)[number];
+
+/**
+ * The searcher's state in words, as in wireframe Cd08. "Finished" is the search task, still assigned to the polygon
+ * until the commander decides (UC-F08, decision 100).
+ */
+export const STATUS_LABEL: Record<StatusId, string> = {
+  searching: 'בחיפוש',
+  available: 'זמין',
+  assigned: 'משובץ',
+  paused: 'מושהה',
+  finished: 'סיים חיפוש',
+  ended: 'סיים',
+};
+
+export function statusOf(p: Pick<Participant, 'status' | 'taskStatus'>): StatusId {
+  if (p.status === 'available' || p.status === 'ended') return p.status;
+  return p.taskStatus === null || p.taskStatus === 'ready' ? 'assigned' : p.taskStatus;
 }
+
+export const statusLabel = (p: Pick<Participant, 'status' | 'taskStatus'>) => STATUS_LABEL[statusOf(p)];
 
 /** When the searcher's phone was last heard from: its newest report, or its last position. */
 export const lastReportAt = (p: Pick<Participant, 'lastUpdateAt' | 'positionAt'>) => p.lastUpdateAt ?? p.positionAt;

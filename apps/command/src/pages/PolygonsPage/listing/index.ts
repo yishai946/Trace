@@ -1,4 +1,5 @@
 import type { PolygonStatus } from '@trace/schemas';
+import { clampRange, rangesWith, type Range } from '../../../components/FilterDrawer/range';
 import type { PolygonPriority } from '../../../mission/polygonPriority';
 import { shownPercent } from '../../../map/probability/percent';
 import { STATUS_ORDER, type PolygonRosterRow } from '../../../mission/polygonRoster';
@@ -9,7 +10,7 @@ export type SortKey = (typeof SORT_KEYS)[number];
 /** The values an area is filtered by, each a number with a range: shares are in percent, as the page shows them. */
 export const RANGE_KEYS = ['coverage', 'poa', 'density', 'searching', 'assigned'] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
-export type Range = readonly [number, number];
+export type { Range };
 
 export interface Filters {
   /** Empty for every status. */
@@ -109,12 +110,6 @@ export function rangeBounds(rows: readonly PolygonRosterRow[], priorities: Prior
   };
 }
 
-/** A range as it applies to the areas now: both ends inside the bounds, which move as the search goes on. */
-export function clampRange([min, max]: Range, [low, high]: Range): Range {
-  const clamp = (value: number) => Math.min(high, Math.max(low, value));
-  return [clamp(min), clamp(max)];
-}
-
 /** The filters that apply now: ranges inside today's bounds, and none by probability while there is no map. */
 export function liveFilters({ status, ranges }: Filters, bounds: Record<RangeKey, Range>, hasMap: boolean): Filters {
   const live: Filters['ranges'] = {};
@@ -127,10 +122,8 @@ export function liveFilters({ status, ranges }: Filters, bounds: Record<RangeKey
 
 export const filterCount = ({ status, ranges }: Filters) => Number(status !== '') + Object.keys(ranges).length;
 
-/** The filters with one range set; a thumb at its end means no limit there, and a full range is dropped. */
-export function withRange(filters: Filters, key: RangeKey, [min, max]: Range, [low, high]: Range): Filters {
-  const ranges = { ...filters.ranges };
-  if (min <= low && max >= high) delete ranges[key];
-  else ranges[key] = [min <= low ? -Infinity : min, max >= high ? Infinity : max];
-  return { ...filters, ranges };
-}
+/** The filters with one range set. */
+export const withRange = (filters: Filters, key: RangeKey, range: Range, bounds: Range): Filters => ({
+  ...filters,
+  ranges: rangesWith(filters.ranges, key, range, bounds),
+});

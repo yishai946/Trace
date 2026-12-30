@@ -45,8 +45,17 @@ a.num:focus-visible {
   outline-offset: var(--stroke-strong);
 }
 
+/* On a narrow screen the filters sidebar lies over the list. */
+.content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding-inline: var(--space-4);
@@ -69,16 +78,16 @@ a.num:focus-visible {
  * Only the rows near the view are drawn (a virtual list), so the columns' widths are set here rather than left to
  * whichever rows happen to be on screen. A cell that needs more still gets it.
  */
-.table th:nth-child(1),
-.table th:nth-child(3) {
+.table .whoColumn,
+.table .areaColumn {
   width: 27%;
 }
 
-.table th:nth-child(2) {
+.table .statusColumn {
   width: 13%;
 }
 
-.table th:nth-child(4) {
+.table .deviceColumn {
   width: 20%;
 }
 
@@ -250,6 +259,22 @@ a.num:focus-visible {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.table tbody tr[data-sos] td {
+  background-color: var(--danger-tint);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sos {
+  color: var(--danger-ink);
+  font-weight: 600;
 }
 
 /* GPS lost (decision 42): the word carries it, the color repeats it. */

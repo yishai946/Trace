@@ -18,3 +18,8 @@ export function missionWarnings(mission: Mission, data: MissionData): SafetyWarn
 export function outsideIds(data: MissionData): Set<string> {
   return new Set(outsideSearchers(data.timeline.data ?? [], data.participants.data ?? []).map((s) => s.participantId));
 }
+
+/** The searchers with an active SOS in the open mission. */
+export function activeSosIds(data: MissionData): Set<string> {
+  return new Set((data.sos.data ?? []).filter((s) => s.status === 'active').map((s) => s.sender.participantId));
+}
