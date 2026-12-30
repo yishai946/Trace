@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchOsmFeatures, overpassQuery } from './terrain.overpass';
 import { osmChunksOf } from './terrain.chunks';
 
@@ -16,6 +16,10 @@ describe('overpassQuery', () => {
 });
 
 describe('fetchOsmFeatures', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const line = {
     type: 'way',
     id: 1,
@@ -72,7 +76,14 @@ describe('fetchOsmFeatures', () => {
       fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i'], retryDelaysMs: [1] }),
     ).rejects.toThrow('Overpass failed');
     expect(fetcher).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
+  });
+
+  it('gives up after the last round, with the reasons of that round', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(answer({}, 504)).mockResolvedValueOnce(answer({}, 429));
+    await expect(
+      fetchOsmFeatures(box, { fetch: fetcher, endpoints: ['https://a.test/i'], retryDelaysMs: [1] }),
+    ).rejects.toThrow('a.test: HTTP 429');
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it('says why the connection failed, not only that it did', async () => {
