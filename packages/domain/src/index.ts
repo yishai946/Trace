@@ -15,6 +15,7 @@ export * from './gpsLoss';
 export * from './lostContact';
 export * from './lowBattery';
 export * from './message';
+export * from './move';
 export * from './missionDetails';
 export * from './missionProfile';
 export * from './profileQuestionnaire';

@@ -1,4 +1,5 @@
 import type { Participant } from '@trace/schemas';
+import type { ReactNode } from 'react';
 import { CallsignChip } from '../../components/CallsignChip';
 import { UnassignButton } from '../UnassignButton';
 import styles from './PolygonInspector.module.css';
@@ -8,10 +9,13 @@ export function AssignedList({
   assigned,
   onUnassign,
   busy,
+  note,
 }: {
   assigned: Participant[];
   onUnassign?: (participantId: string) => void;
   busy?: boolean;
+  /** A line under a searcher, such as a move that waits for them. */
+  note?: (participant: Participant) => ReactNode;
 }) {
   return (
     <ul className={styles.searchers} aria-label="מחפשים משובצים">
@@ -30,6 +34,7 @@ export function AssignedList({
               ×
             </UnassignButton>
           )}
+          {note?.(p)}
         </li>
       ))}
     </ul>

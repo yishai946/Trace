@@ -5,102 +5,18 @@ import {
   isMessageRecipient,
   type MessageReceipt,
   type MessageTargetRule,
-  type MessageUrgency,
 } from '@trace/domain';
 import type { Message, OwnMessage, SendMessageBody, TimelineEvent } from '@trace/schemas';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 import { messageRecipients, messages, participations, polygons } from '../../db/schema';
-import type { Tx } from '../../db';
 import { AppError, notFound, missionEnded, participationEnded } from '../../errors';
 import { lockMission } from '../lockMission';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { loadMessages, toOwnMessage } from './messages.read';
-
-/** The push notification title per urgency. Sound and importance per urgency need real push, which is not set up (docs/TECH_STACK.md). */
-const PUSH_TITLES: Record<MessageUrgency, string> = {
-  normal: 'הודעה מהמנהל',
-  important: 'הודעה חשובה מהמנהל',
-  critical: 'הודעה קריטית מהמנהל',
-};
-
-/** The message and, per recipient, what that searcher's app receives. */
-export interface StoredMessage {
-  message: Message;
-  deliveries: { searcherId: string; message: OwnMessage }[];
-}
-
-/**
- * Stores a message and its fixed recipients (decision 77), inside the caller's transaction. The caller decides who
- * may send and to whom; it publishes the events and the push after the commit.
- */
-export async function storeMessage(
-  tx: Tx,
-  input: {
-    missionId: string;
-    sentBy: string;
-    urgency: MessageUrgency;
-    body: string;
-    target: z.output<typeof SendMessageBody>['target'];
-    recipientIds: string[];
-  },
-): Promise<StoredMessage> {
-  const { missionId, target } = input;
-  const [inserted] = await tx
-    .insert(messages)
-    .values({
-      missionId,
-      sentBy: input.sentBy,
-      urgency: input.urgency,
-      body: input.body,
-      targetKind: target.kind,
-      targetPolygonIds: target.kind === 'polygons' ? target.polygonIds : null,
-      targetParticipantId: target.kind === 'searcher' ? target.participantId : null,
-      // Read inside the lock, so the order follows the commits (as sightings).
-      createdAt: sql`clock_timestamp()`,
-    })
-    .returning({ id: messages.id });
-  if (!inserted) throw new Error('Message insert returned no row');
-  await tx
-    .insert(messageRecipients)
-    .values(input.recipientIds.map((participationId) => ({ messageId: inserted.id, participationId })));
-
-  const [message] = await loadMessages(tx, missionId, [inserted.id]);
-  if (!message) throw new Error('Saved message not found');
-  const deliveries = message.recipients.map((recipient) => ({
-    searcherId: recipient.searcherId,
-    message: toOwnMessage(message, recipient),
-  }));
-  return { message, deliveries };
-}
-
-/** Tells the mission and the recipients about a stored message; the push is best effort and never fails the send. */
-export function publishMessage(
-  { realtime, push }: Pick<ServiceDeps, 'realtime' | 'push'>,
-  missionId: string,
-  { message, deliveries }: StoredMessage,
-): void {
-  realtime.publish({ type: 'message.sent', missionId, message });
-  for (const delivery of deliveries) {
-    realtime.publish({
-      type: 'message.received',
-      missionId,
-      searcherId: delivery.searcherId,
-      message: delivery.message,
-    });
-  }
-  // Best effort: push never fails or delays the send.
-  void push.notifySearchers({
-    missionId,
-    searcherIds: deliveries.map((delivery) => delivery.searcherId),
-    message: {
-      title: PUSH_TITLES[message.urgency],
-      body: message.body,
-      data: { missionId, screen: 'messages' },
-    },
-  });
-}
+import { publishMessage, storeMessage } from './messages.store';
+import { applyConfirmedMove } from '../moves/moves.confirm';
 
 /**
  * Sends a message (UC-C12). The recipients are fixed here: a searcher who joins later does not get it. Everything is
@@ -185,9 +101,10 @@ export async function sendMessage(
  * (`changed: false`). Accepted whatever the mission status: a searcher may read a message after the mission ended.
  */
 export async function recordReceipt(
-  { db, realtime }: ServiceDeps,
+  deps: ServiceDeps,
   input: { missionId: string; searcherId: string; messageId: string; receipt: MessageReceipt },
 ): Promise<OwnMessage> {
+  const { db, realtime } = deps;
   const { missionId, searcherId, messageId, receipt } = input;
   const { message, recipient, changed } = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -230,6 +147,10 @@ export async function recordReceipt(
     if (!message || !recipient) throw new Error('Saved message not found');
     return { message: toOwnMessage(message, recipient), recipient, changed };
   });
+  // Before the receipt is told: who then reads the moves again finds this one done.
+  if (receipt === 'acknowledged') {
+    await applyConfirmedMove(deps, { missionId, messageId, participantId: recipient.participantId });
+  }
   if (changed) realtime.publish({ type: 'message.receipt', missionId, messageId, recipient });
   return message;
 }

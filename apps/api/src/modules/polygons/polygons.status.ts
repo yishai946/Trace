@@ -11,7 +11,7 @@ import type { Actor } from '../../auth/auth.plugin';
 import { participations, polygons, searchers } from '../../db/schema';
 import { AppError } from '../../errors';
 import { recordEvent } from '../timeline/timeline.service';
-import { publishMessage, storeMessage } from '../messages/messages.service';
+import { publishMessage, storeMessage } from '../messages/messages.store';
 import { findParticipant } from '../participants/participants.read';
 import type { ServiceDeps } from '../serviceDeps';
 import { findPolygon, lockActiveMission } from './polygons.service';
