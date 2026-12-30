@@ -40,6 +40,7 @@
 - [UC-C29](use-cases/UC-C29.md): הכללת רמז או עד ראייה במפת החום
 - [UC-C30](use-cases/UC-C30.md): צפייה בכל המסעות ובסטטיסטיקות
 - [UC-C31](use-cases/UC-C31.md): יצירת חשבון מנהל מסע
+- [UC-C32](use-cases/UC-C32.md): שיבוץ חכם של כמה מחפשים
 - [UC-F01](use-cases/UC-F01.md): כניסת מחפש באמצעות טלפון ו־OTP
 - [UC-F02](use-cases/UC-F02.md): הצטרפות למסע
 - [UC-F03](use-cases/UC-F03.md): הכנת מידע לעבודה Offline
