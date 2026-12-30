@@ -17,6 +17,9 @@ const NAMES: Record<Model, string> = {
   nearest: 'No map (nearest first)',
   tracePerMinute: 'TRACE map, per meter walked',
   ringsPerMinute: 'Rings only, per meter walked',
+  nearestOnce: 'No map, each cell once',
+  split: 'TRACE map with area split',
+  splitRings: 'Rings only with area split',
 };
 const HOURS = [scenario.atClock(18), scenario.atClock(0, 1), scenario.atClock(6, 1), scenario.atClock(12, 1)];
 
