@@ -7,6 +7,8 @@ describe('sosPath', () => {
     for (const form of [routes.report, routes.sighting, routes.reportEdit]) {
       expect(sosFrom(form)).toBe(routes.sosOverForm);
     }
+    // Already over a form (a tapped SOS alert): it stays there.
+    expect(sosFrom(routes.sosOverForm)).toBe(routes.sosOverForm);
     expect(sosFrom(routes.map)).toBe(routes.sos);
   });
 
