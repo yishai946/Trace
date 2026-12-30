@@ -329,6 +329,7 @@
 
 .profileHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
 }
@@ -565,6 +566,11 @@
     overflow-y: visible;
   }
 
+  /* The page scrolls here, and the long list still scrolls in its own card rather than stretching it. */
+  .changes {
+    max-height: calc(var(--control-h) * 10);
+  }
+
   .col:nth-child(3) {
     grid-column: 1 / -1;
     flex-direction: row;
@@ -709,9 +715,6 @@
 
   .locationRow {
     gap: var(--space-3);
-  }
-
-  .locationRow {
     padding: var(--space-3) var(--space-4);
   }
 
