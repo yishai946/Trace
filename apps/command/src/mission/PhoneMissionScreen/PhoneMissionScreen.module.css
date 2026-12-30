@@ -159,13 +159,14 @@
   .stage[data-sheet] {
     --sheet-max: 0px;
     --sheet-cover: 0px;
+    --sheet-side: 40%;
 
     overflow: visible;
-    margin-inline-end: 40%;
+    margin-inline-end: var(--sheet-side);
   }
 
   .stage[data-sheet='collapsed'] {
-    margin-inline-end: var(--touch-target);
+    --sheet-side: var(--touch-target);
   }
 
   .stage[data-sheet] :global(.maplibregl-ctrl-bottom-left),
