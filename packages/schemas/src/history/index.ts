@@ -5,8 +5,8 @@ import { ReportList } from '../reports';
 import { SightingList } from '../sightings';
 
 /**
- * What the signed-in searcher did in an ended mission (UC-F17, decision 95): their own participation, reports and
- * sightings. Nothing of other searchers is included.
+ * What the signed-in searcher did in a mission that ended, or that they left (UC-F17, decision 95): their own
+ * participation, reports and sightings. Nothing of other searchers is included.
  */
 export const OwnActivity = z
   .object({
@@ -26,8 +26,11 @@ export const OwnActivity = z
 /** What the ended screen says about the signed-in searcher's own activity (Fm13). */
 export const ActivitySummary = z
   .object({
-    /** How long they took part, added up over every time they joined the mission. */
-    activeSeconds: z.number().int().min(0),
+    /**
+     * How long they were Searching, added up over every search and every time they joined the mission: not paused,
+     * waiting or away. Null when it was not counted (a participation older than the count).
+     */
+    searchSeconds: z.number().int().min(0).nullable(),
     reportCount: z.number().int().min(0),
     sightingCount: z.number().int().min(0),
   })

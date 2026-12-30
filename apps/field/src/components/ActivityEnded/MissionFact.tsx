@@ -1,7 +1,7 @@
 import type { Mission } from '@trace/schemas';
 import { Card } from '../Card';
-import { ActivityFacts } from './ActivityFacts';
-import { Fact } from './Fact';
+import { ActivityFacts } from '../ActivityFacts';
+import { Fact } from '../ActivityFacts/Fact';
 
 /** Which mission it was, by its name and the missing person, and what the searcher did in it. */
 export function MissionFact({ mission }: { mission: Mission }) {

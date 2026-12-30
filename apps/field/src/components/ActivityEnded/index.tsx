@@ -1,4 +1,4 @@
-import { size, spacing, stroke, typography } from '@trace/design';
+import { size, stroke, typography } from '@trace/design';
 import type { Mission } from '@trace/schemas';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSearcherProfile } from '../../auth';
@@ -60,10 +60,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    width: size.controlHTile,
-    height: size.controlHTile,
-    marginTop: spacing.space7,
+    width: size.controlHXl,
+    height: size.controlHXl,
     borderWidth: stroke.strokeStrong,
-    borderRadius: size.controlHTile / 2,
+    borderRadius: size.controlHXl / 2,
   },
 });

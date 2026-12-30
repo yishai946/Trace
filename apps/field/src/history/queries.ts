@@ -10,18 +10,22 @@ export const historyKeys = {
   summary: (missionId: string) => ['history', 'summary', missionId] as const,
 };
 
-/** The missions the searcher took part in that ended, newest first: their history (UC-F17). Read-only. */
-export function useEndedMissions() {
+/**
+ * The searcher's history, newest first (UC-F17): the missions that ended, and those they left or were removed from
+ * while they go on (UC-F15).
+ */
+export function useHistoryMissions() {
   const token = useSession((s) => s.token);
   return useQuery({
     queryKey: historyKeys.missions,
     queryFn: ({ signal }) => apiRequest('/missions', { baseUrl: apiBaseUrl, token, schema: MissionList, signal }),
-    select: (missions) => missions.filter((mission) => isMissionEnded(mission.status)),
+    select: (missions) =>
+      missions.filter((mission) => isMissionEnded(mission.status) || mission.myParticipationStatus === 'ended'),
     enabled: !!token && !!apiBaseUrl,
   });
 }
 
-/** What the searcher did in one ended mission: their own participation, reports and sightings (UC-F17). */
+/** What the searcher did in one mission of their history: their own participation, reports and sightings (UC-F17). */
 export function useOwnActivity(missionId: string) {
   const token = useSession((s) => s.token);
   return useQuery({

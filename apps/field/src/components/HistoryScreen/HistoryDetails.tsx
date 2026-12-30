@@ -6,16 +6,17 @@ import { formatDateTime } from '../../mission/missionArea';
 import { endedOutcome } from '../../history/summary';
 import { useOwnActivity } from '../../history/queries';
 import { useTheme } from '../../theme';
+import { ActivityFacts } from '../ActivityFacts';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { ActivityItems } from './ActivityItems';
 import { DetailLine } from '../DetailLine';
 
 /**
- * An ended mission, read-only (Fm15, UC-F17, decision 95): how it ended, the missing person's details and what the
- * searcher did in it. Their own reports and sightings only. It has no action buttons: the mission is over.
+ * One mission of the history, read-only (Fm15, UC-F17, decision 95): how it ended or that the searcher left it, the
+ * missing person's details and what the searcher did in it. Their own reports and sightings only.
  */
-export function HistoryDetails({ mission }: { mission: Mission }) {
+export function HistoryDetails({ mission, rejoinNote }: { mission: Mission; rejoinNote: string | null }) {
   const { color } = useTheme().theme;
   const activity = useOwnActivity(mission.id);
   const outcome = endedOutcome(mission);
@@ -27,7 +28,7 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
   const who = [person.name, person.age === null ? null : ltr(person.age)].filter((part) => part !== null).join(', ');
 
   return (
-    <View role="region" accessibilityLabel="צפייה במסע שהסתיים, קריאה בלבד" style={styles.panel}>
+    <View role="region" accessibilityLabel="צפייה במסע, קריאה בלבד" style={styles.panel}>
       <Card>
         <View>
           <DetailLine first label="תוצאה" value={outcome.result} />
@@ -38,6 +39,10 @@ export function HistoryDetails({ mission }: { mission: Mission }) {
           {mine?.polygon ? <DetailLine label="הפוליגון שלי" value={`פוליגון ${isolate(mine.polygon.name)}`} /> : null}
         </View>
       </Card>
+      <Card>
+        <ActivityFacts missionId={mission.id} />
+      </Card>
+      {rejoinNote ? <Text style={[typography.fieldBody, { color: color.inkSecondary }]}>{rejoinNote}</Text> : null}
       {notes.map((note) => (
         <Text key={note} style={[typography.fieldBody, { color: color.inkSecondary }]}>
           {note}
