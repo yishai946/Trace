@@ -152,3 +152,11 @@
     );
   }
 }
+
+/* A phone held in landscape (#1235): what drops from the bar stands beside this column, so the column does not move for it. */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .nav {
+    top: calc(var(--space-6) * 2 + var(--header-h));
+    max-height: calc(100% - var(--space-6) * 2 - var(--header-h) - var(--space-4));
+  }
+}

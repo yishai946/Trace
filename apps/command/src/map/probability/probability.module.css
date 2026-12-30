@@ -113,3 +113,20 @@
     );
   }
 }
+
+/*
+ * A phone held in landscape (#1235): alerts drop from the bar beside the navigation column, so the messages stand
+ * between that column and the layers tile and the "+" button, and scroll there.
+ */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .notices {
+    inset-inline: calc(var(--space-6) * 2 + var(--touch-target) + var(--space-4) * 3) auto;
+    width: calc(100% - var(--space-6) * 5 - var(--touch-target) * 2 - var(--map-thumb) - var(--space-4) * 3);
+    max-width: 240px;
+    max-height: calc(100% - var(--space-6) * 4 - var(--header-h) - var(--map-overlay-top, 0px));
+  }
+
+  .notice {
+    flex-wrap: wrap;
+  }
+}

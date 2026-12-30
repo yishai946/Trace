@@ -22,3 +22,16 @@ describe('MissionMap on a short phone', () => {
     );
   });
 });
+
+const landscape = css.slice(css.lastIndexOf('(500px <= width <= 768px) and (height <= 500px)'));
+
+describe('MissionMap on a phone in landscape (#1235)', () => {
+  it('lowers the layers tile and the "+" button to the edge of the map, which no sheet covers', () => {
+    expect(landscape).toMatch(/\.layers,\s*\.add \{\s*bottom: var\(--space-6\);/);
+  });
+
+  it('gives the compass and the measurement cancel a full touch target', () => {
+    expect(css).toMatch(/\.needle,\s*\.turn \{\s*width: var\(--touch-target\);\s*height: var\(--touch-target\);/);
+    expect(css).toMatch(/\.hintAction \{\s*min-width: var\(--touch-target\);\s*min-height: var\(--touch-target\);/);
+  });
+});

@@ -313,3 +313,33 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Phone: the compass and the cancel of a measurement take a full touch target each (#1235). */
+@media (width <= 768px) {
+  .compass {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .needle,
+  .turn {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .hintAction {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+
+/*
+ * A phone held in landscape (#1235): no sheet lies under the map, so the layers tile and the "+" button go down to its
+ * edge and leave the height above them to the alerts and the instructions.
+ */
+@media (500px <= width <= 768px) and (height <= 500px) {
+  .layers,
+  .add {
+    bottom: var(--space-6);
+  }
+}

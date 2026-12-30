@@ -10,3 +10,16 @@ describe('PhoneMissionScreen on a short phone', () => {
     expect(css).toMatch(/\(height <= 700px\) \{\s*\.stage \{\s*--sheet-max: max\(30%,/);
   });
 });
+
+describe('PhoneMissionScreen on a phone in landscape (#1235)', () => {
+  const landscape = css.slice(css.indexOf('(500px <= width <= 768px) and (height <= 500px)'));
+
+  it('keeps the map beside the sheet, with nothing under it', () => {
+    expect(landscape).toMatch(/--sheet-max: 0px;\s*--sheet-cover: 0px;/);
+    expect(landscape).toMatch(/margin-inline-end: 40%;/);
+  });
+
+  it('keeps stacked alerts short on a short phone', () => {
+    expect(css).toMatch(/\.alerts \{\s*max-height: calc\(var\(--touch-target\) \* 2\);/);
+  });
+});
