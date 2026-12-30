@@ -3,7 +3,6 @@ import { and, eq } from 'drizzle-orm';
 import { participations } from '../../db/schema';
 import { notFound } from '../../errors';
 import type { ServiceDeps } from '../serviceDeps';
-import { getOwnParticipation } from './participants.read';
 import { endParticipation } from './participants.service';
 
 /**
@@ -22,10 +21,10 @@ export async function finishActivity(
     .from(participations)
     .where(and(eq(participations.missionId, input.missionId), eq(participations.searcherId, input.searcherId)));
   if (!participation) throw notFound('Mission');
-  await endParticipation(deps, {
+  const { id, callsign, status, polygonId, taskStatus } = await endParticipation(deps, {
     missionId: input.missionId,
     participantId: participation.id,
     actor: { role: 'searcher', searcherId: input.searcherId },
   });
-  return getOwnParticipation(deps.db, input.missionId, input.searcherId);
+  return { id, callsign, status, polygonId, taskStatus };
 }

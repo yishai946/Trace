@@ -1,5 +1,5 @@
 import { MissionParams } from '@trace/schemas';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Db } from '../db';
 import { missions, participations } from '../db/schema';
@@ -33,9 +33,18 @@ export type MissionAccess = 'commander' | 'member';
  * revealed; a searcher in the mission asking for a commander action gets 403.
  */
 export async function checkMissionAccess(db: Db, actor: Actor, missionId: string, access: MissionAccess) {
+  // One query for the mission and the searcher's part in it: this guards nearly every request.
+  const searcherId = actor.role === 'searcher' ? actor.searcherId : null;
   const [mission] = await db
-    .select({ commanderId: missions.commanderId })
+    .select({ commanderId: missions.commanderId, participationId: participations.id })
     .from(missions)
+    .leftJoin(
+      participations,
+      and(
+        eq(participations.missionId, missions.id),
+        searcherId ? eq(participations.searcherId, searcherId) : sql`false`,
+      ),
+    )
     .where(eq(missions.id, missionId));
   if (!mission) throw notFound('Mission');
 
@@ -44,15 +53,7 @@ export async function checkMissionAccess(db: Db, actor: Actor, missionId: string
     return;
   }
 
-  const isMember =
-    actor.searcherId !== null &&
-    (
-      await db
-        .select({ id: participations.id })
-        .from(participations)
-        .where(and(eq(participations.missionId, missionId), eq(participations.searcherId, actor.searcherId)))
-    ).length > 0;
-  if (!isMember) throw notFound('Mission');
+  if (mission.participationId === null) throw notFound('Mission');
   if (access === 'commander') throw forbidden();
 }
 

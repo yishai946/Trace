@@ -109,6 +109,13 @@ describe('useStartRoute', () => {
       await waitFor(() => expect(result.current).toBe(routes.map));
     });
 
+    it('opens a saved mission without waiting for the server', () => {
+      vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+      useSession.setState({ restored: true, token: 't1', missionId: 'm1', participation: inMission });
+      const { result } = renderHook(() => useStartRoute(), { wrapper });
+      expect(result.current).toBe(routes.map);
+    });
+
     it('returns to the mission without a connection', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network request failed')));
       useSession.setState({ restored: true, token: 't1', missionId: 'm1', participation: inMission });

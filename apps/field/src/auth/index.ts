@@ -79,9 +79,11 @@ export function useStartRoute(): StartRoute | null {
   // A searcher who was in a mission goes back to it, also without a connection (UC-F16, decision 68).
   // A join link after the activity ended is a wish to join again, not to see how the last one ended.
   const joiningAgain = !!pendingJoinCode && participation?.status === 'ended';
-  const home = missionId && !joiningAgain ? routes.map : routes.join;
-  if (profile.isSuccess) return home;
-  if (profile.isError) return status === 404 ? routes.name : home;
+  // At once, not after the server answered: only a searcher with a name could join, and the mission is saved on the
+  // phone. A refused session still signs out, here or on the live connection.
+  if (missionId && !joiningAgain) return routes.map;
+  if (profile.isSuccess) return routes.join;
+  if (profile.isError) return status === 404 ? routes.name : routes.join;
   return null;
 }
 

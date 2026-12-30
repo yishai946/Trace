@@ -70,10 +70,9 @@ const trackSender = trackPointSender((missionId) => void stopTrackingIfCurrent(m
 
 /**
  * Sends what waits in the outbox: track points, sightings, field reports and their photos, and the searcher profile
- * (UC-S01, UC-F10, UC-F09, UC-S03, UC-F18), then the battery level.
- * Never throws: what fails stays queued for the next trigger.
+ * (UC-S01, UC-F10, UC-F09, UC-S03, UC-F18). Never throws: what fails stays queued for the next trigger.
  */
-export async function syncOutbox(): Promise<void> {
+export async function sendQueued(): Promise<void> {
   await flushOutbox({
     'track-point': trackSender,
     sighting: sightingSender,
@@ -81,6 +80,11 @@ export async function syncOutbox(): Promise<void> {
     'report-photo': reportPhotoSender,
     profile: profileSender,
   }).catch(() => undefined);
+}
+
+/** {@link sendQueued}, then the battery level. */
+export async function syncOutbox(): Promise<void> {
+  await sendQueued();
   // The battery level goes with the points (UC-C10, decision 13).
   await reportBattery();
 }

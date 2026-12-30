@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react';
 import { useAlerts } from '../../alerts';
 import { ApiRequestError, apiBaseUrl, apiRequest } from '../../api';
 import { useSession } from '../../state/session';
-import { syncOutbox } from '../../tracking';
+import { sendQueued } from '../../tracking';
 
 /** A Hebrew message for a failed "סיימתי פעילות" (UC-F15). */
 export function finishActivityError(error: unknown): string {
@@ -20,9 +20,10 @@ async function postFinishActivity() {
   // The live event that ends the participation may arrive before this answer: it is not the commander's doing.
   useSession.getState().setSelfFinishing(true);
   // What the phone collected goes first: the server refuses points once the activity ended. A second time for what
-  // the GPS added while the first was on its way, which on a weak connection takes long.
-  await syncOutbox();
-  await syncOutbox();
+  // the GPS added while the first was on its way, which on a weak connection takes long. Not the battery report
+  // that usually goes with them: the searcher is waiting, and it says nothing about an activity that ends.
+  await sendQueued();
+  await sendQueued();
   const participation = await apiRequest(`/missions/${missionId}/participation/finish-activity`, {
     baseUrl: apiBaseUrl,
     token,

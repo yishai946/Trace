@@ -1,3 +1,4 @@
+import { relations } from 'drizzle-orm';
 import { boolean, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { timestamps } from './columns';
 import { userRole } from './enums';
@@ -57,6 +58,18 @@ export const accounts = pgTable(
   },
   (t) => [index('accounts_user_idx').on(t.userId)],
 );
+
+/*
+ * Lets Better Auth read a session with its user, and a user with their accounts, in one query each
+ * (`advanced.database.joins`).
+ */
+export const userRelations = relations(users, ({ many }) => ({ sessions: many(sessions), accounts: many(accounts) }));
+export const sessionRelations = relations(sessions, ({ one }) => ({
+  user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+export const accountRelations = relations(accounts, ({ one }) => ({
+  user: one(users, { fields: [accounts.userId], references: [users.id] }),
+}));
 
 /** Short-lived codes, such as the OTP sent to a searcher's phone. */
 export const verifications = pgTable(

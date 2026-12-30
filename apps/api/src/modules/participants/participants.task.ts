@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Tx } from '../../db';
 import { missions, participations, polygons } from '../../db/schema';
 import { notFound, type AppError } from '../../errors';
-import { publishPolygons } from '../polygons/polygons.publish';
+import { announcePolygons, polygonsNamed } from '../polygons/polygons.publish';
 import type { ServiceDeps } from '../serviceDeps';
 import { recordEvent } from '../timeline/timeline.service';
 import { findParticipant, ownColumns } from './participants.read';
@@ -83,10 +83,14 @@ export async function moveTask(
   });
   if (result.event) realtime.publish({ type: 'timeline.recorded', missionId, event: result.event });
   if (result.moved) {
-    const participant = await findParticipant({ db, realtime }, missionId, result.own.id);
+    // Read together: the searcher waits for the answer, and each read is a trip to the database. A finished task no
+    // longer counts among the polygon's searchers; Start, Pause and Resume leave the count as it was.
+    const [participant, changed] = await Promise.all([
+      findParticipant({ db, realtime }, missionId, result.own.id),
+      polygonsNamed(db, missionId, target === 'finished' ? [result.own.polygonId] : []),
+    ]);
     if (participant) realtime.publish({ type: 'participant.updated', missionId, participant });
-    // A finished task no longer counts among the polygon's searchers; Start, Pause and Resume leave the count as it was.
-    if (target === 'finished') await publishPolygons({ db, realtime }, missionId, [result.own.polygonId]);
+    announcePolygons(realtime, missionId, changed);
   }
   return result.own;
 }
