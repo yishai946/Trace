@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readPushToken } from '.';
+import { forgetPushOnDevice, readPushToken } from '.';
 
 vi.mock('expo-notifications', () => ({
   AndroidImportance: { MAX: 5 },
@@ -9,6 +9,7 @@ vi.mock('expo-notifications', () => ({
   requestPermissionsAsync: vi.fn(),
   getExpoPushTokenAsync: vi.fn(),
   setNotificationChannelAsync: vi.fn(),
+  unregisterForNotificationsAsync: vi.fn(),
 }));
 
 const permission = (status: string, canAskAgain = true) =>
@@ -62,5 +63,36 @@ describe('readPushToken', () => {
     } finally {
       Platform.OS = os;
     }
+  });
+});
+
+describe('forgetPushOnDevice', () => {
+  beforeEach(() => {
+    vi.mocked(Notifications.unregisterForNotificationsAsync).mockResolvedValue();
+  });
+
+  const on = async (os: typeof Platform.OS) => {
+    const before = Platform.OS;
+    Platform.OS = os;
+    try {
+      await forgetPushOnDevice();
+    } finally {
+      Platform.OS = before;
+    }
+  };
+
+  it('unregisters on iOS, which needs no connection', async () => {
+    await on('ios');
+    expect(Notifications.unregisterForNotificationsAsync).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing on Android, where deleting the token needs the network', async () => {
+    await on('android');
+    expect(Notifications.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not fail when the device refuses', async () => {
+    vi.mocked(Notifications.unregisterForNotificationsAsync).mockRejectedValue(new Error('x'));
+    await expect(on('ios')).resolves.toBeUndefined();
   });
 });

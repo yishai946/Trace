@@ -12,6 +12,7 @@ import {
   createTestApp,
   injectAs,
   resetDb,
+  signInByPhone,
   signInCommander,
   signInSearcher,
   type TestContext,
@@ -139,6 +140,20 @@ describe('notifications', () => {
       const res = await injectAs(ctx, searcher)({ method: 'POST', url: '/api/auth/sign-out', payload: {} });
       expect(res.statusCode).toBe(200);
       expect(await rows()).toHaveLength(0);
+    });
+
+    it('takes a late sign-out of an old session without touching the next sign-in on the phone (#1269)', async () => {
+      const searcher = await signInSearcher(ctx);
+      await put(searcher, tokenOf('a'));
+      const again = await signInByPhone(ctx, searcher.phoneNumber);
+      await put(again, tokenOf('a'));
+      const signOut = () => injectAs(ctx, searcher)({ method: 'POST', url: '/api/auth/sign-out', payload: {} });
+
+      // A second time the session is already gone, and the answer is the same: Field then stops retrying.
+      for (const res of [await signOut(), await signOut()]) expect(res.statusCode).toBe(200);
+
+      expect((await rows()).map((row) => row.token)).toEqual([tokenOf('a')]);
+      expect((await del(again)).statusCode).toBe(204);
     });
   });
 
