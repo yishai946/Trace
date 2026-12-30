@@ -9,6 +9,15 @@ export const TARGET_AREA_MINUTES = 180;
 export const MIN_TEAM = 2;
 export const MAX_TEAM = 4;
 
+/** An older position than this is said to be old. */
+export const STALE_POSITION_MS = 10 * 60 * 1000;
+
+/**
+ * Added to every place, more than distance and a poor fit can take off: a needed place is worth filling, and between
+ * two people the nearer and fitter still counts.
+ */
+export const FILL_VALUE = 100;
+
 /** What filling one place in the most probable area is worth. */
 export const PLACE_VALUE = 100;
 /** How much the first, second, third and fourth person in an area add: the first most, so areas are manned first. */

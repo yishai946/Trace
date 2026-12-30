@@ -3,6 +3,7 @@ import type { PlanArea, PlanSearcher } from './types';
 import {
   DISTANCE_CAP,
   DISTANCE_PER_KM,
+  FILL_VALUE,
   FIT_POINT_VALUE,
   LOWEST_AREA_WEIGHT,
   MAX_TEAM,
@@ -61,13 +62,13 @@ function distanceCost(searcher: PlanSearcher, areaId: string): number {
   return Math.min(DISTANCE_CAP, (meters / 1000) * DISTANCE_PER_KM);
 }
 
-/** What giving this place to this searcher is worth. At least 1, so a needed place is never left empty on purpose. */
+/** What giving this place to this searcher is worth. */
 export function placeValue(searcher: PlanSearcher, place: Place, areas: readonly PlanArea[]): number {
   const fit = fitOf(searcher, place.area, areas);
   const stays = searcher.areaId === place.area.id;
   const bonus = stays ? (searcher.taskStatus === 'searching' ? STAY_SEARCHING_BONUS : STAY_BONUS) : 0;
-  const value = place.value + (fit?.score ?? 0) * FIT_POINT_VALUE - distanceCost(searcher, place.area.id) + bonus;
-  return Math.max(1, value);
+  const worth = FILL_VALUE + place.value + (fit?.score ?? 0) * FIT_POINT_VALUE + bonus;
+  return worth - distanceCost(searcher, place.area.id);
 }
 
 export const isExperienced = (searcher: PlanSearcher) =>

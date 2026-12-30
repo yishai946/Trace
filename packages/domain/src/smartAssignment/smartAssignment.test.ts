@@ -102,7 +102,7 @@ describe('smartAssignment', () => {
         searcher(4, { offline: true, areaId: 'a' }),
         searcher(5, { offline: true }),
       ],
-      areas: [area('a')],
+      areas: [area('a', { scanMinutes: 700 })],
       now,
     });
     expect(plan.excluded.map((row) => row.reason)).toEqual(['sos', 'ended', 'paused', 'offline']);
@@ -133,5 +133,77 @@ describe('smartAssignment', () => {
     const one = searcher(1, { distances: new Map(), positionAt: new Date('2026-12-30T11:00:00Z'), battery: 10 });
     const plan = smartAssignment({ searchers: [one], areas: [area('a')], now });
     expect(plan.lines[0]?.warnings).toEqual(['stale_location', 'low_battery']);
+  });
+});
+
+describe('smartAssignment safety and teams', () => {
+  const novice = (callsign: number, patch: Partial<PlanSearcher> = {}) => searcher(callsign, patch);
+  const expert = (callsign: number, patch: Partial<PlanSearcher> = {}) =>
+    searcher(callsign, { profile: { fitness: null, experience: 'rescue_unit', skills: [] }, ...patch });
+
+  it('sends two inexperienced searchers together to the more probable steep area', () => {
+    const areas = [area('flat', { probability: 0.35 }), area('steep', { probability: 0.4, traits: steep })];
+    const plan = smartAssignment({ searchers: [novice(1), novice(2)], areas, now });
+    expect(where(plan)).toEqual({ s1: 'steep', s2: 'steep' });
+  });
+
+  it('does not take the company away from an inexperienced searcher on steep ground', () => {
+    const areas = [area('steep', { probability: 0.01, traits: steep }), area('flat', { probability: 0.6 })];
+    const plan = smartAssignment({
+      searchers: [expert(1, { areaId: 'steep' }), novice(2, { areaId: 'steep' })],
+      areas,
+      now,
+    });
+    const places = Object.values(where(plan));
+    expect(places[0]).toBe(places[1]);
+  });
+
+  it('counts a selected searcher who is left out as holding their place', () => {
+    const paused = novice(1, { areaId: 'steep', taskStatus: 'paused' });
+    const plan = smartAssignment({ searchers: [paused, novice(2)], areas: [area('steep', { traits: steep })], now });
+    expect(where(plan)).toEqual({ s2: 'steep' });
+    expect(plan.short).toEqual([]);
+  });
+
+  it('does not fill a team past its size around those who stay', () => {
+    const areas = [area('a', { probability: 0.6 }), area('b', { probability: 0.01 })];
+    const stay = (n: number) => novice(n, { areaId: 'a', taskStatus: 'searching' });
+    const plan = smartAssignment({ searchers: [stay(1), stay(2), novice(3), novice(4)], areas, now });
+    expect(where(plan)).toEqual({ s1: 'a', s2: 'a', s3: 'b', s4: 'b' });
+  });
+
+  it('counts distance in a second place of a little probable area too', () => {
+    const distances = (a: number, b: number) =>
+      new Map([
+        ['a', a],
+        ['b', b],
+      ]);
+    const low = { probability: 0.01, others: { count: 1, firstAiders: 0 } };
+    const areas = [area('a', low), area('b', low), area('c', { probability: 0.9, scanMinutes: 1 })];
+    const taken = [expert(1), expert(2)];
+    const plan = smartAssignment({
+      searchers: [
+        ...taken,
+        novice(3, { distances: distances(9000, 2000) }),
+        novice(4, { distances: distances(2000, 9000) }),
+      ],
+      areas,
+      now,
+    });
+    expect(where(plan)).toMatchObject({ s3: 'b', s4: 'a' });
+  });
+
+  it('leaves a searcher of a completed area where they are, and names the missing data', () => {
+    const plan = smartAssignment({ searchers: [novice(1, { areaId: 'done' })], areas: [], now });
+    expect(plan.unassigned).toEqual([{ searcherId: 's1', reason: 'keeps_area' }]);
+    const bare = area('a', { probability: null, traits: { slope: null, landCover: null } });
+    expect(smartAssignment({ searchers: [novice(1)], areas: [bare], now }).missing).toEqual(['terrain', 'probability']);
+  });
+
+  it('does not depend on the order of the areas', () => {
+    const areas = [area('a'), area('b')];
+    const people = [novice(1), novice(2), novice(3)];
+    const one = smartAssignment({ searchers: people, areas, now });
+    expect(smartAssignment({ searchers: [...people].reverse(), areas: [...areas].reverse(), now })).toEqual(one);
   });
 });

@@ -1,22 +1,21 @@
 import { LOW_BATTERY_PERCENT } from '../lowBattery';
-import { bestMatching } from './matching';
-import { fitOf, isExperienced, isHardGround, placesOf, placeValue, teamSizeOf, tierOf, type Place } from './places';
+import { placeGroup } from './match';
+import { fitOf, isHardGround, teamSizeOf, tierOf } from './places';
 import type {
   AssignmentPlan,
   ExcludedReason,
   PlanArea,
+  PlanGap,
   PlanLine,
   PlanSearcher,
   PlanWarning,
   UnassignedReason,
 } from './types';
+import { STALE_POSITION_MS } from './weights';
 
 export * from './types';
 export * from './weights';
 export { teamSizeOf } from './places';
-
-/** An older position than this is said to be old. Our estimate. */
-export const STALE_POSITION_MS = 10 * 60 * 1000;
 
 export interface PlanInput {
   searchers: readonly PlanSearcher[];
@@ -36,50 +35,12 @@ function excludedReason(searcher: PlanSearcher): ExcludedReason | null {
 function warningsOf(searcher: PlanSearcher, now: Date): PlanWarning[] {
   const warnings: PlanWarning[] = [];
   if (!searcher.distances) warnings.push('no_location');
-  else if (searcher.positionAt && now.getTime() - searcher.positionAt.getTime() > STALE_POSITION_MS) {
+  else if (!searcher.positionAt || now.getTime() - searcher.positionAt.getTime() > STALE_POSITION_MS) {
     warnings.push('stale_location');
   }
   if (searcher.battery !== null && searcher.battery < LOW_BATTERY_PERCENT) warnings.push('low_battery');
   if (searcher.taskStatus === 'searching') warnings.push('searching');
   return warnings;
-}
-
-/** The place each searcher gets, or undefined. `barred` holds the searcher and area pairs safety ruled out. */
-function match(people: readonly PlanSearcher[], areas: readonly PlanArea[], barred: ReadonlySet<string>) {
-  const places = placesOf(areas);
-  const chosen = bestMatching(
-    people.map((searcher) =>
-      places.map((place) =>
-        barred.has(`${searcher.id}:${place.area.id}`) ? null : placeValue(searcher, place, areas),
-      ),
-    ),
-  );
-  return people.map((_, index): Place | undefined => places[chosen[index] ?? -1]);
-}
-
-/** A newly sent searcher who would be alone on hard ground without the experience for it. */
-function findAlone(
-  people: readonly PlanSearcher[],
-  chosen: readonly (Place | undefined)[],
-): { searcher: PlanSearcher; area: PlanArea } | null {
-  for (const [index, searcher] of people.entries()) {
-    const area = chosen[index]?.area;
-    if (!area || area.id === searcher.areaId || isExperienced(searcher) || !isHardGround(area)) continue;
-    const company = chosen.filter((place) => place?.area.id === area.id).length + area.others.count;
-    if (company < 2) return { searcher, area };
-  }
-  return null;
-}
-
-/** The matching, redone without every pair that would leave an inexperienced searcher alone on hard ground. */
-function safeMatch(people: readonly PlanSearcher[], areas: readonly PlanArea[]) {
-  const barred = new Set<string>();
-  for (;;) {
-    const chosen = match(people, areas, barred);
-    const alone = findAlone(people, chosen);
-    if (!alone) return { chosen, barred };
-    barred.add(`${alone.searcher.id}:${alone.area.id}`);
-  }
 }
 
 function lineOf(searcher: PlanSearcher, area: PlanArea, areas: readonly PlanArea[], now: Date): PlanLine {
@@ -95,10 +56,38 @@ function lineOf(searcher: PlanSearcher, area: PlanArea, areas: readonly PlanArea
   };
 }
 
-function unassignedReason(searcher: PlanSearcher, areas: readonly PlanArea[], barred: ReadonlySet<string>) {
+function unassignedReason(
+  searcher: PlanSearcher,
+  areas: readonly PlanArea[],
+  barred: ReadonlySet<string>,
+): UnassignedReason {
+  // Their area is not open any more (completed): the plan has nothing to send them to, and they stay in it.
+  if (searcher.areaId) return 'keeps_area';
+  if (areas.length === 0) return 'no_areas';
   const open = areas.filter((area) => teamSizeOf(area) > area.others.count);
-  if (areas.length === 0) return 'no_areas' satisfies UnassignedReason;
   return open.some((area) => barred.has(`${searcher.id}:${area.id}`)) ? 'steep_alone' : 'all_manned';
+}
+
+/** The selected searchers who are left out still hold their place in the area they are assigned to. */
+function withHeld(areas: readonly PlanArea[], held: readonly PlanSearcher[]): PlanArea[] {
+  return areas.map((area) => {
+    const here = held.filter((searcher) => searcher.areaId === area.id && !searcher.ended);
+    const firstAiders = here.filter((searcher) => searcher.profile?.skills.includes('first_aid')).length;
+    return {
+      ...area,
+      others: { count: area.others.count + here.length, firstAiders: area.others.firstAiders + firstAiders },
+    };
+  });
+}
+
+/** Says so where someone is still alone on hard ground, as they already were before the plan. */
+function markAlone(lines: PlanLine[], areas: readonly PlanArea[]): PlanLine[] {
+  return lines.map((line) => {
+    const area = areas.find((candidate) => candidate.id === line.areaId);
+    const company = (area?.others.count ?? 0) + lines.filter((other) => other.areaId === line.areaId).length;
+    if (!area || company > 1 || !isHardGround(area)) return line;
+    return { ...line, warnings: [...line.warnings, 'alone_on_steep' as const] };
+  });
 }
 
 /** The areas the lines leave short of people, the most probable first. */
@@ -109,6 +98,13 @@ function shortOf(areas: readonly PlanArea[], lines: readonly PlanLine[]) {
       const missing = teamSizeOf(area) - area.others.count - lines.filter((line) => line.areaId === area.id).length;
       return missing > 0 ? [{ areaId: area.id, missing }] : [];
     });
+}
+
+function gapsOf(areas: readonly PlanArea[]): PlanGap[] {
+  const gaps: PlanGap[] = [];
+  if (areas.some((area) => !area.traits.slope && !area.traits.landCover)) gaps.push('terrain');
+  if (areas.some((area) => area.probability === null)) gaps.push('probability');
+  return gaps;
 }
 
 /**
@@ -123,13 +119,17 @@ export function smartAssignment({ searchers, areas, now }: PlanInput): Assignmen
     return reason ? [{ searcherId: searcher.id, reason }] : [];
   });
   const people = ordered.filter((searcher) => !excludedReason(searcher));
-  const { chosen, barred } = safeMatch(people, areas);
+  const open = withHeld(
+    [...areas].sort((a, b) => a.id.localeCompare(b.id)),
+    ordered.filter((searcher) => excludedReason(searcher)),
+  );
+  const placement = placeGroup(people, open);
   const lines: PlanLine[] = [];
   const unassigned: AssignmentPlan['unassigned'] = [];
   for (const [index, searcher] of people.entries()) {
-    const area = chosen[index]?.area ?? areas.find((candidate) => candidate.id === searcher.areaId);
-    if (area) lines.push(lineOf(searcher, area, areas, now));
-    else unassigned.push({ searcherId: searcher.id, reason: unassignedReason(searcher, areas, barred) });
+    const area = placement.areas[index];
+    if (area) lines.push(lineOf(searcher, area, open, now));
+    else unassigned.push({ searcherId: searcher.id, reason: unassignedReason(searcher, open, placement.barred) });
   }
-  return { lines, unassigned, excluded, short: shortOf(areas, lines) };
+  return { lines: markAlone(lines, open), unassigned, excluded, short: shortOf(open, lines), missing: gapsOf(open) };
 }
