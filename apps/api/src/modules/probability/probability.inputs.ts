@@ -137,5 +137,7 @@ export async function onlyTimePassed(
   map: { inputsKey: string; createdAt: Date },
 ): Promise<boolean> {
   const then = await readInputs(db, missionId, map.createdAt);
-  return !!then && inputsKeyOf(then) === map.inputsKey;
+  // A map made with no limit (a last known point stamped just ahead of the server's clock) is not one time overtook:
+  // time only widens a limit, it never adds one.
+  return !!then?.reach && inputsKeyOf(then) === map.inputsKey;
 }

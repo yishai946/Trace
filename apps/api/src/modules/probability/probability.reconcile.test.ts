@@ -91,6 +91,17 @@ describe('a mission whose map was never made', { timeout: 30_000 }, () => {
     expect(await maps()).toHaveLength(made);
   });
 
+  it('asks again when a map made with no time limit now has one', async () => {
+    // The last known point was stamped just ahead of the server's clock, so the map was made with no limit.
+    await ctx.db.execute(sql`update lkp_points set observed_at = now() + interval '30 seconds'`);
+    await ctx.db.delete(probabilityMaps).where(eq(probabilityMaps.missionId, missionId));
+    await refreshProbability(ctx.deps, missionId);
+    await ctx.db.execute(sql`update lkp_points set observed_at = observed_at - interval '3 hours'`);
+    await ctx.db.execute(sql`update probability_maps set created_at = created_at - interval '3 hours'`);
+    expect((await readProbability(ctx.db, missionId)).status).toBe('pending');
+    expect(await requestMissingMaps(ctx.deps)).toBe(1);
+  });
+
   it('leaves an ended mission alone', async () => {
     await ctx.db.delete(probabilityMaps).where(eq(probabilityMaps.missionId, missionId));
     await ctx.db.execute(sql`update missions set status = 'ended_located' where id = ${missionId}`);
