@@ -45,6 +45,7 @@ export function ReportDraft({
 
   return (
     <Screen
+      form
       title="דיווח שטח"
       subtitle={polygonName ? `${isolate(polygonName)}, המיקום והשעה מצורפים` : 'המיקום והשעה מצורפים'}
       leading={leading}

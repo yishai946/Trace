@@ -50,6 +50,7 @@ export function SightingForm({ missionId, mission, polygons, assignedPolygonId, 
 
   return (
     <Screen
+      form
       title={TITLE}
       subtitle={describePerson(mission)}
       action={<SosButton overForm />}
