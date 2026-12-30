@@ -57,6 +57,17 @@ jobs:
 
       - run: echo "STARTED=$(date +%s)" >>"$GITHUB_ENV"
 
+      # Geofabrik at times refuses a runner's connections for a quarter of an hour or so.
+      - name: Wait for Geofabrik
+        run: |
+          for attempt in $(seq 1 20); do
+            curl -fsS -m 30 -o /dev/null https://download.geofabrik.de/asia/israel-and-palestine.poly && exit 0
+            echo "Geofabrik does not answer (attempt $attempt)"
+            sleep 90
+          done
+          echo "Run the workflow again: a new runner has another address" >&2
+          exit 1
+
       - name: OpenStreetMap
         run: pnpm --filter @trace/api terrain:import --refresh
 
