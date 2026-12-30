@@ -32,7 +32,7 @@ if (args.includes('--help')) {
     const started = Date.now();
     const total = await importTerrain(
       db,
-      { dem: copernicusDem(), landCover: worldCover() },
+      { dem: copernicusDem({ keepBlocks: true }), landCover: worldCover({ keepBlocks: true }) },
       {
         bbox,
         step,

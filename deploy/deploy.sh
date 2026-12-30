@@ -188,7 +188,8 @@ rollback() {
 }
 
 exec 9>.deploy.lock
-flock -n 9 || die "another deploy is running"
+# Waits out another deploy, or a terrain load (load-terrain.sh).
+flock -w 1800 9 || die "another deploy or a terrain load is still running"
 
 if [ "${1:-}" = --rollback ]; then
   rollback

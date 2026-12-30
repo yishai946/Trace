@@ -37,7 +37,11 @@ esac
 # Before dumping too, so a full disk can still make room for the new one.
 keep_newest $((keep - 1))
 
-docker exec "$db" pg_dump -U trace -Fc trace >"$name.partial"
+# Terrain is left out: it is large and can be loaded again (the "Terrain data" workflow; a mission also asks for its own).
+# Without the lease rows the server asks again for every active mission after a restore.
+docker exec "$db" pg_dump -U trace -Fc --exclude-schema=terrain_load \
+  --exclude-table-data='terrain.*' --exclude-table-data='public.terrain_tiles' \
+  --exclude-table-data='public.terrain_osm_chunks' --exclude-table-data='public.terrain_leases' trace >"$name.partial"
 docker exec -i "$db" pg_restore --list <"$name.partial" >/dev/null
 mv "$name.partial" "$name"
 

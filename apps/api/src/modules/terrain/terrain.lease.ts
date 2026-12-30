@@ -7,7 +7,7 @@ import { missions, terrainLeases } from '../../db/schema';
 export type TerrainLease = typeof terrainLeases.$inferSelect;
 
 /** One key for every change of leases and every prune: they must not overlap, or a prune deletes ground a new lease just counted on. */
-const TERRAIN_LOCK = 855_001;
+export const TERRAIN_LOCK = 855_001;
 
 export const boxOf = (lease: Pick<TerrainLease, 'west' | 'south' | 'east' | 'north'>): GeoBbox => ({
   west: lease.west,
@@ -87,7 +87,7 @@ const LEASE_CHUNK_BOXES = sql`
 
 /**
  * Deletes the terrain that was loaded for missions and that no remaining lease covers: raster tiles, OpenStreetMap
- * features and the block records. Terrain loaded by the `terrain:import` commands (`on_demand` false) stays.
+ * features and the block records. Terrain loaded by the `terrain:import` commands (`on_demand` false) and the `preloaded` block records stay.
  */
 export async function pruneTerrain(database: Db): Promise<void> {
   await database.transaction(async (db) => {
@@ -106,7 +106,7 @@ async function pruneLocked(db: Tx): Promise<void> {
         select 1 from (${LEASE_CHUNK_BOXES}) l where ST_Intersects(ST_Transform(l.box, 2039), f.geom))`);
   }
   await db.execute(sql`
-    delete from terrain_osm_chunks c where not exists (
+    delete from terrain_osm_chunks c where not c.preloaded and not exists (
       select 1 from (${LEASE_CHUNK_BOXES}) l where ST_Intersects(l.box, ST_MakeEnvelope(
         split_part(c.key, '_', 1)::int * ${CHUNK} + 0.0001, split_part(c.key, '_', 2)::int * ${CHUNK} + 0.0001,
         (split_part(c.key, '_', 1)::int + 1) * ${CHUNK} - 0.0001, (split_part(c.key, '_', 2)::int + 1) * ${CHUNK} - 0.0001, 4326)))`);

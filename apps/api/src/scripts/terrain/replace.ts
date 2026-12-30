@@ -1,14 +1,14 @@
 import { sql } from 'drizzle-orm';
-import type { Db } from '../../db';
+import type { Db, Tx } from '../../db';
 import { OSM_LAYERS, OSM_TABLES, terrainColumns } from '../../modules/terrain/terrain.tables';
 
 /**
  * Replaces the contents of the `terrain` tables with those of `schema` (where osm2pgsql wrote the import in WGS84, which
  * is moved to ITM here), in one
- * transaction: readers wait for the copy and then see the new data, and a failure keeps the old data. An import with
+ * transaction: readers see the old data until it commits, and a failure keeps it. An import with
  * no rows at all is refused, so a bad download never empties the terrain.
  */
-export async function replaceTerrain(db: Db, schema: string, source: string): Promise<Record<string, number>> {
+export async function replaceTerrain(db: Db | Tx, schema: string, source: string): Promise<Record<string, number>> {
   return db.transaction(async (tx) => {
     const counts: Record<string, number> = {};
     for (const feature of OSM_LAYERS) {
@@ -25,7 +25,8 @@ export async function replaceTerrain(db: Db, schema: string, source: string): Pr
       const name = OSM_TABLES[feature];
       const columns = [...terrainColumns(feature), 'geom'];
       const values = [...terrainColumns(feature), 'ST_Transform(geom, 2039)'];
-      await tx.execute(sql.raw(`truncate terrain.${name}`));
+      // Not `truncate`, which would make every reader wait until the whole copy commits.
+      await tx.execute(sql.raw(`delete from terrain.${name}`));
       await tx.execute(
         sql.raw(
           `insert into terrain.${name} (${columns.join(', ')}) select ${values.join(', ')} from ${schema}.${name}`,
