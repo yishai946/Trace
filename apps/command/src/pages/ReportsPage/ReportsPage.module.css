@@ -192,6 +192,14 @@
   outline: var(--stroke-strong) solid var(--focus);
 }
 
+/* The tabs pass the panel's height on to the rows, so a long list scrolls inside it instead of stretching the page. */
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* The rows. */
 .rows {
   flex: 1;

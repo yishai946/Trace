@@ -143,6 +143,12 @@ ESLint enforces these in `apps/**` and `packages/**` (tests and fixtures are exe
 
 ---
 
+## No page scrolls without a real need
+
+A screen of Command fits the window. Only a long list (or a form the user opened past the window's height) scrolls, inside its own panel; the document, the page and its columns do not. Every change to a screen is checked in a browser at a laptop size (about 1280x550) and a large one (about 1900x900), **with long data**: an empty or seeded mission hides the problem. A panel passes its height down with `min-height: 0` on every flex or grid box between it and the list, including wrappers such as `Tabs`.
+
+---
+
 ## 10. Testing and Verification
 
 - Add or update tests when behavior changes, especially for business rules, validation, authorization, and regressions.
