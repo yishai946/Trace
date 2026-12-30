@@ -16,7 +16,7 @@ describe('PhoneMissionScreen on a phone in landscape (#1235)', () => {
 
   it('keeps the map beside the sheet, with nothing under it', () => {
     expect(landscape).toMatch(/--sheet-max: 0px;\s*--sheet-cover: 0px;/);
-    expect(landscape).toMatch(/--sheet-side: 40%;/);
+    expect(landscape).toMatch(/--sheet-side: 35%;/);
     expect(landscape).toMatch(/margin-inline-end: var\(--sheet-side\);/);
   });
 

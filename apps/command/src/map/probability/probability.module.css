@@ -126,7 +126,12 @@
     max-height: calc(100% - var(--space-6) * 4 - var(--header-h) - var(--map-overlay-top, 0px));
   }
 
+  /* The close button goes under the text, which needs the whole narrow width. */
   .notice {
     flex-wrap: wrap;
+  }
+
+  .noticeText {
+    flex-basis: 100%;
   }
 }

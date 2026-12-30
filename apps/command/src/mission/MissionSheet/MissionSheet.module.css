@@ -189,8 +189,8 @@
   }
 
   .sheet[data-expanded] {
-    /* The map keeps 60% of the screen, and a percentage here is of the map. */
-    width: calc(100% * 2 / 3);
+    /* The sheet takes 35% of the screen (--sheet-side) and the map 65%; a percentage here is of the map. */
+    width: calc(100% * 35 / 65);
     height: auto;
   }
 

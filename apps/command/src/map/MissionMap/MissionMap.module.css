@@ -342,4 +342,17 @@
   .add {
     bottom: var(--space-6);
   }
+
+  /* The toolbar is a row under the bar; its height is all that is left when an alert pushes it down. */
+  .toolbar {
+    /* Over the instructions below, which an alert can push it down to. */
+    z-index: 1;
+    max-height: calc(100% - var(--space-6) * 2 - var(--header-h) - var(--map-overlay-top, 0px) - var(--space-4));
+  }
+
+  /* Drawing hides the two controls on the bottom edge, so the instructions take their place. */
+  .root:has(.toolbar > *) .hint {
+    top: auto;
+    bottom: var(--space-2);
+  }
 }

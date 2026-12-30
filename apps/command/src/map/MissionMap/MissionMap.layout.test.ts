@@ -35,3 +35,10 @@ describe('MissionMap on a phone in landscape (#1235)', () => {
     expect(css).toMatch(/\.hintAction \{\s*min-width: var\(--touch-target\);\s*min-height: var\(--touch-target\);/);
   });
 });
+
+describe('MissionMap drawing on a phone in landscape (#1235)', () => {
+  it('lets the toolbar use the height down to the edge and puts the instructions there', () => {
+    expect(landscape).toMatch(/\.toolbar \{[^}]*max-height: calc\(100% - [^;]*var\(--space-4\)\);/);
+    expect(landscape).toMatch(/\.hint \{\s*top: auto;\s*bottom: var\(--space-2\);/);
+  });
+});

@@ -16,3 +16,12 @@ describe('the workspace on a phone', () => {
     );
   });
 });
+
+describe('the boundary edit bar on a phone in landscape (#1235)', () => {
+  const styles = readFileSync(join(process.cwd(), 'src/App/App.module.css'), 'utf8');
+
+  it('stands under the app bar, clear of the controls on the bottom edge', () => {
+    const landscape = styles.slice(styles.lastIndexOf('(500px <= width <= 768px) and (height <= 500px)'));
+    expect(landscape).toMatch(/\.editBar \{\s*top: [^;]*;\s*bottom: auto;/);
+  });
+});
