@@ -2,11 +2,12 @@ import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { createDb } from '../../db';
 import { LOCAL_DATABASE_URL } from '../../env';
-import { groundOf, MODELS, runSearch, type Run } from './replay.run';
+import { CELL_MODELS, groundOf, runSearch, type Run } from './replay.run';
 import * as scenario from './replay.scenario';
 import { scoreRun } from './replay.score';
 import { clock, stretchTable, tables } from './replay.report';
 import { snapshotsJson } from './replay.snapshots';
+import { runSplitSearch } from './replay.split';
 import { stretchShares } from './replay.stretch';
 
 // Replays the search of IL-001 hour by hour (#1251); the assumptions are in docs/research/replay/README.md.
@@ -21,7 +22,9 @@ try {
   console.log(`Cell size ${Math.round(ground.sizeMeters)} m, ${ground.cells.length} cells\n`);
   const runs = new Map<string, Run>();
   for (const force of [1, 0.5, 2]) {
-    for (const model of MODELS) runs.set(`${model} ${force}`, await runSearch(ground, model, force, shots));
+    for (const model of CELL_MODELS) runs.set(`${model} ${force}`, await runSearch(ground, model, force, shots));
+    runs.set(`split ${force}`, (await runSplitSearch(db, ground, 'trace', force)).run);
+    runs.set(`splitRings ${force}`, (await runSplitSearch(db, ground, 'rings', force)).run);
   }
   const runOf = (model: string, force: number) => {
     const run = runs.get(`${model} ${force}`);

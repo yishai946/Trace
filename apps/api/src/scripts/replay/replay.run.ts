@@ -18,7 +18,9 @@ import * as scenario from './replay.scenario';
 import { newEffort, remaining, search, type Effort, type SearchCell } from './replay.search';
 
 /** The `PerMinute` orders were added after the first run: probability per meter walked, as the area split ranks. */
-export const MODELS = ['trace', 'rings', 'nearest', 'tracePerMinute', 'ringsPerMinute'] as const;
+export const CELL_MODELS = ['trace', 'rings', 'nearest', 'tracePerMinute', 'ringsPerMinute', 'nearestOnce'] as const;
+/** The orders of the smart area split (`replay.split`), and all of them. */
+export const MODELS = [...CELL_MODELS, 'split', 'splitRings'] as const;
 export type Model = (typeof MODELS)[number];
 
 export type MapSource = 'trace' | 'rings';
@@ -85,8 +87,8 @@ export interface Run {
   snapshots: Snapshot[];
 }
 
-const searchersAt = (hour: number) => scenario.FORCE.filter((f) => hour >= f.from).at(-1)?.searchers ?? 0;
-const sweepFactorAt = (hour: number) =>
+export const searchersAt = (hour: number) => scenario.FORCE.filter((f) => hour >= f.from).at(-1)?.searchers ?? 0;
+export const sweepFactorAt = (hour: number) =>
   hour >= scenario.NIGHT.from && hour < scenario.NIGHT.to ? NIGHT_SWEEP_WIDTH_FACTOR : 1;
 
 /** The search of one model hour by hour. It never sees where the child was. */
@@ -96,6 +98,9 @@ export async function runSearch(ground: Ground, model: Model, force: number, sna
   // Nearest first leaves a cell for good once it has a full day pass of coverage; the other orders may come back.
   const byDistance = (cell: GridCell, coverage: number) =>
     coverage >= 0.99 ? 0 : 1 / (1 + distanceMeters(ground.origin, cell.center));
+  // Added with the area split, which walks ground once: nearest first that also never repeats a cell.
+  const byDistanceOnce = (cell: GridCell, coverage: number) => (coverage > 0 ? 0 : byDistance(cell, 0));
+  const circle = model === 'nearest' ? byDistance : model === 'nearestOnce' ? byDistanceOnce : null;
   const source = model === 'rings' || model === 'ringsPerMinute' ? 'rings' : 'trace';
   const perMeter = model === 'tracePerMinute' || model === 'ringsPerMinute';
   const first = scenario.FORCE[0].from;
@@ -103,7 +108,7 @@ export async function runSearch(ground: Ground, model: Model, force: number, sna
     const map = await ground.mapAt(source, hour);
     const meters = searchersAt(hour) * force * SEARCH_SPEED_METERS_PER_MINUTE * 60 * scenario.STEP_HOURS;
     const byMap = (c: GridCell, done: number) => remaining(map.get(c.key) ?? 0, done) * (perMeter ? c.sweepMeters : 1);
-    const score = model === 'nearest' ? byDistance : byMap;
+    const score = circle ?? byMap;
     const touched = search(effort, ground.cells, score, meters, sweepFactorAt(hour));
     const end = hour + scenario.STEP_HOURS;
     const area = ground.cells[0]?.areaSquareMeters ?? 0;

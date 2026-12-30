@@ -55,12 +55,28 @@ About 60% of all the probability on the TRACE map (rest of the world included) l
 - One case. On the 10 Israeli cases (#602, no time limit, one ranking) the map needed less area than rings in 4 of the 8 inside the map, more in 2 and the same in 2. For this case it needed half (31 against 61 km²); this replay shows that such a rank does not by itself mean an earlier find once searching is repeated and limited. Part of the rings' probability there is at sea, which flatters the map.
 - "P" counts only walking after the child arrived. At night one pass covers 0.34 (22/64), not 1. Nearest first never returns to a cell that got a full day pass, while the other orders may, so its P stays near 63% where theirs can pass 90%; compare it by when the cell is first walked.
 - The number of searchers, their arrival and the child's movement are our assumptions. Real searchers would not follow one order strictly, and a commander can add a sighting, a footprint or a direction, none of which was published here.
-- The smart area split (waves) is not in this replay (#1254).
+- The first run has no area split; it is in the next section.
 - Nothing was tuned to this case, and nothing should be from one case. Worth checking on more cases: how much weight built-up ground should get when the person was last seen in open ground next to a town.
 
 ![The map at three hours](map-over-time.png)
 
 Picture (written TRACE order): orange is where the map still expects the child, teal outlines were walked. The scored points, never an input: A is the dataset point, B the 3.8 km point, C Nitzanim beach.
+
+## With the smart area split
+
+Run after the split was rebuilt on real ground (dev with PRs 1253 and 1256, #1254). Each searcher takes one proposed area of the 75% level (wider when nothing is left), walks it once from the side nearest the last known point, and a new wave is proposed when the last is used up. Saved areas are not proposed again, as in the product. A third comparison was added so the circle also walks each cell once: "No map, each cell once".
+
+| Stretch towards Nitzanim, searchers x1  | by Fri 00:00 | by Fri 06:00 | by Fri 12:00 |
+| --------------------------------------- | ------------ | ------------ | ------------ |
+| TRACE map, cell by cell (the first run) | 4%           | 7%           | 29%          |
+| TRACE map with area split               | 34%          | 87%          | 98%          |
+| Rings only with area split              | 53%          | 99%          | 100%         |
+| No map, each cell once                  | 36%          | 100%         | 100%         |
+
+- **The split changes the picture.** The TRACE order with areas reaches the dataset point on Friday at 02:15 instead of 10:30, about ten hours before the child was found.
+- **The gain comes from walking ground once, not from the map.** A plain circle that walks each cell once is as early or earlier by the stretch, and at the Nitzanim beach point (03:45 against 04:30). At the dataset and 3.8 km points it is earlier too (23:45 and 22:30 against 02:15 and 02:00). Rings with the split are earlier than TRACE with the split.
+- **Reaching is not finding.** A single pass at night has a 29% chance of detection, against 63% by day. The orders that walk once stay at 29% for a child who has stopped, until the ground is searched again. The first run's orders reached the point later but with 63%.
+- Limits of this part: a team is one searcher, only cells whose center lies inside a proposed area are walked, walking to the area takes no time, and the level and the 180 minute area are the product's defaults.
 
 ## Reproduce
 
@@ -77,6 +93,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
 | TRACE map, per meter walked  | Fri 10:30        | 35.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
 | Rings only, per meter walked | Fri 10:15        | 34.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map, each cell once       | Thu 23:45        | 31.6        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:15        | 45.4        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:15        | 27.3        | 0%             | 29%            | 29%            | 29%            | Fri 13:45    |
 
 #### dataset point, searchers x0.5
 
@@ -87,6 +106,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 10:30        | 31.1        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
 | TRACE map, per meter walked  | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
 | Rings only, per meter walked | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map, each cell once       | Fri 06:30        | 31.6        | 0%             | 0%             | 0%             | 63%            | Fri 06:30    |
+| TRACE map with area split    | Fri 07:00        | 35.9        | 0%             | 0%             | 0%             | 63%            | Fri 07:30    |
+| Rings only with area split   | Fri 06:15        | 33.6        | 0%             | 0%             | 0%             | 63%            | Fri 06:45    |
 
 #### dataset point, searchers x2
 
@@ -97,6 +119,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Thu 21:00        | 31.1        | 0%             | 64%            | 64%            | 64%            | Thu 21:00    |
 | TRACE map, per meter walked  | Fri 03:00        | 33.9        | 0%             | 0%             | 29%            | 90%            | Fri 07:00    |
 | Rings only, per meter walked | Fri 02:15        | 34.2        | 0%             | 0%             | 29%            | 90%            | Fri 06:30    |
+| No map, each cell once       | Thu 20:15        | 31.9        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Thu 21:00        | 42.6        | 0%             | 29%            | 50%            | 82%            | Fri 11:00    |
+| Rings only with area split   | Thu 19:15        | 27.2        | 0%             | 63%            | 71%            | 90%            | Thu 19:30    |
 
 #### dataset point, child there by Thu 14:30
 
@@ -107,6 +132,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
 | TRACE map, per meter walked  | Fri 10:30        | 35.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
 | Rings only, per meter walked | Fri 10:15        | 34.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map, each cell once       | Thu 23:45        | 31.6        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:15        | 45.4        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:15        | 27.3        | 0%             | 29%            | 29%            | 29%            | Fri 13:45    |
 
 #### dataset point, child there by Thu 21:00
 
@@ -117,6 +145,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 06:15        | 30.7        | 0%             | 0%             | 0%             | 63%            | Fri 06:15    |
 | TRACE map, per meter walked  | Fri 10:30        | 35.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:30    |
 | Rings only, per meter walked | Fri 10:15        | 34.2        | 0%             | 0%             | 0%             | 63%            | Fri 10:15    |
+| No map, each cell once       | Thu 23:45        | 31.6        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:15        | 45.4        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:15        | 27.3        | 0%             | 29%            | 29%            | 29%            | Fri 13:45    |
 
 ### 3.8 km towards Nitzanim beach
 
@@ -127,6 +158,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
 | TRACE map, per meter walked  | Fri 13:15        | 44.2        | 0%             | 0%             | 0%             | 0%             | Fri 13:15    |
 | Rings only, per meter walked | Fri 03:45        | 19.9        | 0%             | 0%             | 29%            | 74%            | Fri 08:00    |
+| No map, each cell once       | Thu 22:30        | 25.8        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:00        | 44.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:00        | 26.2        | 0%             | 29%            | 29%            | 29%            | Fri 13:15    |
 
 #### 3.8 km towards Nitzanim beach, searchers x0.5
 
@@ -137,6 +171,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 09:00        | 25.4        | 0%             | 0%             | 0%             | 63%            | Fri 09:00    |
 | TRACE map, per meter walked  | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
 | Rings only, per meter walked | Fri 11:00        | 19.9        | 0%             | 0%             | 0%             | 63%            | Fri 11:15    |
+| No map, each cell once       | Fri 04:00        | 25.1        | 0%             | 0%             | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 00:30        | 18.0        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Fri 02:00        | 22.3        | 0%             | 0%             | 29%            | 29%            | never        |
 
 #### 3.8 km towards Nitzanim beach, searchers x2
 
@@ -147,6 +184,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Thu 19:30        | 25.1        | 0%             | 63%            | 63%            | 63%            | Thu 19:30    |
 | TRACE map, per meter walked  | Fri 07:45        | 43.8        | 0%             | 0%             | 0%             | 63%            | Fri 07:45    |
 | Rings only, per meter walked | Thu 20:30        | 20.4        | 0%             | 50%            | 75%            | 91%            | Fri 01:15    |
+| No map, each cell once       | Thu 19:30        | 25.1        | 0%             | 63%            | 63%            | 63%            | Thu 19:30    |
+| TRACE map with area split    | Thu 21:30        | 47.7        | 0%             | 29%            | 29%            | 87%            | Fri 06:45    |
+| Rings only with area split   | Thu 20:15        | 36.7        | 0%             | 29%            | 40%            | 87%            | Fri 06:15    |
 
 #### 3.8 km towards Nitzanim beach, child there by Thu 14:30
 
@@ -157,6 +197,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
 | TRACE map, per meter walked  | Fri 13:15        | 44.2        | 0%             | 0%             | 0%             | 0%             | Fri 13:15    |
 | Rings only, per meter walked | Fri 03:45        | 19.9        | 0%             | 0%             | 29%            | 74%            | Fri 08:00    |
+| No map, each cell once       | Thu 22:30        | 25.8        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:00        | 44.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:00        | 26.2        | 0%             | 29%            | 29%            | 29%            | Fri 13:15    |
 
 #### 3.8 km towards Nitzanim beach, child there by Thu 21:00
 
@@ -167,6 +210,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 03:30        | 25.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:30    |
 | TRACE map, per meter walked  | Fri 13:15        | 44.2        | 0%             | 0%             | 0%             | 0%             | Fri 13:15    |
 | Rings only, per meter walked | Fri 03:45        | 19.9        | 0%             | 0%             | 29%            | 74%            | Fri 08:00    |
+| No map, each cell once       | Thu 22:30        | 25.8        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 02:00        | 44.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Thu 22:00        | 26.2        | 0%             | 29%            | 29%            | 29%            | Fri 13:15    |
 
 ### Nitzanim beach
 
@@ -177,6 +223,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
 | TRACE map, per meter walked  | Fri 09:45        | 29.3        | 0%             | 0%             | 0%             | 63%            | Fri 09:45    |
 | Rings only, per meter walked | Fri 12:15        | 45.1        | 0%             | 0%             | 0%             | 0%             | Fri 12:15    |
+| No map, each cell once       | Fri 03:45        | 51.5        | 0%             | 0%             | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 04:30        | 57.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Fri 01:45        | 44.7        | 0%             | 0%             | 29%            | 29%            | never        |
 
 #### Nitzanim beach, searchers x0.5
 
@@ -187,6 +236,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
 | TRACE map, per meter walked  | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
 | Rings only, per meter walked | never            | -           | 0%             | 0%             | 0%             | 0%             | never        |
+| No map, each cell once       | Fri 11:15        | 51.3        | 0%             | 0%             | 0%             | 63%            | Fri 11:15    |
+| TRACE map with area split    | Fri 12:30        | 58.4        | 0%             | 0%             | 0%             | 0%             | Fri 12:45    |
+| Rings only with area split   | Fri 08:30        | 42.9        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
 
 #### Nitzanim beach, searchers x2
 
@@ -197,6 +249,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 03:00        | 51.1        | 0%             | 0%             | 64%            | 64%            | Fri 03:00    |
 | TRACE map, per meter walked  | Fri 00:30        | 28.1        | 0%             | 0%             | 50%            | 82%            | Fri 07:45    |
 | Rings only, per meter walked | Fri 07:15        | 45.0        | 0%             | 0%             | 0%             | 63%            | Fri 07:15    |
+| No map, each cell once       | Thu 22:15        | 52.0        | 0%             | 29%            | 29%            | 29%            | never        |
+| TRACE map with area split    | Thu 22:00        | 53.1        | 0%             | 29%            | 29%            | 74%            | Fri 06:15    |
+| Rings only with area split   | Thu 22:15        | 57.4        | 0%             | 29%            | 29%            | 74%            | Fri 08:00    |
 
 #### Nitzanim beach, child there by Thu 14:30
 
@@ -207,6 +262,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
 | TRACE map, per meter walked  | Fri 09:45        | 29.3        | 0%             | 0%             | 0%             | 63%            | Fri 09:45    |
 | Rings only, per meter walked | Fri 12:15        | 45.1        | 0%             | 0%             | 0%             | 0%             | Fri 12:15    |
+| No map, each cell once       | Fri 03:45        | 51.5        | 0%             | 0%             | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 04:30        | 57.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Fri 01:45        | 44.7        | 0%             | 0%             | 29%            | 29%            | never        |
 
 #### Nitzanim beach, child there by Thu 21:00
 
@@ -217,6 +275,9 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | Fri 08:45        | 51.5        | 0%             | 0%             | 0%             | 63%            | Fri 08:45    |
 | TRACE map, per meter walked  | Fri 09:45        | 29.3        | 0%             | 0%             | 0%             | 63%            | Fri 09:45    |
 | Rings only, per meter walked | Fri 12:15        | 45.1        | 0%             | 0%             | 0%             | 0%             | Fri 12:15    |
+| No map, each cell once       | Fri 03:45        | 51.5        | 0%             | 0%             | 29%            | 29%            | never        |
+| TRACE map with area split    | Fri 04:30        | 57.3        | 0%             | 0%             | 29%            | 29%            | never        |
+| Rings only with area split   | Fri 01:45        | 44.7        | 0%             | 0%             | 29%            | 29%            | never        |
 
 ### The stretch towards Nitzanim
 
@@ -227,13 +288,22 @@ Picture (written TRACE order): orange is where the map still expects the child, 
 | No map (nearest first)       | x1        | 0%           | 3%           | 26%          | 100%         |
 | TRACE map, per meter walked  | x1        | 0%           | 7%           | 10%          | 36%          |
 | Rings only, per meter walked | x1        | 0%           | 2%           | 14%          | 72%          |
+| No map, each cell once       | x1        | 0%           | 36%          | 100%         | 100%         |
+| TRACE map with area split    | x1        | 0%           | 34%          | 87%          | 98%          |
+| Rings only with area split   | x1        | 0%           | 53%          | 99%          | 100%         |
 | TRACE map                    | x0.5      | 0%           | 0%           | 2%           | 7%           |
 | Rings only                   | x0.5      | 0%           | 0%           | 0%           | 8%           |
 | No map (nearest first)       | x0.5      | 0%           | 0%           | 0%           | 48%          |
 | TRACE map, per meter walked  | x0.5      | 0%           | 2%           | 5%           | 13%          |
 | Rings only, per meter walked | x0.5      | 0%           | 0%           | 0%           | 18%          |
+| No map, each cell once       | x0.5      | 0%           | 0%           | 29%          | 94%          |
+| TRACE map with area split    | x0.5      | 0%           | 3%           | 26%          | 74%          |
+| Rings only with area split   | x0.5      | 0%           | 4%           | 41%          | 96%          |
 | TRACE map                    | x2        | 0%           | 12%          | 25%          | 75%          |
 | Rings only                   | x2        | 0%           | 20%          | 48%          | 100%         |
 | No map (nearest first)       | x2        | 0%           | 58%          | 100%         | 100%         |
 | TRACE map, per meter walked  | x2        | 1%           | 20%          | 32%          | 85%          |
 | Rings only, per meter walked | x2        | 0%           | 39%          | 65%          | 100%         |
+| No map, each cell once       | x2        | 0%           | 100%         | 100%         | 100%         |
+| TRACE map with area split    | x2        | 1%           | 93%          | 98%          | 99%          |
+| Rings only with area split   | x2        | 1%           | 99%          | 99%          | 100%         |
