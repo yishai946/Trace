@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { focusField } from '../../hooks/focusField';
 import { useOnline } from '../../hooks/useOnline';
+import { useSendOnce } from '../../hooks/useSendOnce';
 import { usePhoneLayout } from '../../hooks/usePhoneLayout';
 import { TraceMark } from '../../components/TraceMark';
 import { LoginError } from './LoginError';
@@ -13,6 +14,7 @@ import { LoginError } from './LoginError';
 /** Commander sign-in to TRACE Command (UC-C01, wireframes Cd01 and, on the phone, Cm01). */
 export function LoginPage() {
   const signIn = useSignIn();
+  const { sendOnce } = useSendOnce();
   const online = useOnline();
   const phone = usePhoneLayout();
   const size = phone ? 'lg' : 'md';
@@ -22,14 +24,14 @@ export function LoginPage() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!online || signIn.isPending) return;
+    if (!online) return;
     const message = missingSignInFieldsMessage(email, password);
     setMissing(message);
     if (message) {
       focusField(event.currentTarget, `input[name="${email.trim() ? 'password' : 'email'}"]`);
       return;
     }
-    signIn.mutate({ email: email.trim(), password });
+    sendOnce((onSettled) => signIn.mutate({ email: email.trim(), password }, { onSettled }));
   };
 
   const error = !online
