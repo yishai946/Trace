@@ -11,6 +11,8 @@ export const TERRAIN_ATTRIBUTION = {
   dem: 'Contains modified Copernicus DEM GLO-30 data (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved).',
   landCover:
     'ESA WorldCover 2021 v200 © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.',
+  forestLoss:
+    'Tree cover loss: Hansen/UMD/Google/USGS/NASA Global Forest Change 2000–2025, and Impact Observatory 10 m annual land cover, both CC BY 4.0.',
 };
 
 const COPERNICUS_BASE = 'https://copernicus-dem-30m.s3.amazonaws.com';
