@@ -1,6 +1,6 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { JoinForm } from '../components/JoinForm';
-import { openScreen } from '../navigation/navigate';
+import { openMission, openScreen } from '../navigation/navigate';
 import { routes } from '../navigation/routes';
 import { useBackTo } from '../navigation/useBackTo';
 
@@ -13,7 +13,7 @@ export default function JoinScreen() {
   return (
     <JoinForm
       scanning={focused}
-      onJoined={() => router.replace(routes.map)}
+      onJoined={() => openMission(router)}
       onOpenMyMissions={() => openScreen(router, routes.myMissions)}
       onOpenProfile={() => openScreen(router, routes.profile)}
     />

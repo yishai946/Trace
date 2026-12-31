@@ -11,6 +11,9 @@ import { Screen } from '../Screen';
 
 export type SignOutState = 'active' | 'unsent' | 'confirm';
 
+/** Long enough for the screens above the first one to be gone before it is replaced. */
+const DISMISS_MS = 600;
+
 const WORDS: Record<SignOutState, { heading: string; text: string; stay: string; leave: string | null }> = {
   active: {
     heading: 'אתה באמצע מסע',
@@ -53,7 +56,11 @@ export function SignOutDialog({ state, onClose }: { state: SignOutState; onClose
       return;
     }
     // Nothing of this searcher stays underneath to go back to.
-    if (router.canDismiss()) router.dismissAll();
+    if (router.canDismiss()) {
+      router.dismissAll();
+      // In one go with the replace below, Android can be left with a blank screen (#1294).
+      await new Promise((resolve) => setTimeout(resolve, DISMISS_MS));
+    }
     router.replace(routes.login);
   };
 

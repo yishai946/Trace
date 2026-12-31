@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { goBackOr, openScreen } from '.';
+import { goBackOr, openMission, openScreen } from '.';
 
 const fakeRouter = (canGoBack: boolean) => ({
   push: vi.fn(),
@@ -31,5 +31,13 @@ describe('goBackOr', () => {
     goBackOr(router, '/map');
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith('/map');
+  });
+});
+
+describe('openMission', () => {
+  it('returns to the mission screens instead of stacking a second copy', () => {
+    const router = { dismissTo: vi.fn() };
+    openMission(router);
+    expect(router.dismissTo).toHaveBeenCalledWith('/map');
   });
 });

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { MyMissions } from '../components/MyMissions';
-import { goBackOr, openScreen } from '../navigation/navigate';
+import { goBackOr, openMission, openScreen } from '../navigation/navigate';
 import { routes } from '../navigation/routes';
 import { useSession } from '../state/session';
 
@@ -11,7 +11,7 @@ export default function MyMissionsScreen() {
   return (
     <MyMissions
       onBack={() => goBackOr(router, ended ? routes.join : routes.map)}
-      onOpenMission={() => router.replace(routes.map)}
+      onOpenMission={() => openMission(router)}
       onOpenHistory={(id) => openScreen(router, { pathname: routes.history, params: { id } })}
       onJoin={() => openScreen(router, routes.join)}
       onOpenProfile={() => openScreen(router, routes.profile)}
